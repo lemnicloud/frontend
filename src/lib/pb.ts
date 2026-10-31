@@ -1,0 +1,119 @@
+import PocketBase, { type RecordModel } from "pocketbase";
+
+// The console is served by the backend, so the API is same-origin.
+export const pb = new PocketBase(window.location.origin);
+pb.autoCancellation(false);
+
+export interface Namespace extends RecordModel {
+  slug: string;
+  display_name: string;
+  kind: "personal" | "shared" | "system";
+  personal_for: string;
+}
+
+export interface Service extends RecordModel {
+  namespace: string;
+  name: string;
+  type: "web" | "worker" | "cron";
+  repo_url: string;
+  ref: string;
+  root_dir: string;
+  runtime: string;
+  entrypoint: string;
+  port: number;
+  health_path: string;
+  tier: string;
+  cell_count: number;
+  desired_state: "running" | "stopped";
+  release: string;
+  env_version: number;
+  network: string;
+  expand?: { release?: Release };
+}
+
+/** A private network in a namespace: its services reach each other by name. */
+export interface Network extends RecordModel {
+  namespace: string;
+  name: string;
+  ip_range: string;
+}
+
+// A cell is the smallest unit of deployment: one running copy of one release of a service.
+export interface Cell extends RecordModel {
+  service: string;
+  release: string;
+  slot: number;
+  desired_state: string;
+  actual_state: string;
+  ip: string;
+  ready_at: string;
+  restarts: number;
+  last_exit_reason: string;
+  network: string;
+  network_address: string;
+  expand?: { release?: Release };
+}
+
+export interface EnvVar extends RecordModel {
+  service: string;
+  key: string;
+  value: string; // empty for secrets: their values are never returned
+  secret: boolean;
+}
+
+export interface Tier extends RecordModel {
+  name: string;
+  cpu: number;
+  memory_mb: number;
+  sort_order: number;
+}
+
+export interface Runtime extends RecordModel {
+  name: string;
+}
+
+export interface Release extends RecordModel {
+  version: number;
+  reason: "deploy" | "env";
+  ref: string;
+  commit_sha: string;
+  status: string;
+  error: string;
+}
+
+export interface Deployment extends RecordModel {
+  release: string;
+  kind: string;
+  status: string;
+  events: { at: string; message: string }[] | null;
+  expand?: { release?: Release };
+}
+
+export function currentUser() {
+  return pb.authStore.isValid ? pb.authStore.record : null;
+}
+
+export interface Member extends RecordModel {
+  namespace: string;
+  user: string;
+  role: "owner" | "admin" | "developer" | "viewer";
+  expand?: { user?: RecordModel & { handle: string; email: string; name: string } };
+}
+
+export interface PlatformInfo {
+  services_domain: string;
+}
+
+/** A service's public hostname, for web services. */
+export function serviceHost(s: Pick<Service, "name" | "type">, domain?: string) {
+  return s.type === "web" && domain ? `${s.name}.${domain}` : "";
+}
+
+/** A runner pool as users see it: a named machine model with its tiers and runtimes. */
+export interface Model {
+  id: string;
+  name: string;
+  description: string;
+  tiers: { id: string; name: string; cpu: number; memory_mb: number }[];
+  runtimes: { id: string; name: string }[];
+}

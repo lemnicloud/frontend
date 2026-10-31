@@ -1,0 +1,110 @@
+const units: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["year", 31536000],
+  ["month", 2592000],
+  ["week", 604800],
+  ["day", 86400],
+  ["hour", 3600],
+  ["minute", 60],
+];
+const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
+/** "3 minutes ago" for a PocketBase date string. */
+export function timeAgo(date?: string) {
+  if (!date) return "";
+  const seconds = (new Date(date.replace(" ", "T")).getTime() - Date.now()) / 1000;
+  for (const [unit, size] of units) {
+    if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit);
+  }
+  return "just now";
+}
+
+export function shortSha(sha?: string) {
+  return sha ? sha.slice(0, 7) : "";
+}
+
+export function formatMemory(mb: number) {
+  return mb >= 1024 ? `${+(mb / 1024).toFixed(2)} GB` : `${mb} MB`;
+}
+
+export function formatCpu(cpu: number) {
+  return `${+cpu.toFixed(2)} vCPU`;
+}
+
+/** Splits an https git URL into what's safe to show: host and path, never credentials. */
+export function parseRepo(url: string) {
+  let u: URL;
+  try {
+    u = new URL(url.trim());
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" || !u.host) return null;
+  const path = u.pathname.replace(/^\//, "").replace(/\.git$/, "").replace(/\/$/, "");
+  if (!path || u.search || u.hash) return null;
+  return { host: u.host, path, name: path.split("/").pop() ?? "", hasCredentials: !!(u.username || u.password) };
+}
+
+/** A DNS-label service name from anything (a repo name, typically). */
+export function toServiceName(s: string) {
+  return s
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 63);
+}
+
+/** Parses KEY=VALUE lines from a pasted .env file. */
+export function parseDotenv(text: string) {
+  const out: { key: string; value: string }[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const m = line.replace(/^export\s+/, "").match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
+    if (!m) continue;
+    let value = m[2];
+    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
+    out.push({ key: m[1], value });
+  }
+  return out;
+}
+
+/** An IPv4 CIDR as [first address, prefix length], or null. */
+function parseCidr(s: string): [number, number] | null {
+  const m = s.trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/);
+  if (!m) return null;
+  const parts = m.slice(1, 5).map(Number);
+  const bits = Number(m[5]);
+  if (parts.some((p) => p > 255) || bits > 32) return null;
+  return [((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]) >>> 0, bits];
+}
+
+const mask = (bits: number) => (bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0);
+const privateRanges = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"].map((r) => parseCidr(r)!);
+
+/** What's wrong with a network's IP range, the same rules the backend applies; "" if nothing. */
+export function checkRange(s: string) {
+  const c = parseCidr(s);
+  if (!c) return "Use CIDR notation, for example 10.10.0.0/16.";
+  const [addr, bits] = c;
+  if (((addr & mask(bits)) >>> 0) !== addr) return "Use the range's first address.";
+  if (bits < 8 || bits > 28) return "Use a range between /8 and /28.";
+  if (!privateRanges.some(([p, pb]) => bits >= pb && ((addr & mask(pb)) >>> 0) === p)) return "Use a private range: 10.0.0.0/8, 172.16.0.0/12 or 192.168.0.0/16.";
+  return "";
+}
+
+export function rangesOverlap(a: string, b: string) {
+  const x = parseCidr(a);
+  const y = parseCidr(b);
+  if (!x || !y) return false;
+  const bits = Math.min(x[1], y[1]);
+  return ((x[0] & mask(bits)) >>> 0) === ((y[0] & mask(bits)) >>> 0);
+}
+
+/** A /16 in 10.0.0.0/8 that doesn't overlap any of the given ranges. */
+export function suggestRange(taken: string[]) {
+  for (let n = 10; n < 256; n += 10) {
+    const r = `10.${n}.0.0/16`;
+    if (!taken.some((t) => rangesOverlap(t, r))) return r;
+  }
+  return "10.0.0.0/16";
+}

@@ -1,0 +1,277 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { ClipboardPaste, Eye, EyeOff, Lock, Minus, Plus, Trash2 } from "lucide-react";
+import { pb, type Model, type Network, type PlatformInfo } from "@/lib/pb";
+import { formatCpu, formatMemory, parseDotenv } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { Slider } from "@/components/ui/slider";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+/** The models (runner pools) a user can deploy to, each with its tiers and runtimes. */
+export function useModels() {
+  return useQuery({ queryKey: ["models"], queryFn: () => pb.send<Model[]>("/api/platform/models", {}), staleTime: 60_000 });
+}
+
+type TierOption = Model["tiers"][number];
+type RuntimeOption = Model["runtimes"][number];
+
+/** The model and tier a tier ID belongs to, if it's still offered. */
+export function findTier(models: Model[] | undefined, tierId: string) {
+  for (const model of models ?? []) {
+    const tier = model.tiers.find((t) => t.id === tierId);
+    if (tier) return { model, tier };
+  }
+  return undefined;
+}
+
+/** Picks a model: the kind of machine a service runs on. Tiers depend on it. */
+export function ModelPicker({ models, value, onChange, disabled }: { models: Model[]; value: string; onChange: (id: string) => void; disabled?: boolean }) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Model">
+      {models.map((m) => (
+        <button
+          key={m.id}
+          type="button"
+          role="radio"
+          aria-checked={value === m.id}
+          disabled={disabled && value !== m.id}
+          onClick={() => onChange(m.id)}
+          className={cn(
+            "flex flex-col items-start gap-1 border p-3 text-left transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-50",
+            value === m.id && "border-primary bg-primary/5 ring-1 ring-primary",
+          )}
+        >
+          <span className="font-mono text-sm font-semibold">{m.name}</span>
+          <span className="text-xs text-muted-foreground">{m.description || `${m.tiers.length} ${m.tiers.length === 1 ? "tier" : "tiers"}`}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Picks one of a namespace's networks, or none ("" means none). */
+export function NetworkSelect({ networks, value, onChange }: { networks: Network[]; value: string; onChange: (id: string) => void }) {
+  return (
+    <Select value={value || "none"} onValueChange={(v) => onChange(v === "none" ? "" : v)}>
+      <SelectTrigger className="w-full sm:w-80" aria-label="Network">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="none">No network</SelectItem>
+        {networks.map((n) => (
+          <SelectItem key={n.id} value={n.id}>
+            <span className="font-mono">{n.name}</span>
+            <span className="font-mono text-muted-foreground">{n.ip_range}</span>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+export function usePlatformInfo() {
+  return useQuery({ queryKey: ["info"], queryFn: () => pb.send<PlatformInfo>("/api/platform/info", {}), staleTime: Infinity });
+}
+
+/** Picks a tier by sliding through the tiers in order, with their size spelled out. */
+export function TierSlider({ tiers, value, onChange }: { tiers: TierOption[]; value: string; onChange: (id: string) => void }) {
+  if (!tiers.length) return <p className="text-sm text-muted-foreground">No tiers are available for this model yet.</p>;
+  const index = Math.max(0, tiers.findIndex((t) => t.id === value));
+  const tier = tiers[index];
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <div className="font-mono text-2xl font-semibold">{tier.name}</div>
+          <div className="text-sm text-muted-foreground">per cell</div>
+        </div>
+        <div className="flex gap-6 text-right">
+          <Metric label="CPU" value={formatCpu(tier.cpu)} />
+          <Metric label="Memory" value={formatMemory(tier.memory_mb)} />
+        </div>
+      </div>
+      <Slider
+        min={0}
+        max={tiers.length - 1}
+        step={1}
+        value={[index]}
+        onValueChange={([i]) => onChange(tiers[i].id)}
+        disabled={tiers.length < 2}
+        aria-label="Tier"
+      />
+      <div className="flex justify-between font-mono text-xs text-muted-foreground">
+        {tiers.map((t, i) => (
+          <button key={t.id} type="button" onClick={() => onChange(t.id)} className={cn("hover:text-foreground", i === index && "font-semibold text-foreground")}>
+            {t.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <div className="font-mono text-lg tabular-nums">{value}</div>
+      <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
+    </div>
+  );
+}
+
+/** A −/+ stepper for the number of cells. */
+export function CellStepper({ value, onChange, max = 20 }: { value: number; onChange: (n: number) => void; max?: number }) {
+  return (
+    <div className="inline-flex items-center border">
+      <Button type="button" variant="ghost" size="icon" onClick={() => onChange(Math.max(0, value - 1))} disabled={value <= 0} aria-label="Fewer cells">
+        <Minus />
+      </Button>
+      <span className="w-12 text-center font-mono text-lg tabular-nums" aria-live="polite">
+        {value}
+      </span>
+      <Button type="button" variant="ghost" size="icon" onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label="More cells">
+        <Plus />
+      </Button>
+    </div>
+  );
+}
+
+export function RuntimePicker({ runtimes, value, onChange }: { runtimes: RuntimeOption[]; value: string; onChange: (id: string) => void }) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      {runtimes.map((r) => (
+        <button
+          key={r.id}
+          type="button"
+          onClick={() => onChange(r.id)}
+          className={cn(
+            "flex flex-col items-start gap-1 border p-3 text-left transition-colors hover:bg-muted/50",
+            value === r.id && "border-primary bg-primary/5 ring-1 ring-primary",
+          )}
+        >
+          <span className="font-mono text-sm font-semibold">{r.name}</span>
+          <span className="text-xs text-muted-foreground">{r.name === "none" ? "No language runtime: bring a self-contained binary" : "Includes a language runtime"}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export interface EnvRow {
+  key: string;
+  value: string;
+  secret: boolean;
+  /** A stored secret: its value is never shown, and leaving it empty keeps it. */
+  stored: boolean;
+}
+
+/** Edits a set of environment variables, with .env pasting and secrets. */
+export function EnvEditor({ rows, onChange }: { rows: EnvRow[]; onChange: (rows: EnvRow[]) => void }) {
+  const [pasting, setPasting] = useState(false);
+  const [paste, setPaste] = useState("");
+  const [revealed, setRevealed] = useState<Record<number, boolean>>({});
+  const update = (i: number, patch: Partial<EnvRow>) => onChange(rows.map((r, n) => (n === i ? { ...r, ...patch } : r)));
+
+  return (
+    <div className="flex flex-col gap-2">
+      {rows.length > 0 && (
+        <div className="grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto_auto] items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground">
+          <span>Key</span>
+          <span>Value</span>
+          <span>Secret</span>
+          <span className="sr-only">Remove</span>
+        </div>
+      )}
+      {rows.map((r, i) => (
+        <div key={i} className="grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto_auto] items-center gap-2">
+          <Input
+            className="font-mono"
+            placeholder="KEY"
+            value={r.key}
+            disabled={r.stored}
+            onChange={(e) => update(i, { key: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "_") })}
+            aria-label="Variable name"
+          />
+          <div className="relative">
+            <Input
+              className="pr-9 font-mono"
+              type={r.secret && !revealed[i] ? "password" : "text"}
+              placeholder={r.stored ? "•••••••• (unchanged)" : "value"}
+              value={r.value}
+              onChange={(e) => update(i, { value: e.target.value })}
+              aria-label={`Value of ${r.key || "variable"}`}
+            />
+            {r.secret && (
+              <button
+                type="button"
+                className="absolute inset-y-0 right-2 text-muted-foreground hover:text-foreground"
+                onClick={() => setRevealed({ ...revealed, [i]: !revealed[i] })}
+                aria-label={revealed[i] ? "Hide value" : "Show value"}
+              >
+                {revealed[i] ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            )}
+          </div>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="flex items-center gap-1.5 px-1">
+                <Switch checked={r.secret} disabled={r.stored} onCheckedChange={(v) => update(i, { secret: v })} aria-label={`Secret ${r.key}`} />
+                <Lock className={cn("size-3.5", r.secret ? "text-foreground" : "text-muted-foreground/40")} />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>Secrets are write-only: nobody can read them back.</TooltipContent>
+          </Tooltip>
+          <Button type="button" variant="ghost" size="icon" onClick={() => onChange(rows.filter((_, n) => n !== i))} aria-label={`Remove ${r.key || "variable"}`}>
+            <Trash2 />
+          </Button>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={() => onChange([...rows, { key: "", value: "", secret: false, stored: false }])}>
+          <Plus /> Add variable
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => setPasting(true)}>
+          <ClipboardPaste /> Paste .env
+        </Button>
+      </div>
+      <Dialog open={pasting} onOpenChange={setPasting}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Paste a .env file</DialogTitle>
+            <DialogDescription>KEY=value lines; comments and blank lines are skipped. Existing keys are replaced.</DialogDescription>
+          </DialogHeader>
+          <Textarea className="min-h-48 font-mono text-xs" value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={"DATABASE_URL=postgres://…\nLOG_LEVEL=info"} autoFocus />
+          <DialogFooter>
+            <Button
+              onClick={() => {
+                const parsed = parseDotenv(paste);
+                const byKey = new Map(rows.map((r) => [r.key, r]));
+                for (const p of parsed) byKey.set(p.key, { key: p.key, value: p.value, secret: byKey.get(p.key)?.secret ?? false, stored: false });
+                onChange([...byKey.values()].filter((r) => r.key));
+                setPaste("");
+                setPasting(false);
+              }}
+            >
+              Add {parseDotenv(paste).length || ""} variables
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+/** The request body for PUT /api/services/{id}/env. */
+export function envPayload(rows: EnvRow[]) {
+  return {
+    vars: rows
+      .filter((r) => r.key.trim())
+      .map((r) => ({ key: r.key.trim(), secret: r.secret, value: r.stored && r.value === "" ? null : r.value })),
+  };
+}

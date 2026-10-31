@@ -1,0 +1,548 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, Copy, ExternalLink, GitBranch, GitCommitHorizontal, Globe, Loader2, Rocket, Trash2, Workflow } from "lucide-react";
+import { toast } from "sonner";
+import { pb, serviceHost, type Cell, type Deployment, type EnvVar, type Service } from "@/lib/pb";
+import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
+import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
+import { CellStepper, EnvEditor, envPayload, findTier, Metric, NetworkSelect, TierSlider, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { privateName, useNetworks } from "@/pages/Networks";
+
+const live = { refetchInterval: 2000 };
+
+export function ServicePage() {
+  const { ns, service: name } = useParams({ from: "/shell/ns/$ns/services/$service" });
+  const svc = useQuery({
+    queryKey: ["service", name],
+    ...live,
+    queryFn: () => pb.collection("services").getFirstListItem<Service>(pb.filter("name = {:n}", { n: name }), { expand: "release" }),
+  });
+  const id = svc.data?.id;
+  const cells = useQuery({
+    queryKey: ["cells", "service", id],
+    enabled: !!id,
+    ...live,
+    queryFn: () => pb.collection("cells").getFullList<Cell>({ filter: pb.filter("service = {:s}", { s: id }), sort: "slot,-created", expand: "release" }),
+  });
+  const deployments = useQuery({
+    queryKey: ["deployments", "service", id],
+    enabled: !!id,
+    ...live,
+    queryFn: () => pb.collection("deployments").getList<Deployment>(1, 30, { filter: pb.filter("service = {:s}", { s: id }), sort: "-created", expand: "release" }),
+  });
+  const info = usePlatformInfo();
+  const models = useModels();
+  const networks = useNetworks(svc.data?.namespace);
+
+  if (!svc.data) return <div className="p-6">{svc.isError ? "Service not found." : <Skeleton className="h-40" />}</div>;
+  const s = svc.data;
+  const host = serviceHost(s, info.data?.services_domain);
+  const latest = deployments.data?.items[0];
+  const health = serviceHealth(s, cells.data ?? [], latest);
+  const repo = parseRepo(s.repo_url);
+  const placed = findTier(models.data, s.tier);
+  const network = networks.data?.find((n) => n.id === s.network);
+  const tier = placed?.tier;
+
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-start gap-4">
+          <div className="brand-gradient flex size-12 items-center justify-center text-white">
+            {s.type === "web" ? <Globe className="size-5" /> : <Workflow className="size-5" />}
+          </div>
+          <div>
+            <h1 className="text-2xl">{s.name}</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+              <StatusLabel health={health} />
+              <span className="inline-flex items-center gap-1.5">
+                <GitBranch className="size-4" />
+                <span className="font-mono">{repo?.path ?? s.repo_url}</span>
+              </span>
+              <span>{s.type === "web" ? "Web service" : "Worker"}</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          {host && (
+            <Button variant="outline" size="lg" asChild>
+              <a href={`https://${host}`} target="_blank" rel="noreferrer">
+                Visit <ExternalLink />
+              </a>
+            </Button>
+          )}
+          <DeployButton service={s} />
+        </div>
+      </div>
+
+      <Tabs defaultValue="overview" className="gap-6">
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="deployments">Deployments</TabsTrigger>
+          <TabsTrigger value="environment">Environment</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="flex flex-col gap-6">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <Card>
+              <CardHeader>
+                <CardTitle>Production</CardTitle>
+                <CardDescription>The release every cell should run.</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-4 sm:grid-cols-2">
+                <Field label="Domain">
+                  {host ? (
+                    <a href={`https://${host}`} target="_blank" rel="noreferrer" className="font-mono text-sm hover:underline">
+                      {host}
+                    </a>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">None: workers have no public URL</span>
+                  )}
+                </Field>
+                <Field label="Release">
+                  {s.expand?.release ? (
+                    <span className="inline-flex items-center gap-1.5 font-mono text-sm">
+                      v{s.expand.release.version} <GitCommitHorizontal className="size-4 text-muted-foreground" /> {shortSha(s.expand.release.commit_sha)}
+                    </span>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">Not deployed</span>
+                  )}
+                </Field>
+                <Field label="Branch">
+                  <span className="font-mono text-sm">{s.ref}</span>
+                </Field>
+                <Field label="Entrypoint">
+                  <span className="font-mono text-sm">{s.entrypoint}</span>
+                </Field>
+                {network && (
+                  <Field label="Private name">
+                    <span className="font-mono text-sm">{privateName(s.name, network.name)}</span>
+                  </Field>
+                )}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Tier</CardTitle>
+                <CardDescription>
+                  {placed ? `${placed.model.name} · ` : ""}
+                  {s.cell_count} × {tier?.name ?? "—"}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex gap-6">
+                {tier && (
+                  <>
+                    <Metric label="CPU" value={formatCpu(tier.cpu * s.cell_count)} />
+                    <Metric label="Memory" value={formatMemory(tier.memory_mb * s.cell_count)} />
+                  </>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+          <CellsCard service={s} cells={cells.data ?? []} />
+          {latest && <DeploymentCard deployment={latest} />}
+        </TabsContent>
+
+        <TabsContent value="deployments" className="flex flex-col gap-3">
+          {deployments.data?.items.length ? (
+            deployments.data.items.map((d, i) => <DeploymentCard key={d.id} deployment={d} current={i === 0} compact={i > 0} />)
+          ) : (
+            <p className="text-muted-foreground">No deployments yet.</p>
+          )}
+        </TabsContent>
+
+        <TabsContent value="environment">
+          <EnvironmentCard service={s} />
+        </TabsContent>
+
+        <TabsContent value="settings" className="flex flex-col gap-6">
+          <ScaleCard service={s} />
+          <NetworkCard ns={ns} service={s} />
+          <DangerZone ns={ns} service={s} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs uppercase tracking-wide text-muted-foreground">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+function DeployButton({ service }: { service: Service }) {
+  const qc = useQueryClient();
+  const [ref, setRef] = useState("");
+  const [open, setOpen] = useState(false);
+  const deploy = useMutation({
+    mutationFn: (r: string) => pb.send(`/api/services/${service.id}/deploy`, { method: "POST", body: { ref: r } }),
+    onSuccess: () => {
+      toast.success("Deploying");
+      setOpen(false);
+      qc.invalidateQueries({ queryKey: ["deployments"] });
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+  return (
+    <div className="flex">
+      <Button size="lg" onClick={() => deploy.mutate("")} disabled={deploy.isPending}>
+        {deploy.isPending ? <Loader2 className="animate-spin" /> : <Rocket />} Deploy
+      </Button>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button size="lg" className="border-l border-primary-foreground/20 px-2" aria-label="Deploy another ref">
+            <ChevronDown />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-72">
+          <form
+            className="grid gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              deploy.mutate(ref);
+            }}
+          >
+            <Label htmlFor="deploy-ref">Deploy a branch, tag or commit</Label>
+            <Input id="deploy-ref" className="font-mono" placeholder={service.ref} value={ref} onChange={(e) => setRef(e.target.value)} autoFocus />
+            <Button type="submit" disabled={deploy.isPending}>
+              Deploy {ref || service.ref}
+            </Button>
+          </form>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+function CellsCard({ service, cells }: { service: Service; cells: Cell[] }) {
+  return (
+    <Card className="gap-0 pb-0">
+      <CardHeader className="border-b pb-4">
+        <CardTitle>Cells</CardTitle>
+        <CardDescription>Each cell runs one copy of your service. During a release, new cells start before the old ones stop.</CardDescription>
+      </CardHeader>
+      {cells.length ? (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="pl-6">Slot</TableHead>
+              <TableHead>State</TableHead>
+              <TableHead>Release</TableHead>
+              <TableHead>Started</TableHead>
+              <TableHead className="pr-6">Note</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="font-mono text-sm">
+            {cells.map((c) => (
+              <TableRow key={c.id}>
+                <TableCell className="pl-6 tabular-nums">{c.slot}</TableCell>
+                <TableCell className="font-sans">
+                  <CellState cell={c} />
+                </TableCell>
+                <TableCell>
+                  v{c.expand?.release?.version} <span className="text-muted-foreground">{shortSha(c.expand?.release?.commit_sha)}</span>
+                </TableCell>
+                <TableCell className="text-muted-foreground">{timeAgo(c.ready_at || c.created)}</TableCell>
+                <TableCell className="max-w-64 truncate pr-6 text-muted-foreground">{c.last_exit_reason}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      ) : (
+        <CardContent className="py-6 text-sm text-muted-foreground">No cells yet. Deploy to start {service.cell_count === 1 ? "one" : service.cell_count}.</CardContent>
+      )}
+    </Card>
+  );
+}
+
+function DeploymentCard({ deployment: d, current, compact }: { deployment: Deployment; current?: boolean; compact?: boolean }) {
+  const rel = d.expand?.release;
+  return (
+    <Card className="gap-3 py-4">
+      <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4">
+        <div className="w-28">
+          <DeploymentState deployment={d} />
+        </div>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <GitCommitHorizontal className="size-4 shrink-0 text-muted-foreground" />
+          <span className="font-mono text-sm">{shortSha(rel?.commit_sha) || "…"}</span>
+          <span className="truncate text-sm text-muted-foreground">{d.kind === "env_change" ? "Environment variables changed" : `Deploy of ${rel?.ref}`}</span>
+          {current && <span className="border px-1.5 text-xs">latest</span>}
+        </div>
+        <span className="font-mono text-xs text-muted-foreground">v{rel?.version}</span>
+        <span className="text-xs text-muted-foreground">{timeAgo(d.created)}</span>
+      </CardContent>
+      {!compact && (d.events?.length ?? 0) > 0 && (
+        <CardFooter className="block border-t px-4 pt-3">
+          <ol className="flex flex-col gap-1 font-mono text-xs text-muted-foreground">
+            {d.events!.map((e, i) => (
+              <li key={i} className="flex gap-3">
+                <span className="tabular-nums">{e.at.slice(11, 19)}</span>
+                <span className="text-foreground">{e.message}</span>
+              </li>
+            ))}
+          </ol>
+        </CardFooter>
+      )}
+    </Card>
+  );
+}
+
+function EnvironmentCard({ service }: { service: Service }) {
+  const qc = useQueryClient();
+  const vars = useQuery({
+    queryKey: ["env", service.id, service.env_version],
+    queryFn: () => pb.collection("env_vars").getFullList<EnvVar>({ filter: pb.filter("service = {:s}", { s: service.id }), sort: "key" }),
+  });
+  const [rows, setRows] = useState<EnvRow[]>([]);
+  useEffect(() => {
+    if (vars.data) setRows(vars.data.map((v) => ({ key: v.key, value: v.secret ? "" : v.value, secret: v.secret, stored: v.secret })));
+  }, [vars.data]);
+  const save = useMutation({
+    mutationFn: () => pb.send<{ changed: boolean }>(`/api/services/${service.id}/env`, { method: "PUT", body: envPayload(rows) }),
+    onSuccess: (r) => {
+      toast.success(r.changed ? "Saved. Rolling the cells onto the new variables." : "Nothing changed");
+      qc.invalidateQueries({ queryKey: ["env", service.id] });
+      qc.invalidateQueries({ queryKey: ["service"] });
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+  const platform: [string, string][] = [
+    ...(service.type === "web" ? ([["PORT", String(service.port)]] as [string, string][]) : []),
+    ["ANGEL_SERVICE_NAME", service.name],
+    ["ANGEL_RELEASE_VERSION", "the release's version"],
+    ["ANGEL_GIT_COMMIT", "the release's commit"],
+    ["ANGEL_CELL_ID", "the cell's ID"],
+    ["ANGEL_CELL_SLOT", "the cell's slot"],
+  ];
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <Card>
+        <CardHeader>
+          <CardTitle>Environment variables</CardTitle>
+          <CardDescription>Saving makes a new release of the running code and rolls the cells onto it, without downtime.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <EnvEditor rows={rows} onChange={setRows} />
+        </CardContent>
+        <CardFooter className="justify-end border-t">
+          <Button onClick={() => save.mutate()} disabled={save.isPending}>
+            {save.isPending && <Loader2 className="animate-spin" />} Save and roll
+          </Button>
+        </CardFooter>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm">Set by the platform</CardTitle>
+          <CardDescription>Always present, can't be overridden.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <dl className="flex flex-col gap-2 text-xs">
+            {platform.map(([k, v]) => (
+              <div key={k}>
+                <dt className="font-mono font-semibold">{k}</dt>
+                <dd className="text-muted-foreground">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function ScaleCard({ service }: { service: Service }) {
+  const qc = useQueryClient();
+  const models = useModels();
+  const [tier, setTier] = useState(service.tier);
+  const [cells, setCells] = useState(service.cell_count);
+  useEffect(() => {
+    setTier(service.tier);
+    setCells(service.cell_count);
+  }, [service.tier, service.cell_count]);
+  const dirty = tier !== service.tier || cells !== service.cell_count;
+  const save = useMutation({
+    mutationFn: () => pb.collection("services").update(service.id, { tier, cell_count: cells }),
+    onSuccess: () => {
+      toast.success("Scaling");
+      qc.invalidateQueries({ queryKey: ["service"] });
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.tier?.message ?? e.message),
+  });
+  // A service stays on its model; scaling moves within the model's tiers.
+  const model = findTier(models.data, service.tier)?.model;
+  const selected = model?.tiers.find((t) => t.id === tier);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Scale</CardTitle>
+        <CardDescription>Changing the tier replaces cells one at a time, without downtime. Changing the count adds or removes cells.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-6">
+        {model && (
+          <div className="flex items-baseline justify-between gap-4 border bg-muted/40 px-3 py-2 text-sm">
+            <span className="text-muted-foreground">Model</span>
+            <span className="font-mono font-semibold">{model.name}</span>
+          </div>
+        )}
+        {model ? (
+          <TierSlider tiers={model.tiers} value={tier} onChange={setTier} />
+        ) : (
+          <p className="text-sm text-muted-foreground">This service's tier is no longer offered. Contact your administrator to change it.</p>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="font-medium">Cells</div>
+            {selected && (
+              <div className="font-mono text-sm text-muted-foreground">
+                {formatCpu(selected.cpu * cells)} · {formatMemory(selected.memory_mb * cells)} in total
+              </div>
+            )}
+          </div>
+          <CellStepper value={cells} onChange={setCells} />
+        </div>
+      </CardContent>
+      <CardFooter className="justify-end gap-2 border-t">
+        <Button
+          variant="outline"
+          disabled={!dirty}
+          onClick={() => {
+            setTier(service.tier);
+            setCells(service.cell_count);
+          }}
+        >
+          Reset
+        </Button>
+        <Button disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
+          Apply
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
+
+function NetworkCard({ ns, service }: { ns: string; service: Service }) {
+  const qc = useQueryClient();
+  const networks = useNetworks(service.namespace);
+  const [network, setNetwork] = useState(service.network);
+  useEffect(() => setNetwork(service.network), [service.network]);
+  const save = useMutation({
+    mutationFn: () => pb.collection("services").update(service.id, { network }),
+    onSuccess: () => {
+      toast.success(network ? "Joining the network" : "Leaving the network");
+      qc.invalidateQueries({ queryKey: ["service"] });
+      qc.invalidateQueries({ queryKey: ["services"] });
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.network?.message ?? e.message),
+  });
+  const selected = networks.data?.find((n) => n.id === network);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Private network</CardTitle>
+        <CardDescription>Services in the same network reach each other by name. Changing it replaces cells one at a time, without downtime.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2">
+        {networks.data?.length ? (
+          <>
+            <NetworkSelect networks={networks.data} value={network} onChange={setNetwork} />
+            {selected && (
+              <p className="text-sm text-muted-foreground">
+                Reachable at <span className="font-mono text-foreground">{privateName(service.name, selected.name)}</span>
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            This namespace has no networks.{" "}
+            <Link to="/ns/$ns/networks" params={{ ns }} className="text-foreground underline underline-offset-4">
+              Create one
+            </Link>{" "}
+            to connect services privately.
+          </p>
+        )}
+      </CardContent>
+      <CardFooter className="justify-end gap-2 border-t">
+        <Button variant="outline" disabled={network === service.network} onClick={() => setNetwork(service.network)}>
+          Reset
+        </Button>
+        <Button disabled={network === service.network || save.isPending} onClick={() => save.mutate()}>
+          Apply
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
+
+function DangerZone({ ns, service }: { ns: string; service: Service }) {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [confirm, setConfirm] = useState("");
+  const remove = useMutation({
+    mutationFn: () => pb.collection("services").delete(service.id),
+    onSuccess: () => {
+      toast.success(`Deleted ${service.name}`);
+      qc.invalidateQueries({ queryKey: ["services"] });
+      navigate({ to: "/ns/$ns", params: { ns } });
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+  return (
+    <Card className="border-destructive/40">
+      <CardHeader>
+        <CardTitle>Delete service</CardTitle>
+        <CardDescription>Stops every cell and removes the service, its releases, deployments and environment variables. This can't be undone.</CardDescription>
+      </CardHeader>
+      <CardFooter className="justify-end border-t border-destructive/20">
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="destructive">
+              <Trash2 /> Delete
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Delete {service.name}?</DialogTitle>
+              <DialogDescription>
+                Type <span className="font-mono text-foreground">{service.name}</span> to confirm.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex items-center gap-2">
+              <Input className="font-mono" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoFocus />
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => {
+                  navigator.clipboard?.writeText(service.name);
+                }}
+                aria-label="Copy name"
+              >
+                <Copy />
+              </Button>
+            </div>
+            <DialogFooter>
+              <Button variant="destructive" disabled={confirm !== service.name || remove.isPending} onClick={() => remove.mutate()}>
+                Delete service
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </CardFooter>
+    </Card>
+  );
+}

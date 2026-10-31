@@ -1,0 +1,82 @@
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createRootRoute, createRoute, createRouter, Outlet, redirect, RouterProvider } from "@tanstack/react-router";
+import { ThemeProvider } from "next-themes";
+import "@/styles/theme.css";
+import { pb, currentUser, type Namespace } from "@/lib/pb";
+import { AppSidebar } from "@/components/app-sidebar";
+import { SiteHeader } from "@/components/site-header";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "@/components/ui/sonner";
+import { Login } from "@/pages/Login";
+import { OverviewPage } from "@/pages/Overview";
+import { NewServicePage } from "@/pages/NewService";
+import { ServicePage } from "@/pages/Service";
+import { ActivityPage, MembersPage, SettingsPage } from "@/pages/Namespace";
+import { NetworksPage } from "@/pages/Networks";
+
+const rootRoute = createRootRoute({ component: Outlet });
+const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/login", component: Login });
+const shellRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: "shell",
+  beforeLoad: ({ location }) => {
+    if (!currentUser()) throw redirect({ to: "/login", search: { next: location.href } as any });
+  },
+  component: () => (
+    <SidebarProvider>
+      <AppSidebar />
+      <SidebarInset>
+        <SiteHeader />
+        <Outlet />
+      </SidebarInset>
+    </SidebarProvider>
+  ),
+});
+const indexRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: "/",
+  beforeLoad: async () => {
+    const user = currentUser()!;
+    const ns = await pb.collection("namespaces").getFirstListItem<Namespace>(pb.filter("personal_for = {:u}", { u: user.id }));
+    throw redirect({ to: "/ns/$ns", params: { ns: ns.slug } });
+  },
+});
+const nsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns", component: OverviewPage });
+const newRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/new", component: NewServicePage });
+const activityRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/activity", component: ActivityPage });
+const networksRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/networks", component: NetworksPage });
+const membersRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/members", component: MembersPage });
+const settingsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/settings", component: SettingsPage });
+const serviceRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/services/$service", component: ServicePage });
+
+const router = createRouter({
+  routeTree: rootRoute.addChildren([
+    loginRoute,
+    shellRoute.addChildren([indexRoute, nsRoute, newRoute, activityRoute, networksRoute, membersRoute, settingsRoute, serviceRoute]),
+  ]),
+  basepath: "/app",
+});
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
+}
+
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
+
+ReactDOM.createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <RouterProvider router={router} />
+          <Toaster position="bottom-right" />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
+  </React.StrictMode>,
+);
