@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ClipboardPaste, Eye, EyeOff, Lock, Minus, Plus, Trash2 } from "lucide-react";
+import { Boxes, Check, ClipboardPaste, Eye, EyeOff, Lock, Minus, Plus, Trash2 } from "lucide-react";
 import { pb, type Model, type Network, type PlatformInfo } from "@/lib/pb";
 import { formatCpu, formatMemory, parseDotenv } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -30,8 +30,34 @@ export function findTier(models: Model[] | undefined, tierId: string) {
   return undefined;
 }
 
+/** The runtimes offered by any of the models, once each, in the operator's order. */
+export function allRuntimes(models: Model[] | undefined) {
+  const seen = new Map<string, RuntimeOption>();
+  for (const m of models ?? []) for (const r of m.runtimes) if (!seen.has(r.id)) seen.set(r.id, r);
+  return [...seen.values()];
+}
+
+/** A runtime's icon as uploaded by the operator, or a neutral fallback. */
+export function RuntimeIcon({ runtime, className }: { runtime?: RuntimeOption; className?: string }) {
+  if (runtime?.icon) return <img src={runtime.icon} alt="" className={cn("object-contain", className)} />;
+  return <Boxes className={cn("text-muted-foreground", className)} aria-hidden />;
+}
+
 /** Picks a model: the kind of machine a service runs on. Tiers depend on it. */
-export function ModelPicker({ models, value, onChange, disabled }: { models: Model[]; value: string; onChange: (id: string) => void; disabled?: boolean }) {
+export function ModelPicker({
+  models,
+  value,
+  onChange,
+  disabled,
+  unavailable,
+}: {
+  models: Model[];
+  value: string;
+  onChange: (id: string) => void;
+  disabled?: boolean;
+  /** Why a model can't be picked right now, if it can't. */
+  unavailable?: (m: Model) => string | undefined;
+}) {
   return (
     <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Model">
       {models.map((m) => (
@@ -40,7 +66,8 @@ export function ModelPicker({ models, value, onChange, disabled }: { models: Mod
           type="button"
           role="radio"
           aria-checked={value === m.id}
-          disabled={disabled && value !== m.id}
+          disabled={(disabled && value !== m.id) || !!unavailable?.(m)}
+          title={unavailable?.(m)}
           onClick={() => onChange(m.id)}
           className={cn(
             "flex flex-col items-start gap-1 border p-3 text-left transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-50",
@@ -142,21 +169,28 @@ export function CellStepper({ value, onChange, max = 20 }: { value: number; onCh
   );
 }
 
+/** Picks a runtime from a grid of cards: icon, name and the operator's description. */
 export function RuntimePicker({ runtimes, value, onChange }: { runtimes: RuntimeOption[]; value: string; onChange: (id: string) => void }) {
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2" role="radiogroup" aria-label="Runtime">
       {runtimes.map((r) => (
         <button
           key={r.id}
           type="button"
+          role="radio"
+          aria-checked={value === r.id}
           onClick={() => onChange(r.id)}
           className={cn(
-            "flex flex-col items-start gap-1 border p-3 text-left transition-colors hover:bg-muted/50",
+            "relative flex flex-col items-start gap-3 border p-4 text-left transition-colors hover:bg-muted/50",
             value === r.id && "border-primary bg-primary/5 ring-1 ring-primary",
           )}
         >
-          <span className="font-mono text-sm font-semibold">{r.name}</span>
-          <span className="text-xs text-muted-foreground">{r.name === "none" ? "No language runtime: bring a self-contained binary" : "Includes a language runtime"}</span>
+          {value === r.id && <Check className="absolute top-3 right-3 size-4 text-primary" aria-hidden />}
+          <RuntimeIcon runtime={r} className="size-9" />
+          <span className="flex flex-col gap-0.5">
+            <span className="text-sm font-semibold">{r.name}</span>
+            {r.description && <span className="text-xs text-muted-foreground">{r.description}</span>}
+          </span>
         </button>
       ))}
     </div>

@@ -8,7 +8,7 @@ import { formatCpu, formatMemory, parseRepo, toServiceName } from "@/lib/format"
 import { cn } from "@/lib/utils";
 import { useNamespace } from "@/pages/Overview";
 import { privateName, useNetworks } from "@/pages/Networks";
-import { CellStepper, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimePicker, TierSlider, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, CellStepper, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, TierSlider, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -47,16 +47,22 @@ export function NewServicePage() {
     if (!nameTouched && repo) setName(toServiceName(repo.name));
   }, [repo?.name, nameTouched]);
 
+  // The runtime comes first; models are the ones that offer it, and tiers belong to a model.
+  const runtimes = allRuntimes(models.data);
+  const selectedRuntime = runtimes.find((r) => r.id === runtime);
+  const offers = (m: { runtimes: { id: string }[] }) => m.runtimes.some((r) => r.id === runtime);
   const model = models.data?.find((m) => m.id === modelId);
   useEffect(() => {
-    if (!modelId && models.data?.length) setModelId(models.data[0].id);
-  }, [models.data, modelId]);
-  // Tiers and runtimes belong to a model: keep the choice valid when the model changes.
+    if (!runtime && runtimes.length) setRuntime(runtimes[0].id);
+  }, [runtimes, runtime]);
   useEffect(() => {
-    if (!model) return;
-    if (!model.tiers.some((t) => t.id === tier)) setTier(model.tiers[0]?.id ?? "");
-    if (!model.runtimes.some((r) => r.id === runtime)) setRuntime(model.runtimes[0]?.id ?? "");
-  }, [model, tier, runtime]);
+    if (!runtime || (model && offers(model))) return;
+    const next = models.data?.find(offers);
+    if (next) setModelId(next.id);
+  }, [models.data, model, runtime]);
+  useEffect(() => {
+    if (model && !model.tiers.some((t) => t.id === tier)) setTier(model.tiers[0]?.id ?? "");
+  }, [model, tier]);
 
   // An empty port means a background worker: no URL, no inbound traffic.
   const isWeb = port.trim() !== "";
@@ -76,9 +82,11 @@ export function NewServicePage() {
         ? "Set an entrypoint."
         : !portValid
           ? "Use a port between 1 and 65535."
-          : !selectedTier || !runtime
-            ? "Pick a tier."
-            : "";
+          : !selectedRuntime
+            ? "Pick a runtime."
+            : !selectedTier
+              ? "Pick a tier."
+              : "";
   const ready = !missing && !!namespace.data;
 
   const create = useMutation({
@@ -190,6 +198,16 @@ export function NewServicePage() {
             </div>
           </Section>
 
+          <Section title="Runtime" description="What your code runs on.">
+            {models.isLoading ? (
+              <Skeleton className="h-28" />
+            ) : runtimes.length ? (
+              <RuntimePicker runtimes={runtimes} value={runtime} onChange={setRuntime} />
+            ) : (
+              <p className="text-sm text-muted-foreground">No runtimes are available yet. Contact your administrator.</p>
+            )}
+          </Section>
+
           <Section title="Entrypoint" description="The command that starts your service, run from the working directory.">
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
               <div className="grid gap-1.5">
@@ -235,7 +253,12 @@ export function NewServicePage() {
               <div className="flex flex-col gap-6">
                 <div className="grid gap-2">
                   <div className="font-medium">Model</div>
-                  <ModelPicker models={models.data} value={modelId} onChange={setModelId} />
+                  <ModelPicker
+                    models={models.data}
+                    value={modelId}
+                    onChange={setModelId}
+                    unavailable={(m) => (runtime && !offers(m) ? `Not available for ${selectedRuntime?.name ?? "this runtime"}` : undefined)}
+                  />
                 </div>
                 <Separator />
                 <TierSlider tiers={model?.tiers ?? []} value={tier} onChange={setTier} />
@@ -247,15 +270,6 @@ export function NewServicePage() {
                   </div>
                   <CellStepper value={cells} onChange={setCells} />
                 </div>
-                {(model?.runtimes.length ?? 0) > 1 && (
-                  <>
-                    <Separator />
-                    <div className="grid gap-2">
-                      <div className="font-medium">Runtime</div>
-                      <RuntimePicker runtimes={model!.runtimes} value={runtime} onChange={setRuntime} />
-                    </div>
-                  </>
-                )}
               </div>
             )}
           </Section>
@@ -308,6 +322,16 @@ export function NewServicePage() {
                     <span className="font-mono">{network.name}</span>
                   </Row>
                 )}
+                <Row label="Runtime">
+                  {selectedRuntime ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <RuntimeIcon runtime={selectedRuntime} className="size-4" />
+                      {selectedRuntime.name}
+                    </span>
+                  ) : (
+                    "—"
+                  )}
+                </Row>
                 <Row label="Model">{model?.name ?? "—"}</Row>
                 <Row label="Tier">
                   <span className="font-mono">

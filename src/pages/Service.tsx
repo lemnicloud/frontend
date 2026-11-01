@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { pb, serviceHost, type Cell, type Deployment, type EnvVar, type Service } from "@/lib/pb";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
-import { CellStepper, EnvEditor, envPayload, findTier, Metric, NetworkSelect, TierSlider, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, CellStepper, EnvEditor, envPayload, findTier, Metric, NetworkSelect, RuntimeIcon, TierSlider, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -51,6 +51,7 @@ export function ServicePage() {
   const health = serviceHealth(s, cells.data ?? [], latest);
   const repo = parseRepo(s.repo_url);
   const placed = findTier(models.data, s.tier);
+  const runtime = allRuntimes(models.data).find((r) => r.id === s.runtime);
   const network = networks.data?.find((n) => n.id === s.network);
   const tier = placed?.tier;
 
@@ -124,6 +125,12 @@ export function ServicePage() {
                 </Field>
                 <Field label="Entrypoint">
                   <span className="font-mono text-sm">{s.entrypoint}</span>
+                </Field>
+                <Field label="Runtime">
+                  <span className="inline-flex items-center gap-1.5 text-sm">
+                    <RuntimeIcon runtime={runtime} className="size-4" />
+                    {runtime?.name ?? "—"}
+                  </span>
                 </Field>
                 {network && (
                   <Field label="Private name">
