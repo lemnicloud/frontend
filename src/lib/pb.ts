@@ -115,5 +115,5 @@ export interface Model {
   name: string;
   description: string;
   tiers: { id: string; name: string; cpu: number; memory_mb: number }[];
-  runtimes: { id: string; name: string; description: string; icon: string }[];
+  runtimes: { id: string; name: string; description: string; icon: string; example_entrypoint: string }[];
 }

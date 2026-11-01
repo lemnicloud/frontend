@@ -212,7 +212,7 @@ export function NewServicePage() {
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
               <div className="grid gap-1.5">
                 <Label htmlFor="entry">Command</Label>
-                <Input id="entry" className="font-mono" placeholder="bun server.ts" value={entrypoint} onChange={(e) => setEntrypoint(e.target.value)} spellCheck={false} />
+                <Input id="entry" className="font-mono" placeholder={selectedRuntime?.example_entrypoint || "./start.sh"} value={entrypoint} onChange={(e) => setEntrypoint(e.target.value)} spellCheck={false} />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="port">Port</Label>
