@@ -119,6 +119,21 @@ export interface Member extends RecordModel {
 
 export interface PlatformInfo {
   services_domain: string;
+  /** Whether users may create shared namespaces. */
+  namespace_creation: boolean;
+}
+
+/** A namespace's limits, set by operators. An absent one is no limit. */
+export interface NamespaceLimits {
+  cpu?: number;
+  memory_mb?: number;
+  storage_mb?: number;
+}
+
+/** What a namespace may use, and what its running services and volumes are allocated. */
+export interface NamespaceUsage {
+  limits: NamespaceLimits;
+  used: { cpu: number; memory_mb: number; storage_mb: number };
 }
 
 /** A service's public hostname, for web services. */

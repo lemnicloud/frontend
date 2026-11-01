@@ -3,10 +3,10 @@ import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
 import { toast } from "sonner";
-import { pb, type Service, type Volume } from "@/lib/pb";
+import { pb, type Model, type Service, type Volume } from "@/lib/pb";
 import { formatCpu, formatMemory, parseRepo, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useNamespace } from "@/pages/Overview";
+import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { privateName, useNetworks } from "@/pages/Networks";
 import { SizeInput, toMB, useVolumes, type Unit } from "@/pages/Volumes";
 import { allRuntimes, applyRequired, CellStepper, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, runtimeMinimum, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
@@ -38,6 +38,7 @@ export function NewServicePage() {
   const info = usePlatformInfo();
   const networks = useNetworks(namespace.data?.id);
   const volumes = useVolumes(namespace.data?.id);
+  const usage = useNamespaceUsage(namespace.data?.id);
 
   const [repoUrl, setRepoUrl] = useState("");
   const [ref, setRef] = useState("main");
@@ -81,6 +82,8 @@ export function NewServicePage() {
     setEnv((rows) => applyRequired(rows, selectedRuntime.required_envs));
   }, [selectedRuntime]);
   const offers = (m: { runtimes: { id: string }[] }) => m.runtimes.some((r) => r.id === runtime);
+  // A model suits the runtime when it offers it and has a tier at least the runtime's minimum.
+  const suits = (m: Model) => offers(m) && m.tiers.some((t) => tierFits(t, selectedRuntime));
   const model = models.data?.find((m) => m.id === modelId);
   // Switching between runtimes and applications picks the first of the other list.
   useEffect(() => {
@@ -90,11 +93,13 @@ export function NewServicePage() {
   useEffect(() => {
     setPort(isApp ? (selectedRuntime?.default_port ? String(selectedRuntime.default_port) : "") : "3000");
   }, [isApp, selectedRuntime?.id]);
+  // Choosing a runtime the current model doesn't suit switches to the first model that does,
+  // or, when none does, at least to one that offers it.
   useEffect(() => {
-    if (!runtime || (model && offers(model))) return;
-    const next = models.data?.find(offers);
+    if (!runtime || (model && suits(model))) return;
+    const next = models.data?.find(suits) ?? (model && offers(model) ? undefined : models.data?.find(offers));
     if (next) setModelId(next.id);
-  }, [models.data, model, runtime]);
+  }, [models.data, model, runtime, selectedRuntime]);
   useEffect(() => {
     if (!model) return;
     const ok = model.tiers.filter((t) => tierFits(t, selectedRuntime));
@@ -136,38 +141,38 @@ export function NewServicePage() {
   const network = networks.data?.find((n) => n.id === networkId);
   const missingRequired = env.find((r) => r.required && !r.stored && !r.value.trim());
 
+  // What the namespace has left under its limits, and what this service would take.
+  const limits = usage.data?.limits;
+  const used = usage.data?.used;
+  const needCpu = selectedTier ? selectedTier.cpu * cells : 0;
+  const needMemory = selectedTier ? selectedTier.memory_mb * cells : 0;
+  const cpuLeft = limits?.cpu !== undefined && used ? Math.max(0, limits.cpu - used.cpu) : undefined;
+  const memoryLeft = limits?.memory_mb !== undefined && used ? Math.max(0, limits.memory_mb - used.memory_mb) : undefined;
+  const storageLeft = limits?.storage_mb !== undefined && used ? Math.max(0, limits.storage_mb - used.storage_mb) : undefined;
+
   // The first thing still missing, in the page's order, shown under the Deploy button.
-  const missing = !nameValid
-    ? "Choose a valid name."
-    : !selectedRuntime
-      ? isApp
-        ? "No applications are available yet."
-        : "Pick a runtime."
-      : !isApp && !repo
-        ? "Add a repository URL."
-        : !isApp && !entrypoint.trim()
-          ? "Set an entrypoint."
-          : !portValid
-              ? "Use a port between 1 and 65535."
-                : !selectedTier
-                ? runtimeMinimum(selectedRuntime)
-                  ? `No tier has the ${runtimeMinimum(selectedRuntime)} this runtime needs.`
-                  : "Pick a tier."
-                : !tierFits(selectedTier, selectedRuntime)
-                  ? `This runtime needs at least ${runtimeMinimum(selectedRuntime)}.`
-                : volumeMode === "new" && !VOLUME_NAME.test(volumeName)
-                  ? "Choose a valid volume name."
-                  : volumeMode === "new" && volumeNameTaken
-                    ? `A volume named ${volumeName} already exists.`
-                    : volumeMode === "new" && !volumeSizeMB
-                      ? "Set the volume's size."
-                      : volumeMode === "existing" && !existingVolume
-                        ? "Choose a volume to attach."
-                        : hasVolume && !mountPath.trim()
-                          ? "Choose where to mount the volume."
-                          : missingRequired
-                            ? `Set ${missingRequired.key}.`
-                            : "";
+  const missing = (() => {
+    if (!nameValid) return "Choose a valid name.";
+    if (!selectedRuntime) return isApp ? "No applications are available yet." : "Pick a runtime.";
+    if (!isApp && !repo) return "Add a repository URL.";
+    if (!isApp && !entrypoint.trim()) return "Set an entrypoint.";
+    if (!portValid) return "Use a port between 1 and 65535.";
+    if (!selectedTier) {
+      const min = runtimeMinimum(selectedRuntime);
+      return min ? `No tier has the ${min} this runtime needs.` : "Pick a tier.";
+    }
+    if (!tierFits(selectedTier, selectedRuntime)) return `This runtime needs at least ${runtimeMinimum(selectedRuntime)}.`;
+    if (cpuLeft !== undefined && needCpu > cpuLeft + 1e-9) return `This namespace has ${formatCpu(cpuLeft)} left, and this needs ${formatCpu(needCpu)}.`;
+    if (memoryLeft !== undefined && needMemory > memoryLeft) return `This namespace has ${formatMemory(memoryLeft)} of memory left, and this needs ${formatMemory(needMemory)}.`;
+    if (volumeMode === "new" && !VOLUME_NAME.test(volumeName)) return "Choose a valid volume name.";
+    if (volumeMode === "new" && volumeNameTaken) return `A volume named ${volumeName} already exists.`;
+    if (volumeMode === "new" && !volumeSizeMB) return "Set the volume's size.";
+    if (volumeMode === "new" && storageLeft !== undefined && volumeSizeMB > storageLeft) return `This namespace has ${formatMemory(storageLeft)} of volume space left.`;
+    if (volumeMode === "existing" && !existingVolume) return "Choose a volume to attach.";
+    if (hasVolume && !mountPath.trim()) return "Choose where to mount the volume.";
+    if (missingRequired) return `Set ${missingRequired.key}.`;
+    return "";
+  })();
   const ready = !missing && !!namespace.data;
 
   const create = useMutation({
@@ -405,7 +410,15 @@ export function NewServicePage() {
                     models={models.data}
                     value={modelId}
                     onChange={setModelId}
-                    unavailable={(m) => (runtime && !offers(m) ? `Not available for ${selectedRuntime?.name ?? "this runtime"}` : undefined)}
+                    unavailable={(m) =>
+                      !runtime
+                        ? undefined
+                        : !offers(m)
+                          ? `Not available for ${selectedRuntime?.name ?? "this runtime"}`
+                          : !suits(m)
+                            ? `No tier with the ${runtimeMinimum(selectedRuntime)} ${selectedRuntime?.name ?? "this runtime"} needs`
+                            : undefined
+                    }
                   />
                 </div>
                 <Separator />
@@ -426,6 +439,13 @@ export function NewServicePage() {
                   </div>
                   {!hasVolume && <CellStepper value={cells} onChange={setCells} />}
                 </div>
+                {(cpuLeft !== undefined || memoryLeft !== undefined) && (
+                  <p className="text-sm text-muted-foreground">
+                    This namespace has{" "}
+                    {[cpuLeft !== undefined && formatCpu(cpuLeft), memoryLeft !== undefined && `${formatMemory(memoryLeft)} of memory`].filter(Boolean).join(" and ")} left for
+                    running services.
+                  </p>
+                )}
               </div>
             )}
           </Section>
@@ -462,7 +482,10 @@ export function NewServicePage() {
                     <SizeInput id="vol-size" value={volumeSize} unit={volumeUnit} onValue={setVolumeSize} onUnit={setVolumeUnit} />
                   </div>
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">Space is used as data is written, up to the size. Volumes can grow later, never shrink.</p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Space is used as data is written, up to the size. Volumes can grow later, never shrink.
+                  {storageLeft !== undefined && ` This namespace has ${formatMemory(storageLeft)} of volume space left.`}
+                </p>
               </TabsContent>
               <TabsContent value="existing">
                 {freeVolumes.length ? (

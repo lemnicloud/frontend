@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Boxes, ExternalLink, GitBranch, GitCommitHorizontal, Lock, Package, Plus, Search, Workflow } from "lucide-react";
-import { pb, serviceHost, type Cell, type Deployment, type Namespace, type Model, type Service } from "@/lib/pb";
+import { pb, serviceHost, type Cell, type Deployment, type Namespace, type NamespaceUsage, type Model, type Service } from "@/lib/pb";
 import { parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { serviceHealth, StatusLabel } from "@/components/status";
 import { findTier, useModels, usePlatformInfo } from "@/components/service-controls";
@@ -15,6 +15,15 @@ export function useNamespace(slug: string) {
   return useQuery({
     queryKey: ["namespace", slug],
     queryFn: () => pb.collection("namespaces").getFirstListItem<Namespace>(pb.filter("slug = {:s}", { s: slug })),
+  });
+}
+
+/** A namespace's limits and what it has allocated against them. */
+export function useNamespaceUsage(nsId?: string) {
+  return useQuery({
+    queryKey: ["usage", nsId],
+    enabled: !!nsId,
+    queryFn: () => pb.send<NamespaceUsage>(`/api/namespaces/${nsId}/usage`, {}),
   });
 }
 

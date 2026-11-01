@@ -5,6 +5,7 @@ import { Activity, Boxes, Check, ChevronsUpDown, HardDrive, Network, Plus, Setti
 import { toast } from "sonner";
 import { pb, type Namespace } from "@/lib/pb";
 import { toServiceName } from "@/lib/format";
+import { usePlatformInfo } from "@/components/service-controls";
 import {
   Sidebar,
   SidebarContent,
@@ -99,6 +100,9 @@ export function AppSidebar() {
 function NamespaceSwitcher({ namespaces, current }: { namespaces: Namespace[]; current?: Namespace }) {
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
+  const info = usePlatformInfo();
+  // Namespace creation can be turned off for users; operators create them then.
+  const canCreate = info.data?.namespace_creation !== false;
   return (
     <>
       <SidebarMenu>
@@ -127,11 +131,15 @@ function NamespaceSwitcher({ namespaces, current }: { namespaces: Namespace[]; c
                   {n.id === current?.id && <Check className="ml-auto size-4" />}
                 </DropdownMenuItem>
               ))}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => setCreating(true)} className="gap-2">
-                <Plus className="size-4" />
-                Create namespace
-              </DropdownMenuItem>
+              {canCreate && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setCreating(true)} className="gap-2">
+                    <Plus className="size-4" />
+                    Create namespace
+                  </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </SidebarMenuItem>

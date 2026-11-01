@@ -2,8 +2,9 @@ import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { GitCommitHorizontal } from "lucide-react";
 import { pb, type Deployment, type Member, type Service } from "@/lib/pb";
-import { shortSha, timeAgo } from "@/lib/format";
-import { useNamespace } from "@/pages/Overview";
+import { formatCpu, formatMemory, shortSha, timeAgo } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { DeploymentState } from "@/components/status";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -148,6 +149,45 @@ export function SettingsPage() {
           </dl>
         </CardContent>
       </Card>
+      <LimitsCard nsId={n?.id} />
+    </div>
+  );
+}
+
+function LimitsCard({ nsId }: { nsId?: string }) {
+  const usage = useNamespaceUsage(nsId);
+  const l = usage.data?.limits;
+  const u = usage.data?.used;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Limits</CardTitle>
+        <CardDescription>What this namespace's running services and volumes can use. Your administrator sets these.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-5">
+        <Meter label="CPU" used={u?.cpu ?? 0} limit={l?.cpu} format={formatCpu} />
+        <Meter label="Memory" used={u?.memory_mb ?? 0} limit={l?.memory_mb} format={formatMemory} />
+        <Meter label="Volumes" used={u?.storage_mb ?? 0} limit={l?.storage_mb} format={formatMemory} />
+      </CardContent>
+    </Card>
+  );
+}
+
+function Meter({ label, used, limit, format }: { label: string; used: number; limit?: number; format: (n: number) => string }) {
+  const share = limit ? Math.min(1, used / limit) : 0;
+  return (
+    <div className="grid gap-2">
+      <div className="flex items-baseline justify-between gap-4 text-sm">
+        <span className="font-medium">{label}</span>
+        <span className="font-mono text-xs text-muted-foreground">
+          {limit === undefined ? `${format(used)} · No limit` : `${format(used)} of ${format(limit)}`}
+        </span>
+      </div>
+      {limit !== undefined && (
+        <div className="h-1.5 bg-muted" role="meter" aria-label={label} aria-valuenow={used} aria-valuemax={limit}>
+          <div className={cn("h-full", used > limit ? "bg-destructive" : share >= 0.9 ? "bg-warning" : "bg-primary")} style={{ width: `${share * 100}%` }} />
+        </div>
+      )}
     </div>
   );
 }
