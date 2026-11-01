@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HardDrive, Link2, Loader2, Plus, Trash2, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Model, type Service, type Volume } from "@/lib/pb";
-import { formatMemory, toServiceName } from "@/lib/format";
+import { formatMemory, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNamespace } from "@/pages/Overview";
 import { ModelPicker, useModels } from "@/components/service-controls";
@@ -250,7 +250,7 @@ function CreateVolume({ nsId, models, open, onOpenChange }: { nsId: string; mode
         >
           <div className="grid gap-1.5">
             <Label htmlFor="vol-name">Name</Label>
-            <Input id="vol-name" className="font-mono" autoFocus value={name} onChange={(e) => setName(toServiceName(e.target.value))} placeholder="uploads" />
+            <Input id="vol-name" className="font-mono" autoFocus value={name} onChange={(e) => setName(toVolumeName(e.target.value))} placeholder="uploads" aria-invalid={!!name && !VOLUME_NAME.test(name)} />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="vol-size">Size</Label>
@@ -267,7 +267,7 @@ function CreateVolume({ nsId, models, open, onOpenChange }: { nsId: string; mode
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={!name || !sizeMB || !pool || create.isPending}>
+            <Button type="submit" disabled={!VOLUME_NAME.test(name) || !sizeMB || !pool || create.isPending}>
               {create.isPending && <Loader2 className="animate-spin" />} Create
             </Button>
           </DialogFooter>

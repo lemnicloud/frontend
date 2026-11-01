@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Service, type Volume } from "@/lib/pb";
-import { formatCpu, formatMemory, parseRepo, toServiceName } from "@/lib/format";
+import { formatCpu, formatMemory, parseRepo, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNamespace } from "@/pages/Overview";
 import { privateName, useNetworks } from "@/pages/Networks";
@@ -105,7 +105,7 @@ export function NewServicePage() {
   }, [isApp]);
   // A new volume is named after the service until the user edits it.
   useEffect(() => {
-    if (!volumeNameTouched) setVolumeName(name ? toServiceName(`${name}-data`) : "");
+    if (!volumeNameTouched) setVolumeName(name ? toVolumeName(`${name}-data`) : "");
   }, [name, volumeNameTouched]);
   // Only an unattached volume of the chosen model can be attached.
   const freeVolumes = (volumes.data ?? []).filter((v) => !v.service && v.desired_state !== "deleted" && v.pool === modelId);
@@ -149,7 +149,7 @@ export function NewServicePage() {
               ? "Use a port between 1 and 65535."
               : !selectedTier
                 ? "Pick a tier."
-                : volumeMode === "new" && !DNS_LABEL.test(volumeName)
+                : volumeMode === "new" && !VOLUME_NAME.test(volumeName)
                   ? "Choose a valid volume name."
                   : volumeMode === "new" && volumeNameTaken
                     ? `A volume named ${volumeName} already exists.`
@@ -439,7 +439,7 @@ export function NewServicePage() {
                       value={volumeName}
                       onChange={(e) => {
                         setVolumeNameTouched(true);
-                        setVolumeName(toServiceName(e.target.value));
+                        setVolumeName(toVolumeName(e.target.value));
                       }}
                       aria-invalid={volumeNameTaken}
                       spellCheck={false}

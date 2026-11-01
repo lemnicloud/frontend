@@ -44,14 +44,29 @@ export function parseRepo(url: string) {
   return { host: u.host, path, name: path.split("/").pop() ?? "", hasCredentials: !!(u.username || u.password) };
 }
 
-/** A DNS-label service name from anything (a repo name, typically). */
+/** A DNS-label service name from anything (a repo name, typically).
+ *  A trailing hyphen is kept so it can be typed; the form rejects it until a letter follows.
+ *  Underscores are not allowed in a hostname, so they become hyphens. */
 export function toServiceName(s: string) {
   return s
     .toLowerCase()
     .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replace(/^-+/, "")
     .slice(0, 63);
 }
+
+/** A volume name: letters, digits, hyphens and underscores. A trailing hyphen or
+ *  underscore is kept so it can be typed. */
+export function toVolumeName(s: string) {
+  return s
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^[_-]+/, "")
+    .slice(0, 63);
+}
+
+/** Letters, digits, and hyphens or underscores in the middle. */
+export const VOLUME_NAME = /^[a-z0-9]([a-z0-9_-]{0,61}[a-z0-9])?$/;
 
 /** Parses KEY=VALUE lines from a pasted .env file. */
 export function parseDotenv(text: string) {
