@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { useNamespace } from "@/pages/Overview";
 import { privateName, useNetworks } from "@/pages/Networks";
 import { SizeInput, toMB, useVolumes, type Unit } from "@/pages/Volumes";
-import { allRuntimes, applyRequired, CellStepper, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, TierSlider, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, CellStepper, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, runtimeMinimum, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -96,8 +96,10 @@ export function NewServicePage() {
     if (next) setModelId(next.id);
   }, [models.data, model, runtime]);
   useEffect(() => {
-    if (model && !model.tiers.some((t) => t.id === tier)) setTier(model.tiers[0]?.id ?? "");
-  }, [model, tier]);
+    if (!model) return;
+    const ok = model.tiers.filter((t) => tierFits(t, selectedRuntime));
+    if (!ok.some((t) => t.id === tier)) setTier(ok[0]?.id ?? "");
+  }, [model, tier, selectedRuntime]);
 
   // Applications usually keep state, so they start with a new volume; your code starts without.
   useEffect(() => {
@@ -147,8 +149,12 @@ export function NewServicePage() {
           ? "Set an entrypoint."
           : !portValid
               ? "Use a port between 1 and 65535."
-              : !selectedTier
-                ? "Pick a tier."
+                : !selectedTier
+                ? runtimeMinimum(selectedRuntime)
+                  ? `No tier has the ${runtimeMinimum(selectedRuntime)} this runtime needs.`
+                  : "Pick a tier."
+                : !tierFits(selectedTier, selectedRuntime)
+                  ? `This runtime needs at least ${runtimeMinimum(selectedRuntime)}.`
                 : volumeMode === "new" && !VOLUME_NAME.test(volumeName)
                   ? "Choose a valid volume name."
                   : volumeMode === "new" && volumeNameTaken
@@ -403,7 +409,13 @@ export function NewServicePage() {
                   />
                 </div>
                 <Separator />
-                <TierSlider tiers={model?.tiers ?? []} value={tier} onChange={setTier} />
+                <TierSlider
+                  tiers={model?.tiers ?? []}
+                  value={tier}
+                  onChange={setTier}
+                  minCpu={selectedRuntime?.min_cpu}
+                  minMemoryMB={selectedRuntime?.min_memory_mb}
+                />
                 <Separator />
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>

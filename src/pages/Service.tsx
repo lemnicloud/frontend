@@ -426,6 +426,7 @@ function ScaleCard({ service }: { service: Service }) {
   const hasVolumes = (volumes.data ?? []).some((v) => v.service === service.id && v.desired_state === "present");
   const qc = useQueryClient();
   const models = useModels();
+  const runtime = allRuntimes(models.data).find((r) => r.id === service.runtime);
   const [tier, setTier] = useState(service.tier);
   const [cells, setCells] = useState(service.cell_count);
   useEffect(() => {
@@ -458,7 +459,7 @@ function ScaleCard({ service }: { service: Service }) {
           </div>
         )}
         {model ? (
-          <TierSlider tiers={model.tiers} value={tier} onChange={setTier} />
+          <TierSlider tiers={model.tiers} value={tier} onChange={setTier} minCpu={runtime?.min_cpu} minMemoryMB={runtime?.min_memory_mb} />
         ) : (
           <p className="text-sm text-muted-foreground">This service's tier is no longer offered. Contact your administrator to change it.</p>
         )}

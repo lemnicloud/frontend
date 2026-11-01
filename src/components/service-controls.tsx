@@ -106,11 +106,47 @@ export function usePlatformInfo() {
   return useQuery({ queryKey: ["info"], queryFn: () => pb.send<PlatformInfo>("/api/platform/info", {}), staleTime: Infinity });
 }
 
+/** A tier is big enough for a runtime's minimum. Zero means that resource is not limited. */
+export function tierFits(t: { cpu: number; memory_mb: number }, min?: { min_cpu?: number; min_memory_mb?: number }) {
+  if ((min?.min_cpu ?? 0) > 0 && t.cpu < min!.min_cpu!) return false;
+  if ((min?.min_memory_mb ?? 0) > 0 && t.memory_mb < min!.min_memory_mb!) return false;
+  return true;
+}
+
+/** "0.5 CPU and 512 MB", or "" when the runtime sets no minimum. */
+export function runtimeMinimum(min?: { min_cpu?: number; min_memory_mb?: number }) {
+  const parts = [];
+  if ((min?.min_cpu ?? 0) > 0) parts.push(`${formatCpu(min!.min_cpu!)} CPU`);
+  if ((min?.min_memory_mb ?? 0) > 0) parts.push(formatMemory(min!.min_memory_mb!));
+  return parts.join(" and ");
+}
+
 /** Picks a tier by sliding through the tiers in order, with their size spelled out. */
-export function TierSlider({ tiers, value, onChange }: { tiers: TierOption[]; value: string; onChange: (id: string) => void }) {
+export function TierSlider({
+  tiers,
+  value,
+  onChange,
+  minCpu = 0,
+  minMemoryMB = 0,
+}: {
+  tiers: TierOption[];
+  value: string;
+  onChange: (id: string) => void;
+  minCpu?: number;
+  minMemoryMB?: number;
+}) {
+  const fits = (t: TierOption) => tierFits(t, { min_cpu: minCpu, min_memory_mb: minMemoryMB });
+  const eligible = tiers.filter(fits);
   if (!tiers.length) return <p className="text-sm text-muted-foreground">No tiers are available for this model yet.</p>;
+  if (!eligible.length) {
+    return <p className="text-sm text-muted-foreground">No tier on this model has the {runtimeMinimum({ min_cpu: minCpu, min_memory_mb: minMemoryMB })} this runtime needs.</p>;
+  }
   const index = Math.max(0, tiers.findIndex((t) => t.id === value));
-  const tier = tiers[index];
+  const tier = tiers[index] ?? eligible[0];
+  const pick = (i: number) => {
+    const next = tiers.slice(i).find(fits) ?? eligible[eligible.length - 1];
+    onChange(next.id);
+  };
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-end justify-between gap-4">
@@ -128,17 +164,26 @@ export function TierSlider({ tiers, value, onChange }: { tiers: TierOption[]; va
         max={tiers.length - 1}
         step={1}
         value={[index]}
-        onValueChange={([i]) => onChange(tiers[i].id)}
-        disabled={tiers.length < 2}
+        onValueChange={([i]) => pick(i)}
+        disabled={eligible.length < 2}
         aria-label="Tier"
       />
       <div className="flex justify-between font-mono text-xs text-muted-foreground">
         {tiers.map((t, i) => (
-          <button key={t.id} type="button" onClick={() => onChange(t.id)} className={cn("hover:text-foreground", i === index && "font-semibold text-foreground")}>
+          <button
+            key={t.id}
+            type="button"
+            disabled={!fits(t)}
+            onClick={() => onChange(t.id)}
+            className={cn("hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40", i === index && "font-semibold text-foreground")}
+          >
             {t.name}
           </button>
         ))}
       </div>
+      {(minCpu > 0 || minMemoryMB > 0) && (
+        <p className="text-xs text-muted-foreground">This runtime needs at least {runtimeMinimum({ min_cpu: minCpu, min_memory_mb: minMemoryMB })}.</p>
+      )}
     </div>
   );
 }

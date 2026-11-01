@@ -145,5 +145,8 @@ export interface Model {
     private: boolean;
     /** Variables a service must set. `secret` means the value has to be stored as a secret. */
     required_envs?: Record<string, { secret: boolean; description?: string }>;
+    /** Smallest tier this runtime accepts. Zero or absent means no minimum. */
+    min_cpu?: number;
+    min_memory_mb?: number;
   }[];
 }
