@@ -1,14 +1,20 @@
-import { Link, useParams } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { GitCommitHorizontal } from "lucide-react";
-import { pb, type Deployment, type Member, type Service } from "@/lib/pb";
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { GitCommitHorizontal, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { currentUser, pb, type Deployment, type Member, type Namespace, type Service } from "@/lib/pb";
 import { formatCpu, formatMemory, shortSha, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
+import { useVolumes } from "@/pages/Volumes";
 import { DeploymentState } from "@/components/status";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 
 /** Every deployment in the namespace, newest first. */
 export function ActivityPage() {
@@ -150,7 +156,94 @@ export function SettingsPage() {
         </CardContent>
       </Card>
       <LimitsCard nsId={n?.id} />
+      {n && <DeleteNamespace namespace={n} />}
     </div>
+  );
+}
+
+/** "2 services and 1 volume" */
+function counted(services: number, volumes: number) {
+  const parts = [services && `${services} service${services === 1 ? "" : "s"}`, volumes && `${volumes} volume${volumes === 1 ? "" : "s"}`].filter(Boolean);
+  return parts.join(" and ");
+}
+
+/** Deleting a shared namespace, for its owners. Its services and volumes have to go first. */
+function DeleteNamespace({ namespace }: { namespace: Namespace }) {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const me = currentUser();
+  const [confirm, setConfirm] = useState("");
+  const role = useQuery({
+    queryKey: ["my-role", namespace.id, me?.id],
+    enabled: !!me,
+    queryFn: () =>
+      pb
+        .collection("namespace_members")
+        .getFirstListItem<Member>(pb.filter("namespace = {:n} && user = {:u}", { n: namespace.id, u: me!.id }))
+        .then((m) => m.role)
+        .catch(() => null),
+  });
+  const services = useQuery({
+    queryKey: ["services", namespace.id],
+    queryFn: () => pb.collection("services").getFullList<Service>({ filter: pb.filter("namespace = {:n}", { n: namespace.id }), sort: "name" }),
+  });
+  const volumes = useVolumes(namespace.id);
+  const remove = useMutation({
+    mutationFn: () => pb.collection("namespaces").delete(namespace.id),
+    onSuccess: () => {
+      toast.success(`Deleted ${namespace.slug}`);
+      qc.invalidateQueries({ queryKey: ["namespaces"] });
+      navigate({ to: "/" });
+    },
+    onError: (e: any) => toast.error(e?.response?.message ?? e.message),
+  });
+  if (namespace.kind !== "shared" || role.data !== "owner") return null;
+  const left = counted(services.data?.length ?? 0, volumes.data?.length ?? 0);
+  const loading = services.isLoading || volumes.isLoading;
+  return (
+    <Card className="border-destructive/40">
+      <CardHeader>
+        <CardTitle>Delete namespace</CardTitle>
+        <CardDescription>
+          Removes {namespace.slug}, its networks and everyone's access to it. Its services and volumes have to be deleted first. This can't be undone.
+        </CardDescription>
+      </CardHeader>
+      {left && (
+        <CardContent className="text-sm">
+          Still in this namespace: {left}.{" "}
+          <Link to="/ns/$ns" params={{ ns: namespace.slug }} className="underline underline-offset-4">
+            Services
+          </Link>{" "}
+          ·{" "}
+          <Link to="/ns/$ns/volumes" params={{ ns: namespace.slug }} className="underline underline-offset-4">
+            Volumes
+          </Link>
+        </CardContent>
+      )}
+      <CardFooter className="justify-end border-t border-destructive/20">
+        <Dialog onOpenChange={() => setConfirm("")}>
+          <DialogTrigger asChild>
+            <Button variant="destructive" disabled={loading || !!left}>
+              <Trash2 /> Delete
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Delete {namespace.slug}?</DialogTitle>
+              <DialogDescription>
+                Type <span className="font-mono text-foreground">{namespace.slug}</span> to confirm.
+              </DialogDescription>
+            </DialogHeader>
+            <Input className="font-mono" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoFocus />
+            <DialogFooter>
+              <Button variant="destructive" disabled={confirm !== namespace.slug || remove.isPending} onClick={() => remove.mutate()}>
+                Delete namespace
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </CardFooter>
+    </Card>
   );
 }
 
