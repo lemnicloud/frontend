@@ -120,7 +120,6 @@ function VolumeCard({ ns, volume: v, models, services }: { ns: string; volume: V
   const [attaching, setAttaching] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const service = services.find((s) => s.id === v.service);
-  const model = models.find((m) => m.id === v.pool);
   const gone = v.desired_state === "deleted";
   const detach = useMutation({
     mutationFn: () => pb.collection("volumes").update(v.id, { service: "", mount_path: "" }),
@@ -136,10 +135,7 @@ function VolumeCard({ ns, volume: v, models, services }: { ns: string; volume: V
         <div className="flex items-start justify-between gap-4">
           <div>
             <CardTitle className="font-mono">{v.name}</CardTitle>
-            <CardDescription>
-              {volumeUsage(v)}
-              {model && models.length > 1 ? ` · ${model.name}` : ""}
-            </CardDescription>
+            <CardDescription>{volumeUsage(v)}</CardDescription>
           </div>
           <VolumeState volume={v} />
         </div>
@@ -221,8 +217,12 @@ function CreateVolume({ nsId, models, open, onOpenChange }: { nsId: string; mode
   const [name, setName] = useState("");
   const [size, setSize] = useState("1");
   const [unit, setUnit] = useState<Unit>("GB");
+  // A volume lives on a runner pool. With more than one, the user picks a tier group and the
+  // volume goes on its pool; groups on the same pool are interchangeable here.
   const [modelId, setModelId] = useState("");
-  const pool = modelId || models[0]?.id || "";
+  const pools = new Set(models.map((m) => m.pool));
+  const chosen = models.find((m) => m.id === modelId) ?? models[0];
+  const pool = chosen?.pool ?? "";
   const sizeMB = toMB(size, unit);
   const create = useMutation({
     mutationFn: () => pb.collection("volumes").create<Volume>({ namespace: nsId, name, pool, size_mb: sizeMB }),
@@ -256,11 +256,11 @@ function CreateVolume({ nsId, models, open, onOpenChange }: { nsId: string; mode
             <Label htmlFor="vol-size">Size</Label>
             <SizeInput id="vol-size" value={size} unit={unit} onValue={setSize} onUnit={setUnit} />
           </div>
-          {models.length > 1 && (
+          {pools.size > 1 && (
             <div className="grid gap-1.5">
               <Label>Model</Label>
-              <p className="text-xs text-muted-foreground">Only services of this model can attach it.</p>
-              <ModelPicker models={models} value={pool} onChange={setModelId} />
+              <p className="text-xs text-muted-foreground">Only services on the same machines can attach it.</p>
+              <ModelPicker models={models} value={chosen?.id ?? ""} onChange={setModelId} />
             </div>
           )}
           <DialogFooter>
@@ -339,7 +339,7 @@ export function AttachVolume({
   const [serviceId, setServiceId] = useState(service?.id ?? "");
   const [path, setPath] = useState(volume ? volume.name : "");
   const target = volume ?? volumes?.find((v) => v.id === volumeId);
-  const tierPool = (s: Service) => models.find((m) => m.tiers.some((t) => t.id === s.tier))?.id;
+  const tierPool = (s: Service) => models.find((m) => m.tiers.some((t) => t.id === s.tier))?.pool;
   const candidates = (services ?? []).filter((s) => !target || tierPool(s) === target.pool);
   const save = useMutation({
     mutationFn: () => pb.collection("volumes").update(target!.id, { service: service?.id ?? serviceId, mount_path: path }),
@@ -397,7 +397,7 @@ export function AttachVolume({
                   </SelectContent>
                 </Select>
               ) : (
-                <p className="text-sm text-muted-foreground">No service in this namespace runs on this volume's model.</p>
+                <p className="text-sm text-muted-foreground">No service in this namespace runs on the same machines as this volume.</p>
               )}
             </div>
           )}

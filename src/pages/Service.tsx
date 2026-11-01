@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { pb, serviceHost, type Cell, type Deployment, type EnvVar, type Service } from "@/lib/pb";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
-import { allRuntimes, applyRequired, CellStepper, EnvEditor, envPayload, findTier, Metric, NetworkSelect, RuntimeIcon, TierSlider, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, CellStepper, EnvEditor, envPayload, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -442,9 +442,18 @@ function ScaleCard({ service }: { service: Service }) {
     },
     onError: (e: any) => toast.error(e?.response?.data?.tier?.message ?? e.message),
   });
-  // A service stays on its model; scaling moves within the model's tiers.
-  const model = findTier(models.data, service.tier)?.model;
+  // A service can move between tier groups on the runner pool it runs on (its volumes and
+  // checkout are there), as long as the group offers its runtime.
+  const current = findTier(models.data, service.tier)?.model;
+  const groups = (models.data ?? []).filter((m) => current && m.pool === current.pool && m.runtimes.some((r) => r.id === service.runtime));
+  const [groupId, setGroupId] = useState("");
+  const model = groups.find((m) => m.id === groupId) ?? current;
   const selected = model?.tiers.find((t) => t.id === tier);
+  const pickGroup = (id: string) => {
+    setGroupId(id);
+    const next = groups.find((m) => m.id === id);
+    if (next && !next.tiers.some((t) => t.id === tier)) setTier(next.tiers.find((t) => tierFits(t, runtime))?.id ?? "");
+  };
   return (
     <Card>
       <CardHeader>
@@ -452,11 +461,15 @@ function ScaleCard({ service }: { service: Service }) {
         <CardDescription>Changing the tier replaces cells one at a time, without downtime. Changing the count adds or removes cells.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
-        {model && (
-          <div className="flex items-baseline justify-between gap-4 border bg-muted/40 px-3 py-2 text-sm">
-            <span className="text-muted-foreground">Model</span>
-            <span className="font-mono font-semibold">{model.name}</span>
-          </div>
+        {groups.length > 1 ? (
+          <ModelPicker models={groups} value={model?.id ?? ""} onChange={pickGroup} />
+        ) : (
+          model && (
+            <div className="flex items-baseline justify-between gap-4 border bg-muted/40 px-3 py-2 text-sm">
+              <span className="text-muted-foreground">Model</span>
+              <span className="font-mono font-semibold">{model.name}</span>
+            </div>
+          )
         )}
         {model ? (
           <TierSlider tiers={model.tiers} value={tier} onChange={setTier} minCpu={runtime?.min_cpu} minMemoryMB={runtime?.min_memory_mb} />
@@ -484,13 +497,14 @@ function ScaleCard({ service }: { service: Service }) {
           variant="outline"
           disabled={!dirty}
           onClick={() => {
+            setGroupId("");
             setTier(service.tier);
             setCells(service.cell_count);
           }}
         >
           Reset
         </Button>
-        <Button disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
+        <Button disabled={!dirty || !selected || save.isPending} onClick={() => save.mutate()}>
           Apply
         </Button>
       </CardFooter>
@@ -557,7 +571,7 @@ function VolumesCard({ ns, service }: { ns: string; service: Service }) {
   const models = useModels();
   const [attaching, setAttaching] = useState(false);
   const attached = (volumes.data ?? []).filter((v) => v.service === service.id);
-  const pool = models.data?.find((m) => m.tiers.some((t) => t.id === service.tier))?.id;
+  const pool = findTier(models.data, service.tier)?.model.pool;
   const free = (volumes.data ?? []).filter((v) => !v.service && v.desired_state === "present" && v.pool === pool);
   const detach = useMutation({
     mutationFn: (id: string) => pb.collection("volumes").update(id, { service: "", mount_path: "" }),

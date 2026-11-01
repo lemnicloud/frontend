@@ -142,10 +142,13 @@ export function serviceHost(s: Pick<Service, "name" | "type">, domain?: string) 
 }
 
 /** A runner pool as users see it: a named machine model with its tiers and runtimes. */
+/** A tier group as users see it: its tiers, and the runtimes built for its runner pool. */
 export interface Model {
   id: string;
   name: string;
   description: string;
+  /** The runner pool it's on. Volumes live on a pool; groups on the same pool share them. */
+  pool: string;
   tiers: {
     id: string;
     name: string;

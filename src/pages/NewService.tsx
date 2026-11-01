@@ -115,7 +115,7 @@ export function NewServicePage() {
     if (!volumeNameTouched) setVolumeName(name ? toVolumeName(`${name}-data`) : "");
   }, [name, volumeNameTouched]);
   // Only an unattached volume of the chosen model can be attached.
-  const freeVolumes = (volumes.data ?? []).filter((v) => !v.service && v.desired_state !== "deleted" && v.pool === modelId);
+  const freeVolumes = (volumes.data ?? []).filter((v) => !v.service && v.desired_state !== "deleted" && v.pool === model?.pool);
   const existingVolume = freeVolumes.find((v) => v.id === volumeId);
   useEffect(() => {
     if (volumeId && !existingVolume) setVolumeId("");
@@ -195,7 +195,7 @@ export function NewServicePage() {
         const mount = { service: svc.id, mount_path: mountPath.trim() };
         try {
           if (volumeMode === "new") {
-            await pb.collection("volumes").create<Volume>({ namespace: namespace.data!.id, name: volumeName, pool: modelId, size_mb: volumeSizeMB, ...mount });
+            await pb.collection("volumes").create<Volume>({ namespace: namespace.data!.id, name: volumeName, pool: model!.pool, size_mb: volumeSizeMB, ...mount });
           } else {
             await pb.collection("volumes").update(existingVolume!.id, mount);
           }
@@ -504,7 +504,7 @@ export function NewServicePage() {
                   </Select>
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    No unattached volumes{models.data && models.data.length > 1 && model ? ` on ${model.name}` : ""}.{" "}
+                    No unattached volumes for {model?.name ?? "this tier"}.{" "}
                     <Link to="/ns/$ns/volumes" params={{ ns }} className="text-foreground underline underline-offset-4">
                       Manage volumes
                     </Link>
