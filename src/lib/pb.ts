@@ -146,7 +146,16 @@ export interface Model {
   id: string;
   name: string;
   description: string;
-  tiers: { id: string; name: string; cpu: number; memory_mb: number }[];
+  tiers: {
+    id: string;
+    name: string;
+    cpu: number;
+    memory_mb: number;
+    /** Disk I/O limits per cell; absent means no limit. */
+    disk_read_mbps?: number;
+    disk_write_mbps?: number;
+    disk_write_iops?: number;
+  }[];
   runtimes: {
     id: string;
     name: string;
