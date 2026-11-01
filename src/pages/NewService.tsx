@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Model, type Service, type Volume } from "@/lib/pb";
-import { formatCpu, formatMemory, parseRepo, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
+import { formatCpu, formatMemory, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { privateName, useNetworks } from "@/pages/Networks";
@@ -19,8 +19,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-
-const DNS_LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
 // Your own code on a runtime, or a ready-to-use application (coming later: its command is its
 // own, so only the port is set).
@@ -66,7 +64,7 @@ export function NewServicePage() {
   const repo = parseRepo(repoUrl);
   // The name follows the repository until the user edits it.
   useEffect(() => {
-    if (!nameTouched && repo) setName(toServiceName(repo.name));
+    if (!nameTouched && repo) setName(toServiceName(repo.name, serviceNameMax));
   }, [repo?.name, nameTouched]);
 
   // The runtime comes first; models are the ones that offer it, and tiers belong to a model.
@@ -135,9 +133,9 @@ export function NewServicePage() {
   const isWeb = hasPort && !isPrivate;
   const portNumber = Number(port);
   const portValid = !hasPort || (Number.isInteger(portNumber) && portNumber >= 1 && portNumber <= 65535);
-  const nameValid = DNS_LABEL.test(name);
+  const nameValid = SERVICE_NAME.test(name);
   const selectedTier = model?.tiers.find((t) => t.id === tier);
-  const host = isWeb && name && info.data?.services_domain ? `${name}.${info.data.services_domain}` : "";
+  const host = isWeb && name && namespace.data && info.data?.services_domain ? `${name}-${namespace.data.slug}.${info.data.services_domain}` : "";
   const network = networks.data?.find((n) => n.id === networkId);
   const missingRequired = env.find((r) => r.required && !r.stored && !r.value.trim());
 
@@ -234,14 +232,14 @@ export function NewServicePage() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-6">
-          <Section title="Name" description="Lowercase letters, digits and dashes. Web services are served at this subdomain.">
+          <Section title="Name" description="Lowercase letters, digits and dashes. A web service is served at this name followed by the namespace.">
             <div className="flex flex-col gap-2">
               <Input
                 className="font-mono"
                 value={name}
                 onChange={(e) => {
                   setNameTouched(true);
-                  setName(toServiceName(e.target.value));
+                  setName(toServiceName(e.target.value, serviceNameMax));
                 }}
                 placeholder="my-app"
                 autoFocus

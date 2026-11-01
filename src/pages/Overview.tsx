@@ -95,7 +95,7 @@ export function OverviewPage() {
 }
 
 function ServiceCard({ ns, service: s, cells, latest, tier, domain }: { ns: string; service: Service; cells: Cell[]; latest?: Deployment; tier?: Model["tiers"][number]; domain?: string }) {
-  const host = serviceHost(s, domain);
+  const host = serviceHost(s, ns, domain);
   const repo = parseRepo(s.repo_url);
   const health = serviceHealth(s, cells, latest);
   const running = cells.filter((c) => c.desired_state === "running" && c.actual_state === "running").length;

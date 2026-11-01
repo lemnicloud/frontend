@@ -18,16 +18,19 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { privateName, useNetworks } from "@/pages/Networks";
+import { useNamespace } from "@/pages/Overview";
 import { AttachVolume, useVolumes, VolumeState, volumeUsage } from "@/pages/Volumes";
 
 const live = { refetchInterval: 2000 };
 
 export function ServicePage() {
   const { ns, service: name } = useParams({ from: "/shell/ns/$ns/services/$service" });
+  const namespace = useNamespace(ns);
   const svc = useQuery({
-    queryKey: ["service", name],
+    queryKey: ["service", ns, name],
+    enabled: !!namespace.data,
     ...live,
-    queryFn: () => pb.collection("services").getFirstListItem<Service>(pb.filter("name = {:n}", { n: name }), { expand: "release" }),
+    queryFn: () => pb.collection("services").getFirstListItem<Service>(pb.filter("name = {:n} && namespace = {:id}", { n: name, id: namespace.data!.id }), { expand: "release" }),
   });
   const id = svc.data?.id;
   const cells = useQuery({
@@ -46,9 +49,10 @@ export function ServicePage() {
   const models = useModels();
   const networks = useNetworks(svc.data?.namespace);
 
-  if (!svc.data) return <div className="p-6">{svc.isError ? "Service not found." : <Skeleton className="h-40" />}</div>;
+  if (namespace.isError || svc.isError) return <div className="p-6">Service not found.</div>;
+  if (!svc.data) return <div className="p-6"><Skeleton className="h-40" /></div>;
   const s = svc.data;
-  const host = serviceHost(s, info.data?.services_domain);
+  const host = serviceHost(s, ns, info.data?.services_domain);
   const latest = deployments.data?.items[0];
   const health = serviceHealth(s, cells.data ?? [], latest);
   const repo = parseRepo(s.repo_url);

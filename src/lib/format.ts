@@ -44,15 +44,23 @@ export function parseRepo(url: string) {
   return { host: u.host, path, name: path.split("/").pop() ?? "", hasCredentials: !!(u.username || u.password) };
 }
 
-/** A DNS-label service name from anything (a repo name, typically).
+/** A namespace slug or user handle. The public host is `<name>-<slug>`, one DNS label, so the slug stops at 24. */
+export const slugMax = 24;
+export const SLUG = /^[a-z0-9]([a-z0-9-]{0,22}[a-z0-9])?$/;
+
+/** A service name. With a 24-character slug and the joining hyphen, it stops at 38. */
+export const serviceNameMax = 38;
+export const SERVICE_NAME = /^[a-z0-9]([a-z0-9-]{0,36}[a-z0-9])?$/;
+
+/** A DNS label from anything (a repo name, typically).
  *  A trailing hyphen is kept so it can be typed; the form rejects it until a letter follows.
  *  Underscores are not allowed in a hostname, so they become hyphens. */
-export function toServiceName(s: string) {
+export function toServiceName(s: string, max = 63) {
   return s
     .toLowerCase()
     .replace(/[^a-z0-9-]+/g, "-")
     .replace(/^-+/, "")
-    .slice(0, 63);
+    .slice(0, max);
 }
 
 /** A volume name: letters, digits, hyphens and underscores. A trailing hyphen or

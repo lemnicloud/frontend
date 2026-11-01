@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { pb } from "@/lib/pb";
+import { slugMax, toServiceName } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -70,7 +71,7 @@ export function Login() {
               {mode === "signup" && (
                 <div className="grid gap-1.5">
                   <Label htmlFor="handle">Handle</Label>
-                  <Input id="handle" className="font-mono" required pattern="[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?" value={handle} onChange={(e) => setHandle(e.target.value.toLowerCase())} placeholder="ada" />
+                  <Input id="handle" className="font-mono" required pattern="[a-z0-9]([a-z0-9-]{0,22}[a-z0-9])?" value={handle} onChange={(e) => setHandle(toServiceName(e.target.value, slugMax))} placeholder="ada" />
                 </div>
               )}
               <div className="grid gap-1.5">
