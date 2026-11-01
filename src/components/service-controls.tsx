@@ -121,14 +121,10 @@ export function runtimeMinimum(min?: { min_cpu?: number; min_memory_mb?: number 
   return parts.join(" and ");
 }
 
-/** "50 MB/s read, 20 MB/s write and 500 writes/s", or "" when the tier doesn't limit disk I/O. */
+/** "50 MB/s read and 20 MB/s write", or "" when the tier doesn't limit disk I/O. */
 export function diskLimits(t: TierOption) {
-  const parts = [
-    t.disk_read_mbps && `${t.disk_read_mbps} MB/s read`,
-    t.disk_write_mbps && `${t.disk_write_mbps} MB/s write`,
-    t.disk_write_iops && `${t.disk_write_iops} writes/s`,
-  ].filter(Boolean) as string[];
-  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : (parts[0] ?? "");
+  const parts = [t.disk_read_mbps && `${t.disk_read_mbps} MB/s read`, t.disk_write_mbps && `${t.disk_write_mbps} MB/s write`].filter(Boolean);
+  return parts.join(" and ");
 }
 
 /** Picks a tier by sliding through the tiers in order, with their size spelled out. */

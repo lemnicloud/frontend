@@ -154,7 +154,6 @@ export interface Model {
     /** Disk I/O limits per cell; absent means no limit. */
     disk_read_mbps?: number;
     disk_write_mbps?: number;
-    disk_write_iops?: number;
   }[];
   runtimes: {
     id: string;
