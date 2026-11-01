@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, GitBranch, Globe, KeyRound, Loader2, Rocket, Workflow } from "lucide-react";
+import { Check, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
 import { toast } from "sonner";
-import { pb, type Service } from "@/lib/pb";
+import { pb, type Service, type Volume } from "@/lib/pb";
 import { formatCpu, formatMemory, parseRepo, toServiceName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNamespace } from "@/pages/Overview";
 import { privateName, useNetworks } from "@/pages/Networks";
+import { SizeInput, toMB, useVolumes, type Unit } from "@/pages/Volumes";
 import { allRuntimes, CellStepper, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, TierSlider, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,8 +16,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 const DNS_LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+
+// Your own code on a runtime, or a ready-to-use application (coming later: its command is its
+// own, so only the port is set).
+type Kind = "runtime" | "application";
+
+// Persistent storage for the new service: none, a new volume, or an unattached one.
+type VolumeMode = "none" | "new" | "existing";
 
 export function NewServicePage() {
   const { ns } = useParams({ from: "/shell/ns/$ns/new" });
@@ -26,6 +37,7 @@ export function NewServicePage() {
   const models = useModels();
   const info = usePlatformInfo();
   const networks = useNetworks(namespace.data?.id);
+  const volumes = useVolumes(namespace.data?.id);
 
   const [repoUrl, setRepoUrl] = useState("");
   const [ref, setRef] = useState("main");
@@ -40,6 +52,15 @@ export function NewServicePage() {
   const [cells, setCells] = useState(1);
   const [env, setEnv] = useState<EnvRow[]>([]);
   const [networkId, setNetworkId] = useState("");
+  const [kind, setKind] = useState<Kind>("runtime");
+  const [buildScript, setBuildScript] = useState("");
+  const [volumeMode, setVolumeMode] = useState<VolumeMode>("none");
+  const [volumeName, setVolumeName] = useState("");
+  const [volumeNameTouched, setVolumeNameTouched] = useState(false);
+  const [volumeSize, setVolumeSize] = useState("1");
+  const [volumeUnit, setVolumeUnit] = useState<Unit>("GB");
+  const [volumeId, setVolumeId] = useState("");
+  const [mountPath, setMountPath] = useState("data");
 
   const repo = parseRepo(repoUrl);
   // The name follows the repository until the user edits it.
@@ -48,13 +69,22 @@ export function NewServicePage() {
   }, [repo?.name, nameTouched]);
 
   // The runtime comes first; models are the ones that offer it, and tiers belong to a model.
-  const runtimes = allRuntimes(models.data);
-  const selectedRuntime = runtimes.find((r) => r.id === runtime);
+  const everything = allRuntimes(models.data);
+  const runtimes = everything.filter((r) => !r.application);
+  const applications = everything.filter((r) => r.application);
+  const choices = kind === "application" ? applications : runtimes;
+  const selectedRuntime = choices.find((r) => r.id === runtime);
+  const isApp = kind === "application";
   const offers = (m: { runtimes: { id: string }[] }) => m.runtimes.some((r) => r.id === runtime);
   const model = models.data?.find((m) => m.id === modelId);
+  // Switching between runtimes and applications picks the first of the other list.
   useEffect(() => {
-    if (!runtime && runtimes.length) setRuntime(runtimes[0].id);
-  }, [runtimes, runtime]);
+    if (!choices.some((r) => r.id === runtime)) setRuntime(choices[0]?.id ?? "");
+  }, [choices, runtime]);
+  // An application suggests its own port; your code defaults to 3000.
+  useEffect(() => {
+    setPort(isApp ? (selectedRuntime?.default_port ? String(selectedRuntime.default_port) : "") : "3000");
+  }, [isApp, selectedRuntime?.id]);
   useEffect(() => {
     if (!runtime || (model && offers(model))) return;
     const next = models.data?.find(offers);
@@ -64,29 +94,66 @@ export function NewServicePage() {
     if (model && !model.tiers.some((t) => t.id === tier)) setTier(model.tiers[0]?.id ?? "");
   }, [model, tier]);
 
-  // An empty port means a background worker: no URL, no inbound traffic.
-  const isWeb = port.trim() !== "";
+  // Applications usually keep state, so they start with a new volume; your code starts without.
+  useEffect(() => {
+    setVolumeMode(isApp ? "new" : "none");
+  }, [isApp]);
+  // A new volume is named after the service until the user edits it.
+  useEffect(() => {
+    if (!volumeNameTouched) setVolumeName(name ? toServiceName(`${name}-data`) : "");
+  }, [name, volumeNameTouched]);
+  // Only an unattached volume of the chosen model can be attached.
+  const freeVolumes = (volumes.data ?? []).filter((v) => !v.service && v.desired_state !== "deleted" && v.pool === modelId);
+  const existingVolume = freeVolumes.find((v) => v.id === volumeId);
+  useEffect(() => {
+    if (volumeId && !existingVolume) setVolumeId("");
+  }, [volumeId, existingVolume]);
+  const volumeSizeMB = toMB(volumeSize, volumeUnit);
+  const volumeNameTaken = !!volumes.data?.some((v) => v.name === volumeName);
+  const hasVolume = volumeMode !== "none";
+  // A service with a volume runs one cell.
+  useEffect(() => {
+    if (hasVolume) setCells(1);
+  }, [hasVolume]);
+
+  // An empty port means a background worker: no URL, no inbound traffic. An application's
+  // port can be private: reachable only from its network, with no public URL.
+  const hasPort = port.trim() !== "";
+  const isPrivate = hasPort && isApp && !!selectedRuntime?.private;
+  const isWeb = hasPort && !isPrivate;
   const portNumber = Number(port);
-  const portValid = !isWeb || (Number.isInteger(portNumber) && portNumber >= 1 && portNumber <= 65535);
+  const portValid = !hasPort || (Number.isInteger(portNumber) && portNumber >= 1 && portNumber <= 65535);
   const nameValid = DNS_LABEL.test(name);
   const selectedTier = model?.tiers.find((t) => t.id === tier);
   const host = isWeb && name && info.data?.services_domain ? `${name}.${info.data.services_domain}` : "";
   const network = networks.data?.find((n) => n.id === networkId);
 
-  // The first thing still missing, shown under the Deploy button.
-  const missing = !repo
-    ? "Add a repository URL."
-    : !nameValid
-      ? "Choose a valid name."
-      : !entrypoint.trim()
-        ? "Set an entrypoint."
-        : !portValid
-          ? "Use a port between 1 and 65535."
-          : !selectedRuntime
-            ? "Pick a runtime."
-            : !selectedTier
-              ? "Pick a tier."
-              : "";
+  // The first thing still missing, in the page's order, shown under the Deploy button.
+  const missing = !nameValid
+    ? "Choose a valid name."
+    : !selectedRuntime
+      ? isApp
+        ? "No applications are available yet."
+        : "Pick a runtime."
+      : !isApp && !repo
+        ? "Add a repository URL."
+        : !isApp && !entrypoint.trim()
+          ? "Set an entrypoint."
+          : !portValid
+              ? "Use a port between 1 and 65535."
+              : !selectedTier
+                ? "Pick a tier."
+                : volumeMode === "new" && !DNS_LABEL.test(volumeName)
+                  ? "Choose a valid volume name."
+                  : volumeMode === "new" && volumeNameTaken
+                    ? `A volume named ${volumeName} already exists.`
+                    : volumeMode === "new" && !volumeSizeMB
+                      ? "Set the volume's size."
+                      : volumeMode === "existing" && !existingVolume
+                        ? "Choose a volume to attach."
+                        : hasVolume && !mountPath.trim()
+                          ? "Choose where to mount the volume."
+                          : "";
   const ready = !missing && !!namespace.data;
 
   const create = useMutation({
@@ -94,17 +161,30 @@ export function NewServicePage() {
       const svc = await pb.collection("services").create<Service>({
         namespace: namespace.data!.id,
         name,
-        type: isWeb ? "web" : "worker",
-        repo_url: repoUrl.trim(),
-        ref: ref.trim() || "main",
-        root_dir: workDir.trim().replace(/^\/+/, ""),
-        entrypoint: entrypoint.trim(),
-        port: isWeb ? portNumber : 0,
+        type: isPrivate ? "private" : isWeb ? "web" : "worker",
+        // An application has no repository, and its command is its own (the backend sets it).
+        ...(isApp ? {} : { repo_url: repoUrl.trim(), ref: ref.trim() || "main", root_dir: workDir.trim().replace(/^\/+/, ""), build_script: buildScript.trim(), entrypoint: entrypoint.trim() }),
+        port: hasPort ? portNumber : 0,
         tier,
         runtime,
         cell_count: cells,
         network: networkId,
       });
+      // The volume goes on before the first deploy, so the first cell starts with it. If it
+      // can't, the service is removed again rather than left half set up.
+      if (hasVolume) {
+        const mount = { service: svc.id, mount_path: mountPath.trim() };
+        try {
+          if (volumeMode === "new") {
+            await pb.collection("volumes").create<Volume>({ namespace: namespace.data!.id, name: volumeName, pool: modelId, size_mb: volumeSizeMB, ...mount });
+          } else {
+            await pb.collection("volumes").update(existingVolume!.id, mount);
+          }
+        } catch (e) {
+          await pb.collection("services").delete(svc.id).catch(() => {});
+          throw e;
+        }
+      }
       if (env.some((r) => r.key.trim())) {
         await pb.send(`/api/services/${svc.id}/env`, { method: "PUT", body: envPayload(env) });
       }
@@ -113,6 +193,7 @@ export function NewServicePage() {
     },
     onSuccess: (svc) => {
       qc.invalidateQueries({ queryKey: ["services"] });
+      qc.invalidateQueries({ queryKey: ["volumes"] });
       toast.success(`Deploying ${svc.name}`);
       navigate({ to: "/ns/$ns/services/$service", params: { ns, service: svc.name } });
     },
@@ -134,6 +215,56 @@ export function NewServicePage() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-6">
+          <Section title="Name" description="Lowercase letters, digits and dashes. Web services are served at this subdomain.">
+            <div className="flex flex-col gap-2">
+              <Input
+                className="font-mono"
+                value={name}
+                onChange={(e) => {
+                  setNameTouched(true);
+                  setName(toServiceName(e.target.value));
+                }}
+                placeholder="my-app"
+                autoFocus
+                aria-label="Service name"
+                aria-invalid={!!name && !nameValid}
+              />
+              {host && (
+                <p className="text-sm text-muted-foreground">
+                  <span className="font-mono text-foreground">https://{host}</span>
+                </p>
+              )}
+            </div>
+          </Section>
+
+          <Section title="Runtime / Application" description="What your service runs: your own code on a runtime, or a ready-to-use application.">
+            <Tabs value={kind} onValueChange={(v) => setKind(v as Kind)} className="gap-4">
+              <TabsList>
+                <TabsTrigger value="runtime">Runtime</TabsTrigger>
+                <TabsTrigger value="application">Application</TabsTrigger>
+              </TabsList>
+              <TabsContent value="runtime">
+                {models.isLoading ? (
+                  <Skeleton className="h-28" />
+                ) : runtimes.length ? (
+                  <RuntimePicker runtimes={runtimes} value={runtime} onChange={setRuntime} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">No runtimes are available yet. Contact your administrator.</p>
+                )}
+              </TabsContent>
+              <TabsContent value="application">
+                {applications.length ? (
+                  <RuntimePicker runtimes={applications} value={runtime} onChange={setRuntime} />
+                ) : (
+                  <div className="flex flex-col items-center gap-2 border border-dashed px-6 py-10 text-center">
+                    <Package className="size-6 text-muted-foreground" />
+                    <p className="text-sm text-muted-foreground">No ready-to-use applications are available yet.</p>
+                  </div>
+                )}
+              </TabsContent>
+            </Tabs>
+          </Section>
+          {!isApp && (
           <Section title="Repository" description="Public git https url. For a private repository, include an access token.">
             <div className="flex flex-col gap-4">
               <div className="relative">
@@ -147,7 +278,6 @@ export function NewServicePage() {
                   aria-invalid={!!repoUrl.trim() && !repo}
                   spellCheck={false}
                   autoComplete="off"
-                  autoFocus
                 />
               </div>
               {repo ? (
@@ -174,45 +304,41 @@ export function NewServicePage() {
                   <Input id="workdir" className="font-mono" placeholder="/" value={workDir} onChange={(e) => setWorkDir(e.target.value)} spellCheck={false} />
                 </div>
               </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="build" className="flex items-baseline gap-2">
+                  Build script <span className="text-xs font-normal text-muted-foreground">Optional</span>
+                </Label>
+                <Textarea
+                  id="build"
+                  className="min-h-24 font-mono text-sm"
+                  placeholder={"npm ci\nnpm run build"}
+                  value={buildScript}
+                  onChange={(e) => setBuildScript(e.target.value)}
+                  spellCheck={false}
+                />
+                <p className="text-xs text-muted-foreground">Runs after each checkout, in the working directory, with your environment variables. A failing command fails the deploy.</p>
+              </div>
             </div>
           </Section>
 
-          <Section title="Name" description="Lowercase letters, digits and dashes. Web services are served at this subdomain.">
-            <div className="flex flex-col gap-2">
-              <Input
-                className="font-mono"
-                value={name}
-                onChange={(e) => {
-                  setNameTouched(true);
-                  setName(toServiceName(e.target.value));
-                }}
-                placeholder="my-app"
-                aria-label="Service name"
-                aria-invalid={!!name && !nameValid}
-              />
-              {host && (
-                <p className="text-sm text-muted-foreground">
-                  <span className="font-mono text-foreground">https://{host}</span>
-                </p>
-              )}
-            </div>
-          </Section>
+          )}
 
-          <Section title="Runtime" description="What your code runs on.">
-            {models.isLoading ? (
-              <Skeleton className="h-28" />
-            ) : runtimes.length ? (
-              <RuntimePicker runtimes={runtimes} value={runtime} onChange={setRuntime} />
-            ) : (
-              <p className="text-sm text-muted-foreground">No runtimes are available yet. Contact your administrator.</p>
-            )}
-          </Section>
-
-          <Section title="Entrypoint" description="The command that starts your service, run from the working directory.">
+          <Section
+            title="Entrypoint"
+            description={isApp ? "The application's own command; you choose its port." : "The command that starts your service, run from the working directory."}
+          >
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
               <div className="grid gap-1.5">
                 <Label htmlFor="entry">Command</Label>
-                <Input id="entry" className="font-mono" placeholder={selectedRuntime?.example_entrypoint || "./start.sh"} value={entrypoint} onChange={(e) => setEntrypoint(e.target.value)} spellCheck={false} />
+                <Input
+                  id="entry"
+                  className="font-mono"
+                  placeholder={isApp ? "Set by the application" : selectedRuntime?.example_entrypoint || "./start.sh"}
+                  value={isApp ? (selectedRuntime?.entrypoint ?? "") : entrypoint}
+                  onChange={(e) => setEntrypoint(e.target.value)}
+                  disabled={isApp}
+                  spellCheck={false}
+                />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="port">Port</Label>
@@ -228,14 +354,22 @@ export function NewServicePage() {
               </div>
             </div>
             <div className={cn("mt-4 flex items-start gap-3 border p-3 text-sm transition-colors", isWeb ? "border-primary/40 bg-primary/5" : "bg-muted/40")}>
-              {isWeb ? <Globe className="mt-0.5 size-4 shrink-0 text-primary" /> : <Workflow className="mt-0.5 size-4 shrink-0" />}
+              {isWeb ? <Globe className="mt-0.5 size-4 shrink-0 text-primary" /> : isPrivate ? <Lock className="mt-0.5 size-4 shrink-0" /> : <Workflow className="mt-0.5 size-4 shrink-0" />}
               <div>
-                <div className="font-medium">{isWeb ? "Web service" : "Worker"}</div>
+                <div className="font-medium">{isWeb ? "Web service" : isPrivate ? "Private service" : "Worker"}</div>
                 <div className="text-muted-foreground">
                   {isWeb ? (
                     <>
                       Receives HTTPS traffic on <span className="font-mono text-foreground">$PORT</span>. Leave the port empty for a background worker.
                     </>
+                  ) : isPrivate ? (
+                    network ? (
+                      <>
+                        Reachable only inside its network, at <span className="font-mono text-foreground">{privateName(name || "my-app", network.name)}:{port}</span>. No public URL.
+                      </>
+                    ) : (
+                      "Reachable only inside its network, with no public URL. Pick a private network below so your other services can reach it."
+                    )
                   ) : (
                     "Runs in the background with no public URL, for queue consumers, bots and scheduled work."
                   )}
@@ -266,10 +400,87 @@ export function NewServicePage() {
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <div className="font-medium">Cells</div>
-                    <div className="text-sm text-muted-foreground">Identical copies of your service{isWeb ? ", with traffic balanced across them" : ""}.</div>
+                    <div className="text-sm text-muted-foreground">
+                      {hasVolume ? "A service with a volume runs one cell." : `Identical copies of your service${isWeb ? ", with traffic balanced across them" : ""}.`}
+                    </div>
                   </div>
-                  <CellStepper value={cells} onChange={setCells} />
+                  {!hasVolume && <CellStepper value={cells} onChange={setCells} />}
                 </div>
+              </div>
+            )}
+          </Section>
+
+          <Section title="Volume" description="Persistent storage that keeps its data across deploys and restarts." optional>
+            <Tabs value={volumeMode} onValueChange={(v) => setVolumeMode(v as VolumeMode)} className="gap-4">
+              <TabsList>
+                <TabsTrigger value="none">None</TabsTrigger>
+                <TabsTrigger value="new">New volume</TabsTrigger>
+                <TabsTrigger value="existing">Existing volume</TabsTrigger>
+              </TabsList>
+              <TabsContent value="none">
+                <p className="text-sm text-muted-foreground">Files written by the service are lost when it restarts or deploys. You can attach a volume later.</p>
+              </TabsContent>
+              <TabsContent value="new">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="vol-name">Name</Label>
+                    <Input
+                      id="vol-name"
+                      className="font-mono"
+                      placeholder="my-app-data"
+                      value={volumeName}
+                      onChange={(e) => {
+                        setVolumeNameTouched(true);
+                        setVolumeName(toServiceName(e.target.value));
+                      }}
+                      aria-invalid={volumeNameTaken}
+                      spellCheck={false}
+                    />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="vol-size">Size</Label>
+                    <SizeInput id="vol-size" value={volumeSize} unit={volumeUnit} onValue={setVolumeSize} onUnit={setVolumeUnit} />
+                  </div>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">Space is used as data is written, up to the size. Volumes can grow later, never shrink.</p>
+              </TabsContent>
+              <TabsContent value="existing">
+                {freeVolumes.length ? (
+                  <Select value={volumeId} onValueChange={setVolumeId}>
+                    <SelectTrigger aria-label="Volume" className="w-full sm:w-80">
+                      <SelectValue placeholder="Choose a volume" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {freeVolumes.map((v) => (
+                        <SelectItem key={v.id} value={v.id}>
+                          <span className="font-mono">{v.name}</span>
+                          <span className="text-muted-foreground">{formatMemory(v.size_mb)}</span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No unattached volumes{models.data && models.data.length > 1 && model ? ` on ${model.name}` : ""}.{" "}
+                    <Link to="/ns/$ns/volumes" params={{ ns }} className="text-foreground underline underline-offset-4">
+                      Manage volumes
+                    </Link>
+                  </p>
+                )}
+              </TabsContent>
+            </Tabs>
+            {hasVolume && (
+              <div className="mt-4 grid gap-1.5">
+                <Label htmlFor="vol-path">Mount path</Label>
+                <div className="flex items-center gap-1 font-mono text-sm">
+                  <span className="text-muted-foreground">/srv/</span>
+                  <Input id="vol-path" className="font-mono" value={mountPath} onChange={(e) => setMountPath(e.target.value)} placeholder="data" spellCheck={false} />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {isApp
+                    ? "Where the application keeps its data."
+                    : "A directory in your repository. Anything the repository has there is hidden while the volume is mounted."}
+                </p>
               </div>
             )}
           </Section>
@@ -304,14 +515,18 @@ export function NewServicePage() {
           <Card className="gap-4">
             <CardHeader>
               <CardTitle className="font-mono">{name || "my-app"}</CardTitle>
-              <CardDescription>{isWeb ? "Web service" : "Worker"}</CardDescription>
+              <CardDescription>{isWeb ? "Web service" : isPrivate ? "Private service" : "Worker"}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4 text-sm">
               <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2">
-                <Row label="Source">{repo ? <span className="font-mono">{repo.path}</span> : "—"}</Row>
-                <Row label="Branch">
-                  <span className="font-mono">{ref || "main"}</span>
-                </Row>
+                {!isApp && (
+                  <>
+                    <Row label="Source">{repo ? <span className="font-mono">{repo.path}</span> : "—"}</Row>
+                    <Row label="Branch">
+                      <span className="font-mono">{ref || "main"}</span>
+                    </Row>
+                  </>
+                )}
                 {host && (
                   <Row label="URL">
                     <span className="font-mono text-xs leading-5">{host}</span>
@@ -322,7 +537,7 @@ export function NewServicePage() {
                     <span className="font-mono">{network.name}</span>
                   </Row>
                 )}
-                <Row label="Runtime">
+                <Row label={kind === "application" ? "Application" : "Runtime"}>
                   {selectedRuntime ? (
                     <span className="inline-flex items-center gap-1.5">
                       <RuntimeIcon runtime={selectedRuntime} className="size-4" />
@@ -338,6 +553,17 @@ export function NewServicePage() {
                     {cells} × {selectedTier?.name ?? "—"}
                   </span>
                 </Row>
+                {hasVolume && (
+                  <Row label="Volume">
+                    <span className="font-mono text-xs leading-5">
+                      {volumeMode === "new"
+                        ? `${volumeName || "—"} · ${volumeSizeMB ? formatMemory(volumeSizeMB) : "—"}`
+                        : existingVolume
+                          ? `${existingVolume.name} · ${formatMemory(existingVolume.size_mb)}`
+                          : "—"}
+                    </span>
+                  </Row>
+                )}
                 {selectedTier && (
                   <Row label="Total">
                     <span className="font-mono text-xs leading-5">

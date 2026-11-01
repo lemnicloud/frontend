@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Copy, ExternalLink, GitBranch, GitCommitHorizontal, Globe, Loader2, Rocket, Trash2, Workflow } from "lucide-react";
+import { ChevronDown, Copy, ExternalLink, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { pb, serviceHost, type Cell, type Deployment, type EnvVar, type Service } from "@/lib/pb";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
@@ -62,17 +62,24 @@ export function ServicePage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-4">
           <div className="brand-gradient flex size-12 items-center justify-center text-white">
-            {s.type === "web" ? <Globe className="size-5" /> : <Workflow className="size-5" />}
+            {s.type === "web" ? <Globe className="size-5" /> : s.type === "private" ? <Lock className="size-5" /> : <Workflow className="size-5" />}
           </div>
           <div>
             <h1 className="text-2xl">{s.name}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <StatusLabel health={health} />
-              <span className="inline-flex items-center gap-1.5">
-                <GitBranch className="size-4" />
-                <span className="font-mono">{repo?.path ?? s.repo_url}</span>
-              </span>
-              <span>{s.type === "web" ? "Web service" : "Worker"}</span>
+              {s.repo_url ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <GitBranch className="size-4" />
+                  <span className="font-mono">{repo?.path ?? s.repo_url}</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5">
+                  <RuntimeIcon runtime={runtime} className="size-4" />
+                  {runtime?.name ?? "Application"}
+                </span>
+              )}
+              <span>{s.type === "web" ? "Web service" : s.type === "private" ? "Private service" : "Worker"}</span>
             </div>
           </div>
         </div>
@@ -84,7 +91,7 @@ export function ServicePage() {
               </a>
             </Button>
           )}
-          <DeployButton service={s} />
+          <DeployButton service={s} canPickRef={!!s.repo_url} />
         </div>
       </div>
 
@@ -109,6 +116,14 @@ export function ServicePage() {
                     <a href={`https://${host}`} target="_blank" rel="noreferrer" className="font-mono text-sm hover:underline">
                       {host}
                     </a>
+                  ) : s.type === "private" ? (
+                    network ? (
+                      <span className="font-mono text-sm">
+                        {privateName(s.name, network.name)}:{s.port}
+                      </span>
+                    ) : (
+                      <span className="text-sm text-muted-foreground">Private: put it in a network to reach it</span>
+                    )
                   ) : (
                     <span className="text-sm text-muted-foreground">None: workers have no public URL</span>
                   )}
@@ -122,12 +137,26 @@ export function ServicePage() {
                     <span className="text-sm text-muted-foreground">Not deployed</span>
                   )}
                 </Field>
-                <Field label="Branch">
-                  <span className="font-mono text-sm">{s.ref}</span>
-                </Field>
+                {s.repo_url && (
+                  <Field label="Branch">
+                    <span className="font-mono text-sm">{s.ref}</span>
+                  </Field>
+                )}
                 <Field label="Entrypoint">
                   <span className="font-mono text-sm">{s.entrypoint}</span>
                 </Field>
+                {s.repo_url && (
+                <Field label="Build">
+                  {s.build_script ? (
+                    <span className="truncate font-mono text-sm" title={s.build_script}>
+                      {s.build_script.split("\n")[0]}
+                      {s.build_script.includes("\n") ? " …" : ""}
+                    </span>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">None</span>
+                  )}
+                </Field>
+                )}
                 <Field label="Runtime">
                   <span className="inline-flex items-center gap-1.5 text-sm">
                     <RuntimeIcon runtime={runtime} className="size-4" />
@@ -195,7 +224,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function DeployButton({ service }: { service: Service }) {
+function DeployButton({ service, canPickRef }: { service: Service; canPickRef: boolean }) {
   const qc = useQueryClient();
   const [ref, setRef] = useState("");
   const [open, setOpen] = useState(false);
@@ -213,6 +242,7 @@ function DeployButton({ service }: { service: Service }) {
       <Button size="lg" onClick={() => deploy.mutate("")} disabled={deploy.isPending}>
         {deploy.isPending ? <Loader2 className="animate-spin" /> : <Rocket />} Deploy
       </Button>
+      {canPickRef && (
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button size="lg" className="border-l border-primary-foreground/20 px-2" aria-label="Deploy another ref">
@@ -235,6 +265,7 @@ function DeployButton({ service }: { service: Service }) {
           </form>
         </PopoverContent>
       </Popover>
+      )}
     </div>
   );
 }
@@ -291,7 +322,7 @@ function DeploymentCard({ deployment: d, current, compact }: { deployment: Deplo
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <GitCommitHorizontal className="size-4 shrink-0 text-muted-foreground" />
           <span className="font-mono text-sm">{shortSha(rel?.commit_sha) || "…"}</span>
-          <span className="truncate text-sm text-muted-foreground">{d.kind === "env_change" ? "Environment variables changed" : `Deploy of ${rel?.ref}`}</span>
+          <span className="truncate text-sm text-muted-foreground">{d.kind === "env_change" ? "Environment variables changed" : rel?.ref ? `Deploy of ${rel.ref}` : "Deploy"}</span>
           {current && <span className="border px-1.5 text-xs">latest</span>}
         </div>
         <span className="font-mono text-xs text-muted-foreground">v{rel?.version}</span>
@@ -307,6 +338,12 @@ function DeploymentCard({ deployment: d, current, compact }: { deployment: Deplo
               </li>
             ))}
           </ol>
+          {rel?.build_log && (
+            <details className="mt-3" open={d.status === "failed"}>
+              <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">Build log</summary>
+              <pre className="mt-2 max-h-80 overflow-auto border bg-muted/40 p-3 font-mono text-xs whitespace-pre-wrap">{rel.build_log}</pre>
+            </details>
+          )}
         </CardFooter>
       )}
     </Card>

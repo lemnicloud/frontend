@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Boxes, ExternalLink, GitBranch, GitCommitHorizontal, Plus, Search, Workflow } from "lucide-react";
+import { Boxes, ExternalLink, GitBranch, GitCommitHorizontal, Lock, Package, Plus, Search, Workflow } from "lucide-react";
 import { pb, serviceHost, type Cell, type Deployment, type Namespace, type Model, type Service } from "@/lib/pb";
 import { parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { serviceHealth, StatusLabel } from "@/components/status";
@@ -95,7 +95,7 @@ function ServiceCard({ ns, service: s, cells, latest, tier, domain }: { ns: stri
       <Link to="/ns/$ns/services/$service" params={{ ns, service: s.name }} className="absolute inset-0 z-0" aria-label={`Open ${s.name}`} />
       <CardHeader className="flex flex-row items-start gap-3 border-b px-4 py-4">
         <div className="flex size-9 shrink-0 items-center justify-center border bg-muted">
-          {s.type === "web" ? <Boxes className="size-4" /> : <Workflow className="size-4" />}
+          {s.type === "web" ? <Boxes className="size-4" /> : s.type === "private" ? <Lock className="size-4" /> : <Workflow className="size-4" />}
         </div>
         <div className="min-w-0 flex-1">
           <div className="truncate font-mono font-semibold">{s.name}</div>
@@ -104,7 +104,7 @@ function ServiceCard({ ns, service: s, cells, latest, tier, domain }: { ns: stri
               {host} <ExternalLink className="size-3 shrink-0" />
             </a>
           ) : (
-            <div className="text-xs text-muted-foreground">Worker · no public URL</div>
+            <div className="text-xs text-muted-foreground">{s.type === "private" ? `Private · port ${s.port}` : "Worker · no public URL"}</div>
           )}
         </div>
         <StatusLabel health={health} className="text-xs" />
@@ -120,12 +120,19 @@ function ServiceCard({ ns, service: s, cells, latest, tier, domain }: { ns: stri
         ) : (
           <div className="text-muted-foreground">Never deployed</div>
         )}
-        <div className="flex items-center gap-2 text-muted-foreground">
-          <GitBranch className="size-4 shrink-0" />
-          <span className="truncate font-mono text-xs">
-            {repo ? repo.path : s.repo_url} <span className="text-foreground">@{s.ref}</span>
-          </span>
-        </div>
+        {s.repo_url ? (
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <GitBranch className="size-4 shrink-0" />
+            <span className="truncate font-mono text-xs">
+              {repo ? repo.path : s.repo_url} <span className="text-foreground">@{s.ref}</span>
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Package className="size-4 shrink-0" />
+            <span className="text-xs">Application</span>
+          </div>
+        )}
         <div className="mt-1 flex gap-4 font-mono text-xs text-muted-foreground">
           <span>
             <span className="text-foreground tabular-nums">{running}</span>/{s.cell_count} cells

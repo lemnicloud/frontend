@@ -192,9 +192,9 @@ function VolumeCard({ ns, volume: v, models, services }: { ns: string; volume: V
 }
 
 const units = { MB: 1, GB: 1024 } as const;
-type Unit = keyof typeof units;
+export type Unit = keyof typeof units;
 
-function SizeInput({ value, unit, onValue, onUnit, id }: { value: string; unit: Unit; onValue: (v: string) => void; onUnit: (u: Unit) => void; id: string }) {
+export function SizeInput({ value, unit, onValue, onUnit, id }: { value: string; unit: Unit; onValue: (v: string) => void; onUnit: (u: Unit) => void; id: string }) {
   return (
     <div className="flex gap-2">
       <Input id={id} className="font-mono" inputMode="decimal" value={value} onChange={(e) => onValue(e.target.value.replace(/[^0-9.]/g, ""))} />
@@ -211,7 +211,7 @@ function SizeInput({ value, unit, onValue, onUnit, id }: { value: string; unit: 
   );
 }
 
-function toMB(value: string, unit: Unit) {
+export function toMB(value: string, unit: Unit) {
   const n = Number(value);
   return Number.isFinite(n) && n > 0 ? Math.round(n * units[unit]) : 0;
 }

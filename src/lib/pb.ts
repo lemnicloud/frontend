@@ -14,10 +14,11 @@ export interface Namespace extends RecordModel {
 export interface Service extends RecordModel {
   namespace: string;
   name: string;
-  type: "web" | "worker" | "cron";
+  type: "web" | "private" | "worker" | "cron";
   repo_url: string;
   ref: string;
   root_dir: string;
+  build_script: string;
   runtime: string;
   entrypoint: string;
   port: number;
@@ -93,6 +94,8 @@ export interface Release extends RecordModel {
   commit_sha: string;
   status: string;
   error: string;
+  build_script: string;
+  build_log: string;
 }
 
 export interface Deployment extends RecordModel {
@@ -129,5 +132,16 @@ export interface Model {
   name: string;
   description: string;
   tiers: { id: string; name: string; cpu: number; memory_mb: number }[];
-  runtimes: { id: string; name: string; description: string; icon: string; example_entrypoint: string }[];
+  runtimes: {
+    id: string;
+    name: string;
+    description: string;
+    icon: string;
+    example_entrypoint: string;
+    /** A ready-to-use application: its own command, a default port, maybe private. */
+    application: boolean;
+    entrypoint?: string;
+    default_port?: number;
+    private: boolean;
+  }[];
 }
