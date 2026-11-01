@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
-import { LogOut, Monitor, Moon, Shield, Sun, User } from "lucide-react";
+import { LogOut, Monitor, Moon, Sun, User } from "lucide-react";
 import { useTheme } from "next-themes";
 import { pb, currentUser } from "@/lib/pb";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -99,11 +99,6 @@ function AccountMenu() {
         <DropdownMenuGroup>
           <DropdownMenuItem onClick={() => navigate({ to: "/ns/$ns", params: { ns: handle } })}>
             <User /> Personal namespace
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <a href="/_/" target="_blank" rel="noreferrer">
-              <Shield /> Operator dashboard
-            </a>
           </DropdownMenuItem>
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>

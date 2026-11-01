@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Boxes, Check, ChevronsUpDown, HardDrive, Network, Plus, Settings, Shield, User, Users } from "lucide-react";
+import { Activity, Boxes, Check, ChevronsUpDown, HardDrive, Network, Plus, Settings, User, Users } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Namespace } from "@/lib/pb";
 import { SLUG, toSlug } from "@/lib/format";
@@ -9,7 +9,6 @@ import { usePlatformInfo } from "@/components/service-controls";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -80,18 +79,6 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Operator dashboard">
-              <a href="/_/" target="_blank" rel="noreferrer">
-                <Shield />
-                <span>Operator dashboard</span>
-              </a>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );
