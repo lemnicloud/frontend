@@ -16,7 +16,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { privateName, useNetworks } from "@/pages/Networks";
+import { AttachVolume, useVolumes, VolumeState, volumeUsage } from "@/pages/Volumes";
 
 const live = { refetchInterval: 2000 };
 
@@ -175,6 +177,7 @@ export function ServicePage() {
 
         <TabsContent value="settings" className="flex flex-col gap-6">
           <ScaleCard service={s} />
+          <VolumesCard ns={ns} service={s} />
           <NetworkCard ns={ns} service={s} />
           <DangerZone ns={ns} service={s} />
         </TabsContent>
@@ -374,6 +377,8 @@ function EnvironmentCard({ service }: { service: Service }) {
 }
 
 function ScaleCard({ service }: { service: Service }) {
+  const volumes = useVolumes(service.namespace);
+  const hasVolumes = (volumes.data ?? []).some((v) => v.service === service.id && v.desired_state === "present");
   const qc = useQueryClient();
   const models = useModels();
   const [tier, setTier] = useState(service.tier);
@@ -421,7 +426,11 @@ function ScaleCard({ service }: { service: Service }) {
               </div>
             )}
           </div>
-          <CellStepper value={cells} onChange={setCells} />
+          {hasVolumes ? (
+            <span className="text-sm text-muted-foreground">One cell: the service has a volume.</span>
+          ) : (
+            <CellStepper value={cells} onChange={setCells} />
+          )}
         </div>
       </CardContent>
       <CardFooter className="justify-end gap-2 border-t">
@@ -492,6 +501,75 @@ function NetworkCard({ ns, service }: { ns: string; service: Service }) {
           Apply
         </Button>
       </CardFooter>
+    </Card>
+  );
+}
+
+function VolumesCard({ ns, service }: { ns: string; service: Service }) {
+  const qc = useQueryClient();
+  const volumes = useVolumes(service.namespace);
+  const models = useModels();
+  const [attaching, setAttaching] = useState(false);
+  const attached = (volumes.data ?? []).filter((v) => v.service === service.id);
+  const pool = models.data?.find((m) => m.tiers.some((t) => t.id === service.tier))?.id;
+  const free = (volumes.data ?? []).filter((v) => !v.service && v.desired_state === "present" && v.pool === pool);
+  const detach = useMutation({
+    mutationFn: (id: string) => pb.collection("volumes").update(id, { service: "", mount_path: "" }),
+    onSuccess: () => {
+      toast.success("Detached. The service restarts without it.");
+      qc.invalidateQueries({ queryKey: ["volumes"] });
+    },
+    onError: (e: any) => toast.error(e?.response?.message ?? e.message),
+  });
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Volumes</CardTitle>
+        <CardDescription>
+          Persistent storage mounted into the service. With a volume the service runs one cell, and deploys restart it.{" "}
+          <Link to="/ns/$ns/volumes" params={{ ns }} className="text-foreground underline underline-offset-4">
+            Manage volumes
+          </Link>
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2">
+        {attached.length ? (
+          attached.map((v) => (
+            <div key={v.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border px-3 py-2 text-sm">
+              <div className="flex flex-col">
+                <span>
+                  <span className="font-mono">/srv/{v.mount_path}</span>
+                  <span className="text-muted-foreground"> · {v.name}</span>
+                </span>
+                <span className="text-xs text-muted-foreground">{volumeUsage(v)}</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <VolumeState volume={v} />
+                <Button variant="ghost" size="sm" disabled={detach.isPending} onClick={() => detach.mutate(v.id)}>
+                  Detach
+                </Button>
+              </div>
+            </div>
+          ))
+        ) : (
+          <p className="text-sm text-muted-foreground">No volumes attached.</p>
+        )}
+      </CardContent>
+      <CardFooter className="justify-end border-t">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span>
+              <Button variant="outline" disabled={!free.length || service.cell_count > 1} onClick={() => setAttaching(true)}>
+                Attach a volume
+              </Button>
+            </span>
+          </TooltipTrigger>
+          {(!free.length || service.cell_count > 1) && (
+            <TooltipContent>{service.cell_count > 1 ? "Scale to one cell first." : "No unattached volume on this service's model."}</TooltipContent>
+          )}
+        </Tooltip>
+      </CardFooter>
+      <AttachVolume service={service} volumes={free} models={models.data ?? []} open={attaching} onOpenChange={setAttaching} />
     </Card>
   );
 }

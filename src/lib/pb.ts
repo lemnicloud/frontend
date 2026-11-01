@@ -31,6 +31,20 @@ export interface Service extends RecordModel {
   expand?: { release?: Release };
 }
 
+/** Persistent storage a namespace owns, attached to at most one service at a path under /srv. */
+export interface Volume extends RecordModel {
+  namespace: string;
+  name: string;
+  pool: string;
+  size_mb: number;
+  service: string;
+  mount_path: string;
+  desired_state: "present" | "deleted";
+  status: "pending" | "ready" | "failed";
+  used_bytes: number;
+  last_error: string;
+}
+
 /** A private network in a namespace: its services reach each other by name. */
 export interface Network extends RecordModel {
   namespace: string;

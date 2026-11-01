@@ -16,6 +16,7 @@ import { NewServicePage } from "@/pages/NewService";
 import { ServicePage } from "@/pages/Service";
 import { ActivityPage, MembersPage, SettingsPage } from "@/pages/Namespace";
 import { NetworksPage } from "@/pages/Networks";
+import { VolumesPage } from "@/pages/Volumes";
 
 const rootRoute = createRootRoute({ component: Outlet });
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/login", component: Login });
@@ -47,6 +48,7 @@ const indexRoute = createRoute({
 const nsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns", component: OverviewPage });
 const newRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/new", component: NewServicePage });
 const activityRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/activity", component: ActivityPage });
+const volumesRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/volumes", component: VolumesPage });
 const networksRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/networks", component: NetworksPage });
 const membersRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/members", component: MembersPage });
 const settingsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/settings", component: SettingsPage });
@@ -55,7 +57,7 @@ const serviceRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/
 const router = createRouter({
   routeTree: rootRoute.addChildren([
     loginRoute,
-    shellRoute.addChildren([indexRoute, nsRoute, newRoute, activityRoute, networksRoute, membersRoute, settingsRoute, serviceRoute]),
+    shellRoute.addChildren([indexRoute, nsRoute, newRoute, activityRoute, volumesRoute, networksRoute, membersRoute, settingsRoute, serviceRoute]),
   ]),
   basepath: "/app",
 });

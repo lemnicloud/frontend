@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Boxes, Check, ChevronsUpDown, Network, Plus, Settings, Shield, User, Users } from "lucide-react";
+import { Activity, Boxes, Check, ChevronsUpDown, HardDrive, Network, Plus, Settings, Shield, User, Users } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Namespace } from "@/lib/pb";
 import { toServiceName } from "@/lib/format";
@@ -47,6 +47,7 @@ export function AppSidebar() {
   const nav = ns
     ? [
         { label: "Services", icon: Boxes, to: "/ns/$ns", match: (p: string) => p === `/app/ns/${ns}` || p.includes("/services/") || p.endsWith("/new") },
+        { label: "Volumes", icon: HardDrive, to: "/ns/$ns/volumes", match: (p: string) => p.endsWith("/volumes") },
         { label: "Networks", icon: Network, to: "/ns/$ns/networks", match: (p: string) => p.endsWith("/networks") },
         { label: "Activity", icon: Activity, to: "/ns/$ns/activity", match: (p: string) => p.endsWith("/activity") },
         { label: "Members", icon: Users, to: "/ns/$ns/members", match: (p: string) => p.endsWith("/members") },
