@@ -39,7 +39,7 @@ export function NewServicePage() {
   const usage = useNamespaceUsage(namespace.data?.id);
 
   const [repoUrl, setRepoUrl] = useState("");
-  const [ref, setRef] = useState("main");
+  const [ref, setRef] = useState("master");
   const [workDir, setWorkDir] = useState("");
   const [name, setName] = useState("");
   const [nameTouched, setNameTouched] = useState(false);
@@ -180,7 +180,7 @@ export function NewServicePage() {
         name,
         type: isPrivate ? "private" : isWeb ? "web" : "worker",
         // An application has no repository, and its command is its own (the backend sets it).
-        ...(isApp ? {} : { repo_url: repoUrl.trim(), ref: ref.trim() || "main", root_dir: workDir.trim().replace(/^\/+/, ""), build_script: buildScript.trim(), entrypoint: entrypoint.trim() }),
+        ...(isApp ? {} : { repo_url: repoUrl.trim(), ref: ref.trim() || "master", root_dir: workDir.trim().replace(/^\/+/, ""), build_script: buildScript.trim(), entrypoint: entrypoint.trim() }),
         port: hasPort ? portNumber : 0,
         tier,
         runtime,
@@ -572,7 +572,7 @@ export function NewServicePage() {
                   <>
                     <Row label="Source">{repo ? <span className="font-mono">{repo.path}</span> : "—"}</Row>
                     <Row label="Branch">
-                      <span className="font-mono">{ref || "main"}</span>
+                      <span className="font-mono">{ref || "master"}</span>
                     </Row>
                   </>
                 )}
