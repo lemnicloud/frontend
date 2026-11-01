@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { useNamespace } from "@/pages/Overview";
 import { privateName, useNetworks } from "@/pages/Networks";
 import { SizeInput, toMB, useVolumes, type Unit } from "@/pages/Volumes";
-import { allRuntimes, CellStepper, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, TierSlider, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, CellStepper, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, TierSlider, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -75,6 +75,11 @@ export function NewServicePage() {
   const choices = kind === "application" ? applications : runtimes;
   const selectedRuntime = choices.find((r) => r.id === runtime);
   const isApp = kind === "application";
+  // A runtime can require variables. Those rows stay, and a required secret stays a secret.
+  useEffect(() => {
+    if (!selectedRuntime) return;
+    setEnv((rows) => applyRequired(rows, selectedRuntime.required_envs));
+  }, [selectedRuntime]);
   const offers = (m: { runtimes: { id: string }[] }) => m.runtimes.some((r) => r.id === runtime);
   const model = models.data?.find((m) => m.id === modelId);
   // Switching between runtimes and applications picks the first of the other list.
@@ -127,6 +132,7 @@ export function NewServicePage() {
   const selectedTier = model?.tiers.find((t) => t.id === tier);
   const host = isWeb && name && info.data?.services_domain ? `${name}.${info.data.services_domain}` : "";
   const network = networks.data?.find((n) => n.id === networkId);
+  const missingRequired = env.find((r) => r.required && !r.stored && !r.value.trim());
 
   // The first thing still missing, in the page's order, shown under the Deploy button.
   const missing = !nameValid
@@ -153,7 +159,9 @@ export function NewServicePage() {
                         ? "Choose a volume to attach."
                         : hasVolume && !mountPath.trim()
                           ? "Choose where to mount the volume."
-                          : "";
+                          : missingRequired
+                            ? `Set ${missingRequired.key}.`
+                            : "";
   const ready = !missing && !!namespace.data;
 
   const create = useMutation({
@@ -506,7 +514,15 @@ export function NewServicePage() {
             )}
           </Section>
 
-          <Section title="Environment variables" description="Available to your service at startup. Secrets are write-only." optional>
+          <Section
+            title="Environment variables"
+            description={
+              missingRequired || env.some((r) => r.required)
+                ? "This runtime needs the variables below before it can start. A required one can't be removed, and a required secret stays a secret."
+                : "Available to your service at startup. Secrets are write-only."
+            }
+            optional={!env.some((r) => r.required)}
+          >
             <EnvEditor rows={env} onChange={setEnv} />
           </Section>
         </div>

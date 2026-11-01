@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { pb, serviceHost, type Cell, type Deployment, type EnvVar, type Service } from "@/lib/pb";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
-import { allRuntimes, CellStepper, EnvEditor, envPayload, findTier, Metric, NetworkSelect, RuntimeIcon, TierSlider, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, CellStepper, EnvEditor, envPayload, findTier, Metric, NetworkSelect, RuntimeIcon, TierSlider, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -352,14 +352,18 @@ function DeploymentCard({ deployment: d, current, compact }: { deployment: Deplo
 
 function EnvironmentCard({ service }: { service: Service }) {
   const qc = useQueryClient();
+  const models = useModels();
+  const required = allRuntimes(models.data).find((r) => r.id === service.runtime)?.required_envs;
   const vars = useQuery({
     queryKey: ["env", service.id, service.env_version],
     queryFn: () => pb.collection("env_vars").getFullList<EnvVar>({ filter: pb.filter("service = {:s}", { s: service.id }), sort: "key" }),
   });
   const [rows, setRows] = useState<EnvRow[]>([]);
   useEffect(() => {
-    if (vars.data) setRows(vars.data.map((v) => ({ key: v.key, value: v.secret ? "" : v.value, secret: v.secret, stored: v.secret })));
-  }, [vars.data]);
+    if (vars.data) {
+      setRows(applyRequired(vars.data.map((v) => ({ key: v.key, value: v.secret ? "" : v.value, secret: v.secret, stored: v.secret })), required));
+    }
+  }, [vars.data, required]);
   const save = useMutation({
     mutationFn: () => pb.send<{ changed: boolean }>(`/api/services/${service.id}/env`, { method: "PUT", body: envPayload(rows) }),
     onSuccess: (r) => {
@@ -382,7 +386,11 @@ function EnvironmentCard({ service }: { service: Service }) {
       <Card>
         <CardHeader>
           <CardTitle>Environment variables</CardTitle>
-          <CardDescription>Saving makes a new release of the running code and rolls the cells onto it, without downtime.</CardDescription>
+          <CardDescription>
+            {rows.some((r) => r.required)
+              ? "This runtime requires some variables, listed first. Saving makes a new release of the running code and rolls the cells onto it."
+              : "Saving makes a new release of the running code and rolls the cells onto it, without downtime."}
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <EnvEditor rows={rows} onChange={setRows} />

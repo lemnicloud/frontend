@@ -203,6 +203,38 @@ export interface EnvRow {
   secret: boolean;
   /** A stored secret: its value is never shown, and leaving it empty keeps it. */
   stored: boolean;
+  /** Set by the runtime: the row can't be removed or renamed. */
+  required?: boolean;
+  description?: string;
+  /** The runtime requires this value to be a secret, so the switch stays on. */
+  lockSecret?: boolean;
+}
+
+export type RequiredEnvs = NonNullable<Model["runtimes"][number]["required_envs"]>;
+
+/** Puts a runtime's required variables first and locks them. Filled-in rows from a previous runtime stay. */
+export function applyRequired(rows: EnvRow[], required?: RequiredEnvs): EnvRow[] {
+  const spec = required ?? {};
+  const used = new Set<string>();
+  const head: EnvRow[] = [];
+  for (const [key, s] of Object.entries(spec)) {
+    used.add(key);
+    const prev = rows.find((r) => r.key === key);
+    head.push({
+      key,
+      value: prev?.value ?? "",
+      secret: s.secret || !!prev?.secret,
+      stored: prev?.stored ?? false,
+      required: true,
+      description: s.description || undefined,
+      lockSecret: s.secret,
+    });
+  }
+  const rest = rows.filter((r) => !used.has(r.key) && !r.required);
+  const kept = rows
+    .filter((r) => r.required && !used.has(r.key) && (r.value.trim() !== "" || r.stored))
+    .map((r) => ({ ...r, required: false, lockSecret: false, description: undefined }));
+  return [...head, ...rest, ...kept];
 }
 
 /** Edits a set of environment variables, with .env pasting and secrets. */
@@ -223,12 +255,13 @@ export function EnvEditor({ rows, onChange }: { rows: EnvRow[]; onChange: (rows:
         </div>
       )}
       {rows.map((r, i) => (
-        <div key={i} className="grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto_auto] items-center gap-2">
+        <div key={r.required ? r.key : i} className="flex flex-col gap-1">
+        <div className="grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto_auto] items-center gap-2">
           <Input
             className="font-mono"
             placeholder="KEY"
             value={r.key}
-            disabled={r.stored}
+            disabled={r.stored || r.required}
             onChange={(e) => update(i, { key: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "_") })}
             aria-label="Variable name"
           />
@@ -255,15 +288,25 @@ export function EnvEditor({ rows, onChange }: { rows: EnvRow[]; onChange: (rows:
           <Tooltip>
             <TooltipTrigger asChild>
               <span className="flex items-center gap-1.5 px-1">
-                <Switch checked={r.secret} disabled={r.stored} onCheckedChange={(v) => update(i, { secret: v })} aria-label={`Secret ${r.key}`} />
+                <Switch checked={r.secret} disabled={r.stored || r.lockSecret} onCheckedChange={(v) => update(i, { secret: v })} aria-label={`Secret ${r.key}`} />
                 <Lock className={cn("size-3.5", r.secret ? "text-foreground" : "text-muted-foreground/40")} />
               </span>
             </TooltipTrigger>
-            <TooltipContent>Secrets are write-only: nobody can read them back.</TooltipContent>
+            <TooltipContent>{r.lockSecret ? "This runtime requires a secret." : "Secrets are write-only: nobody can read them back."}</TooltipContent>
           </Tooltip>
-          <Button type="button" variant="ghost" size="icon" onClick={() => onChange(rows.filter((_, n) => n !== i))} aria-label={`Remove ${r.key || "variable"}`}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={r.required}
+            title={r.required ? "Required by the runtime" : undefined}
+            onClick={() => onChange(rows.filter((_, n) => n !== i))}
+            aria-label={`Remove ${r.key || "variable"}`}
+          >
             <Trash2 />
           </Button>
+        </div>
+        {r.description && <p className="text-xs text-muted-foreground">{r.description}</p>}
         </div>
       ))}
       <div className="flex flex-wrap gap-2">
@@ -286,7 +329,18 @@ export function EnvEditor({ rows, onChange }: { rows: EnvRow[]; onChange: (rows:
               onClick={() => {
                 const parsed = parseDotenv(paste);
                 const byKey = new Map(rows.map((r) => [r.key, r]));
-                for (const p of parsed) byKey.set(p.key, { key: p.key, value: p.value, secret: byKey.get(p.key)?.secret ?? false, stored: false });
+                for (const p of parsed) {
+                  const prev = byKey.get(p.key);
+                  byKey.set(p.key, {
+                    key: p.key,
+                    value: p.value,
+                    secret: prev?.lockSecret ? true : (prev?.secret ?? false),
+                    stored: false,
+                    required: prev?.required,
+                    description: prev?.description,
+                    lockSecret: prev?.lockSecret,
+                  });
+                }
                 onChange([...byKey.values()].filter((r) => r.key));
                 setPaste("");
                 setPasting(false);

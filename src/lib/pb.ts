@@ -143,5 +143,7 @@ export interface Model {
     entrypoint?: string;
     default_port?: number;
     private: boolean;
+    /** Variables a service must set. `secret` means the value has to be stored as a secret. */
+    required_envs?: Record<string, { secret: boolean; description?: string }>;
   }[];
 }
