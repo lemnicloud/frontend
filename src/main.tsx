@@ -7,6 +7,7 @@ import "@/styles/theme.css";
 import { pb, currentUser, type Namespace } from "@/lib/pb";
 import { AppSidebar } from "@/components/app-sidebar";
 import { SiteHeader } from "@/components/site-header";
+import { VerificationNotice } from "@/components/verification-notice";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
@@ -31,6 +32,7 @@ const shellRoute = createRoute({
       <AppSidebar />
       <SidebarInset>
         <SiteHeader />
+        <VerificationNotice />
         <Outlet />
       </SidebarInset>
     </SidebarProvider>
