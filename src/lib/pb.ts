@@ -136,9 +136,9 @@ export interface NamespaceUsage {
   used: { cpu: number; memory_mb: number; storage_mb: number };
 }
 
-/** A web service's public hostname: `<name>-<namespace slug>.<domain>`. */
+/** A web service's public hostname: `<name>--<namespace slug>.<domain>`. */
 export function serviceHost(s: Pick<Service, "name" | "type">, slug: string | undefined, domain?: string) {
-  return s.type === "web" && domain && slug ? `${s.name}-${slug}.${domain}` : "";
+  return s.type === "web" && domain && slug ? `${s.name}--${slug}.${domain}` : "";
 }
 
 /** A runner pool as users see it: a named machine model with its tiers and runtimes. */

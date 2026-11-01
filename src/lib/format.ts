@@ -44,13 +44,23 @@ export function parseRepo(url: string) {
   return { host: u.host, path, name: path.split("/").pop() ?? "", hasCredentials: !!(u.username || u.password) };
 }
 
-/** A namespace slug or user handle. The public host is `<name>-<slug>`, one DNS label, so the slug stops at 24. */
+/** A namespace slug or user handle. At most 24 characters, and no "--": that joins the service name to the slug in the public hostname. */
 export const slugMax = 24;
-export const SLUG = /^[a-z0-9]([a-z0-9-]{0,22}[a-z0-9])?$/;
+export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** A service name. With a 24-character slug and the joining hyphen, it stops at 38. */
-export const serviceNameMax = 38;
-export const SERVICE_NAME = /^[a-z0-9]([a-z0-9-]{0,36}[a-z0-9])?$/;
+/** A service name. With a 24-character slug and the "--" separator, it stops at 37. */
+export const serviceNameMax = 37;
+export const SERVICE_NAME = /^[a-z0-9]([a-z0-9-]{0,35}[a-z0-9])?$/;
+
+/** A slug or handle. Consecutive hyphens collapse, so "--" cannot be typed. A trailing hyphen is kept until a letter follows. */
+export function toSlug(s: string) {
+  return s
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+/, "")
+    .slice(0, slugMax);
+}
 
 /** A DNS label from anything (a repo name, typically).
  *  A trailing hyphen is kept so it can be typed; the form rejects it until a letter follows.

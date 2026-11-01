@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, Boxes, Check, ChevronsUpDown, HardDrive, Network, Plus, Settings, Shield, User, Users } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Namespace } from "@/lib/pb";
-import { SLUG, slugMax, toServiceName } from "@/lib/format";
+import { SLUG, toSlug } from "@/lib/format";
 import { usePlatformInfo } from "@/components/service-controls";
 import {
   Sidebar,
@@ -153,7 +153,7 @@ function CreateNamespace({ open, onOpenChange }: { open: boolean; onOpenChange: 
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [name, setName] = useState("");
-  const slug = toServiceName(name, slugMax);
+  const slug = toSlug(name);
   const create = useMutation({
     mutationFn: () => pb.collection("namespaces").create<Namespace>({ slug, display_name: name, kind: "shared" }),
     onSuccess: (n) => {

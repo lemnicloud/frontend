@@ -135,7 +135,7 @@ export function NewServicePage() {
   const portValid = !hasPort || (Number.isInteger(portNumber) && portNumber >= 1 && portNumber <= 65535);
   const nameValid = SERVICE_NAME.test(name);
   const selectedTier = model?.tiers.find((t) => t.id === tier);
-  const host = isWeb && name && namespace.data && info.data?.services_domain ? `${name}-${namespace.data.slug}.${info.data.services_domain}` : "";
+  const host = isWeb && name && namespace.data && info.data?.services_domain ? `${name}--${namespace.data.slug}.${info.data.services_domain}` : "";
   const network = networks.data?.find((n) => n.id === networkId);
   const missingRequired = env.find((r) => r.required && !r.stored && !r.value.trim());
 
