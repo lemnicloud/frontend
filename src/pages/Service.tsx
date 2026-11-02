@@ -391,7 +391,7 @@ function EnvironmentCard({ service }: { service: Service }) {
     ["ANGEL_CELL_SLOT", "the cell's slot"],
   ];
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <Card>
         <CardHeader>
           <CardTitle>Environment variables</CardTitle>
