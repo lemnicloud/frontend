@@ -178,5 +178,7 @@ export interface Model {
     min_memory_mb?: number;
     /** The program a console shell runs. Absent means this runtime has no shell. */
     shell?: string;
+    /** Where an application keeps its data, under /srv. Absent means the path can be chosen. */
+    required_mount_path?: string;
   }[];
 }

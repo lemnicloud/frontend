@@ -340,9 +340,11 @@ export function AttachVolume({
   const [path, setPath] = useState(volume ? volume.name : "");
   const target = volume ?? volumes?.find((v) => v.id === volumeId);
   const tierPool = (s: Service) => models.find((m) => m.tiers.some((t) => t.id === s.tier))?.pool;
+  const chosen = service ?? (services ?? []).find((s) => s.id === serviceId);
+  const fixedPath = chosen ? models.flatMap((m) => m.runtimes).find((r) => r.id === chosen.runtime)?.required_mount_path ?? "" : "";
   const candidates = (services ?? []).filter((s) => !target || tierPool(s) === target.pool);
   const save = useMutation({
-    mutationFn: () => pb.collection("volumes").update(target!.id, { service: service?.id ?? serviceId, mount_path: path }),
+    mutationFn: () => pb.collection("volumes").update(target!.id, { service: service?.id ?? serviceId, mount_path: fixedPath || path }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["volumes"] });
       qc.invalidateQueries({ queryKey: ["service"] });
@@ -405,9 +407,11 @@ export function AttachVolume({
             <Label htmlFor="vol-path">Path</Label>
             <div className="flex items-center gap-1 font-mono text-sm">
               <span className="text-muted-foreground">/srv/</span>
-              <Input id="vol-path" className="font-mono" value={path} onChange={(e) => setPath(e.target.value)} placeholder="uploads" spellCheck={false} />
+              <Input id="vol-path" className="font-mono" value={fixedPath || path} onChange={(e) => setPath(e.target.value)} placeholder="uploads" spellCheck={false} disabled={!!fixedPath} />
             </div>
-            <p className="text-xs text-muted-foreground">A directory in your repository. Anything the repository has there is hidden while the volume is mounted.</p>
+            <p className="text-xs text-muted-foreground">
+              {fixedPath ? "This application keeps its data at this path." : "A directory in your repository. Anything the repository has there is hidden while the volume is mounted."}
+            </p>
           </div>
         </div>
         <DialogFooter>

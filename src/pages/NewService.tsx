@@ -74,6 +74,7 @@ export function NewServicePage() {
   const choices = kind === "application" ? applications : runtimes;
   const selectedRuntime = choices.find((r) => r.id === runtime);
   const isApp = kind === "application";
+  const fixedMount = selectedRuntime?.required_mount_path ?? "";
   // A runtime can require variables. Those rows stay, and a required secret stays a secret.
   useEffect(() => {
     if (!selectedRuntime) return;
@@ -190,7 +191,7 @@ export function NewServicePage() {
       // The volume goes on before the first deploy, so the first cell starts with it. If it
       // can't, the service is removed again rather than left half set up.
       if (hasVolume) {
-        const mount = { service: svc.id, mount_path: mountPath.trim() };
+        const mount = { service: svc.id, mount_path: (fixedMount || mountPath).trim() };
         try {
           if (volumeMode === "new") {
             await pb.collection("volumes").create<Volume>({ namespace: namespace.data!.id, name: volumeName, pool: model!.pool, size_mb: volumeSizeMB, ...mount });
@@ -226,7 +227,7 @@ export function NewServicePage() {
       <div className="mb-8">
         <h1 className="text-2xl">New service</h1>
         <p className="mt-1 text-muted-foreground">
-          Deploy a git repository to <span className="font-mono text-foreground">{ns}</span>.
+          Deploy a new service to <span className="font-mono text-foreground">{ns}</span>.
         </p>
       </div>
 
@@ -515,7 +516,15 @@ export function NewServicePage() {
                 <Label htmlFor="vol-path">Mount path</Label>
                 <div className="flex items-center gap-1 font-mono text-sm">
                   <span className="text-muted-foreground">/srv/</span>
-                  <Input id="vol-path" className="font-mono" value={mountPath} onChange={(e) => setMountPath(e.target.value)} placeholder="data" spellCheck={false} />
+                  <Input
+                    id="vol-path"
+                    className="font-mono"
+                    value={fixedMount || mountPath}
+                    onChange={(e) => setMountPath(e.target.value)}
+                    placeholder="data"
+                    spellCheck={false}
+                    disabled={!!fixedMount}
+                  />
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {isApp
