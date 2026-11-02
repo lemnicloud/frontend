@@ -5,7 +5,7 @@ import { Loader2, Network as NetworkIcon, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Network, type Service } from "@/lib/pb";
 import { checkRange, rangesOverlap, suggestRange, toServiceName } from "@/lib/format";
-import { useNamespace } from "@/pages/Overview";
+import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -33,6 +33,16 @@ export function NetworksPage() {
   const namespace = useNamespace(ns);
   const nsId = namespace.data?.id;
   const networks = useNetworks(nsId);
+  const usage = useNamespaceUsage(nsId);
+  const networkLimit = usage.data?.limits.networks;
+  const networksUsed = usage.data?.used.networks ?? networks.data?.length ?? 0;
+  const atNetworkLimit = networkLimit !== undefined && networksUsed >= networkLimit;
+  const networkLimitNote =
+    networkLimit === 0
+      ? "This namespace can't have a network."
+      : atNetworkLimit
+        ? `This namespace can have ${networkLimit === 1 ? "1 network" : `${networkLimit} networks`}.`
+        : "";
   const services = useQuery({
     queryKey: ["services", nsId],
     enabled: !!nsId,
@@ -46,9 +56,10 @@ export function NetworksPage() {
         <div>
           <h1 className="text-2xl">Networks</h1>
           <p className="mt-1 max-w-2xl text-muted-foreground">Services in the same network reach each other privately, by name. Services outside a network stay isolated.</p>
+          {networkLimitNote && <p className="mt-2 text-sm text-muted-foreground">{networkLimitNote}</p>}
         </div>
         {!!networks.data?.length && (
-          <Button size="lg" onClick={() => setCreating(true)}>
+          <Button size="lg" disabled={atNetworkLimit} onClick={() => setCreating(true)}>
             <Plus /> Create network
           </Button>
         )}
@@ -73,7 +84,7 @@ export function NetworksPage() {
               Create a network to let services talk to each other privately, for example an API and the workers behind it.
             </p>
           </div>
-          <Button onClick={() => setCreating(true)}>
+          <Button disabled={atNetworkLimit} onClick={() => setCreating(true)}>
             <Plus /> Create network
           </Button>
         </div>
@@ -91,6 +102,7 @@ function NetworkCard({ ns, network, services }: { ns: string; network: Network; 
     onSuccess: () => {
       toast.success(`Deleted ${network.name}`);
       qc.invalidateQueries({ queryKey: ["networks"] });
+      qc.invalidateQueries({ queryKey: ["usage"] });
     },
     onError: (e: any) => toast.error(e?.response?.message ?? e.message),
   });
@@ -144,6 +156,7 @@ function CreateNetwork({ nsId, existing, open, onOpenChange }: { nsId: string; e
     mutationFn: () => pb.collection("networks").create<Network>({ namespace: nsId, name, ip_range: value }),
     onSuccess: (n) => {
       qc.invalidateQueries({ queryKey: ["networks"] });
+      qc.invalidateQueries({ queryKey: ["usage"] });
       toast.success(`Created ${n.name}`);
       onOpenChange(false);
       setName("");
@@ -151,7 +164,7 @@ function CreateNetwork({ nsId, existing, open, onOpenChange }: { nsId: string; e
     },
     onError: (e: any) => {
       const data = e?.response?.data ?? {};
-      toast.error(data.ip_range?.message ?? data.name?.message ?? e.message);
+      toast.error(data.namespace?.message ?? data.ip_range?.message ?? data.name?.message ?? e.message);
     },
   });
   return (

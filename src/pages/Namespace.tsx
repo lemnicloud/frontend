@@ -255,12 +255,13 @@ function LimitsCard({ nsId }: { nsId?: string }) {
     <Card>
       <CardHeader>
         <CardTitle>Limits</CardTitle>
-        <CardDescription>What this namespace's running services and volumes can use. Your administrator sets these.</CardDescription>
+        <CardDescription>What this namespace's running services, volumes and private networks can use. Your administrator sets these.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         <Meter label="CPU" used={u?.cpu ?? 0} limit={l?.cpu} format={formatCpu} />
         <Meter label="Memory" used={u?.memory_mb ?? 0} limit={l?.memory_mb} format={formatMemory} />
         <Meter label="Volumes" used={u?.storage_mb ?? 0} limit={l?.storage_mb} format={formatMemory} />
+        <Meter label="Networks" used={u?.networks ?? 0} limit={l?.networks} format={(n) => String(n)} />
       </CardContent>
     </Card>
   );
