@@ -194,7 +194,7 @@ export function ServicePage() {
                       <Metric label="CPU" value={formatCpu(tier.cpu * s.cell_count)} />
                       <Metric label="Memory" value={formatMemory(tier.memory_mb * s.cell_count)} />
                     </div>
-                    <TierLimits tier={tier} perCell />
+                    <TierLimits tier={tier} />
                   </>
                 )}
               </CardContent>

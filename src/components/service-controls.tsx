@@ -125,10 +125,9 @@ export function runtimeMinimum(min?: { min_cpu?: number; min_memory_mb?: number 
 /**
  * A tier's disk and network limits as small label–value rows under its CPU and memory, or
  * nothing when it sets none. Network out is what a cell sends, in is what it receives;
- * private networks aren't capped, which the network row says on hover. perCell adds a
- * caption, for places where CPU and memory are totals across cells.
+ * private networks aren't capped, which the network row says on hover.
  */
-export function TierLimits({ tier, perCell }: { tier: TierOption; perCell?: boolean }) {
+export function TierLimits({ tier }: { tier: TierOption }) {
   const rows: { label: string; parts: (string | 0 | undefined)[]; hint?: string }[] = [
     { label: "Disk", parts: [tier.disk_read_mbps && `${tier.disk_read_mbps} MB/s read`, tier.disk_write_mbps && `${tier.disk_write_mbps} MB/s write`] },
     {
@@ -140,19 +139,16 @@ export function TierLimits({ tier, perCell }: { tier: TierOption; perCell?: bool
   const shown = rows.map((r) => ({ ...r, parts: r.parts.filter(Boolean) })).filter((r) => r.parts.length);
   if (!shown.length) return null;
   return (
-    <div className="flex flex-col gap-1.5">
-      {perCell && <div className="text-xs uppercase tracking-wide text-muted-foreground">Limits per cell</div>}
-      <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1">
-        {shown.map((r) => (
-          <Fragment key={r.label}>
-            <dt className="text-xs uppercase tracking-wide text-muted-foreground">{r.label}</dt>
-            <dd className="font-mono text-xs tabular-nums text-muted-foreground" title={r.hint}>
-              {r.parts.join(" · ")}
-            </dd>
-          </Fragment>
-        ))}
-      </dl>
-    </div>
+    <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1">
+      {shown.map((r) => (
+        <Fragment key={r.label}>
+          <dt className="text-xs uppercase tracking-wide text-muted-foreground">{r.label}</dt>
+          <dd className="font-mono text-xs tabular-nums text-muted-foreground" title={r.hint}>
+            {r.parts.join(" · ")}
+          </dd>
+        </Fragment>
+      ))}
+    </dl>
   );
 }
 
