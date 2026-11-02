@@ -1,9 +1,8 @@
-import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import freebsdLogo from "@/assets/freebsd.svg";
 import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
 
-const ready: { title: string; body: ReactNode }[] = [
+const ready: { title: string; body: string }[] = [
   {
     title: "Environment variables",
     body: "Configuration is a set of variables the app reads when it starts. Mark one as a secret and the console shows a mask. Its value cannot be read back. Saving the set rolls out a new release of the same commit.",
@@ -27,18 +26,6 @@ const ready: { title: string; body: ReactNode }[] = [
   {
     title: "Ready-made apps",
     body: "Some runtimes are applications, such as PostgreSQL. They have no git repository. A private one is reachable only from its network, and its data lives on a disk.",
-  },
-  {
-    title: "Your namespace",
-    body: (
-      <>
-        Signing up creates a namespace for your services. A web service's public name joins the service and the namespace, as in <span className="whitespace-nowrap font-mono">my-app--angel</span>.
-      </>
-    ),
-  },
-  {
-    title: "Already running stays up",
-    body: "A deploy needs the console. A service that is already running keeps serving if the console is down.",
   },
 ];
 

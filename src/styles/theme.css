@@ -153,6 +153,24 @@
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+  /* A 4px square missing from each corner, so buttons read as pixel shapes. */
+  [data-slot="button"]:not([data-variant="link"]),
+  .pixel-corners {
+    clip-path: polygon(
+      4px 0,
+      calc(100% - 4px) 0,
+      calc(100% - 4px) 4px,
+      100% 4px,
+      100% calc(100% - 4px),
+      calc(100% - 4px) calc(100% - 4px),
+      calc(100% - 4px) 100%,
+      4px 100%,
+      4px calc(100% - 4px),
+      0 calc(100% - 4px),
+      0 4px,
+      4px 4px
+    );
+  }
 }
 
 /* The brand mark: a square with the purple-to-turquoise gradient. */
