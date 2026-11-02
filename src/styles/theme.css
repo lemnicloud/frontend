@@ -202,7 +202,7 @@ html {
   clip-path: none;
 }
 
-/* A rectangular border stops at the cut. The face is a 2px-smaller copy of the shape, so the stroke follows the step. */
+/* A rectangular border stops at the cut. The face is a 1px-smaller copy of the shape, so the stroke follows the step. */
 [data-slot="button"][data-variant="outline"],
 .pixel-corners.border,
 .pixel-join.border,
@@ -219,18 +219,18 @@ html {
 [data-slot="dropdown-menu-sub-content"],
 [data-slot="select-content"] {
   --pixel-clip-inset: polygon(
-    6px 2px,
-    calc(100% - 6px) 2px,
-    calc(100% - 6px) 6px,
-    calc(100% - 2px) 6px,
-    calc(100% - 2px) calc(100% - 6px),
-    calc(100% - 6px) calc(100% - 6px),
-    calc(100% - 6px) calc(100% - 2px),
-    6px calc(100% - 2px),
-    6px calc(100% - 6px),
-    2px calc(100% - 6px),
-    2px 6px,
-    6px 6px
+    5px 1px,
+    calc(100% - 5px) 1px,
+    calc(100% - 5px) 5px,
+    calc(100% - 1px) 5px,
+    calc(100% - 1px) calc(100% - 5px),
+    calc(100% - 5px) calc(100% - 5px),
+    calc(100% - 5px) calc(100% - 1px),
+    5px calc(100% - 1px),
+    5px calc(100% - 5px),
+    1px calc(100% - 5px),
+    1px 5px,
+    5px 5px
   );
   border-width: 0;
   background-color: var(--pixel-stroke);
