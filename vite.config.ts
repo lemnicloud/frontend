@@ -1,13 +1,12 @@
-import { resolve } from "node:path";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 // The dev server's base is /app/, which is the console. Serve the public page at /.
-function landingAtRoot(): Plugin {
+function landingAtRoot() {
   return {
     name: "landing-at-root",
-    configureServer(server) {
+    configureServer(server: { middlewares: { use: (fn: (req: { url?: string }, res: unknown, next: () => void) => void) => void } }) {
       server.middlewares.use((req, _res, next) => {
         const path = req.url?.split("?")[0];
         if (path === "/" || path === "/index.html") req.url = "/app/landing.html";
@@ -24,8 +23,8 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        main: resolve(import.meta.dirname, "index.html"),
-        landing: resolve(import.meta.dirname, "landing.html"),
+        main: "index.html",
+        landing: "landing.html",
       },
     },
   },
