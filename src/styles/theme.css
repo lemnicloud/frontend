@@ -1,12 +1,18 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource/ibm-plex-serif/400.css";
-@import "@fontsource/ibm-plex-serif/400-italic.css";
-@import "@fontsource/ibm-plex-serif/600.css";
-@import "@fontsource/ibm-plex-mono/400.css";
-@import "@fontsource/ibm-plex-mono/500.css";
-@import "@fontsource/ibm-plex-mono/600.css";
+@import "@fontsource/vend-sans/latin-400.css";
+@import "@fontsource/vend-sans/latin-ext-400.css";
+@import "@fontsource/vend-sans/latin-500.css";
+@import "@fontsource/vend-sans/latin-ext-500.css";
+@import "@fontsource/vend-sans/latin-600.css";
+@import "@fontsource/vend-sans/latin-ext-600.css";
+@import "@fontsource/geist-mono/latin-400.css";
+@import "@fontsource/geist-mono/latin-ext-400.css";
+@import "@fontsource/geist-mono/latin-500.css";
+@import "@fontsource/geist-mono/latin-ext-500.css";
+@import "@fontsource/geist-mono/latin-600.css";
+@import "@fontsource/geist-mono/latin-ext-600.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -129,10 +135,10 @@
   --radius-3xl: 0px;
   --radius-4xl: 0px;
 
-  --font-sans: "IBM Plex Serif", ui-serif, Georgia, serif;
-  --font-serif: "IBM Plex Serif", ui-serif, Georgia, serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --font-heading: "IBM Plex Mono", ui-monospace, monospace;
+  --font-sans: "Vend Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Vend Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-heading: "Geist Mono", ui-monospace, monospace;
 }
 
 @layer base {

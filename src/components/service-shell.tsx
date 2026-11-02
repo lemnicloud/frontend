@@ -17,7 +17,7 @@ export function ServiceShell({ serviceId }: { serviceId: string }) {
     if (!el) return;
     setClosed(false);
     const term = new Terminal({
-      fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+      fontFamily: '"Geist Mono", ui-monospace, monospace',
       fontSize: 13,
       cursorBlink: true,
       theme: {
