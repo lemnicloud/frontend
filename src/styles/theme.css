@@ -1,12 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource/vend-sans/latin-400.css";
-@import "@fontsource/vend-sans/latin-ext-400.css";
-@import "@fontsource/vend-sans/latin-500.css";
-@import "@fontsource/vend-sans/latin-ext-500.css";
-@import "@fontsource/vend-sans/latin-600.css";
-@import "@fontsource/vend-sans/latin-ext-600.css";
 @import "@fontsource/geist-mono/latin-400.css";
 @import "@fontsource/geist-mono/latin-ext-400.css";
 @import "@fontsource/geist-mono/latin-500.css";
@@ -135,8 +129,8 @@
   --radius-3xl: 0px;
   --radius-4xl: 0px;
 
-  --font-sans: "Vend Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Vend Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist Mono", ui-monospace, monospace;
+  --font-serif: "Geist Mono", ui-monospace, monospace;
   --font-mono: "Geist Mono", ui-monospace, monospace;
   --font-heading: "Geist Mono", ui-monospace, monospace;
 }
@@ -199,6 +193,7 @@ html {
 [data-slot="skeleton"],
 [data-slot="avatar"],
 [data-slot="sidebar-menu-button"],
+[data-sidebar="menu-button"],
 [data-slot="sidebar-menu-sub-button"] {
   clip-path: var(--pixel-clip);
 }
@@ -207,7 +202,7 @@ html {
   clip-path: none;
 }
 
-/* A rectangular border stops at the cut. The face is a 1px-smaller copy of the shape, so the stroke follows the step. */
+/* A rectangular border stops at the cut. The face is a 2px-smaller copy of the shape, so the stroke follows the step. */
 [data-slot="button"][data-variant="outline"],
 .pixel-corners.border,
 .pixel-join.border,
@@ -224,18 +219,18 @@ html {
 [data-slot="dropdown-menu-sub-content"],
 [data-slot="select-content"] {
   --pixel-clip-inset: polygon(
-    5px 1px,
-    calc(100% - 5px) 1px,
-    calc(100% - 5px) 5px,
-    calc(100% - 1px) 5px,
-    calc(100% - 1px) calc(100% - 5px),
-    calc(100% - 5px) calc(100% - 5px),
-    calc(100% - 5px) calc(100% - 1px),
-    5px calc(100% - 1px),
-    5px calc(100% - 5px),
-    1px calc(100% - 5px),
-    1px 5px,
-    5px 5px
+    6px 2px,
+    calc(100% - 6px) 2px,
+    calc(100% - 6px) 6px,
+    calc(100% - 2px) 6px,
+    calc(100% - 2px) calc(100% - 6px),
+    calc(100% - 6px) calc(100% - 6px),
+    calc(100% - 6px) calc(100% - 2px),
+    6px calc(100% - 2px),
+    6px calc(100% - 6px),
+    2px calc(100% - 6px),
+    2px 6px,
+    6px 6px
   );
   border-width: 0;
   background-color: var(--pixel-stroke);
