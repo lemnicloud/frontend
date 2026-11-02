@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>angelcloud</title>
+    <meta
+      name="description"
+      content="Give it code and deploy. angelcloud runs your app on FreeBSD."
+    />
+  </head>
+  <body>
+    <div class="min-h-svh">
+      <div id="landing-before"></div>
+      <section id="sizes" class="scroll-mt-14 border-b border-border">
+        <div class="mx-auto max-w-5xl px-6 py-16">
+          <h2 class="text-2xl">Sizes</h2>
+          <p class="mt-3 max-w-2xl text-muted-foreground">
+            A tier is the CPU and memory of one cell. Prices are not set. Disk is a volume, with its own size.
+          </p>
+          <!-- angel-sizes -->
+        </div>
+      </section>
+      <div id="landing-after"></div>
+    </div>
+    <!-- Class names the backend writes into the sizes block. Kept here so the stylesheet includes them. -->
+    <template>
+      <div class="mt-10">
+        <h3 class="text-base"></h3>
+        <p class="mt-1 text-sm text-muted-foreground"></p>
+        <div class="mt-4 overflow-x-auto border border-border">
+          <table class="w-full min-w-[32rem] text-sm">
+            <thead class="border-b border-border bg-muted/40 font-mono text-xs">
+              <tr>
+                <th class="px-4 py-3 text-left font-medium"></th>
+              </tr>
+            </thead>
+            <tbody class="font-mono">
+              <tr class="border-b border-border last:border-0">
+                <th class="px-4 py-3 text-left font-medium"></th>
+                <td class="px-4 py-3"></td>
+                <td class="px-4 py-3 text-muted-foreground"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="mt-8 text-muted-foreground"></p>
+    </template>
+    <script type="module" src="/src/landing.tsx"></script>
+  </body>
+</html>
