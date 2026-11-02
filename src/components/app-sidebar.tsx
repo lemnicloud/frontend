@@ -88,7 +88,7 @@ function NamespaceSwitcher({ namespaces, current }: { namespaces: Namespace[]; c
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
   const info = usePlatformInfo();
-  // Namespace creation can be turned off for users; operators create them then.
+  // True for this user. Operators grant it, or leave creation on for everyone.
   const canCreate = info.data?.namespace_creation !== false;
   return (
     <>
