@@ -73,19 +73,19 @@ export function LandingLead() {
               <article className="border border-border p-5">
                 <h3 className="text-base">Checkout</h3>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  The address has to be https. A private repository can put an access token in that address. The console shows the host and the path, and hides the token.
+                  An https address. A token in it stays hidden.
                 </p>
               </article>
               <article className="border border-border p-5">
-                <h3 className="text-base">Build, when you set one</h3>
+                <h3 className="text-base">Build</h3>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  An optional build command runs after the checkout, in the working directory, with the service's variables. The first failing command fails the deploy, and the current release keeps running.
+                  Optional. It runs after checkout. If it fails, the current release stays up.
                 </p>
               </article>
               <article className="border border-border p-5">
-                <h3 className="text-base">The start command</h3>
+                <h3 className="text-base">Start</h3>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  The command runs exactly as you write it, for example <span className="font-mono text-foreground">node server.js</span>. The runtime is what is already installed, such as Node.js, or a minimal FreeBSD system when the repository already contains the program. A port makes the service a web service.
+                  Runs as written, for example <span className="font-mono text-foreground">node server.js</span>. A port makes it a web service.
                 </p>
               </article>
             </div>
