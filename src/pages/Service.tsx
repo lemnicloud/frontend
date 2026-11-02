@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { pb, serviceHost, type Cell, type Deployment, type EnvVar, type Service } from "@/lib/pb";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
-import { allRuntimes, applyRequired, CellStepper, EnvEditor, envPayload, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, CellStepper, diskLimits, EnvEditor, envPayload, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -111,8 +111,8 @@ export function ServicePage() {
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <Card>
               <CardHeader>
-                <CardTitle>Production</CardTitle>
-                <CardDescription>The release every cell should run.</CardDescription>
+                <CardTitle>Current release</CardTitle>
+                <CardDescription>What every cell runs, and where the service is reached.</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <Field label="Domain">
@@ -182,11 +182,14 @@ export function ServicePage() {
                   {s.cell_count} × {tier?.name ?? "—"}
                 </CardDescription>
               </CardHeader>
-              <CardContent className="flex gap-6">
+              <CardContent className="flex flex-col gap-3">
                 {tier && (
                   <>
-                    <Metric label="CPU" value={formatCpu(tier.cpu * s.cell_count)} />
-                    <Metric label="Memory" value={formatMemory(tier.memory_mb * s.cell_count)} />
+                    <div className="flex gap-6">
+                      <Metric label="CPU" value={formatCpu(tier.cpu * s.cell_count)} />
+                      <Metric label="Memory" value={formatMemory(tier.memory_mb * s.cell_count)} />
+                    </div>
+                    {diskLimits(tier) && <p className="text-xs text-muted-foreground">Disk up to {diskLimits(tier)} per cell</p>}
                   </>
                 )}
               </CardContent>
@@ -209,6 +212,7 @@ export function ServicePage() {
         </TabsContent>
 
         <TabsContent value="settings" className="flex flex-col gap-6">
+          {s.repo_url && <SourceCard service={s} />}
           <ScaleCard service={s} />
           <VolumesCard ns={ns} service={s} />
           <NetworkCard ns={ns} service={s} />
@@ -510,6 +514,49 @@ function ScaleCard({ service }: { service: Service }) {
         </Button>
         <Button disabled={!dirty || !selected || save.isPending} onClick={() => save.mutate()}>
           Apply
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
+
+/** The branch or tag a deploy checks out. Saving it doesn't deploy. */
+function SourceCard({ service }: { service: Service }) {
+  const qc = useQueryClient();
+  const [ref, setRef] = useState(service.ref);
+  useEffect(() => setRef(service.ref), [service.ref]);
+  const next = ref.trim();
+  const save = useMutation({
+    mutationFn: () => pb.collection("services").update(service.id, { ref: next }),
+    onSuccess: () => {
+      toast.success(`Saved. The next deploy uses ${next}.`);
+      qc.invalidateQueries({ queryKey: ["service"] });
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.ref?.message ?? e?.response?.message ?? e.message),
+  });
+  const repo = parseRepo(service.repo_url);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Source</CardTitle>
+        <CardDescription>The branch or tag each deploy checks out. A change takes effect on the next deploy.</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-1.5">
+          <Label>Repository</Label>
+          <span className="truncate font-mono text-sm leading-9">{repo ? `${repo.host}/${repo.path}` : "—"}</span>
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="source-ref">Branch or tag</Label>
+          <Input id="source-ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} />
+        </div>
+      </CardContent>
+      <CardFooter className="justify-end gap-2 border-t">
+        <Button variant="outline" disabled={ref === service.ref} onClick={() => setRef(service.ref)}>
+          Reset
+        </Button>
+        <Button disabled={!next || next === service.ref || save.isPending} onClick={() => save.mutate()}>
+          Save
         </Button>
       </CardFooter>
     </Card>
