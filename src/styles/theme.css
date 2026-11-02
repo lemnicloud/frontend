@@ -153,24 +153,88 @@
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
   }
-  /* A 4px square missing from each corner, so buttons read as pixel shapes. */
-  [data-slot="button"]:not([data-variant="link"]),
-  .pixel-corners {
-    clip-path: polygon(
-      4px 0,
-      calc(100% - 4px) 0,
-      calc(100% - 4px) 4px,
-      100% 4px,
-      100% calc(100% - 4px),
-      calc(100% - 4px) calc(100% - 4px),
-      calc(100% - 4px) 100%,
-      4px 100%,
-      4px calc(100% - 4px),
-      0 calc(100% - 4px),
-      0 4px,
-      4px 4px
-    );
-  }
+}
+
+/* A 4px square missing from each corner. A joined pair shares one shape, so the cut stays on the outside. */
+html {
+  --pixel-clip: polygon(
+    4px 0,
+    calc(100% - 4px) 0,
+    calc(100% - 4px) 4px,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    4px calc(100% - 4px),
+    0 calc(100% - 4px),
+    0 4px,
+    4px 4px
+  );
+}
+
+[data-slot="button"]:not([data-variant="link"]),
+.pixel-corners,
+.pixel-join {
+  clip-path: var(--pixel-clip);
+}
+
+.pixel-join [data-slot="button"] {
+  clip-path: none;
+}
+
+/* A rectangular border stops at the cut. The face is a 1px-smaller copy of the shape, so the stroke follows the step. */
+[data-slot="button"][data-variant="outline"],
+.pixel-corners.border {
+  --pixel-fill: var(--background);
+  --pixel-stroke: var(--border);
+  --pixel-clip-inset: polygon(
+    5px 1px,
+    calc(100% - 5px) 1px,
+    calc(100% - 5px) 5px,
+    calc(100% - 1px) 5px,
+    calc(100% - 1px) calc(100% - 5px),
+    calc(100% - 5px) calc(100% - 5px),
+    calc(100% - 5px) calc(100% - 1px),
+    5px calc(100% - 1px),
+    5px calc(100% - 5px),
+    1px calc(100% - 5px),
+    1px 5px,
+    5px 5px
+  );
+  position: relative;
+  z-index: 0;
+  border-width: 0;
+  background-color: var(--pixel-stroke);
+  background-image: none;
+  background-clip: border-box;
+}
+
+[data-slot="button"][data-variant="outline"]::before,
+.pixel-corners.border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--pixel-fill);
+  clip-path: var(--pixel-clip-inset);
+  pointer-events: none;
+}
+
+[data-slot="button"][data-variant="outline"]:hover,
+[data-slot="button"][data-variant="outline"][aria-expanded="true"],
+.pixel-corners.border:hover {
+  --pixel-fill: var(--muted);
+}
+
+.dark [data-slot="button"][data-variant="outline"] {
+  --pixel-fill: color-mix(in oklch, var(--input) 30%, var(--background));
+  --pixel-stroke: var(--input);
+}
+
+.dark [data-slot="button"][data-variant="outline"]:hover,
+.dark [data-slot="button"][data-variant="outline"][aria-expanded="true"] {
+  --pixel-fill: color-mix(in oklch, var(--input) 50%, var(--background));
 }
 
 /* The brand mark: a square with the purple-to-turquoise gradient. */

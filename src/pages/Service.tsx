@@ -247,7 +247,7 @@ function DeployButton({ service, canPickRef }: { service: Service; canPickRef: b
     onError: (e: any) => toast.error(e.message),
   });
   return (
-    <div className="flex">
+    <div className="pixel-join flex">
       <Button size="lg" onClick={() => deploy.mutate("")} disabled={deploy.isPending}>
         {deploy.isPending ? <Loader2 className="animate-spin" /> : <Rocket />} Deploy
       </Button>
