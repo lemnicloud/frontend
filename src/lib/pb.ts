@@ -161,6 +161,9 @@ export interface Model {
     /** Disk I/O limits per cell; absent means no limit. */
     disk_read_mbps?: number;
     disk_write_mbps?: number;
+    /** Network caps per cell, in Mbit/s. Absent means that direction is unlimited. Private networks aren't capped. */
+    net_up_mbps?: number;
+    net_down_mbps?: number;
   }[];
   runtimes: {
     id: string;
