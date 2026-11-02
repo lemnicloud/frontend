@@ -127,10 +127,10 @@ function ServiceCard({ ns, service: s, cells, latest, tier, domain }: { ns: stri
   const health = serviceHealth(s, cells, latest);
   const running = cells.filter((c) => c.desired_state === "running" && c.actual_state === "running").length;
   return (
-    <Card data-interactive className="group relative gap-0 py-0">
+    <Card className="group relative gap-0 py-0 transition-shadow hover:ring-foreground/25">
       <Link to="/ns/$ns/services/$service" params={{ ns, service: s.name }} className="absolute inset-0 z-0" aria-label={`Open ${s.name}`} />
       <CardHeader className="flex flex-row items-start gap-3 border-b px-4 py-4">
-        <div className="pixel-corners flex size-9 shrink-0 items-center justify-center bg-muted text-muted-foreground">
+        <div className="flex size-9 shrink-0 items-center justify-center bg-muted text-muted-foreground">
           {s.type === "web" ? <Boxes className="size-4" /> : s.type === "private" ? <Lock className="size-4" /> : <Workflow className="size-4" />}
         </div>
         <div className="min-w-0 flex-1">

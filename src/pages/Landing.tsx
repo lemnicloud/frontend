@@ -58,7 +58,7 @@ function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: 
 
 function IconTile({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <span className="pixel-corners inline-flex size-9 items-center justify-center bg-primary/10 text-primary" aria-hidden>
+    <span className="inline-flex size-9 items-center justify-center bg-primary/10 text-primary" aria-hidden>
       <Icon className="size-4.5" />
     </span>
   );
@@ -74,7 +74,7 @@ export function LandingLead() {
           </SectionHeading>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {steps.map((s, i) => (
-              <article key={s.title} ref={(el) => reveal(el, i * 90)} className="pixel-corners border border-border bg-background p-6">
+              <article key={s.title} ref={(el) => reveal(el, i * 90)} className="border border-border bg-background p-6">
                 <IconTile icon={s.icon} />
                 <h3 className="mt-5 text-base">{s.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.body}</p>
@@ -124,7 +124,7 @@ export function LandingRest() {
     <>
       <section className="border-b border-border">
         <div className="mx-auto max-w-6xl px-6 py-20">
-          <div ref={(el) => reveal(el)} className="pixel-corners relative overflow-hidden border border-border bg-background px-8 py-12 sm:px-12">
+          <div ref={(el) => reveal(el)} className="relative overflow-hidden border border-border bg-background px-8 py-12 sm:px-12">
             <div aria-hidden className="brand-gradient pointer-events-none absolute -right-24 -bottom-24 size-72 opacity-15 blur-3xl" />
             <div className="relative flex flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-5">

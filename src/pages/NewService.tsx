@@ -299,7 +299,7 @@ export function NewServicePage() {
                 />
               </div>
               {repo ? (
-                <div className="pixel-corners flex flex-wrap items-center gap-x-3 gap-y-1 border bg-muted/40 px-3 py-2 text-sm">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border bg-muted/40 px-3 py-2 text-sm">
                   <Check className="size-4 text-success" />
                   <span className="text-muted-foreground">{repo.host}</span>
                   <span className="font-mono">{repo.path}</span>
@@ -371,7 +371,7 @@ export function NewServicePage() {
                 />
               </div>
             </div>
-            <div className={cn("pixel-corners mt-4 flex items-start gap-3 border p-3 text-sm transition-colors", isWeb ? "border-primary/40 bg-primary/5" : "bg-muted/40")}>
+            <div className={cn("mt-4 flex items-start gap-3 border p-3 text-sm transition-colors", isWeb ? "border-primary/40 bg-primary/5" : "bg-muted/40")}>
               {isWeb ? <Globe className="mt-0.5 size-4 shrink-0 text-primary" /> : isPrivate ? <Lock className="mt-0.5 size-4 shrink-0" /> : <Workflow className="mt-0.5 size-4 shrink-0" />}
               <div>
                 <div className="font-medium">{isWeb ? "Web service" : isPrivate ? "Private service" : "Worker"}</div>

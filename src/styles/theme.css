@@ -158,10 +158,14 @@
   }
 }
 
-/* Pixel corners, after the logo: a 4px square cut from each corner of the shared boxes.
-   The box is clipped to that shape and keeps its own background, so bg-* and hover classes
-   work as usual. A bordered box hides its rectangular border (keeping its width, so nothing
-   moves) and gets a 1px stroke along the cut instead, in --pixel-stroke. */
+/* Pixel corners, after the logo: a 4px square cut from each corner of a button. Everything
+   else keeps shadcn's square box. The button is clipped to that shape and keeps its own
+   background, so bg-* and hover classes work as usual. A bordered button (the outline variant,
+   or a box marked .pixel-corners or .pixel-join with a border) hides its rectangular border
+   (keeping its width, so nothing moves) and gets a 1px stroke along the cut instead, in
+   --pixel-stroke. A link styled as a button uses .pixel-corners, and so does the shell
+   terminal's frame; a joined pair of buttons (a split button, the cell stepper) uses
+   .pixel-join and is cut once, on the outside. */
 html {
   --pixel-clip: polygon(
     4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
@@ -182,79 +186,31 @@ html {
 
 [data-slot="button"]:not([data-variant="link"]),
 .pixel-corners,
-.pixel-join,
-[data-slot="input"],
-[data-slot="textarea"],
-[data-slot="select-trigger"],
-[data-slot="input-group"],
-[data-slot="card"],
-[data-slot="alert"],
-[data-slot="badge"]:not([data-variant="link"]),
-[data-slot="tabs-list"]:not([data-variant="line"]),
-[data-slot="tabs-list"]:not([data-variant="line"]) [data-slot="tabs-trigger"],
-[data-slot="dialog-content"],
-[data-slot="popover-content"],
-[data-slot="dropdown-menu-content"],
-[data-slot="dropdown-menu-sub-content"],
-[data-slot="select-content"],
-[data-slot="skeleton"],
-[data-slot="avatar"],
-[data-slot="sidebar-menu-button"],
-[data-slot="sidebar-menu-sub-button"] {
+.pixel-join {
   clip-path: var(--pixel-clip);
 }
-
-/* A joined pair (a split button) is cut once, on the outside. */
 .pixel-join [data-slot="button"] {
   clip-path: none;
 }
 
-[data-slot="button"][data-variant="outline"],
-.pixel-corners.border,
-.pixel-join.border,
-[data-slot="input"],
-[data-slot="textarea"],
-[data-slot="select-trigger"],
-[data-slot="input-group"],
-[data-slot="card"],
-[data-slot="alert"],
-[data-slot="badge"][data-variant="outline"],
-[data-slot="dialog-content"],
-[data-slot="popover-content"],
-[data-slot="dropdown-menu-content"],
-[data-slot="dropdown-menu-sub-content"],
-[data-slot="select-content"] {
-  border-color: transparent;
-  --pixel-stroke: var(--border);
-}
-
-/* The stroke below is positioned against its box. In a layer, so a box that is already placed
-   (a dialog is fixed) keeps its own position. */
+/* The stroke is positioned against its box. In a layer, so a box that is already placed keeps
+   its own position. */
 @layer components {
-  :is([data-slot="button"][data-variant="outline"], .pixel-corners.border, .pixel-join.border,
-    [data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="input-group"],
-    [data-slot="card"], [data-slot="alert"], [data-slot="badge"][data-variant="outline"],
-    [data-slot="dialog-content"], [data-slot="popover-content"], [data-slot="dropdown-menu-content"],
-    [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"]) {
+  :is([data-slot="button"][data-variant="outline"], .pixel-corners.border, .pixel-join.border) {
     position: relative;
   }
 }
 
+[data-slot="button"][data-variant="outline"],
+.pixel-corners.border,
+.pixel-join.border {
+  border-color: transparent;
+  --pixel-stroke: var(--border);
+}
+
 [data-slot="button"][data-variant="outline"]::after,
 .pixel-corners.border::after,
-.pixel-join.border::after,
-[data-slot="input"]::after,
-[data-slot="textarea"]::after,
-[data-slot="select-trigger"]::after,
-[data-slot="input-group"]::after,
-[data-slot="card"]::after,
-[data-slot="alert"]::after,
-[data-slot="badge"][data-variant="outline"]::after,
-[data-slot="dialog-content"]::after,
-[data-slot="popover-content"]::after,
-[data-slot="dropdown-menu-content"]::after,
-[data-slot="dropdown-menu-sub-content"]::after,
-[data-slot="select-content"]::after {
+.pixel-join.border::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -265,71 +221,13 @@ html {
   transition: background-color 120ms;
 }
 
-/* Fields: the input color, a little stronger when hovered, the ring color when focused. */
-[data-slot="input"],
-[data-slot="textarea"],
-[data-slot="select-trigger"],
-[data-slot="input-group"] {
-  --pixel-stroke: var(--input);
-}
-.dark :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="input-group"]) {
-  background-color: color-mix(in oklch, var(--input) 30%, transparent);
-}
-:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="input-group"]):hover {
-  --pixel-stroke: color-mix(in oklch, var(--foreground) 22%, transparent);
-}
-:is([data-slot="input"], [data-slot="textarea"], [data-slot="input-group"]):focus-within,
-[data-slot="select-trigger"]:focus-visible {
-  --pixel-stroke: var(--ring);
-}
-:is([data-slot="input"], [data-slot="textarea"], [data-slot="input-group"]):has([aria-invalid="true"]),
-[data-slot="select-trigger"][aria-invalid="true"] {
-  --pixel-stroke: var(--destructive);
-}
-:is([data-slot="input"], [data-slot="textarea"], [data-slot="input-group"]):has(:disabled) {
-  background-color: color-mix(in oklch, var(--input) 40%, transparent);
-}
-[data-slot="input-group"] :is([data-slot="input"], [data-slot="textarea"]) {
-  height: auto;
-  align-self: stretch;
-  padding: 0;
-  background-color: transparent;
-  clip-path: none;
-}
-[data-slot="input-group"] :is([data-slot="input"], [data-slot="textarea"])::after {
-  content: none;
-}
-
-/* Cards and overlays: a quiet stroke. */
-[data-slot="card"],
-[data-slot="alert"],
-[data-slot="dialog-content"],
-[data-slot="popover-content"],
-[data-slot="dropdown-menu-content"],
-[data-slot="dropdown-menu-sub-content"],
-[data-slot="select-content"] {
-  --pixel-stroke: color-mix(in oklch, var(--foreground) 11%, transparent);
-}
-
-/* Clickable boxes darken their stroke on hover; a chosen one takes the primary color. A card
-   that is a link says so with data-interactive. */
-:is([data-slot="button"][data-variant="outline"], .pixel-corners.border, .pixel-join.border, [data-slot="card"][data-interactive]):hover,
+:is([data-slot="button"][data-variant="outline"], .pixel-corners.border, .pixel-join.border):hover,
 [data-slot="button"][data-variant="outline"][aria-expanded="true"] {
   --pixel-stroke: color-mix(in oklch, var(--foreground) 22%, transparent);
 }
-.pixel-corners.border:is([aria-checked="true"], [data-state="active"], .border-primary),
-.pixel-corners.border:is([aria-checked="true"], .border-primary):hover {
-  --pixel-stroke: var(--primary);
-}
-.pixel-corners.border.border-primary\/40 {
-  --pixel-stroke: color-mix(in oklch, var(--primary) 40%, transparent);
-}
-.pixel-corners.border.border-destructive\/40 {
-  --pixel-stroke: color-mix(in oklch, var(--destructive) 40%, transparent);
-}
 
-/* The clip would cut off a focus ring drawn outside the box, so keyboard focus is an inset outline. */
-:is([data-slot="button"], .pixel-corners, [data-slot="tabs-trigger"], [data-slot="sidebar-menu-button"]):focus-visible {
+/* The clip would cut off a focus ring drawn outside a button, so keyboard focus is an inset outline. */
+:is([data-slot="button"], .pixel-corners):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
   box-shadow: none;

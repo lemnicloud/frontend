@@ -70,7 +70,7 @@ export function ModelPicker({
           title={unavailable?.(m)}
           onClick={() => onChange(m.id)}
           className={cn(
-            "pixel-corners flex flex-col items-start gap-1 border p-3 text-left transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-50",
+            "flex flex-col items-start gap-1 border p-3 text-left transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-50",
             value === m.id && "border-primary bg-primary/5",
           )}
         >
@@ -233,7 +233,7 @@ export function RuntimePicker({ runtimes, value, onChange }: { runtimes: Runtime
           aria-checked={value === r.id}
           onClick={() => onChange(r.id)}
           className={cn(
-            "pixel-corners relative flex flex-col items-start gap-3 border p-4 text-left transition-colors hover:bg-muted/50",
+            "relative flex flex-col items-start gap-3 border p-4 text-left transition-colors hover:bg-muted/50",
             value === r.id && "border-primary bg-primary/5",
           )}
         >

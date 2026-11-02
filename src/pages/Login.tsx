@@ -81,7 +81,7 @@ export function Login() {
           <ul className="rise rise-3 grid gap-3 text-sm text-muted-foreground">
             {points.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-center gap-3">
-                <span className="pixel-corners inline-flex size-7 shrink-0 items-center justify-center bg-primary/10 text-primary" aria-hidden>
+                <span className="inline-flex size-7 shrink-0 items-center justify-center bg-primary/10 text-primary" aria-hidden>
                   <Icon className="size-3.5" />
                 </span>
                 {text}
@@ -120,7 +120,7 @@ export function Login() {
                   <Label htmlFor="password">Password</Label>
                   <Input id="password" type="password" className="h-10" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
                 </div>
-                {error && <p className="pixel-corners border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p>}
+                {error && <p className="border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p>}
                 <Button type="submit" size="lg" className="mt-2 h-10" disabled={busy}>
                   {busy ? <Loader2 className="animate-spin" /> : null}
                   {mode === "login" ? "Sign in" : "Create account"}

@@ -96,8 +96,8 @@ function NamespaceSwitcher({ namespaces, current }: { namespaces: Namespace[]; c
         <SidebarMenuItem>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <SidebarMenuButton size="lg" className="pixel-corners data-[state=open]:bg-sidebar-accent">
-                <div className="pixel-corners brand-gradient flex aspect-square size-8 items-center justify-center text-sm font-semibold text-white">
+              <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent">
+                <div className="brand-gradient flex aspect-square size-8 items-center justify-center text-sm font-semibold text-white">
                   {(current?.slug ?? "a").slice(0, 1).toUpperCase()}
                 </div>
                 <div className="grid flex-1 text-left leading-tight">
