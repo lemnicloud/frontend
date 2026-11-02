@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { privateName, useNetworks } from "@/pages/Networks";
 import { useNamespace } from "@/pages/Overview";
@@ -111,8 +112,8 @@ export function ServicePage() {
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <Card>
               <CardHeader>
-                <CardTitle>Current release</CardTitle>
-                <CardDescription>What every cell runs, and where the service is reached.</CardDescription>
+                <CardTitle>Details</CardTitle>
+                <CardDescription>How this service runs, and where it's reached.</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <Field label="Domain">
@@ -212,7 +213,7 @@ export function ServicePage() {
         </TabsContent>
 
         <TabsContent value="settings" className="flex flex-col gap-6">
-          {s.repo_url && <SourceCard service={s} />}
+          {!runtime?.application && s.repo_url && <BuildCard service={s} />}
           <ScaleCard service={s} />
           <VolumesCard ns={ns} service={s} />
           <NetworkCard ns={ns} service={s} />
@@ -520,42 +521,88 @@ function ScaleCard({ service }: { service: Service }) {
   );
 }
 
-/** The branch or tag a deploy checks out. Saving it doesn't deploy. */
-function SourceCard({ service }: { service: Service }) {
+/**
+ * What each deploy checks out, builds and starts. Saving changes nothing that's running: the
+ * next deploy copies these into its release. Applications bring their own command and have
+ * no repository, so they don't get this card.
+ */
+function BuildCard({ service }: { service: Service }) {
   const qc = useQueryClient();
+  const models = useModels();
+  const runtime = allRuntimes(models.data).find((r) => r.id === service.runtime);
   const [ref, setRef] = useState(service.ref);
-  useEffect(() => setRef(service.ref), [service.ref]);
-  const next = ref.trim();
+  const [buildScript, setBuildScript] = useState(service.build_script ?? "");
+  const [entrypoint, setEntrypoint] = useState(service.entrypoint);
+  const reset = () => {
+    setRef(service.ref);
+    setBuildScript(service.build_script ?? "");
+    setEntrypoint(service.entrypoint);
+  };
+  useEffect(reset, [service.ref, service.build_script, service.entrypoint]);
+  const next = { ref: ref.trim(), build_script: buildScript.trim(), entrypoint: entrypoint.trim() };
+  const dirty = next.ref !== service.ref || next.build_script !== (service.build_script ?? "") || next.entrypoint !== service.entrypoint;
   const save = useMutation({
-    mutationFn: () => pb.collection("services").update(service.id, { ref: next }),
+    mutationFn: () => pb.collection("services").update(service.id, next),
     onSuccess: () => {
-      toast.success(`Saved. The next deploy uses ${next}.`);
+      toast.success("Saved. The next deploy uses it.");
       qc.invalidateQueries({ queryKey: ["service"] });
     },
-    onError: (e: any) => toast.error(e?.response?.data?.ref?.message ?? e?.response?.message ?? e.message),
+    onError: (e: any) => {
+      const data = e?.response?.data ?? {};
+      const field = Object.keys(data)[0];
+      toast.error(field ? data[field].message : (e?.response?.message ?? e.message));
+    },
   });
   const repo = parseRepo(service.repo_url);
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Source</CardTitle>
-        <CardDescription>The branch or tag each deploy checks out. A change takes effect on the next deploy.</CardDescription>
+        <CardTitle>Build and run</CardTitle>
+        <CardDescription>What each deploy checks out, how it builds and how it starts. Changes take effect on the next deploy.</CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-4 sm:grid-cols-2">
-        <div className="grid gap-1.5">
-          <Label>Repository</Label>
-          <span className="truncate font-mono text-sm leading-9">{repo ? `${repo.host}/${repo.path}` : "—"}</span>
+      <CardContent className="flex flex-col gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-1.5">
+            <Label>Repository</Label>
+            <span className="truncate font-mono text-sm leading-9">{repo ? `${repo.host}/${repo.path}` : "—"}</span>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="build-ref">Branch or tag</Label>
+            <Input id="build-ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} />
+          </div>
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="source-ref">Branch or tag</Label>
-          <Input id="source-ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} />
+          <Label htmlFor="build-script" className="flex items-baseline gap-2">
+            Build script <span className="text-xs font-normal text-muted-foreground">Optional</span>
+          </Label>
+          <Textarea
+            id="build-script"
+            className="min-h-24 font-mono text-sm"
+            placeholder={"npm ci\nnpm run build"}
+            value={buildScript}
+            onChange={(e) => setBuildScript(e.target.value)}
+            spellCheck={false}
+          />
+          <p className="text-xs text-muted-foreground">Runs after each checkout, in the working directory, with your environment variables. A failing command fails the deploy.</p>
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="build-entrypoint">Entrypoint</Label>
+          <Input
+            id="build-entrypoint"
+            className="font-mono"
+            placeholder={runtime?.example_entrypoint || "./start.sh"}
+            value={entrypoint}
+            onChange={(e) => setEntrypoint(e.target.value)}
+            spellCheck={false}
+          />
+          <p className="text-xs text-muted-foreground">The command that starts your service, run from the working directory.</p>
         </div>
       </CardContent>
       <CardFooter className="justify-end gap-2 border-t">
-        <Button variant="outline" disabled={ref === service.ref} onClick={() => setRef(service.ref)}>
+        <Button variant="outline" disabled={!dirty} onClick={reset}>
           Reset
         </Button>
-        <Button disabled={!next || next === service.ref || save.isPending} onClick={() => save.mutate()}>
+        <Button disabled={!dirty || !next.ref || !next.entrypoint || save.isPending} onClick={() => save.mutate()}>
           Save
         </Button>
       </CardFooter>
