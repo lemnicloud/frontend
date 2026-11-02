@@ -102,12 +102,12 @@ export function ServicePage() {
         </div>
       </div>
 
-      <Tabs value={tab} onValueChange={setTab} className="gap-6">
+      <Tabs value={tab === "shell" && !runtime?.shell ? "overview" : tab} onValueChange={setTab} className="gap-6">
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="deployments">Deployments</TabsTrigger>
           <TabsTrigger value="environment">Environment</TabsTrigger>
-          <TabsTrigger value="shell">Shell</TabsTrigger>
+          {runtime?.shell && <TabsTrigger value="shell">Shell</TabsTrigger>}
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
 
@@ -215,7 +215,7 @@ export function ServicePage() {
           <EnvironmentCard service={s} />
         </TabsContent>
 
-        <TabsContent value="shell">{tab === "shell" && <ServiceShell serviceId={s.id} />}</TabsContent>
+        {runtime?.shell && <TabsContent value="shell">{tab === "shell" && <ServiceShell serviceId={s.id} />}</TabsContent>}
 
         <TabsContent value="settings" className="flex flex-col gap-6">
           {!runtime?.application && s.repo_url && <BuildCard service={s} />}

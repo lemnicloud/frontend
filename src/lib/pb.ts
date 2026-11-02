@@ -176,5 +176,7 @@ export interface Model {
     /** Smallest tier this runtime accepts. Zero or absent means no minimum. */
     min_cpu?: number;
     min_memory_mb?: number;
+    /** The program a console shell runs. Absent means this runtime has no shell. */
+    shell?: string;
   }[];
 }
