@@ -101,7 +101,7 @@ export function ServiceShell({ serviceId }: { serviceId: string }) {
           </Button>
         )}
       </div>
-      <div ref={host} className="h-[max(24rem,calc(100dvh-20rem))] overflow-hidden border bg-[#141414] p-2" />
+      <div ref={host} className="h-[max(24rem,calc(100dvh-20rem))] overflow-hidden border bg-[#141414]" />
     </div>
   );
 }
