@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Boxes, Check, ClipboardPaste, Eye, EyeOff, Lock, Minus, Plus, Trash2 } from "lucide-react";
 import { pb, type Model, type Network, type PlatformInfo } from "@/lib/pb";
@@ -122,18 +122,36 @@ export function runtimeMinimum(min?: { min_cpu?: number; min_memory_mb?: number 
 }
 
 /** "50 MB/s read and 20 MB/s write", or "" when the tier doesn't limit disk I/O. */
-export function diskLimits(t: TierOption) {
-  const parts = [t.disk_read_mbps && `${t.disk_read_mbps} MB/s read`, t.disk_write_mbps && `${t.disk_write_mbps} MB/s write`].filter(Boolean);
-  return parts.join(" and ");
-}
-
-/** A tier's network caps as metrics: out is what a cell sends, in is what it receives. Unset ones are left out. */
-export function NetMetrics({ tier }: { tier: TierOption }) {
-  if (!tier.net_up_mbps && !tier.net_down_mbps) return null;
+/**
+ * A tier's disk and network limits as small label–value rows under its CPU and memory, or
+ * nothing when it sets none. Network out is what a cell sends, in is what it receives;
+ * private networks aren't capped, which the network row says on hover. perCell adds a
+ * caption, for places where CPU and memory are totals across cells.
+ */
+export function TierLimits({ tier, perCell }: { tier: TierOption; perCell?: boolean }) {
+  const rows: { label: string; parts: (string | 0 | undefined)[]; hint?: string }[] = [
+    { label: "Disk", parts: [tier.disk_read_mbps && `${tier.disk_read_mbps} MB/s read`, tier.disk_write_mbps && `${tier.disk_write_mbps} MB/s write`] },
+    {
+      label: "Network",
+      parts: [tier.net_up_mbps && `${tier.net_up_mbps} Mbit/s out`, tier.net_down_mbps && `${tier.net_down_mbps} Mbit/s in`],
+      hint: "Private networks aren't capped.",
+    },
+  ];
+  const shown = rows.map((r) => ({ ...r, parts: r.parts.filter(Boolean) })).filter((r) => r.parts.length);
+  if (!shown.length) return null;
   return (
-    <div className="flex gap-6">
-      {!!tier.net_up_mbps && <Metric label="Network out" value={`${tier.net_up_mbps} Mbit/s`} />}
-      {!!tier.net_down_mbps && <Metric label="Network in" value={`${tier.net_down_mbps} Mbit/s`} />}
+    <div className="flex flex-col gap-1.5">
+      {perCell && <div className="text-xs uppercase tracking-wide text-muted-foreground">Limits per cell</div>}
+      <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1">
+        {shown.map((r) => (
+          <Fragment key={r.label}>
+            <dt className="text-xs uppercase tracking-wide text-muted-foreground">{r.label}</dt>
+            <dd className="font-mono text-xs tabular-nums text-muted-foreground" title={r.hint}>
+              {r.parts.join(" · ")}
+            </dd>
+          </Fragment>
+        ))}
+      </dl>
     </div>
   );
 }
@@ -176,13 +194,7 @@ export function TierSlider({
           <Metric label="Memory" value={formatMemory(tier.memory_mb)} />
         </div>
       </div>
-      <NetMetrics tier={tier} />
-      {(!!diskLimits(tier) || !!(tier.net_up_mbps || tier.net_down_mbps)) && (
-        <p className="-mt-2 text-sm text-muted-foreground">
-          {diskLimits(tier) && `Disk up to ${diskLimits(tier)}. `}
-          {!!(tier.net_up_mbps || tier.net_down_mbps) && "Private networks aren't capped."}
-        </p>
-      )}
+      <TierLimits tier={tier} />
       <Slider
         min={0}
         max={tiers.length - 1}
