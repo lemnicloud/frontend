@@ -4,8 +4,49 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>angelcloud</title>
+    <link rel="icon" href="/app/favicon.svg" type="image/svg+xml" />
   </head>
   <body>
+    <template id="angel-login-rack">
+      <div class="border border-border bg-background">
+        <div class="flex items-center justify-between border-b border-border px-4 py-2 font-mono text-xs text-muted-foreground">
+          <span>namespace</span>
+          <span>angel</span>
+        </div>
+        <ul>
+          <li class="flex border-b border-border">
+            <span class="w-1 shrink-0 bg-primary" aria-hidden="true"></span>
+            <div class="flex min-w-0 flex-1 items-baseline justify-between gap-4 px-4 py-3">
+              <div class="min-w-0">
+                <div class="font-mono text-sm">my-app</div>
+                <div class="mt-1 truncate font-mono text-xs text-muted-foreground">my-app--angel<!-- angel-domain --></div>
+              </div>
+              <span class="shrink-0 font-mono text-xs text-muted-foreground">web</span>
+            </div>
+          </li>
+          <li class="flex border-b border-border">
+            <span class="w-1 shrink-0 bg-border" aria-hidden="true"></span>
+            <div class="flex min-w-0 flex-1 items-baseline justify-between gap-4 px-4 py-3">
+              <div class="min-w-0">
+                <div class="font-mono text-sm">worker</div>
+                <div class="mt-1 truncate font-mono text-xs text-muted-foreground">no public URL</div>
+              </div>
+              <span class="shrink-0 font-mono text-xs text-muted-foreground">no port</span>
+            </div>
+          </li>
+          <li class="flex">
+            <span class="w-1 shrink-0 bg-border" aria-hidden="true"></span>
+            <div class="flex min-w-0 flex-1 items-baseline justify-between gap-4 px-4 py-3">
+              <div class="min-w-0">
+                <div class="font-mono text-sm">postgres</div>
+                <div class="mt-1 truncate font-mono text-xs text-muted-foreground">postgres.backend.internal</div>
+              </div>
+              <span class="shrink-0 font-mono text-xs text-muted-foreground">private</span>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </template>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

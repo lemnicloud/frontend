@@ -32,7 +32,7 @@ const ready: { title: string; body: ReactNode }[] = [
     title: "Your namespace",
     body: (
       <>
-        Signing up creates a namespace for your services. A web service's public name joins the service and the namespace, as in <span className="whitespace-nowrap font-mono">my-app--ada</span>.
+        Signing up creates a namespace for your services. A web service's public name joins the service and the namespace, as in <span className="whitespace-nowrap font-mono">my-app--angel</span>.
       </>
     ),
   },
@@ -76,46 +76,6 @@ const later = [
 export function LandingLead() {
   return (
     <>
-      <header className="sticky top-0 z-10 border-b border-border bg-background">
-        <div className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-6">
-          <a href="/" className="flex items-center gap-2 font-mono text-sm font-semibold">
-            <span className="brand-gradient inline-block size-5" aria-hidden />
-            angelcloud
-          </a>
-          <nav className="hidden items-center gap-4 text-sm text-muted-foreground sm:flex" aria-label="Page">
-            <a className="hover:text-foreground" href="#deploy">Deploy</a>
-            <a className="hover:text-foreground" href="#freebsd">FreeBSD</a>
-            <a className="hover:text-foreground" href="#sizes">Sizes</a>
-          </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <Button variant="ghost" asChild>
-              <a href="/app/login">Sign in</a>
-            </Button>
-            <Button asChild>
-              <a href="/app/login#signup">Sign up</a>
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      <section className="relative overflow-hidden border-b border-white/10 bg-zinc-950 text-white">
-          <div className="brand-gradient pointer-events-none absolute -top-1/3 -right-1/4 size-[60%] opacity-30 blur-3xl" aria-hidden />
-          <div className="relative mx-auto max-w-5xl px-6 py-20 sm:py-28">
-            <p className="font-mono text-xs tracking-wide text-zinc-400">FreeBSD hosting</p>
-            <h1 className="mt-3 max-w-2xl text-4xl leading-tight sm:text-5xl">Run your app on FreeBSD.</h1>
-            <p className="mt-5 max-w-xl text-lg text-zinc-300">Give it code and deploy.</p>
-            <p className="mt-6 font-mono text-sm text-zinc-400">https://my-app--ada.example</p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button size="lg" asChild>
-                <a href="/app/login#signup">Sign up</a>
-              </Button>
-              <Button size="lg" variant="outline" className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white" asChild>
-                <a href="#deploy">How a deploy works</a>
-              </Button>
-            </div>
-          </div>
-        </section>
-
         <section id="deploy" className="scroll-mt-14 border-b border-border">
           <div className="mx-auto max-w-5xl px-6 py-16">
             <h2 className="text-2xl">How a deploy works</h2>
@@ -203,11 +163,11 @@ export function LandingRest() {
           </div>
         </section>
 
-        <section className="bg-zinc-950 text-white">
+        <section>
           <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-16 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-2xl">Run it on FreeBSD.</h2>
-              <p className="mt-2 text-zinc-400">Create an account, point it at a repository, and deploy.</p>
+              <p className="mt-2 text-muted-foreground">Create an account, point it at a repository, and deploy.</p>
             </div>
             <Button size="lg" asChild>
               <a href="/app/login#signup">Sign up</a>

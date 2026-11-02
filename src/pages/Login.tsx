@@ -3,11 +3,19 @@ import { useNavigate } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { pb } from "@/lib/pb";
 import { toSlug } from "@/lib/format";
+import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+// The rack is the server-rendered block in index.html. The services domain is already written into it.
+function LoginRack() {
+  const html = document.getElementById("angel-login-rack")?.innerHTML ?? "";
+  if (!html.trim()) return null;
+  return <div dangerouslySetInnerHTML={{ __html: html }} />;
+}
 
 export function Login() {
   const navigate = useNavigate();
@@ -39,18 +47,24 @@ export function Login() {
 
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-zinc-950 p-10 text-white lg:flex">
-        <div className="brand-gradient absolute -top-1/3 -right-1/3 size-[80%] opacity-30 blur-3xl" aria-hidden />
-        <div className="relative flex items-center gap-2 font-mono text-lg font-semibold">
-          <span className="brand-gradient inline-block size-6" /> angelcloud
+      <div className="hidden flex-col border-r border-border bg-muted/40 p-10 lg:flex">
+        <a href="/" className="flex items-center gap-2 font-mono text-sm font-semibold">
+          <Logo />
+          angelcloud
+        </a>
+        <div className="my-auto flex max-w-md flex-col gap-10">
+          <div>
+            <h1 className="text-4xl leading-tight">Give it code and deploy.</h1>
+            <p className="mt-4 text-muted-foreground">A repository in, a URL out.</p>
+          </div>
+          <LoginRack />
         </div>
-        <div className="relative max-w-md">
-          <h1 className="text-4xl leading-tight">From git push to production.</h1>
-          <p className="mt-4 text-zinc-400">Connect a repository, choose a tier and get a secure URL. Every release rolls out with zero downtime.</p>
-        </div>
-        <div className="relative font-mono text-xs text-zinc-500">Deploy · Scale · Configure</div>
       </div>
-      <div className="flex items-center justify-center p-6">
+      <div className="flex flex-col items-center justify-center gap-8 p-6">
+        <a href="/" className="flex items-center gap-2 font-mono text-sm font-semibold lg:hidden">
+          <Logo />
+          angelcloud
+        </a>
         <Card className="w-full max-w-sm">
           <CardHeader>
             <CardTitle className="text-xl">{mode === "login" ? "Welcome back" : "Create your account"}</CardTitle>
@@ -71,7 +85,7 @@ export function Login() {
               {mode === "signup" && (
                 <div className="grid gap-1.5">
                   <Label htmlFor="handle">Handle</Label>
-                  <Input id="handle" className="font-mono" required maxLength={24} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={handle} onChange={(e) => setHandle(toSlug(e.target.value))} placeholder="ada" />
+                  <Input id="handle" className="font-mono" required maxLength={24} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={handle} onChange={(e) => setHandle(toSlug(e.target.value))} placeholder="angel" />
                 </div>
               )}
               <div className="grid gap-1.5">
