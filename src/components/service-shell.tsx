@@ -16,17 +16,16 @@ export function ServiceShell({ serviceId }: { serviceId: string }) {
     const el = host.current;
     if (!el) return;
     setClosed(false);
-    const selection = withAlpha("--primary", "rgba(88, 28, 180, 0.45)", 0.45);
     const term = new Terminal({
       fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
       fontSize: 13,
       cursorBlink: true,
       theme: {
-        background: pageColor("--background", "#111"),
-        foreground: pageColor("--foreground", "#eee"),
-        cursor: pageColor("--foreground", "#eee"),
-        selectionBackground: selection,
-        selectionInactiveBackground: selection,
+        background: "#141414",
+        foreground: "#f2f2f2",
+        cursor: "#f2f2f2",
+        selectionBackground: "#7c6af7aa",
+        selectionInactiveBackground: "#7c6af7aa",
       },
     });
     const fit = new FitAddon();
@@ -102,24 +101,9 @@ export function ServiceShell({ serviceId }: { serviceId: string }) {
           </Button>
         )}
       </div>
-      <div ref={host} className="h-[max(24rem,calc(100dvh-20rem))] overflow-hidden border bg-background p-2" />
+      <div ref={host} className="h-[max(24rem,calc(100dvh-20rem))] overflow-hidden border bg-[#141414] p-2" />
     </div>
   );
-}
-
-function pageColor(name: string, fallback: string) {
-  const el = document.createElement("span");
-  el.style.color = `var(${name})`;
-  document.body.appendChild(el);
-  const color = getComputedStyle(el).color;
-  el.remove();
-  return color || fallback;
-}
-
-function withAlpha(name: string, fallback: string, alpha: number) {
-  const parts = pageColor(name, fallback).match(/\d+(?:\.\d+)?/g);
-  if (!parts || parts.length < 3) return fallback;
-  return `rgba(${parts[0]}, ${parts[1]}, ${parts[2]}, ${alpha})`;
 }
 
 function shellError(data: string) {
