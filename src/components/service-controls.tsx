@@ -121,38 +121,65 @@ export function runtimeMinimum(min?: { min_cpu?: number; min_memory_mb?: number 
   return parts.join(" and ");
 }
 
+type LimitFigure = { value: number; unit: string; dir: string };
+
 /**
- * A tier's disk and network limits as small rows, or nothing when it sets none. Both rows
- * are toward the cell, then away from it: read then write, in then out. Out is what a cell
- * sends. Private networks aren't capped, which the network row says on hover. align "right"
- * puts the rows under the tier slider's CPU and memory.
+ * One speed. The number is its own cell, right-aligned, so 300 lines up with 25. The unit
+ * and direction stay together. Empty when this direction isn't limited.
+ */
+function LimitFigure({ figure, hint }: { figure: LimitFigure | null; hint?: string }) {
+  if (!figure) return <><span /><span /></>;
+  return (
+    <>
+      <span className="text-right whitespace-nowrap" title={hint}>{figure.value}</span>
+      <span className="whitespace-nowrap" title={hint}>{figure.unit} {figure.dir}</span>
+    </>
+  );
+}
+
+/**
+ * A tier's disk and network limits, or nothing when it sets none. Each row is toward the
+ * cell, then away from it: read then write, in then out. Out is what a cell sends. The
+ * numbers share columns, so they line up whatever their width. Private networks aren't
+ * capped, which the network row says on hover. align "right" puts the rows under the tier
+ * slider's CPU and memory.
  */
 export function TierLimits({ tier, align = "left" }: { tier: TierOption; align?: "left" | "right" }) {
-  const rows: { label: string; parts: (string | 0 | undefined)[]; hint?: string }[] = [
-    { label: "Disk", parts: [tier.disk_read_mbps && `${tier.disk_read_mbps} MB/s read`, tier.disk_write_mbps && `${tier.disk_write_mbps} MB/s write`] },
+  const rows: { label: string; hint?: string; toward: LimitFigure | null; away: LimitFigure | null }[] = [
+    {
+      label: "Disk",
+      toward: tier.disk_read_mbps ? { value: tier.disk_read_mbps, unit: "MB/s", dir: "read" } : null,
+      away: tier.disk_write_mbps ? { value: tier.disk_write_mbps, unit: "MB/s", dir: "write" } : null,
+    },
     {
       label: "Network",
-      parts: [tier.net_down_mbps && `${tier.net_down_mbps} Mbit/s in`, tier.net_up_mbps && `${tier.net_up_mbps} Mbit/s out`],
       hint: "Private networks aren't capped.",
+      toward: tier.net_down_mbps ? { value: tier.net_down_mbps, unit: "Mbit/s", dir: "in" } : null,
+      away: tier.net_up_mbps ? { value: tier.net_up_mbps, unit: "Mbit/s", dir: "out" } : null,
     },
-  ];
-  const shown = rows.map((r) => ({ ...r, parts: r.parts.filter(Boolean) })).filter((r) => r.parts.length);
-  if (!shown.length) return null;
+  ].filter((r) => r.toward || r.away);
+  if (!rows.length) return null;
+  const hasAway = rows.some((r) => r.away);
   return (
     <dl
       className={cn(
-        "grid w-fit grid-cols-[max-content_auto] items-baseline gap-x-3 gap-y-1 text-xs text-muted-foreground",
-        align === "right" ? "ml-auto justify-items-end text-right" : "justify-items-start text-left",
+        "grid w-fit items-baseline gap-x-1.5 gap-y-1 text-xs text-muted-foreground",
+        hasAway ? "grid-cols-[repeat(6,max-content)]" : "grid-cols-[repeat(3,max-content)]",
+        align === "right" && "self-end",
       )}
     >
-      {shown.map((r) => (
+      {rows.map((r) => (
         <Fragment key={r.label}>
-          <dt className="uppercase tracking-wide" title={r.hint}>
+          <dt className={cn("pr-1.5 uppercase tracking-wide", align === "right" && "text-right")} title={r.hint}>
             {r.label}
           </dt>
-          <dd className="font-mono tabular-nums" title={r.hint}>
-            {r.parts.join(" · ")}
-          </dd>
+          <LimitFigure figure={r.toward} hint={r.hint} />
+          {hasAway && (
+            <>
+              <span className="px-1 text-center" aria-hidden="true">{r.toward && r.away ? "·" : ""}</span>
+              <LimitFigure figure={r.away} hint={r.hint} />
+            </>
+          )}
         </Fragment>
       ))}
     </dl>
