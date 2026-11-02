@@ -121,29 +121,31 @@ export function runtimeMinimum(min?: { min_cpu?: number; min_memory_mb?: number 
   return parts.join(" and ");
 }
 
-/** "50 MB/s read and 20 MB/s write", or "" when the tier doesn't limit disk I/O. */
 /**
- * A tier's disk and network limits as small label–value rows under its CPU and memory, or
- * nothing when it sets none. Network out is what a cell sends, in is what it receives;
- * private networks aren't capped, which the network row says on hover.
+ * A tier's disk and network limits as small left-aligned rows under its CPU and memory, or
+ * nothing when it sets none. Both rows are toward the cell, then away from it: read then
+ * write, in then out. Out is what a cell sends. Private networks aren't capped, which the
+ * network row says on hover.
  */
 export function TierLimits({ tier }: { tier: TierOption }) {
   const rows: { label: string; parts: (string | 0 | undefined)[]; hint?: string }[] = [
     { label: "Disk", parts: [tier.disk_read_mbps && `${tier.disk_read_mbps} MB/s read`, tier.disk_write_mbps && `${tier.disk_write_mbps} MB/s write`] },
     {
       label: "Network",
-      parts: [tier.net_up_mbps && `${tier.net_up_mbps} Mbit/s out`, tier.net_down_mbps && `${tier.net_down_mbps} Mbit/s in`],
+      parts: [tier.net_down_mbps && `${tier.net_down_mbps} Mbit/s in`, tier.net_up_mbps && `${tier.net_up_mbps} Mbit/s out`],
       hint: "Private networks aren't capped.",
     },
   ];
   const shown = rows.map((r) => ({ ...r, parts: r.parts.filter(Boolean) })).filter((r) => r.parts.length);
   if (!shown.length) return null;
   return (
-    <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-1">
+    <dl className="grid w-fit grid-cols-[max-content_auto] items-baseline justify-items-start gap-x-3 gap-y-1 text-left text-xs text-muted-foreground">
       {shown.map((r) => (
         <Fragment key={r.label}>
-          <dt className="text-xs uppercase tracking-wide text-muted-foreground">{r.label}</dt>
-          <dd className="font-mono text-xs tabular-nums text-muted-foreground" title={r.hint}>
+          <dt className="uppercase tracking-wide" title={r.hint}>
+            {r.label}
+          </dt>
+          <dd className="font-mono tabular-nums" title={r.hint}>
             {r.parts.join(" · ")}
           </dd>
         </Fragment>
