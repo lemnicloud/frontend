@@ -3,19 +3,21 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { ClientResponseError } from "pocketbase";
+import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { pb } from "@/lib/pb";
 
-/** A terminal on one running cell. The service's variables are in the environment. */
+/** A terminal on one running cell. The service's variables are in the environment. When the
+    shell closes, a cover over the terminal says why and offers to reconnect. */
 export function ServiceShell({ serviceId }: { serviceId: string }) {
   const host = useRef<HTMLDivElement>(null);
   const [attempt, setAttempt] = useState(0);
-  const [closed, setClosed] = useState(false);
+  const [closed, setClosed] = useState("");
 
   useEffect(() => {
     const el = host.current;
     if (!el) return;
-    setClosed(false);
+    setClosed("");
     const term = new Terminal({
       fontFamily: '"Geist Mono", ui-monospace, monospace',
       fontSize: 13,
@@ -49,13 +51,13 @@ export function ServiceShell({ serviceId }: { serviceId: string }) {
     });
 
     let finished = false;
+    let lastError = "";
     const finish = (message: string) => {
       if (gone || finished) return;
       finished = true;
       term.options.disableStdin = true;
       term.options.cursorBlink = false;
-      term.write(`\r\n${message}`);
-      setClosed(true);
+      setClosed(lastError || message);
     };
 
     (async () => {
@@ -69,7 +71,8 @@ export function ServiceShell({ serviceId }: { serviceId: string }) {
         ws.onmessage = (ev) => {
           if (typeof ev.data === "string") {
             const error = shellError(ev.data);
-            term.write(error ? `\r\n${error}` : ev.data);
+            if (error) lastError = error;
+            else term.write(ev.data);
             return;
           }
           term.write(new Uint8Array(ev.data as ArrayBuffer));
@@ -90,21 +93,17 @@ export function ServiceShell({ serviceId }: { serviceId: string }) {
   }, [serviceId, attempt]);
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
-          A shell in this service's working directory. Its variables are in the environment.
-        </p>
-        {closed && (
-          <Button type="button" variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>
-            Open again
+    // The padding sits on the frame: the fit addon sizes the terminal to fill its host.
+    <div className="pixel-corners relative h-[max(24rem,calc(100dvh-20rem))] border bg-[#141414] p-3">
+      <div ref={host} className="h-full overflow-hidden" />
+      {closed && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#141414]/85 p-6 text-center backdrop-blur-[2px]">
+          <p className="text-sm text-[#f2f2f2]">{closed}</p>
+          <Button type="button" onClick={() => setAttempt((n) => n + 1)}>
+            <RotateCcw /> Reconnect
           </Button>
-        )}
-      </div>
-      {/* The padding sits on the frame: the fit addon sizes the terminal to fill its host. */}
-      <div className="pixel-corners h-[max(24rem,calc(100dvh-20rem))] border bg-[#141414] p-3">
-        <div ref={host} className="h-full overflow-hidden" />
-      </div>
+        </div>
+      )}
     </div>
   );
 }
