@@ -319,7 +319,7 @@ export function EnvEditor({ rows, onChange }: { rows: EnvRow[]; onChange: (rows:
             className="font-mono"
             placeholder="KEY"
             value={r.key}
-            disabled={r.stored || r.required || r.locked}
+            disabled={r.stored || r.required || r.locked || r.immutable}
             onChange={(e) => update(i, { key: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "_") })}
             aria-label="Variable name"
           />
@@ -347,7 +347,7 @@ export function EnvEditor({ rows, onChange }: { rows: EnvRow[]; onChange: (rows:
           <Tooltip>
             <TooltipTrigger asChild>
               <span className="flex items-center gap-1.5 px-1">
-                <Switch checked={r.secret} disabled={r.stored || r.lockSecret || r.locked} onCheckedChange={(v) => update(i, { secret: v })} aria-label={`Secret ${r.key}`} />
+                <Switch checked={r.secret} disabled={r.stored || r.lockSecret || r.locked || r.immutable} onCheckedChange={(v) => update(i, { secret: v })} aria-label={`Secret ${r.key}`} />
                 <Lock className={cn("size-3.5", r.secret ? "text-foreground" : "text-muted-foreground/40")} />
               </span>
             </TooltipTrigger>
@@ -366,15 +366,6 @@ export function EnvEditor({ rows, onChange }: { rows: EnvRow[]; onChange: (rows:
           </Button>
         </div>
         {r.description && <p className="text-xs text-muted-foreground">{r.description}</p>}
-        {r.immutable && (
-          <p className="text-xs text-muted-foreground">
-            {r.locked
-              ? r.required
-                ? "This value can't be changed."
-                : "This value can't be changed. Remove the variable to drop it."
-              : "Set once. It can't be changed after the service is created."}
-          </p>
-        )}
         </div>
       ))}
       <div className="flex flex-wrap gap-2">
