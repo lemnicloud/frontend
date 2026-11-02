@@ -122,12 +122,12 @@ export function runtimeMinimum(min?: { min_cpu?: number; min_memory_mb?: number 
 }
 
 /**
- * A tier's disk and network limits as small left-aligned rows under its CPU and memory, or
- * nothing when it sets none. Both rows are toward the cell, then away from it: read then
- * write, in then out. Out is what a cell sends. Private networks aren't capped, which the
- * network row says on hover.
+ * A tier's disk and network limits as small rows, or nothing when it sets none. Both rows
+ * are toward the cell, then away from it: read then write, in then out. Out is what a cell
+ * sends. Private networks aren't capped, which the network row says on hover. align "right"
+ * puts the rows under the tier slider's CPU and memory.
  */
-export function TierLimits({ tier }: { tier: TierOption }) {
+export function TierLimits({ tier, align = "left" }: { tier: TierOption; align?: "left" | "right" }) {
   const rows: { label: string; parts: (string | 0 | undefined)[]; hint?: string }[] = [
     { label: "Disk", parts: [tier.disk_read_mbps && `${tier.disk_read_mbps} MB/s read`, tier.disk_write_mbps && `${tier.disk_write_mbps} MB/s write`] },
     {
@@ -139,7 +139,12 @@ export function TierLimits({ tier }: { tier: TierOption }) {
   const shown = rows.map((r) => ({ ...r, parts: r.parts.filter(Boolean) })).filter((r) => r.parts.length);
   if (!shown.length) return null;
   return (
-    <dl className="grid w-fit grid-cols-[max-content_auto] items-baseline justify-items-start gap-x-3 gap-y-1 text-left text-xs text-muted-foreground">
+    <dl
+      className={cn(
+        "grid w-fit grid-cols-[max-content_auto] items-baseline gap-x-3 gap-y-1 text-xs text-muted-foreground",
+        align === "right" ? "ml-auto justify-items-end text-right" : "justify-items-start text-left",
+      )}
+    >
       {shown.map((r) => (
         <Fragment key={r.label}>
           <dt className="uppercase tracking-wide" title={r.hint}>
@@ -192,7 +197,7 @@ export function TierSlider({
           <Metric label="Memory" value={formatMemory(tier.memory_mb)} />
         </div>
       </div>
-      <TierLimits tier={tier} />
+      <TierLimits tier={tier} align="right" />
       <Slider
         min={0}
         max={tiers.length - 1}
