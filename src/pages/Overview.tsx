@@ -1,11 +1,11 @@
 import { useRef, useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Boxes, ExternalLink, GitBranch, GitCommitHorizontal, Lock, Package, Plus, Search, Workflow } from "lucide-react";
+import { Boxes, ExternalLink, GitBranch, GitCommitHorizontal, Lock, Package, Plus, Rocket, Search, Workflow } from "lucide-react";
 import { pb, serviceHost, type Cell, type Deployment, type Namespace, type NamespaceUsage, type Model, type Service } from "@/lib/pb";
 import { parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { serviceHealth, StatusLabel } from "@/components/status";
-import { findTier, useModels, usePlatformInfo } from "@/components/service-controls";
+import { allRuntimes, findTier, useModels, usePlatformInfo } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -90,6 +90,7 @@ export function OverviewPage() {
               cells={(cells.data ?? []).filter((c) => c.service === s.id)}
               latest={deployments.data?.items.find((d) => d.service === s.id)}
               tier={findTier(models.data, s.tier)?.tier}
+              app={s.repo_url ? undefined : allRuntimes(models.data).find((r) => r.id === s.runtime)?.name}
               domain={info.data?.services_domain}
             />
           ))}
@@ -109,7 +110,7 @@ function HostLink({ host }: { host: string }) {
   return (
     <Tooltip open={open} onOpenChange={(o) => setOpen(o && cut())}>
       <TooltipTrigger asChild>
-        <a href={`https://${host}`} target="_blank" rel="noreferrer" className="relative z-10 inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline">
+        <a href={`https://${host}`} target="_blank" rel="noreferrer" className="relative z-10 flex w-fit max-w-full items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline">
           <span ref={text} className="truncate">{host}</span>
           <ExternalLink className="size-3 shrink-0" />
         </a>
@@ -121,7 +122,7 @@ function HostLink({ host }: { host: string }) {
   );
 }
 
-function ServiceCard({ ns, service: s, cells, latest, tier, domain }: { ns: string; service: Service; cells: Cell[]; latest?: Deployment; tier?: Model["tiers"][number]; domain?: string }) {
+function ServiceCard({ ns, service: s, cells, latest, tier, app, domain }: { ns: string; service: Service; cells: Cell[]; latest?: Deployment; tier?: Model["tiers"][number]; app?: string; domain?: string }) {
   const host = serviceHost(s, ns, domain);
   const repo = parseRepo(s.repo_url);
   const health = serviceHealth(s, cells, latest);
@@ -144,7 +145,14 @@ function ServiceCard({ ns, service: s, cells, latest, tier, domain }: { ns: stri
         <StatusLabel health={health} className="text-xs" />
       </CardHeader>
       <CardContent className="flex flex-col gap-2 px-4 py-4 text-sm">
-        {latest?.expand?.release ? (
+        {latest?.expand?.release && !s.repo_url ? (
+          // An application has no commit to show: just when it was last deployed.
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Rocket className="size-4 shrink-0" />
+            <span className="truncate">{latest.kind === "env_change" ? "Environment changed" : "Deployed"}</span>
+            <span className="ml-auto shrink-0 text-xs">{timeAgo(latest.created)}</span>
+          </div>
+        ) : latest?.expand?.release ? (
           <div className="flex items-center gap-2 text-muted-foreground">
             <GitCommitHorizontal className="size-4 shrink-0" />
             <span className="font-mono text-foreground">{shortSha(latest.expand.release.commit_sha) || "…"}</span>
@@ -164,7 +172,7 @@ function ServiceCard({ ns, service: s, cells, latest, tier, domain }: { ns: stri
         ) : (
           <div className="flex items-center gap-2 text-muted-foreground">
             <Package className="size-4 shrink-0" />
-            <span className="text-xs">Application</span>
+            <span className="truncate text-xs">{app ?? "Application"}</span>
           </div>
         )}
         <div className="mt-1 flex gap-4 font-mono text-xs text-muted-foreground">
