@@ -50,7 +50,8 @@ export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** A service name. With a 24-character slug and the "--" separator, it stops at 37. */
 export const serviceNameMax = 37;
-export const SERVICE_NAME = /^[a-z0-9]([a-z0-9-]{0,35}[a-z0-9])?$/;
+/** 3 to 37 characters: with 2, the "--" would land where DNS reserves it for internationalized names. */
+export const SERVICE_NAME = /^[a-z0-9][a-z0-9-]{1,35}[a-z0-9]$/;
 
 /** A slug or handle. Consecutive hyphens collapse, so "--" cannot be typed. A trailing hyphen is kept until a letter follows. */
 export function toSlug(s: string) {

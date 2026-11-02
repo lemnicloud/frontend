@@ -150,7 +150,7 @@ export function NewServicePage() {
 
   // The first thing still missing, in the page's order, shown under the Deploy button.
   const missing = (() => {
-    if (!nameValid) return "Choose a valid name.";
+    if (!nameValid) return name.length > 0 && name.length < 3 ? "Use at least 3 characters for the name." : "Choose a valid name.";
     if (!selectedRuntime) return isApp ? "No applications are available yet." : "Pick a runtime.";
     if (!isApp && !repo) return "Add a repository URL.";
     if (!isApp && !entrypoint.trim()) return "Set an entrypoint.";
@@ -232,7 +232,7 @@ export function NewServicePage() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-6">
-          <Section title="Name" description="Lowercase letters, digits and dashes. A web service is served at this name followed by the namespace.">
+          <Section title="Name" description="3 to 37 lowercase letters, digits and dashes. A web service is served at this name followed by the namespace.">
             <div className="flex flex-col gap-2">
               <Input
                 className="font-mono"
