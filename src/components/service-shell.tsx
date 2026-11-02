@@ -101,7 +101,10 @@ export function ServiceShell({ serviceId }: { serviceId: string }) {
           </Button>
         )}
       </div>
-      <div ref={host} className="h-[max(24rem,calc(100dvh-20rem))] overflow-hidden border bg-[#141414]" />
+      {/* The padding sits on the frame: the fit addon sizes the terminal to fill its host. */}
+      <div className="pixel-corners h-[max(24rem,calc(100dvh-20rem))] border bg-[#141414] p-3">
+        <div ref={host} className="h-full overflow-hidden" />
+      </div>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { ThemeProvider } from "next-themes";
 import "@/styles/theme.css";
-import { LandingLead, LandingRest } from "@/pages/Landing";
+import { LandingLead, LandingRest, reveal } from "@/pages/Landing";
 
 const options = { attribute: "class", defaultTheme: "system", enableSystem: true, disableTransitionOnChange: true } as const;
 
@@ -27,3 +27,7 @@ if (after) {
     </React.StrictMode>,
   );
 }
+
+// The sizes block is server-rendered HTML, so its headings and cards are marked here.
+document.querySelectorAll("#sizes h2, #sizes h2 + p").forEach((el) => reveal(el));
+document.querySelectorAll("#sizes .grid > div").forEach((el, i) => reveal(el, (i % 4) * 70));

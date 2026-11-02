@@ -22,9 +22,33 @@ const features: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: Package, title: "Ready-made apps", body: "Start a database like PostgreSQL without a repository, kept private to its network." },
 ];
 
+// Sections below the hero rise as they scroll into view (see theme.css). Only script marks
+// them, and only when they start off screen, so nothing is hidden without it.
+const observer =
+  typeof IntersectionObserver === "undefined"
+    ? null
+    : new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (!e.isIntersecting) continue;
+            e.target.setAttribute("data-shown", "");
+            observer?.unobserve(e.target);
+          }
+        },
+        { rootMargin: "0px 0px -8% 0px" },
+      );
+
+export function reveal(el: Element | null, delay = 0) {
+  if (!el || !observer || el.hasAttribute("data-reveal")) return;
+  if (el.getBoundingClientRect().top < window.innerHeight) return;
+  el.setAttribute("data-reveal", "");
+  if (delay) (el as HTMLElement).style.transitionDelay = `${delay}ms`;
+  observer.observe(el);
+}
+
 function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: string; children?: React.ReactNode }) {
   return (
-    <div className="max-w-2xl">
+    <div ref={(el) => reveal(el)} className="max-w-2xl">
       <p className="text-sm font-medium text-primary">{eyebrow}</p>
       <h2 className="mt-2 text-3xl">{title}</h2>
       {children && <p className="mt-3 text-muted-foreground">{children}</p>}
@@ -49,8 +73,8 @@ export function LandingLead() {
             Deploy from the console. Every release is a commit you can see, and the service stays up while it rolls out.
           </SectionHeading>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {steps.map((s) => (
-              <article key={s.title} className="pixel-corners border border-border bg-background p-6">
+            {steps.map((s, i) => (
+              <article key={s.title} ref={(el) => reveal(el, i * 90)} className="pixel-corners border border-border bg-background p-6">
                 <IconTile icon={s.icon} />
                 <h3 className="mt-5 text-base">{s.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.body}</p>
@@ -64,8 +88,8 @@ export function LandingLead() {
         <div className="mx-auto max-w-6xl px-6 py-20">
           <SectionHeading eyebrow="Features" title="Everything a service needs" />
           <div className="mt-10 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((f) => (
-              <article key={f.title}>
+            {features.map((f, i) => (
+              <article key={f.title} ref={(el) => reveal(el, (i % 3) * 90)}>
                 <IconTile icon={f.icon} />
                 <h3 className="mt-4 text-base">{f.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.body}</p>
@@ -79,13 +103,13 @@ export function LandingLead() {
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 md:grid-cols-[minmax(0,1fr)_auto]">
           <div className="max-w-2xl">
             <SectionHeading eyebrow="Built on FreeBSD" title="A jail for every service">
-              FreeBSD is an operating system made for servers. angelcloud runs each service in its own jail: its own files, its own network address, and limits on how much CPU, memory and disk it can use.
+              FreeBSD is an operating system made for servers. angelcloud runs each service in its own jail, with its own files and its own network address, kept apart from every other service.
             </SectionHeading>
             <p className="mt-3 text-muted-foreground">
               Your code is read-only inside the jail. A service writes only to the volumes you attach.
             </p>
           </div>
-          <a href="https://www.freebsd.org/" aria-label="FreeBSD" className="inline-flex shrink-0 justify-self-start md:justify-self-end">
+          <a ref={(el) => reveal(el, 120)} href="https://www.freebsd.org/" aria-label="FreeBSD" className="inline-flex shrink-0 justify-self-start md:justify-self-end">
             <img src={freebsdLogo} alt="" className="h-14 w-auto sm:h-16 dark:hidden" />
             <img src={freebsdLogoOnDark} alt="" className="hidden h-14 w-auto sm:h-16 dark:block" />
           </a>
@@ -100,7 +124,7 @@ export function LandingRest() {
     <>
       <section className="border-b border-border">
         <div className="mx-auto max-w-6xl px-6 py-20">
-          <div className="pixel-corners relative overflow-hidden border border-border bg-background px-8 py-12 sm:px-12">
+          <div ref={(el) => reveal(el)} className="pixel-corners relative overflow-hidden border border-border bg-background px-8 py-12 sm:px-12">
             <div aria-hidden className="brand-gradient pointer-events-none absolute -right-24 -bottom-24 size-72 opacity-15 blur-3xl" />
             <div className="relative flex flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-5">
@@ -128,8 +152,6 @@ export function LandingRest() {
             angelcloud
           </a>
           <nav className="flex items-center gap-6" aria-label="Footer">
-            <a className="transition-colors hover:text-foreground" href="/app">Sign in</a>
-            <a className="transition-colors hover:text-foreground" href="/app/login#signup">Sign up</a>
             <a className="transition-colors hover:text-foreground" href="https://www.freebsd.org/">FreeBSD</a>
           </nav>
         </div>

@@ -47,17 +47,20 @@ export function Login() {
 
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
-      <div className="hidden flex-col border-r border-border bg-muted/40 p-10 lg:flex">
-        <a href="/" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
+      <div className="relative hidden flex-col overflow-hidden border-r border-border bg-muted/40 p-10 lg:flex">
+        <div aria-hidden className="brand-gradient glow-drift pointer-events-none absolute -bottom-40 -left-32 size-96 opacity-15 blur-3xl" />
+        <a href="/" className="relative flex items-center gap-2 text-[15px] font-semibold tracking-tight">
           <Logo />
           angelcloud
         </a>
-        <div className="my-auto flex max-w-md flex-col gap-10">
-          <div>
+        <div className="relative my-auto flex max-w-md flex-col gap-10">
+          <div className="rise">
             <h1 className="text-4xl leading-tight">Give it code and deploy.</h1>
             <p className="mt-4 text-muted-foreground">A repository in, a URL out.</p>
           </div>
-          <LoginRack />
+          <div className="rise rise-2">
+            <LoginRack />
+          </div>
         </div>
       </div>
       <div className="flex flex-col items-center justify-center gap-8 p-6">
@@ -65,7 +68,7 @@ export function Login() {
           <Logo />
           angelcloud
         </a>
-        <Card className="w-full max-w-sm">
+        <Card className="rise rise-1 w-full max-w-sm">
           <CardHeader>
             <CardTitle className="text-xl">{mode === "login" ? "Welcome back" : "Create your account"}</CardTitle>
             <CardDescription>{mode === "login" ? "Sign in to your console." : "Your handle is also your personal namespace."}</CardDescription>

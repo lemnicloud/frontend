@@ -71,7 +71,7 @@ export function ModelPicker({
           onClick={() => onChange(m.id)}
           className={cn(
             "pixel-corners flex flex-col items-start gap-1 border p-3 text-left transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-50",
-            value === m.id && "border-primary bg-primary/5 ring-1 ring-primary",
+            value === m.id && "border-primary bg-primary/5",
           )}
         >
           <span className="font-mono text-sm font-semibold">{m.name}</span>
@@ -234,7 +234,7 @@ export function RuntimePicker({ runtimes, value, onChange }: { runtimes: Runtime
           onClick={() => onChange(r.id)}
           className={cn(
             "pixel-corners relative flex flex-col items-start gap-3 border p-4 text-left transition-colors hover:bg-muted/50",
-            value === r.id && "border-primary bg-primary/5 ring-1 ring-primary",
+            value === r.id && "border-primary bg-primary/5",
           )}
         >
           {value === r.id && <Check className="absolute top-3 right-3 size-4 text-primary" aria-hidden />}
