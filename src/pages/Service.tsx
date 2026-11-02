@@ -21,6 +21,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { privateName, useNetworks } from "@/pages/Networks";
 import { useNamespace } from "@/pages/Overview";
 import { AttachVolume, useVolumes, VolumeState, volumeUsage } from "@/pages/Volumes";
+import { ServiceShell } from "@/components/service-shell";
 
 const live = { refetchInterval: 2000 };
 
@@ -34,6 +35,7 @@ export function ServicePage() {
     queryFn: () => pb.collection("services").getFirstListItem<Service>(pb.filter("name = {:n} && namespace = {:id}", { n: name, id: namespace.data!.id }), { expand: "release" }),
   });
   const id = svc.data?.id;
+  const [tab, setTab] = useState("overview");
   const cells = useQuery({
     queryKey: ["cells", "service", id],
     enabled: !!id,
@@ -100,11 +102,12 @@ export function ServicePage() {
         </div>
       </div>
 
-      <Tabs defaultValue="overview" className="gap-6">
+      <Tabs value={tab} onValueChange={setTab} className="gap-6">
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="deployments">Deployments</TabsTrigger>
           <TabsTrigger value="environment">Environment</TabsTrigger>
+          <TabsTrigger value="shell">Shell</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
 
@@ -211,6 +214,8 @@ export function ServicePage() {
         <TabsContent value="environment">
           <EnvironmentCard service={s} />
         </TabsContent>
+
+        <TabsContent value="shell">{tab === "shell" && <ServiceShell serviceId={s.id} />}</TabsContent>
 
         <TabsContent value="settings" className="flex flex-col gap-6">
           {!runtime?.application && s.repo_url && <BuildCard service={s} />}
@@ -370,7 +375,7 @@ function EnvironmentCard({ service }: { service: Service }) {
   const [rows, setRows] = useState<EnvRow[]>([]);
   useEffect(() => {
     if (vars.data) {
-      setRows(applyRequired(vars.data.map((v) => ({ key: v.key, value: v.secret ? "" : v.value, secret: v.secret, stored: v.secret, immutable: v.immutable, locked: v.immutable })), required));
+      setRows(applyRequired(vars.data.map((v) => ({ key: v.key, value: v.secret ? "" : v.value, secret: v.secret, stored: v.secret, immutable: v.immutable || !!required?.[v.key]?.immutable, locked: !!(v.immutable || required?.[v.key]?.immutable) })), required));
     }
   }, [vars.data, required]);
   const save = useMutation({

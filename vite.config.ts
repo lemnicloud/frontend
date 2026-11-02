@@ -30,6 +30,6 @@ export default defineConfig({
   },
   server: {
     // In development, the backend runs separately. Proxy its API.
-    proxy: { "/api": "http://127.0.0.1:8090" },
+    proxy: { "/api": { target: "http://127.0.0.1:8090", ws: true } },
   },
 });
