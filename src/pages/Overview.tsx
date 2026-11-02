@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Boxes, ExternalLink, GitBranch, GitCommitHorizontal, Lock, Package, Plus, Search, Workflow } from "lucide-react";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export function useNamespace(slug: string) {
   return useQuery({
@@ -100,6 +101,26 @@ export function OverviewPage() {
   );
 }
 
+// A long host is cut off in the card; hovering it then shows the whole host.
+function HostLink({ host }: { host: string }) {
+  const text = useRef<HTMLSpanElement>(null);
+  const [open, setOpen] = useState(false);
+  const cut = () => !!text.current && text.current.scrollWidth > text.current.clientWidth;
+  return (
+    <Tooltip open={open} onOpenChange={(o) => setOpen(o && cut())}>
+      <TooltipTrigger asChild>
+        <a href={`https://${host}`} target="_blank" rel="noreferrer" className="relative z-10 inline-flex max-w-full items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline">
+          <span ref={text} className="truncate">{host}</span>
+          <ExternalLink className="size-3 shrink-0" />
+        </a>
+      </TooltipTrigger>
+      <TooltipContent side="bottom" align="start" className="max-w-sm font-mono break-all">
+        {host}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 function ServiceCard({ ns, service: s, cells, latest, tier, domain }: { ns: string; service: Service; cells: Cell[]; latest?: Deployment; tier?: Model["tiers"][number]; domain?: string }) {
   const host = serviceHost(s, ns, domain);
   const repo = parseRepo(s.repo_url);
@@ -115,9 +136,7 @@ function ServiceCard({ ns, service: s, cells, latest, tier, domain }: { ns: stri
         <div className="min-w-0 flex-1">
           <div className="truncate font-mono font-medium">{s.name}</div>
           {host ? (
-            <a href={`https://${host}`} target="_blank" rel="noreferrer" className="relative z-10 inline-flex max-w-full items-center gap-1 truncate text-xs text-muted-foreground hover:text-foreground hover:underline">
-              {host} <ExternalLink className="size-3 shrink-0" />
-            </a>
+            <HostLink host={host} />
           ) : (
             <div className="text-xs text-muted-foreground">{s.type === "private" ? `Private · port ${s.port}` : "Worker · no public URL"}</div>
           )}
