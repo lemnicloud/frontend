@@ -370,7 +370,7 @@ function EnvironmentCard({ service }: { service: Service }) {
   const [rows, setRows] = useState<EnvRow[]>([]);
   useEffect(() => {
     if (vars.data) {
-      setRows(applyRequired(vars.data.map((v) => ({ key: v.key, value: v.secret ? "" : v.value, secret: v.secret, stored: v.secret })), required));
+      setRows(applyRequired(vars.data.map((v) => ({ key: v.key, value: v.secret ? "" : v.value, secret: v.secret, stored: v.secret, immutable: v.immutable, locked: v.immutable })), required));
     }
   }, [vars.data, required]);
   const save = useMutation({

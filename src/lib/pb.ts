@@ -74,6 +74,8 @@ export interface EnvVar extends RecordModel {
   key: string;
   value: string; // empty for secrets: their values are never returned
   secret: boolean;
+  /** Set when the service was created. The value cannot be changed. */
+  immutable?: boolean;
 }
 
 export interface Tier extends RecordModel {
@@ -169,8 +171,8 @@ export interface Model {
     entrypoint?: string;
     default_port?: number;
     private: boolean;
-    /** Variables a service must set. `secret` means the value has to be stored as a secret. */
-    required_envs?: Record<string, { secret: boolean; description?: string }>;
+    /** Variables a service must set. `secret` stores the value as a secret. `immutable` locks it after the service is created. */
+    required_envs?: Record<string, { secret: boolean; description?: string; immutable?: boolean }>;
     /** Smallest tier this runtime accepts. Zero or absent means no minimum. */
     min_cpu?: number;
     min_memory_mb?: number;

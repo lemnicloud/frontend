@@ -260,6 +260,10 @@ export interface EnvRow {
   description?: string;
   /** The runtime requires this value to be a secret, so the switch stays on. */
   lockSecret?: boolean;
+  /** The runtime sets this once. After the service exists, the value stays. */
+  immutable?: boolean;
+  /** The stored variable is already immutable, so the value cannot be edited. */
+  locked?: boolean;
 }
 
 export type RequiredEnvs = NonNullable<Model["runtimes"][number]["required_envs"]>;
@@ -280,6 +284,8 @@ export function applyRequired(rows: EnvRow[], required?: RequiredEnvs): EnvRow[]
       required: true,
       description: s.description || undefined,
       lockSecret: s.secret,
+      immutable: s.immutable || !!prev?.immutable,
+      locked: !!prev?.locked,
     });
   }
   const rest = rows.filter((r) => !used.has(r.key) && !r.required);
@@ -313,7 +319,7 @@ export function EnvEditor({ rows, onChange }: { rows: EnvRow[]; onChange: (rows:
             className="font-mono"
             placeholder="KEY"
             value={r.key}
-            disabled={r.stored || r.required}
+            disabled={r.stored || r.required || r.locked}
             onChange={(e) => update(i, { key: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "_") })}
             aria-label="Variable name"
           />
@@ -323,6 +329,7 @@ export function EnvEditor({ rows, onChange }: { rows: EnvRow[]; onChange: (rows:
               type={r.secret && !revealed[i] ? "password" : "text"}
               placeholder={r.stored ? "•••••••• (unchanged)" : "value"}
               value={r.value}
+              disabled={r.locked}
               onChange={(e) => update(i, { value: e.target.value })}
               aria-label={`Value of ${r.key || "variable"}`}
             />
@@ -340,7 +347,7 @@ export function EnvEditor({ rows, onChange }: { rows: EnvRow[]; onChange: (rows:
           <Tooltip>
             <TooltipTrigger asChild>
               <span className="flex items-center gap-1.5 px-1">
-                <Switch checked={r.secret} disabled={r.stored || r.lockSecret} onCheckedChange={(v) => update(i, { secret: v })} aria-label={`Secret ${r.key}`} />
+                <Switch checked={r.secret} disabled={r.stored || r.lockSecret || r.locked} onCheckedChange={(v) => update(i, { secret: v })} aria-label={`Secret ${r.key}`} />
                 <Lock className={cn("size-3.5", r.secret ? "text-foreground" : "text-muted-foreground/40")} />
               </span>
             </TooltipTrigger>
@@ -359,6 +366,15 @@ export function EnvEditor({ rows, onChange }: { rows: EnvRow[]; onChange: (rows:
           </Button>
         </div>
         {r.description && <p className="text-xs text-muted-foreground">{r.description}</p>}
+        {r.immutable && (
+          <p className="text-xs text-muted-foreground">
+            {r.locked
+              ? r.required
+                ? "This value can't be changed."
+                : "This value can't be changed. Remove the variable to drop it."
+              : "Set once. It can't be changed after the service is created."}
+          </p>
+        )}
         </div>
       ))}
       <div className="flex flex-wrap gap-2">
@@ -383,6 +399,7 @@ export function EnvEditor({ rows, onChange }: { rows: EnvRow[]; onChange: (rows:
                 const byKey = new Map(rows.map((r) => [r.key, r]));
                 for (const p of parsed) {
                   const prev = byKey.get(p.key);
+                  if (prev?.locked) continue;
                   byKey.set(p.key, {
                     key: p.key,
                     value: p.value,
@@ -391,6 +408,8 @@ export function EnvEditor({ rows, onChange }: { rows: EnvRow[]; onChange: (rows:
                     required: prev?.required,
                     description: prev?.description,
                     lockSecret: prev?.lockSecret,
+                    immutable: prev?.immutable,
+                    locked: prev?.locked,
                   });
                 }
                 onChange([...byKey.values()].filter((r) => r.key));
