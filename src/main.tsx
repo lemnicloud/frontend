@@ -1,7 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRootRoute, createRoute, createRouter, Outlet, redirect, RouterProvider, useRouterState } from "@tanstack/react-router";
+import { createRootRoute, createRoute, createRouter, Outlet, redirect, RouterProvider } from "@tanstack/react-router";
 import { ThemeProvider } from "next-themes";
 import "@/styles/theme.css";
 import { pb, currentUser, type Namespace } from "@/lib/pb";
@@ -20,17 +20,6 @@ import { NetworksPage } from "@/pages/Networks";
 import { VolumesPage } from "@/pages/Volumes";
 
 const rootRoute = createRootRoute({ component: Outlet });
-
-// Each page fades up when you move to it. Keyed by path, so switching a tab (a search param)
-// doesn't replay it.
-function Page() {
-  const path = useRouterState({ select: (s) => s.location.pathname });
-  return (
-    <div key={path} className="page-enter flex flex-1 flex-col">
-      <Outlet />
-    </div>
-  );
-}
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/login", component: Login });
 const shellRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -44,7 +33,7 @@ const shellRoute = createRoute({
       <SidebarInset>
         <SiteHeader />
         <VerificationNotice />
-        <Page />
+        <Outlet />
       </SidebarInset>
     </SidebarProvider>
   ),
