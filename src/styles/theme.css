@@ -355,6 +355,16 @@ html {
     transform: translateY(24px) scale(1.12);
   }
 }
+@keyframes rollout {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes breathe {
   50% {
     opacity: 0.4;
@@ -379,6 +389,35 @@ html {
   [data-reveal]:not([data-shown]) {
     opacity: 0;
     transform: translateY(16px);
+  }
+
+  /* The hero preview's rollout bar fills once the rows are in. */
+  .rollout {
+    transform-origin: left;
+    animation: rollout 1.6s cubic-bezier(0.6, 0, 0.2, 1) 700ms both;
+  }
+
+  /* Console: a page fades up when you move to it, a tab's panel fades in, a list of cards comes
+     in one after another, and a card that is a link lifts a little under the pointer. */
+  .page-enter {
+    animation: rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  [data-slot="tabs-content"] {
+    animation: fade-in 200ms ease-out both;
+  }
+  .stagger > * {
+    animation: rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .stagger > :nth-child(2) { animation-delay: 40ms; }
+  .stagger > :nth-child(3) { animation-delay: 80ms; }
+  .stagger > :nth-child(4) { animation-delay: 120ms; }
+  .stagger > :nth-child(5) { animation-delay: 160ms; }
+  .stagger > :nth-child(n + 6) { animation-delay: 200ms; }
+  [data-slot="card"][data-interactive] {
+    transition: translate 160ms ease-out;
+  }
+  [data-slot="card"][data-interactive]:hover {
+    translate: 0 -2px;
   }
 
   .glow-drift {

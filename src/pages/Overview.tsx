@@ -80,7 +80,7 @@ export function OverviewPage() {
           ))}
         </div>
       ) : list.length ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
+        <div className="stagger grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
           {list.map((s) => (
             <ServiceCard
               key={s.id}
