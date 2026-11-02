@@ -48,7 +48,7 @@ export function Login() {
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
       <div className="hidden flex-col border-r border-border bg-muted/40 p-10 lg:flex">
-        <a href="/" className="flex items-center gap-2 font-mono text-sm font-semibold">
+        <a href="/" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
           <Logo />
           angelcloud
         </a>
@@ -61,7 +61,7 @@ export function Login() {
         </div>
       </div>
       <div className="flex flex-col items-center justify-center gap-8 p-6">
-        <a href="/" className="flex items-center gap-2 font-mono text-sm font-semibold lg:hidden">
+        <a href="/" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight lg:hidden">
           <Logo />
           angelcloud
         </a>

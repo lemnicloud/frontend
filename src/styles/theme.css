@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "@fontsource/geist-sans/latin-400.css";
+@import "@fontsource/geist-sans/latin-500.css";
+@import "@fontsource/geist-sans/latin-600.css";
 @import "@fontsource/geist-mono/latin-400.css";
 @import "@fontsource/geist-mono/latin-ext-400.css";
 @import "@fontsource/geist-mono/latin-500.css";
@@ -129,10 +132,10 @@
   --radius-3xl: 0px;
   --radius-4xl: 0px;
 
-  --font-sans: "Geist Mono", ui-monospace, monospace;
-  --font-serif: "Geist Mono", ui-monospace, monospace;
+  /* Geist Sans for reading, Geist Mono for names, hostnames, commits and code. */
+  --font-sans: "Geist Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Geist Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
-  --font-heading: "Geist Mono", ui-monospace, monospace;
 }
 
 @layer base {
@@ -148,28 +151,32 @@
   h1, h2, h3, h4 {
     font-family: var(--font-heading);
     font-weight: 600;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
   }
 }
 
-/* A 4px square missing from each corner. A joined pair shares one shape, so the cut stays on the outside. */
+/* Pixel corners, after the logo: a 4px square cut from each corner of the shared boxes.
+   The box is clipped to that shape and keeps its own background, so bg-* and hover classes
+   work as usual. A bordered box hides its rectangular border (keeping its width, so nothing
+   moves) and gets a 1px stroke along the cut instead, in --pixel-stroke. */
 html {
   --pixel-clip: polygon(
-    4px 0,
-    calc(100% - 4px) 0,
-    calc(100% - 4px) 4px,
-    100% 4px,
-    100% calc(100% - 4px),
-    calc(100% - 4px) calc(100% - 4px),
-    calc(100% - 4px) 100%,
-    4px 100%,
-    4px calc(100% - 4px),
-    0 calc(100% - 4px),
-    0 4px,
-    4px 4px
+    4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%,
+    4px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 4px 4px
+  );
+  /* The outline above minus the same shape 1px in: a ring that follows the steps. */
+  --pixel-ring: polygon(
+    evenodd,
+    4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%,
+    4px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 4px 4px, 4px 0,
+    5px 1px, 5px 5px, 1px 5px, 1px calc(100% - 5px), 5px calc(100% - 5px), 5px calc(100% - 1px),
+    calc(100% - 5px) calc(100% - 1px), calc(100% - 5px) calc(100% - 5px), calc(100% - 1px) calc(100% - 5px),
+    calc(100% - 1px) 5px, calc(100% - 5px) 5px, calc(100% - 5px) 1px, 5px 1px
   );
 }
 
@@ -193,16 +200,15 @@ html {
 [data-slot="skeleton"],
 [data-slot="avatar"],
 [data-slot="sidebar-menu-button"],
-[data-sidebar="menu-button"],
 [data-slot="sidebar-menu-sub-button"] {
   clip-path: var(--pixel-clip);
 }
 
+/* A joined pair (a split button) is cut once, on the outside. */
 .pixel-join [data-slot="button"] {
   clip-path: none;
 }
 
-/* A rectangular border stops at the cut. The face is a 1px-smaller copy of the shape, so the stroke follows the step. */
 [data-slot="button"][data-variant="outline"],
 .pixel-corners.border,
 .pixel-join.border,
@@ -218,186 +224,104 @@ html {
 [data-slot="dropdown-menu-content"],
 [data-slot="dropdown-menu-sub-content"],
 [data-slot="select-content"] {
-  --pixel-clip-inset: polygon(
-    5px 1px,
-    calc(100% - 5px) 1px,
-    calc(100% - 5px) 5px,
-    calc(100% - 1px) 5px,
-    calc(100% - 1px) calc(100% - 5px),
-    calc(100% - 5px) calc(100% - 5px),
-    calc(100% - 5px) calc(100% - 1px),
-    5px calc(100% - 1px),
-    5px calc(100% - 5px),
-    1px calc(100% - 5px),
-    1px 5px,
-    5px 5px
-  );
-  border-width: 0;
-  background-color: var(--pixel-stroke);
-  background-image: none;
-  background-clip: border-box;
-}
-
-[data-slot="button"][data-variant="outline"],
-.pixel-corners.border,
-.pixel-join.border,
-[data-slot="input"],
-[data-slot="textarea"],
-[data-slot="select-trigger"],
-[data-slot="input-group"],
-[data-slot="card"],
-[data-slot="alert"],
-[data-slot="badge"][data-variant="outline"] {
   position: relative;
-  z-index: 0;
-  --pixel-fill: var(--background);
+  border-color: transparent;
   --pixel-stroke: var(--border);
 }
 
+[data-slot="button"][data-variant="outline"]::after,
+.pixel-corners.border::after,
+.pixel-join.border::after,
+[data-slot="input"]::after,
+[data-slot="textarea"]::after,
+[data-slot="select-trigger"]::after,
+[data-slot="input-group"]::after,
+[data-slot="card"]::after,
+[data-slot="alert"]::after,
+[data-slot="badge"][data-variant="outline"]::after,
+[data-slot="dialog-content"]::after,
+[data-slot="popover-content"]::after,
+[data-slot="dropdown-menu-content"]::after,
+[data-slot="dropdown-menu-sub-content"]::after,
+[data-slot="select-content"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--pixel-stroke);
+  clip-path: var(--pixel-ring);
+  pointer-events: none;
+  transition: background-color 120ms;
+}
+
+/* Fields: the input color, a little stronger when hovered, the ring color when focused. */
 [data-slot="input"],
 [data-slot="textarea"],
 [data-slot="select-trigger"],
 [data-slot="input-group"] {
-  --pixel-fill: var(--background);
   --pixel-stroke: var(--input);
 }
-
-[data-slot="card"],
-[data-slot="alert"] {
-  --pixel-fill: var(--card);
-  --pixel-stroke: color-mix(in oklch, var(--foreground) 10%, transparent);
+.dark :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="input-group"]) {
+  background-color: color-mix(in oklch, var(--input) 30%, transparent);
 }
-
-[data-slot="dialog-content"],
-[data-slot="popover-content"],
-[data-slot="dropdown-menu-content"],
-[data-slot="dropdown-menu-sub-content"],
-[data-slot="select-content"] {
-  --pixel-fill: var(--popover);
-  --pixel-stroke: color-mix(in oklch, var(--foreground) 10%, transparent);
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="input-group"]):hover {
+  --pixel-stroke: color-mix(in oklch, var(--foreground) 22%, transparent);
 }
-
-[data-slot="input"]:has(:disabled),
-[data-slot="textarea"]:has(:disabled),
-[data-slot="input-group"]:has(:disabled) {
-  --pixel-fill: color-mix(in oklch, var(--input) 50%, transparent);
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="input-group"]):focus-within,
+[data-slot="select-trigger"]:focus-visible {
+  --pixel-stroke: var(--ring);
 }
-
-[data-slot="input-group"] [data-slot="input"],
-[data-slot="input-group"] [data-slot="textarea"] {
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="input-group"]):has([aria-invalid="true"]),
+[data-slot="select-trigger"][aria-invalid="true"] {
+  --pixel-stroke: var(--destructive);
+}
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="input-group"]):has(:disabled) {
+  background-color: color-mix(in oklch, var(--input) 40%, transparent);
+}
+[data-slot="input-group"] :is([data-slot="input"], [data-slot="textarea"]) {
   height: auto;
   align-self: stretch;
   padding: 0;
   background-color: transparent;
   clip-path: none;
 }
-
-[data-slot="input-group"] [data-slot="input"]::before,
-[data-slot="input-group"] [data-slot="textarea"]::before {
+[data-slot="input-group"] :is([data-slot="input"], [data-slot="textarea"])::after {
   content: none;
 }
 
-[data-slot="button"][data-variant="outline"]::before,
-.pixel-corners.border::before,
-.pixel-join.border::before,
-[data-slot="input"]::before,
-[data-slot="textarea"]::before,
-[data-slot="select-trigger"]::before,
-[data-slot="input-group"]::before,
-[data-slot="card"]::before,
-[data-slot="alert"]::before,
-[data-slot="badge"][data-variant="outline"]::before,
-[data-slot="dialog-content"]::before,
-[data-slot="popover-content"]::before,
-[data-slot="dropdown-menu-content"]::before,
-[data-slot="dropdown-menu-sub-content"]::before,
-[data-slot="select-content"]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--pixel-fill);
-  clip-path: var(--pixel-clip-inset);
-  pointer-events: none;
+/* Cards and overlays: a quiet stroke. */
+[data-slot="card"],
+[data-slot="alert"],
+[data-slot="dialog-content"],
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"],
+[data-slot="select-content"] {
+  --pixel-stroke: color-mix(in oklch, var(--foreground) 11%, transparent);
 }
 
-[data-slot="button"][data-variant="outline"]:hover,
-[data-slot="button"][data-variant="outline"][aria-expanded="true"],
-.pixel-corners.border:hover,
-.pixel-join.border:hover {
-  --pixel-fill: var(--muted);
+/* Clickable boxes darken their stroke on hover; a chosen one takes the primary color. A card
+   that is a link says so with data-interactive. */
+:is([data-slot="button"][data-variant="outline"], .pixel-corners.border, .pixel-join.border, [data-slot="card"][data-interactive]):hover,
+[data-slot="button"][data-variant="outline"][aria-expanded="true"] {
+  --pixel-stroke: color-mix(in oklch, var(--foreground) 22%, transparent);
 }
-
-.pixel-corners.border[aria-checked="true"],
-.pixel-corners.border[aria-checked="true"]:hover {
+.pixel-corners.border:is([aria-checked="true"], [data-state="active"], .border-primary),
+.pixel-corners.border:is([aria-checked="true"], .border-primary):hover {
   --pixel-stroke: var(--primary);
-  --pixel-fill: color-mix(in oklch, var(--primary) 5%, transparent);
 }
-
-.pixel-corners.border.bg-muted,
-.pixel-corners.border.bg-muted:hover {
-  --pixel-fill: var(--muted);
-}
-
-.pixel-corners.border.bg-muted\/40,
-.pixel-corners.border.bg-muted\/40:hover {
-  --pixel-fill: color-mix(in oklch, var(--muted) 40%, var(--background));
-}
-
 .pixel-corners.border.border-primary\/40 {
   --pixel-stroke: color-mix(in oklch, var(--primary) 40%, transparent);
 }
-
-.pixel-corners.border.bg-primary\/5,
-.pixel-corners.border.bg-primary\/5:hover {
-  --pixel-fill: color-mix(in oklch, var(--primary) 5%, var(--background));
-}
-
 .pixel-corners.border.border-destructive\/40 {
   --pixel-stroke: color-mix(in oklch, var(--destructive) 40%, transparent);
 }
 
-.pixel-corners.border.bg-destructive\/5,
-.pixel-corners.border.bg-destructive\/5:hover {
-  --pixel-fill: color-mix(in oklch, var(--destructive) 5%, var(--background));
-}
-
-.dark [data-slot="button"][data-variant="outline"],
-.dark [data-slot="input"],
-.dark [data-slot="textarea"],
-.dark [data-slot="select-trigger"],
-.dark [data-slot="input-group"] {
-  --pixel-fill: color-mix(in oklch, var(--input) 30%, var(--background));
-  --pixel-stroke: var(--input);
-}
-
-.dark [data-slot="input"]:has(:disabled),
-.dark [data-slot="textarea"]:has(:disabled),
-.dark [data-slot="input-group"]:has(:disabled) {
-  --pixel-fill: color-mix(in oklch, var(--input) 80%, transparent);
-}
-
-.dark [data-slot="select-trigger"]:hover {
-  --pixel-fill: color-mix(in oklch, var(--input) 50%, transparent);
-}
-
-[data-slot="input"]:focus-within,
-[data-slot="textarea"]:focus-within,
-[data-slot="select-trigger"]:focus-visible,
-[data-slot="input-group"]:focus-within {
-  --pixel-stroke: var(--ring);
-}
-
-[data-slot="input"]:has([aria-invalid="true"]),
-[data-slot="textarea"]:has([aria-invalid="true"]),
-[data-slot="select-trigger"][aria-invalid="true"],
-[data-slot="input-group"]:has([aria-invalid="true"]) {
-  --pixel-stroke: var(--destructive);
-}
-
-.dark [data-slot="button"][data-variant="outline"]:hover,
-.dark [data-slot="button"][data-variant="outline"][aria-expanded="true"] {
-  --pixel-fill: color-mix(in oklch, var(--input) 50%, var(--background));
+/* The clip would cut off a focus ring drawn outside the box, so keyboard focus is an inset outline. */
+:is([data-slot="button"], .pixel-corners, [data-slot="tabs-trigger"], [data-slot="sidebar-menu-button"]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  box-shadow: none;
 }
 
 /* The brand mark: a square with the purple-to-turquoise gradient. */

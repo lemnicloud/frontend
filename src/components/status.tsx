@@ -30,7 +30,7 @@ export function StatusDot({ health, className }: { health: Health; className?: s
 /** Status is never color alone: a dot and a label. */
 export function StatusLabel({ health, className }: { health: Health; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2 text-sm", className)}>
+    <span className={cn("inline-flex items-center gap-2 text-sm whitespace-nowrap", className)}>
       <StatusDot health={health} />
       {styles[health].label}
     </span>

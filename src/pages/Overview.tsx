@@ -55,10 +55,10 @@ export function OverviewPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="h-9 pl-9" placeholder="Search services…" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl">Services</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Everything running in {ns}.</p>
         </div>
         <Button asChild size="lg">
           <Link to="/ns/$ns/new" params={{ ns }}>
@@ -66,15 +66,21 @@ export function OverviewPage() {
           </Link>
         </Button>
       </div>
+      {!!services.data?.length && (
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input className="h-9 pl-9" placeholder="Search services" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
+      )}
 
       {services.isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-44" />
           ))}
         </div>
       ) : list.length ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
           {list.map((s) => (
             <ServiceCard
               key={s.id}
@@ -100,14 +106,14 @@ function ServiceCard({ ns, service: s, cells, latest, tier, domain }: { ns: stri
   const health = serviceHealth(s, cells, latest);
   const running = cells.filter((c) => c.desired_state === "running" && c.actual_state === "running").length;
   return (
-    <Card className="group relative gap-0 py-0 transition-colors hover:border-foreground/30">
+    <Card data-interactive className="group relative gap-0 py-0">
       <Link to="/ns/$ns/services/$service" params={{ ns, service: s.name }} className="absolute inset-0 z-0" aria-label={`Open ${s.name}`} />
       <CardHeader className="flex flex-row items-start gap-3 border-b px-4 py-4">
-        <div className="pixel-corners flex size-9 shrink-0 items-center justify-center border bg-muted">
+        <div className="pixel-corners flex size-9 shrink-0 items-center justify-center bg-muted text-muted-foreground">
           {s.type === "web" ? <Boxes className="size-4" /> : s.type === "private" ? <Lock className="size-4" /> : <Workflow className="size-4" />}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="truncate font-mono font-semibold">{s.name}</div>
+          <div className="truncate font-mono font-medium">{s.name}</div>
           {host ? (
             <a href={`https://${host}`} target="_blank" rel="noreferrer" className="relative z-10 inline-flex max-w-full items-center gap-1 truncate text-xs text-muted-foreground hover:text-foreground hover:underline">
               {host} <ExternalLink className="size-3 shrink-0" />

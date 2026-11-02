@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Copy, ExternalLink, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import { pb, serviceHost, type Cell, type Deployment, type EnvVar, type Service } from "@/lib/pb";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
@@ -119,7 +120,7 @@ export function ServicePage() {
                 <CardDescription>How this service runs, and where it's reached.</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
-                <Field label="Domain">
+                <Field label="Domain" wide>
                   {host ? (
                     <a href={`https://${host}`} target="_blank" rel="noreferrer" className="font-mono text-sm hover:underline">
                       {host}
@@ -229,10 +230,10 @@ export function ServicePage() {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, wide, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-xs uppercase tracking-wide text-muted-foreground">{label}</span>
+    <div className={cn("flex min-w-0 flex-col gap-1", wide && "sm:col-span-2")}>
+      <span className="text-xs text-muted-foreground">{label}</span>
       {children}
     </div>
   );
