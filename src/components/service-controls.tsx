@@ -127,10 +127,15 @@ export function diskLimits(t: TierOption) {
   return parts.join(" and ");
 }
 
-/** "100 Mbit/s up and 40 Mbit/s down", or "" when the tier doesn't cap the network. */
-export function netLimits(t: TierOption) {
-  const parts = [t.net_up_mbps && `${t.net_up_mbps} Mbit/s up`, t.net_down_mbps && `${t.net_down_mbps} Mbit/s down`].filter(Boolean);
-  return parts.join(" and ");
+/** A tier's network caps as metrics: out is what a cell sends, in is what it receives. Unset ones are left out. */
+export function NetMetrics({ tier }: { tier: TierOption }) {
+  if (!tier.net_up_mbps && !tier.net_down_mbps) return null;
+  return (
+    <div className="flex gap-6">
+      {!!tier.net_up_mbps && <Metric label="Network out" value={`${tier.net_up_mbps} Mbit/s`} />}
+      {!!tier.net_down_mbps && <Metric label="Network in" value={`${tier.net_down_mbps} Mbit/s`} />}
+    </div>
+  );
 }
 
 /** Picks a tier by sliding through the tiers in order, with their size spelled out. */
@@ -171,11 +176,12 @@ export function TierSlider({
           <Metric label="Memory" value={formatMemory(tier.memory_mb)} />
         </div>
       </div>
-      {(diskLimits(tier) || netLimits(tier)) && (
-        <div className="-mt-2 text-sm text-muted-foreground">
-          {diskLimits(tier) && <p>Disk up to {diskLimits(tier)}.</p>}
-          {netLimits(tier) && <p>Network {netLimits(tier)}. Private networks aren't capped.</p>}
-        </div>
+      <NetMetrics tier={tier} />
+      {(!!diskLimits(tier) || !!(tier.net_up_mbps || tier.net_down_mbps)) && (
+        <p className="-mt-2 text-sm text-muted-foreground">
+          {diskLimits(tier) && `Disk up to ${diskLimits(tier)}. `}
+          {!!(tier.net_up_mbps || tier.net_down_mbps) && "Private networks aren't capped."}
+        </p>
       )}
       <Slider
         min={0}

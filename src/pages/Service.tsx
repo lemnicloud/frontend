@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { pb, serviceHost, type Cell, type Deployment, type EnvVar, type Service } from "@/lib/pb";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
-import { allRuntimes, applyRequired, CellStepper, diskLimits, EnvEditor, envPayload, findTier, Metric, ModelPicker, netLimits, NetworkSelect, RuntimeIcon, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, CellStepper, diskLimits, EnvEditor, envPayload, findTier, Metric, ModelPicker, NetMetrics, NetworkSelect, RuntimeIcon, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -194,8 +194,9 @@ export function ServicePage() {
                       <Metric label="CPU" value={formatCpu(tier.cpu * s.cell_count)} />
                       <Metric label="Memory" value={formatMemory(tier.memory_mb * s.cell_count)} />
                     </div>
+                    <NetMetrics tier={tier} />
                     {diskLimits(tier) && <p className="text-xs text-muted-foreground">Disk up to {diskLimits(tier)} per cell</p>}
-                    {netLimits(tier) && <p className="text-xs text-muted-foreground">Network {netLimits(tier)} per cell. Private networks aren't capped.</p>}
+                    {!!(tier.net_up_mbps || tier.net_down_mbps) && <p className="text-xs text-muted-foreground">Network speeds are per cell. Private networks aren't capped.</p>}
                   </>
                 )}
               </CardContent>
