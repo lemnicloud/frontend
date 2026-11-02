@@ -92,7 +92,7 @@ export function Login() {
                 <Label htmlFor="password">Password</Label>
                 <Input id="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
-              {error && <p className="border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p>}
+              {error && <p className="pixel-corners border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p>}
               <Button type="submit" size="lg" disabled={busy}>
                 {busy && <Loader2 className="animate-spin" />}
                 {mode === "login" ? "Sign in" : "Create account"}

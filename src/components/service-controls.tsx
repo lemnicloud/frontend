@@ -70,7 +70,7 @@ export function ModelPicker({
           title={unavailable?.(m)}
           onClick={() => onChange(m.id)}
           className={cn(
-            "flex flex-col items-start gap-1 border p-3 text-left transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-50",
+            "pixel-corners flex flex-col items-start gap-1 border p-3 text-left transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-50",
             value === m.id && "border-primary bg-primary/5 ring-1 ring-primary",
           )}
         >
@@ -207,7 +207,7 @@ export function Metric({ label, value }: { label: string; value: string }) {
 /** A −/+ stepper for the number of cells. */
 export function CellStepper({ value, onChange, max = 20 }: { value: number; onChange: (n: number) => void; max?: number }) {
   return (
-    <div className="inline-flex items-center border">
+    <div className="pixel-join inline-flex items-center border">
       <Button type="button" variant="ghost" size="icon" onClick={() => onChange(Math.max(0, value - 1))} disabled={value <= 0} aria-label="Fewer cells">
         <Minus />
       </Button>
@@ -233,7 +233,7 @@ export function RuntimePicker({ runtimes, value, onChange }: { runtimes: Runtime
           aria-checked={value === r.id}
           onClick={() => onChange(r.id)}
           className={cn(
-            "relative flex flex-col items-start gap-3 border p-4 text-left transition-colors hover:bg-muted/50",
+            "pixel-corners relative flex flex-col items-start gap-3 border p-4 text-left transition-colors hover:bg-muted/50",
             value === r.id && "border-primary bg-primary/5 ring-1 ring-primary",
           )}
         >

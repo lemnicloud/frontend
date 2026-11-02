@@ -103,7 +103,7 @@ function ServiceCard({ ns, service: s, cells, latest, tier, domain }: { ns: stri
     <Card className="group relative gap-0 py-0 transition-colors hover:border-foreground/30">
       <Link to="/ns/$ns/services/$service" params={{ ns, service: s.name }} className="absolute inset-0 z-0" aria-label={`Open ${s.name}`} />
       <CardHeader className="flex flex-row items-start gap-3 border-b px-4 py-4">
-        <div className="flex size-9 shrink-0 items-center justify-center border bg-muted">
+        <div className="pixel-corners flex size-9 shrink-0 items-center justify-center border bg-muted">
           {s.type === "web" ? <Boxes className="size-4" /> : s.type === "private" ? <Lock className="size-4" /> : <Workflow className="size-4" />}
         </div>
         <div className="min-w-0 flex-1">

@@ -118,7 +118,7 @@ export function MembersPage() {
                   </div>
                 </TableCell>
                 <TableCell className="pr-6 text-right">
-                  <span className="border px-2 py-0.5 text-xs capitalize">{m.role}</span>
+                  <span className="pixel-corners border px-2 py-0.5 text-xs capitalize">{m.role}</span>
                 </TableCell>
               </TableRow>
             ))}

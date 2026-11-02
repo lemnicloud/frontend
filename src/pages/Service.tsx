@@ -337,7 +337,7 @@ function DeploymentCard({ deployment: d, current, compact }: { deployment: Deplo
           <GitCommitHorizontal className="size-4 shrink-0 text-muted-foreground" />
           <span className="font-mono text-sm">{shortSha(rel?.commit_sha) || "…"}</span>
           <span className="truncate text-sm text-muted-foreground">{d.kind === "env_change" ? "Environment variables changed" : rel?.ref ? `Deploy of ${rel.ref}` : "Deploy"}</span>
-          {current && <span className="border px-1.5 text-xs">latest</span>}
+          {current && <span className="pixel-corners border px-1.5 text-xs">latest</span>}
         </div>
         <span className="font-mono text-xs text-muted-foreground">v{rel?.version}</span>
         <span className="text-xs text-muted-foreground">{timeAgo(d.created)}</span>
@@ -355,7 +355,7 @@ function DeploymentCard({ deployment: d, current, compact }: { deployment: Deplo
           {rel?.build_log && (
             <details className="mt-3" open={d.status === "failed"}>
               <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">Build log</summary>
-              <pre className="mt-2 max-h-80 overflow-auto border bg-muted/40 p-3 font-mono text-xs whitespace-pre-wrap">{rel.build_log}</pre>
+              <pre className="pixel-corners mt-2 max-h-80 overflow-auto border bg-muted/40 p-3 font-mono text-xs whitespace-pre-wrap">{rel.build_log}</pre>
             </details>
           )}
         </CardFooter>
@@ -479,7 +479,7 @@ function ScaleCard({ service }: { service: Service }) {
           <ModelPicker models={groups} value={model?.id ?? ""} onChange={pickGroup} />
         ) : (
           model && (
-            <div className="flex items-baseline justify-between gap-4 border bg-muted/40 px-3 py-2 text-sm">
+            <div className="pixel-corners flex items-baseline justify-between gap-4 border bg-muted/40 px-3 py-2 text-sm">
               <span className="text-muted-foreground">Model</span>
               <span className="font-mono font-semibold">{model.name}</span>
             </div>
@@ -698,7 +698,7 @@ function VolumesCard({ ns, service }: { ns: string; service: Service }) {
       <CardContent className="flex flex-col gap-2">
         {attached.length ? (
           attached.map((v) => (
-            <div key={v.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border px-3 py-2 text-sm">
+            <div key={v.id} className="pixel-corners flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border px-3 py-2 text-sm">
               <div className="flex flex-col">
                 <span>
                   <span className="font-mono">/srv/{v.mount_path}</span>

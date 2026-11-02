@@ -29,37 +29,6 @@ const ready: { title: string; body: string }[] = [
   },
 ];
 
-const later = [
-  {
-    title: "A domain you own",
-    body: "A web service is reached on the platform's domain. Attaching your own domain comes later.",
-  },
-  {
-    title: "Git push and a command line",
-    body: "You deploy from the console today. A push webhook and a command line come later. A private repository can already use an access token in its https address.",
-  },
-  {
-    title: "Logs and charts",
-    body: "Searching logs, a live tail, and usage charts come later.",
-  },
-  {
-    title: "More than one machine",
-    body: "A service runs on one machine, and so does any disk attached to it. Spreading a service across machines comes later.",
-  },
-  {
-    title: "Wake on the first request",
-    body: "A stopped service stays stopped until you start it. Waking it when traffic arrives comes later.",
-  },
-  {
-    title: "Scheduled jobs",
-    body: "A service that starts on a schedule, then exits when the job is done, comes later.",
-  },
-  {
-    title: "Managing members",
-    body: "Adding and removing people in a namespace comes later.",
-  },
-];
-
 export function LandingLead() {
   return (
     <>
@@ -67,22 +36,22 @@ export function LandingLead() {
           <div className="mx-auto max-w-5xl px-6 py-16">
             <h2 className="text-2xl">How a deploy works</h2>
             <p className="mt-3 max-w-2xl text-muted-foreground">
-              You deploy from the console. angelcloud fetches the repository over https and checks out the branch, tag, or commit you name. New cells start on that release. An old cell stops after its replacement is healthy. A service with a disk stops the old cell first, so there is a short gap.
+              You deploy from the console. angelcloud fetches the repository over https and checks out the branch or tag you name. New cells start on that release. An old cell stops after its replacement is healthy. A service with a disk stops the old cell first, so there is a short gap.
             </p>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
-              <article className="border border-border p-5">
+              <article className="pixel-corners border border-border p-5">
                 <h3 className="text-base">Checkout</h3>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  An https address. A token in it stays hidden.
+                  A git repo. It checks out the branch or tag you name.
                 </p>
               </article>
-              <article className="border border-border p-5">
+              <article className="pixel-corners border border-border p-5">
                 <h3 className="text-base">Build</h3>
                 <p className="mt-2 text-sm text-muted-foreground">
                   Optional. It runs after checkout. If it fails, the current release stays up.
                 </p>
               </article>
-              <article className="border border-border p-5">
+              <article className="pixel-corners border border-border p-5">
                 <h3 className="text-base">Start</h3>
                 <p className="mt-2 text-sm text-muted-foreground">
                   Runs as written, for example <span className="font-mono text-foreground">node server.js</span>. A port makes it a web service.
@@ -115,7 +84,7 @@ export function LandingLead() {
             <h2 className="text-2xl">What you can do</h2>
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
               {ready.map((item) => (
-                <article key={item.title} className="border border-border p-5">
+                <article key={item.title} className="pixel-corners border border-border p-5">
                   <h3 className="text-base">{item.title}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{item.body}</p>
                 </article>
@@ -130,26 +99,6 @@ export function LandingLead() {
 export function LandingRest() {
   return (
     <>
-        <section id="later" className="scroll-mt-14 border-b border-border">
-          <div className="mx-auto max-w-5xl px-6 py-16">
-            <h2 className="text-2xl">Not ready yet</h2>
-            <p className="mt-3 max-w-2xl text-muted-foreground">
-              These are part of the plan. The label means they are not available yet.
-            </p>
-            <ul className="mt-8 border-t border-border">
-              {later.map((item) => (
-                <li key={item.title} className="border-b border-border py-4">
-                  <div className="flex items-baseline justify-between gap-4">
-                    <h3 className="text-base">{item.title}</h3>
-                    <span className="shrink-0 font-mono text-xs text-muted-foreground">Not ready</span>
-                  </div>
-                  <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{item.body}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
         <section>
           <div className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-16 sm:flex-row sm:items-center sm:justify-between">
             <div>

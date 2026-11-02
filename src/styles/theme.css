@@ -175,7 +175,25 @@ html {
 
 [data-slot="button"]:not([data-variant="link"]),
 .pixel-corners,
-.pixel-join {
+.pixel-join,
+[data-slot="input"],
+[data-slot="textarea"],
+[data-slot="select-trigger"],
+[data-slot="input-group"],
+[data-slot="card"],
+[data-slot="alert"],
+[data-slot="badge"]:not([data-variant="link"]),
+[data-slot="tabs-list"]:not([data-variant="line"]),
+[data-slot="tabs-list"]:not([data-variant="line"]) [data-slot="tabs-trigger"],
+[data-slot="dialog-content"],
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"],
+[data-slot="select-content"],
+[data-slot="skeleton"],
+[data-slot="avatar"],
+[data-slot="sidebar-menu-button"],
+[data-slot="sidebar-menu-sub-button"] {
   clip-path: var(--pixel-clip);
 }
 
@@ -185,9 +203,20 @@ html {
 
 /* A rectangular border stops at the cut. The face is a 1px-smaller copy of the shape, so the stroke follows the step. */
 [data-slot="button"][data-variant="outline"],
-.pixel-corners.border {
-  --pixel-fill: var(--background);
-  --pixel-stroke: var(--border);
+.pixel-corners.border,
+.pixel-join.border,
+[data-slot="input"],
+[data-slot="textarea"],
+[data-slot="select-trigger"],
+[data-slot="input-group"],
+[data-slot="card"],
+[data-slot="alert"],
+[data-slot="badge"][data-variant="outline"],
+[data-slot="dialog-content"],
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"],
+[data-slot="select-content"] {
   --pixel-clip-inset: polygon(
     5px 1px,
     calc(100% - 5px) 1px,
@@ -202,16 +231,86 @@ html {
     1px 5px,
     5px 5px
   );
-  position: relative;
-  z-index: 0;
   border-width: 0;
   background-color: var(--pixel-stroke);
   background-image: none;
   background-clip: border-box;
 }
 
+[data-slot="button"][data-variant="outline"],
+.pixel-corners.border,
+.pixel-join.border,
+[data-slot="input"],
+[data-slot="textarea"],
+[data-slot="select-trigger"],
+[data-slot="input-group"],
+[data-slot="card"],
+[data-slot="alert"],
+[data-slot="badge"][data-variant="outline"] {
+  position: relative;
+  z-index: 0;
+  --pixel-fill: var(--background);
+  --pixel-stroke: var(--border);
+}
+
+[data-slot="input"],
+[data-slot="textarea"],
+[data-slot="select-trigger"],
+[data-slot="input-group"] {
+  --pixel-fill: var(--background);
+  --pixel-stroke: var(--input);
+}
+
+[data-slot="card"],
+[data-slot="alert"] {
+  --pixel-fill: var(--card);
+  --pixel-stroke: color-mix(in oklch, var(--foreground) 10%, transparent);
+}
+
+[data-slot="dialog-content"],
+[data-slot="popover-content"],
+[data-slot="dropdown-menu-content"],
+[data-slot="dropdown-menu-sub-content"],
+[data-slot="select-content"] {
+  --pixel-fill: var(--popover);
+  --pixel-stroke: color-mix(in oklch, var(--foreground) 10%, transparent);
+}
+
+[data-slot="input"]:has(:disabled),
+[data-slot="textarea"]:has(:disabled),
+[data-slot="input-group"]:has(:disabled) {
+  --pixel-fill: color-mix(in oklch, var(--input) 50%, transparent);
+}
+
+[data-slot="input-group"] [data-slot="input"],
+[data-slot="input-group"] [data-slot="textarea"] {
+  height: auto;
+  align-self: stretch;
+  padding: 0;
+  background-color: transparent;
+  clip-path: none;
+}
+
+[data-slot="input-group"] [data-slot="input"]::before,
+[data-slot="input-group"] [data-slot="textarea"]::before {
+  content: none;
+}
+
 [data-slot="button"][data-variant="outline"]::before,
-.pixel-corners.border::before {
+.pixel-corners.border::before,
+.pixel-join.border::before,
+[data-slot="input"]::before,
+[data-slot="textarea"]::before,
+[data-slot="select-trigger"]::before,
+[data-slot="input-group"]::before,
+[data-slot="card"]::before,
+[data-slot="alert"]::before,
+[data-slot="badge"][data-variant="outline"]::before,
+[data-slot="dialog-content"]::before,
+[data-slot="popover-content"]::before,
+[data-slot="dropdown-menu-content"]::before,
+[data-slot="dropdown-menu-sub-content"]::before,
+[data-slot="select-content"]::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -223,13 +322,76 @@ html {
 
 [data-slot="button"][data-variant="outline"]:hover,
 [data-slot="button"][data-variant="outline"][aria-expanded="true"],
-.pixel-corners.border:hover {
+.pixel-corners.border:hover,
+.pixel-join.border:hover {
   --pixel-fill: var(--muted);
 }
 
-.dark [data-slot="button"][data-variant="outline"] {
+.pixel-corners.border[aria-checked="true"],
+.pixel-corners.border[aria-checked="true"]:hover {
+  --pixel-stroke: var(--primary);
+  --pixel-fill: color-mix(in oklch, var(--primary) 5%, transparent);
+}
+
+.pixel-corners.border.bg-muted,
+.pixel-corners.border.bg-muted:hover {
+  --pixel-fill: var(--muted);
+}
+
+.pixel-corners.border.bg-muted\/40,
+.pixel-corners.border.bg-muted\/40:hover {
+  --pixel-fill: color-mix(in oklch, var(--muted) 40%, var(--background));
+}
+
+.pixel-corners.border.border-primary\/40 {
+  --pixel-stroke: color-mix(in oklch, var(--primary) 40%, transparent);
+}
+
+.pixel-corners.border.bg-primary\/5,
+.pixel-corners.border.bg-primary\/5:hover {
+  --pixel-fill: color-mix(in oklch, var(--primary) 5%, var(--background));
+}
+
+.pixel-corners.border.border-destructive\/40 {
+  --pixel-stroke: color-mix(in oklch, var(--destructive) 40%, transparent);
+}
+
+.pixel-corners.border.bg-destructive\/5,
+.pixel-corners.border.bg-destructive\/5:hover {
+  --pixel-fill: color-mix(in oklch, var(--destructive) 5%, var(--background));
+}
+
+.dark [data-slot="button"][data-variant="outline"],
+.dark [data-slot="input"],
+.dark [data-slot="textarea"],
+.dark [data-slot="select-trigger"],
+.dark [data-slot="input-group"] {
   --pixel-fill: color-mix(in oklch, var(--input) 30%, var(--background));
   --pixel-stroke: var(--input);
+}
+
+.dark [data-slot="input"]:has(:disabled),
+.dark [data-slot="textarea"]:has(:disabled),
+.dark [data-slot="input-group"]:has(:disabled) {
+  --pixel-fill: color-mix(in oklch, var(--input) 80%, transparent);
+}
+
+.dark [data-slot="select-trigger"]:hover {
+  --pixel-fill: color-mix(in oklch, var(--input) 50%, transparent);
+}
+
+[data-slot="input"]:focus-within,
+[data-slot="textarea"]:focus-within,
+[data-slot="select-trigger"]:focus-visible,
+[data-slot="input-group"]:focus-within {
+  --pixel-stroke: var(--ring);
+}
+
+[data-slot="input"]:has([aria-invalid="true"]),
+[data-slot="textarea"]:has([aria-invalid="true"]),
+[data-slot="select-trigger"][aria-invalid="true"],
+[data-slot="input-group"]:has([aria-invalid="true"]) {
+  --pixel-stroke: var(--destructive);
 }
 
 .dark [data-slot="button"][data-variant="outline"]:hover,
