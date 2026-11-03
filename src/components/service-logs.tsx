@@ -99,13 +99,14 @@ export function ServiceLogs({ serviceId }: { serviceId: string }) {
             throw new Error(`Live logs returned ${response.status}`);
           }
           setLiveState("connected");
-          retry = 1000;
           const reader = response.body.getReader();
           const decoder = new TextDecoder();
           let buffer = "";
           while (!stopped) {
             const { done, value } = await reader.read();
             if (done) break;
+            // The stream opens before the backend reaches VictoriaLogs, so only data proves it up.
+            retry = 1000;
             buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
             buffer = parseSSE(buffer, (entry) => setLogs((current) => mergeLogs(current, [entry])));
           }
