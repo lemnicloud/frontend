@@ -147,6 +147,11 @@
     /* A short tab has no bar and a long one does. Always keep the bar, so the page does not jump sideways. */
     overflow-y: scroll;
   }
+  /* The bar stays on the window. A dialog still tries to pad the page for a bar it thinks it removed. */
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
+    padding-right: 0 !important;
+  }
   body {
     @apply bg-background text-foreground antialiased;
   }
