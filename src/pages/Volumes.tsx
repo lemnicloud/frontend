@@ -87,7 +87,7 @@ export function VolumesPage() {
       {volumes.isLoading ? (
         <Skeleton className="h-40" />
       ) : volumes.data?.length ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
           {volumes.data.map((v) => (
             <VolumeCard key={v.id} ns={ns} volume={v} models={models.data ?? []} services={services.data ?? []} />
           ))}

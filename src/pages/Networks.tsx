@@ -68,7 +68,7 @@ export function NetworksPage() {
       {networks.isLoading ? (
         <Skeleton className="h-40" />
       ) : networks.data?.length ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
           {networks.data.map((n) => (
             <NetworkCard key={n.id} ns={ns} network={n} services={(services.data ?? []).filter((s) => s.network === n.id)} />
           ))}
