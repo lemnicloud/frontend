@@ -24,6 +24,7 @@ import { useNamespace } from "@/pages/Overview";
 import { AttachVolume, useVolumes, VolumeState, volumeUsage } from "@/pages/Volumes";
 import { ServiceShell } from "@/components/service-shell";
 import { ServiceMonitoring } from "@/components/service-monitoring";
+import { ServiceLogs } from "@/components/service-logs";
 
 const live = { refetchInterval: 2000 };
 
@@ -105,10 +106,11 @@ export function ServicePage() {
         </div>
       </div>
 
-      <Tabs value={(tab === "shell" && !runtime?.shell) || (tab === "monitoring" && !monitoringUrl) ? "overview" : tab} onValueChange={setTab} className="gap-6">
+      <Tabs value={(tab === "shell" && !runtime?.shell) || (tab === "monitoring" && !monitoringUrl) || (tab === "logs" && !info.data?.logs_available) ? "overview" : tab} onValueChange={setTab} className="gap-6">
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           {monitoringUrl && <TabsTrigger value="monitoring">Monitoring</TabsTrigger>}
+          {info.data?.logs_available && <TabsTrigger value="logs">Logs</TabsTrigger>}
           <TabsTrigger value="deployments">Deployments</TabsTrigger>
           <TabsTrigger value="environment">Environment</TabsTrigger>
           {runtime?.shell && <TabsTrigger value="shell">Shell</TabsTrigger>}
@@ -208,6 +210,8 @@ export function ServicePage() {
         </TabsContent>
 
         {monitoringUrl && <TabsContent value="monitoring">{tab === "monitoring" && <ServiceMonitoring serviceId={s.id} url={monitoringUrl} />}</TabsContent>}
+
+        {info.data?.logs_available && <TabsContent value="logs">{tab === "logs" && <ServiceLogs serviceId={s.id} />}</TabsContent>}
 
         <TabsContent value="deployments" className="flex flex-col gap-3">
           {deployments.data?.items.length ? (

@@ -125,6 +125,19 @@ export interface PlatformInfo {
   namespace_creation: boolean;
   /** The Grafana host behind the Monitoring tab, or "" when monitoring isn't set up. */
   monitoring_url: string;
+  /** Whether the backend and runners have a VictoriaLogs endpoint configured. */
+  logs_available: boolean;
+}
+
+export interface ServiceLog {
+  id: string;
+  time: string;
+  message: string;
+  level: string;
+  release_id: string;
+  cell_id: string;
+  stream: string;
+  truncated: boolean;
 }
 
 /** A namespace's limits, set by operators. An absent one is no limit. */
