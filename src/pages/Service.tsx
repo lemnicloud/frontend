@@ -91,8 +91,10 @@ export function ServicePage() {
   const wide = tab === "monitoring";
 
   return (
-    <div className={cn("flex w-full flex-col", wide ? "min-h-0 flex-1" : "mx-auto max-w-6xl gap-6 p-6")}>
-      <div className={cn("flex flex-wrap items-start justify-between gap-4", wide && "px-6 pt-6")}>
+    <div className={cn("flex w-full flex-col", wide ? "min-h-0 flex-1" : "mx-auto max-w-6xl p-6")}>
+      <Tabs value={tab} className={cn("flex flex-col", wide ? "min-h-0 flex-1" : "gap-6")}>
+        <div className={cn("flex shrink-0 flex-col gap-6", wide && "px-6 pt-6 pb-4")}>
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-4">
           <div className="brand-gradient flex size-12 items-center justify-center text-white">
             {s.type === "web" ? <Globe className="size-5" /> : s.type === "private" ? <Lock className="size-5" /> : <Workflow className="size-5" />}
@@ -128,19 +130,20 @@ export function ServicePage() {
         </div>
       </div>
 
-      <Tabs value={tab} className={cn(wide ? "min-h-0 flex-1 gap-4" : "gap-6")}>
-        <TabsList className={cn(wide && "mx-6")}>
+          <TabsList className="shrink-0 self-start">
           {serviceTabs.filter((id) => allowed.has(id)).map((id) => (
             <TabsTrigger key={id} value={id} asChild>
               <Link
                 to={id === "overview" ? "/ns/$ns/services/$service" : "/ns/$ns/services/$service/$tab"}
-                params={{ ns, service: name, tab: id }}
+                params={id === "overview" ? { ns, service: name } : { ns, service: name, tab: id }}
+                activeOptions={{ exact: true }}
               >
                 {tabLabel[id]}
               </Link>
             </TabsTrigger>
           ))}
         </TabsList>
+        </div>
 
         <TabsContent value="overview" className="flex flex-col gap-6">
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">

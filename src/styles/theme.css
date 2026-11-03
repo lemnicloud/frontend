@@ -144,6 +144,8 @@
   }
   html {
     @apply font-sans;
+    /* A short tab has no bar and a long one does. Always keep the bar, so the page does not jump sideways. */
+    overflow-y: scroll;
   }
   body {
     @apply bg-background text-foreground antialiased;
