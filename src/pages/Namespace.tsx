@@ -33,7 +33,7 @@ export function ActivityPage() {
       }),
   });
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
+    <div className="flex w-full flex-col gap-6 p-6">
       <div>
         <h1 className="text-2xl">Activity</h1>
         <p className="mt-1 text-muted-foreground">Deploys and environment changes across every service in {ns}.</p>
@@ -94,7 +94,7 @@ export function MembersPage() {
     queryFn: () => pb.collection("namespace_members").getFullList<Member>({ filter: pb.filter("namespace = {:n}", { n: nsId }), expand: "user", sort: "role" }),
   });
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-6">
+    <div className="flex w-full flex-col gap-6 p-6">
       <div>
         <h1 className="text-2xl">Members</h1>
         <p className="mt-1 text-muted-foreground">
@@ -134,7 +134,7 @@ export function SettingsPage() {
   const namespace = useNamespace(ns);
   const n = namespace.data;
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-6">
+    <div className="flex w-full flex-col gap-6 p-6">
       <div>
         <h1 className="text-2xl">Settings</h1>
         <p className="mt-1 text-muted-foreground">General information about {ns}.</p>

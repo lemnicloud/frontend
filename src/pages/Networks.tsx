@@ -51,7 +51,7 @@ export function NetworksPage() {
   const [creating, setCreating] = useState(false);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-6">
+    <div className="flex w-full flex-col gap-6 p-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl">Networks</h1>

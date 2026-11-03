@@ -223,7 +223,7 @@ export function NewServicePage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-6xl p-6">
+    <div className="w-full p-6">
       <div className="mb-8">
         <h1 className="text-2xl">New service</h1>
         <p className="mt-1 text-muted-foreground">

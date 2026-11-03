@@ -55,7 +55,7 @@ export function OverviewPage() {
   const list = (services.data ?? []).filter((s) => s.name.includes(query.toLowerCase()) || s.repo_url.includes(query));
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
+    <div className="flex w-full flex-col gap-6 p-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl">Services</h1>
