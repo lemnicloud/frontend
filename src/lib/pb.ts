@@ -123,6 +123,8 @@ export interface PlatformInfo {
   services_domain: string;
   /** Whether users may create shared namespaces. */
   namespace_creation: boolean;
+  /** The Grafana host behind the Monitoring tab, or "" when monitoring isn't set up. */
+  monitoring_url: string;
 }
 
 /** A namespace's limits, set by operators. An absent one is no limit. */

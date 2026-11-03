@@ -23,6 +23,7 @@ import { privateName, useNetworks } from "@/pages/Networks";
 import { useNamespace } from "@/pages/Overview";
 import { AttachVolume, useVolumes, VolumeState, volumeUsage } from "@/pages/Volumes";
 import { ServiceShell } from "@/components/service-shell";
+import { ServiceMonitoring } from "@/components/service-monitoring";
 
 const live = { refetchInterval: 2000 };
 
@@ -57,6 +58,7 @@ export function ServicePage() {
   if (!svc.data) return <div className="p-6"><Skeleton className="h-40" /></div>;
   const s = svc.data;
   const host = serviceHost(s, ns, info.data?.services_domain);
+  const monitoringUrl = info.data?.monitoring_url;
   const latest = deployments.data?.items[0];
   const health = serviceHealth(s, cells.data ?? [], latest);
   const repo = parseRepo(s.repo_url);
@@ -103,9 +105,10 @@ export function ServicePage() {
         </div>
       </div>
 
-      <Tabs value={tab === "shell" && !runtime?.shell ? "overview" : tab} onValueChange={setTab} className="gap-6">
+      <Tabs value={(tab === "shell" && !runtime?.shell) || (tab === "monitoring" && !monitoringUrl) ? "overview" : tab} onValueChange={setTab} className="gap-6">
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          {monitoringUrl && <TabsTrigger value="monitoring">Monitoring</TabsTrigger>}
           <TabsTrigger value="deployments">Deployments</TabsTrigger>
           <TabsTrigger value="environment">Environment</TabsTrigger>
           {runtime?.shell && <TabsTrigger value="shell">Shell</TabsTrigger>}
@@ -203,6 +206,8 @@ export function ServicePage() {
           <CellsCard service={s} cells={cells.data ?? []} />
           {latest && <DeploymentCard deployment={latest} />}
         </TabsContent>
+
+        {monitoringUrl && <TabsContent value="monitoring">{tab === "monitoring" && <ServiceMonitoring serviceId={s.id} url={monitoringUrl} />}</TabsContent>}
 
         <TabsContent value="deployments" className="flex flex-col gap-3">
           {deployments.data?.items.length ? (
