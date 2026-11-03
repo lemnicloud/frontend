@@ -30,7 +30,7 @@ const live = { refetchInterval: 2000 };
 const serviceTabs = ["overview", "monitoring", "deployments", "environment", "shell", "settings"] as const;
 const tabLabel: Record<(typeof serviceTabs)[number], string> = {
   overview: "Overview",
-  monitoring: "Monitoring & logs",
+  monitoring: "Logs & monitoring",
   deployments: "Deployments",
   environment: "Environment",
   shell: "Shell",
