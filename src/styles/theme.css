@@ -213,7 +213,8 @@ html {
 .pixel-join.border::after {
   content: "";
   position: absolute;
-  inset: 0;
+  /* Out over the 1px border: inset 0 is the padding box, and the stroke would sit 1px inside the cut. */
+  inset: -1px;
   z-index: 1;
   background: var(--pixel-stroke);
   clip-path: var(--pixel-ring);
