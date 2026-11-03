@@ -27,8 +27,19 @@ import { ServiceMonitoring } from "@/components/service-monitoring";
 
 const live = { refetchInterval: 2000 };
 
+const serviceTabs = ["overview", "monitoring", "deployments", "environment", "shell", "settings"] as const;
+const tabLabel: Record<(typeof serviceTabs)[number], string> = {
+  overview: "Overview",
+  monitoring: "Monitoring & logs",
+  deployments: "Deployments",
+  environment: "Environment",
+  shell: "Shell",
+  settings: "Settings",
+};
+
 export function ServicePage() {
-  const { ns, service: name } = useParams({ from: "/shell/ns/$ns/services/$service" });
+  const { ns, service: name, tab: tabParam } = useParams({ strict: false }) as { ns: string; service: string; tab?: string };
+  const navigate = useNavigate();
   const namespace = useNamespace(ns);
   const svc = useQuery({
     queryKey: ["service", ns, name],
@@ -37,7 +48,6 @@ export function ServicePage() {
     queryFn: () => pb.collection("services").getFirstListItem<Service>(pb.filter("name = {:n} && namespace = {:id}", { n: name, id: namespace.data!.id }), { expand: "release" }),
   });
   const id = svc.data?.id;
-  const [tab, setTab] = useState("overview");
   const cells = useQuery({
     queryKey: ["cells", "service", id],
     enabled: !!id,
@@ -53,6 +63,14 @@ export function ServicePage() {
   const info = usePlatformInfo();
   const models = useModels();
   const networks = useNetworks(svc.data?.namespace);
+  const requested = tabParam ?? "overview";
+
+  useEffect(() => {
+    if (!svc.data || !info.isFetched || !models.isFetched) return;
+    const runtimeOk = allRuntimes(models.data).some((r) => r.id === svc.data.runtime && r.shell);
+    const ok = requested === "overview" || requested === "deployments" || requested === "environment" || requested === "settings" || (requested === "monitoring" && !!info.data?.monitoring_url) || (requested === "shell" && runtimeOk);
+    if (!ok) navigate({ to: "/ns/$ns/services/$service", params: { ns, service: name }, replace: true });
+  }, [svc.data, info.isFetched, info.data?.monitoring_url, models.isFetched, models.data, requested, ns, name, navigate]);
 
   if (namespace.isError || svc.isError) return <div className="p-6">Service not found.</div>;
   if (!svc.data) return <div className="p-6"><Skeleton className="h-40" /></div>;
@@ -66,10 +84,15 @@ export function ServicePage() {
   const runtime = allRuntimes(models.data).find((r) => r.id === s.runtime);
   const network = networks.data?.find((n) => n.id === s.network);
   const tier = placed?.tier;
+  const allowed = new Set<string>(["overview", "deployments", "environment", "settings"]);
+  if (monitoringUrl) allowed.add("monitoring");
+  if (runtime?.shell) allowed.add("shell");
+  const tab = info.isFetched && models.isFetched && !allowed.has(requested) ? "overview" : requested;
+  const wide = tab === "monitoring";
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className={cn("flex w-full flex-col", wide ? "min-h-0 flex-1" : "mx-auto max-w-6xl gap-6 p-6")}>
+      <div className={cn("flex flex-wrap items-start justify-between gap-4", wide && "px-6 pt-6")}>
         <div className="flex items-start gap-4">
           <div className="brand-gradient flex size-12 items-center justify-center text-white">
             {s.type === "web" ? <Globe className="size-5" /> : s.type === "private" ? <Lock className="size-5" /> : <Workflow className="size-5" />}
@@ -105,14 +128,18 @@ export function ServicePage() {
         </div>
       </div>
 
-      <Tabs value={(tab === "shell" && !runtime?.shell) || (tab === "monitoring" && !monitoringUrl) ? "overview" : tab} onValueChange={setTab} className="gap-6">
-        <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          {monitoringUrl && <TabsTrigger value="monitoring">Monitoring</TabsTrigger>}
-          <TabsTrigger value="deployments">Deployments</TabsTrigger>
-          <TabsTrigger value="environment">Environment</TabsTrigger>
-          {runtime?.shell && <TabsTrigger value="shell">Shell</TabsTrigger>}
-          <TabsTrigger value="settings">Settings</TabsTrigger>
+      <Tabs value={tab} className={cn(wide ? "min-h-0 flex-1 gap-4" : "gap-6")}>
+        <TabsList className={cn(wide && "mx-6")}>
+          {serviceTabs.filter((id) => allowed.has(id)).map((id) => (
+            <TabsTrigger key={id} value={id} asChild>
+              <Link
+                to={id === "overview" ? "/ns/$ns/services/$service" : "/ns/$ns/services/$service/$tab"}
+                params={{ ns, service: name, tab: id }}
+              >
+                {tabLabel[id]}
+              </Link>
+            </TabsTrigger>
+          ))}
         </TabsList>
 
         <TabsContent value="overview" className="flex flex-col gap-6">
@@ -207,7 +234,7 @@ export function ServicePage() {
           {latest && <DeploymentCard deployment={latest} />}
         </TabsContent>
 
-        {monitoringUrl && <TabsContent value="monitoring">{tab === "monitoring" && <ServiceMonitoring serviceId={s.id} url={monitoringUrl} />}</TabsContent>}
+        {monitoringUrl && <TabsContent value="monitoring" className="min-h-0 flex-1">{tab === "monitoring" && <ServiceMonitoring serviceId={s.id} url={monitoringUrl} />}</TabsContent>}
 
         <TabsContent value="deployments" className="flex flex-col gap-3">
           {deployments.data?.items.length ? (

@@ -55,11 +55,12 @@ const networksRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns
 const membersRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/members", component: MembersPage });
 const settingsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/settings", component: SettingsPage });
 const serviceRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/services/$service", component: ServicePage });
+const serviceTabRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/services/$service/$tab", component: ServicePage });
 
 const router = createRouter({
   routeTree: rootRoute.addChildren([
     loginRoute,
-    shellRoute.addChildren([indexRoute, nsRoute, newRoute, activityRoute, volumesRoute, networksRoute, membersRoute, settingsRoute, serviceRoute]),
+    shellRoute.addChildren([indexRoute, nsRoute, newRoute, activityRoute, volumesRoute, networksRoute, membersRoute, settingsRoute, serviceRoute, serviceTabRoute]),
   ]),
   basepath: "/app",
 });

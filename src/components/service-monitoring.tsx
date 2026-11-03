@@ -13,12 +13,12 @@ export function ServiceMonitoring({ serviceId, url }: { serviceId: string; url: 
   useEffect(() => form.current?.submit(), [serviceId, url, theme]);
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <form ref={form} method="post" action={`${url.replace(/\/+$/, "")}/angelcloud/${encodeURIComponent(serviceId)}`} target={frame} hidden>
         <input type="hidden" name="token" value={pb.authStore.token} />
         <input type="hidden" name="theme" value={theme} />
       </form>
-      <iframe name={frame} title="Monitoring" className="h-[calc(100vh-16rem)] min-h-[32rem] w-full border" />
-    </>
+      <iframe name={frame} title="Monitoring & logs" className="min-h-0 w-full flex-1 border-0" />
+    </div>
   );
 }
