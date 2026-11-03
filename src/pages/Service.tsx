@@ -88,12 +88,11 @@ export function ServicePage() {
   if (monitoringUrl) allowed.add("monitoring");
   if (runtime?.shell) allowed.add("shell");
   const tab = info.isFetched && models.isFetched && !allowed.has(requested) ? "overview" : requested;
-  const wide = tab === "monitoring";
 
   return (
-    <div className={cn("flex w-full flex-col", wide ? "min-h-0 flex-1" : "mx-auto max-w-6xl p-6")}>
-      <Tabs value={tab} className={cn("flex flex-col", wide ? "min-h-0 flex-1" : "gap-6")}>
-        <div className={cn("flex shrink-0 flex-col gap-6", wide && "px-6 pt-6 pb-4")}>
+    <div className="flex min-h-0 w-full flex-1 flex-col">
+      <Tabs value={tab} className="flex min-h-0 flex-1 flex-col">
+        <div className="flex shrink-0 flex-col gap-6 px-6 pt-6 pb-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-4">
           <div className="brand-gradient flex size-12 items-center justify-center text-white">
@@ -145,7 +144,7 @@ export function ServicePage() {
         </TabsList>
         </div>
 
-        <TabsContent value="overview" className="flex flex-col gap-6">
+        <TabsContent value="overview" className="flex flex-col gap-6 px-6 pb-6">
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <Card>
               <CardHeader>
@@ -239,7 +238,7 @@ export function ServicePage() {
 
         {monitoringUrl && <TabsContent value="monitoring" className="min-h-0 flex-1">{tab === "monitoring" && <ServiceMonitoring serviceId={s.id} url={monitoringUrl} />}</TabsContent>}
 
-        <TabsContent value="deployments" className="flex flex-col gap-3">
+        <TabsContent value="deployments" className="flex flex-col gap-3 px-6 pb-6">
           {deployments.data?.items.length ? (
             deployments.data.items.map((d, i) => <DeploymentCard key={d.id} deployment={d} current={i === 0} compact={i > 0} />)
           ) : (
@@ -247,13 +246,13 @@ export function ServicePage() {
           )}
         </TabsContent>
 
-        <TabsContent value="environment">
+        <TabsContent value="environment" className="px-6 pb-6">
           <EnvironmentCard service={s} />
         </TabsContent>
 
-        {runtime?.shell && <TabsContent value="shell">{tab === "shell" && <ServiceShell serviceId={s.id} />}</TabsContent>}
+        {runtime?.shell && <TabsContent value="shell" className="px-6 pb-6">{tab === "shell" && <ServiceShell serviceId={s.id} />}</TabsContent>}
 
-        <TabsContent value="settings" className="flex flex-col gap-6">
+        <TabsContent value="settings" className="flex flex-col gap-6 px-6 pb-6">
           {!runtime?.application && s.repo_url && <BuildCard service={s} />}
           <ScaleCard service={s} />
           <VolumesCard ns={ns} service={s} />
