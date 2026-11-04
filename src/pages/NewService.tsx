@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, FileCode2, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
 import { toast } from "sonner";
@@ -44,6 +44,7 @@ export function NewServicePage() {
   const [sourceMode, setSourceMode] = useState<SourceMode>("repository");
   const [sourceFilename, setSourceFilename] = useState("");
   const [sourceCode, setSourceCode] = useState("");
+  const editorTouched = useRef(false);
   const [ref, setRef] = useState("master");
   const [workDir, setWorkDir] = useState("");
   const [name, setName] = useState("");
@@ -104,6 +105,7 @@ export function NewServicePage() {
     if (!selectedRuntime || selectedRuntime.application) return;
     setSourceFilename(selectedRuntime.example_source_filename ?? "");
     setSourceCode(selectedRuntime.example_source_code ?? "");
+    editorTouched.current = false;
     if (!selectedRuntime.example_source_filename || !selectedRuntime.example_source_code) setSourceMode("repository");
     else if (sourceMode === "editor") setEntrypoint(selectedRuntime.example_entrypoint_editor ?? "");
   }, [selectedRuntime?.id]);
@@ -112,6 +114,10 @@ export function NewServicePage() {
     setSourceMode(mode);
     if (mode === "editor") setEntrypoint(selectedRuntime?.example_entrypoint_editor ?? "");
   };
+  useBlocker({
+    shouldBlockFn: () => editorTouched.current && !window.confirm("Discard your source edits?"),
+    enableBeforeUnload: () => editorTouched.current,
+  });
   // Choosing a runtime the current model doesn't suit switches to the first model that does,
   // or, when none does, at least to one that offers it.
   useEffect(() => {
@@ -176,6 +182,7 @@ export function NewServicePage() {
     if (!isApp && sourceMode === "repository" && !repo) return "Add a repository URL.";
     if (!isApp && sourceMode === "editor" && (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(sourceFilename) || [".", "..", ".git"].includes(sourceFilename))) return "Choose a valid source filename.";
     if (!isApp && sourceMode === "editor" && !sourceCode) return "Add some code.";
+    if (!isApp && sourceMode === "editor" && new TextEncoder().encode(sourceCode).length > 512000) return "Source code must be 512 KB or smaller.";
     if (!isApp && !entrypoint.trim()) return "Set an entrypoint.";
     if (!portValid) return "Use a port between 1 and 65535.";
     if (!selectedTier) {
@@ -236,6 +243,7 @@ export function NewServicePage() {
       return svc;
     },
     onSuccess: (svc) => {
+      editorTouched.current = false;
       qc.invalidateQueries({ queryKey: ["services"] });
       qc.invalidateQueries({ queryKey: ["volumes"] });
       toast.success(`Deploying ${svc.name}`);
@@ -360,11 +368,22 @@ export function NewServicePage() {
                   <div className="flex flex-col gap-3">
                     <div className="grid gap-1.5">
                       <Label htmlFor="source-filename">Filename</Label>
-                      <Input id="source-filename" className="font-mono" value={sourceFilename} onChange={(e) => setSourceFilename(e.target.value)} spellCheck={false} />
+                      <Input id="source-filename" className="font-mono" value={sourceFilename} onChange={(e) => { editorTouched.current = true; setSourceFilename(e.target.value); }} spellCheck={false} />
                     </div>
                     <div className="grid gap-1.5">
                       <Label htmlFor="source-code">Code</Label>
-                      <LazyCodeEditor id="source-code" label="Code" filename={sourceFilename} value={sourceCode} onChange={setSourceCode} height="20rem" />
+                      <LazyCodeEditor
+                        id="source-code"
+                        label="Code"
+                        filename={sourceFilename}
+                        value={sourceCode}
+                        onChange={(value) => { editorTouched.current = true; setSourceCode(value); }}
+                        height="20rem"
+                        dirty
+                        valid={ready}
+                        saving={create.isPending}
+                        onDeploy={() => create.mutate()}
+                      />
                       <p className="text-xs text-muted-foreground">The file is snapshotted on each deploy and mounted read-only in the running service.</p>
                     </div>
                   </div>

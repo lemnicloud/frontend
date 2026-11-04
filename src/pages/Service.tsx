@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Copy, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
 import { toast } from "sonner";
@@ -25,10 +25,29 @@ import { AttachVolume, useVolumes, VolumeState, volumeUsage } from "@/pages/Volu
 import { ServiceShell } from "@/components/service-shell";
 import { ServiceMonitoring } from "@/components/service-monitoring";
 import { LazyCodeEditor } from "@/components/lazy-code-editor";
+import { LazyCodeDiff } from "@/components/lazy-code-diff";
 
 import { ServiceDomains } from "@/components/service-domains";
 
 const live = { refetchInterval: 2000 };
+type SourceDraft = { filename: string; code: string; savedAt: string };
+
+function readSourceDraft(key: string): SourceDraft | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) ?? "null");
+    return value && typeof value.filename === "string" && typeof value.code === "string" && typeof value.savedAt === "string" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function removeSourceDraft(key: string) {
+  try { localStorage.removeItem(key); } catch { /* Storage may be unavailable in a private context. */ }
+}
+
+function writeSourceDraft(key: string, value: SourceDraft) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* The editor remains usable without draft storage. */ }
+}
 
 const serviceTabs = ["overview", "monitoring", "deployments", "environment", "shell", "domains", "settings"] as const;
 const tabLabel: Record<(typeof serviceTabs)[number], string> = {
@@ -286,15 +305,44 @@ export function ServicePage() {
 
 function EditorCard({ service }: { service: Service }) {
   const qc = useQueryClient();
+  const draftKey = `angelcloud:source-draft:${service.id}`;
   const [filename, setFilename] = useState(service.source_filename);
   const [code, setCode] = useState(service.source_code);
+  const draftTimer = useRef<number | undefined>(undefined);
+  const [diffOpen, setDiffOpen] = useState(false);
+  const [draft, setDraft] = useState<SourceDraft | null>(() => readSourceDraft(draftKey));
   useEffect(() => {
     setFilename(service.source_filename);
     setCode(service.source_code);
   }, [service.source_filename, service.source_code]);
+  useEffect(() => {
+    if (draft && draft.filename === service.source_filename && draft.code === service.source_code) {
+      removeSourceDraft(draftKey);
+      setDraft(null);
+    }
+  }, [draft, draftKey, service.source_filename, service.source_code]);
   const next = { source_filename: filename.trim(), source_code: code };
   const dirty = next.source_filename !== service.source_filename || next.source_code !== service.source_code;
-  const valid = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(next.source_filename) && ![".", "..", ".git"].includes(next.source_filename) && !!code;
+  const sourceBytes = new TextEncoder().encode(code).length;
+  const valid = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(next.source_filename) && ![".", "..", ".git"].includes(next.source_filename) && !!code && sourceBytes <= 512000;
+  useBlocker({
+    shouldBlockFn: () => dirty && !window.confirm("Discard your unsaved source changes?"),
+    enableBeforeUnload: dirty,
+  });
+  useEffect(() => {
+    if (draft) return;
+    if (!dirty) {
+      removeSourceDraft(draftKey);
+      return;
+    }
+    draftTimer.current = window.setTimeout(() => writeSourceDraft(draftKey, { filename, code, savedAt: new Date().toISOString() }), 250);
+    return () => window.clearTimeout(draftTimer.current);
+  }, [draft, draftKey, dirty, filename, code]);
+  const deployed = useQuery({
+    queryKey: ["deployed-source", service.id, service.release],
+    enabled: !!service.release,
+    queryFn: () => pb.send<{ release: string; version: number; source_filename: string; source_code: string }>(`/api/services/${service.id}/deployed-source`, {}),
+  });
   const save = useMutation({
     mutationFn: async (deploy: boolean) => {
       if (dirty) await pb.collection("services").update(service.id, next);
@@ -302,6 +350,9 @@ function EditorCard({ service }: { service: Service }) {
       return deploy;
     },
     onSuccess: (deployed) => {
+      window.clearTimeout(draftTimer.current);
+      removeSourceDraft(draftKey);
+      setDraft(null);
       toast.success(deployed ? `Deploying ${next.source_filename}` : "Code saved. The next deploy uses it.");
       qc.invalidateQueries({ queryKey: ["service"] });
       if (deployed) qc.invalidateQueries({ queryKey: ["deployments"] });
@@ -313,19 +364,42 @@ function EditorCard({ service }: { service: Service }) {
     },
   });
   return (
+    <>
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><FileCode2 className="size-5" /> Code editor</CardTitle>
         <CardDescription>Edit the service's single source file. Saving does not affect the running release until you deploy.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
+        {draft && (draft.filename !== service.source_filename || draft.code !== service.source_code) && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
+            <span>A local draft from {new Date(draft.savedAt).toLocaleString()} is available.</span>
+            <div className="flex gap-2">
+              <Button type="button" size="sm" variant="ghost" onClick={() => { removeSourceDraft(draftKey); setDraft(null); }}>Discard</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => { setFilename(draft.filename); setCode(draft.code); setDraft(null); }}>Restore draft</Button>
+            </div>
+          </div>
+        )}
         <div className="grid gap-1.5 sm:max-w-sm">
           <Label htmlFor="editor-filename">Filename</Label>
           <Input id="editor-filename" className="font-mono" value={filename} onChange={(e) => setFilename(e.target.value)} spellCheck={false} />
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="editor-code">Code</Label>
-          <LazyCodeEditor id="editor-code" label="Code" filename={filename} value={code} onChange={setCode} />
+          <LazyCodeEditor
+            id="editor-code"
+            label="Code"
+            filename={filename}
+            value={code}
+            onChange={setCode}
+            dirty={dirty}
+            valid={valid}
+            saving={save.isPending}
+            onSave={() => save.mutate(false)}
+            onDeploy={() => save.mutate(true)}
+            onDiff={() => setDiffOpen(true)}
+            diffDisabled={!service.release || deployed.isLoading || deployed.isError}
+          />
         </div>
       </CardContent>
       <CardFooter className="justify-end gap-2 border-t">
@@ -335,6 +409,18 @@ function EditorCard({ service }: { service: Service }) {
         </Button>
       </CardFooter>
     </Card>
+    <Dialog open={diffOpen} onOpenChange={setDiffOpen}>
+      <DialogContent className="h-[90vh] sm:max-w-[min(96vw,90rem)]">
+        <DialogHeader>
+          <DialogTitle>Changes to {filename}</DialogTitle>
+          <DialogDescription>
+            Comparing the editor with {deployed.data?.version ? `deployed release v${deployed.data.version}` : "the deployed release"}. Removed content is red; added content is green.
+          </DialogDescription>
+        </DialogHeader>
+        {deployed.data && <LazyCodeDiff filename={filename} original={deployed.data.source_code} value={code} />}
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }
 
