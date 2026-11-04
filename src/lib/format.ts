@@ -30,11 +30,14 @@ export function formatCpu(cpu: number) {
   return `${+cpu.toFixed(2)} vCPU`;
 }
 
-const credits = new Intl.NumberFormat("en", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+const creditFormat = {
+  2: new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  4: new Intl.NumberFormat("en", { minimumFractionDigits: 4, maximumFractionDigits: 4 }),
+};
 
-/** Credits are stored in ten-thousandths, so 120450 shows as "12.0450". */
-export function formatCredits(n: number) {
-  return credits.format(n / 10000);
+/** Credits are stored in ten-thousandths, so 120450 shows as "12.0450". Two digits rounds. */
+export function formatCredits(n: number, digits: 2 | 4 = 4) {
+  return creditFormat[digits].format(n / 10000);
 }
 
 /** Splits an https git URL into what's safe to show: host and path, never credentials. */

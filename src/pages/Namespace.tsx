@@ -4,8 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GitCommitHorizontal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { currentUser, pb, type Deployment, type Member, type Namespace, type Service } from "@/lib/pb";
-import { formatCpu, formatCredits, formatMemory, shortSha, timeAgo } from "@/lib/format";
-import { creditTone, formatRunway, useCredits } from "@/components/credits";
+import { formatCpu, formatMemory, shortSha, timeAgo } from "@/lib/format";
+import { CreditFigure, creditTone, formatRunway, useCredits } from "@/components/credits";
 import { CopyText } from "@/components/service-domains";
 import { cn } from "@/lib/utils";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
@@ -191,18 +191,18 @@ function BillingCard({ ns }: { ns: string }) {
         <div>
           <div className="text-sm text-muted-foreground">Balance</div>
           <div className={cn("mt-1 flex items-baseline gap-2 font-mono text-4xl tabular-nums", creditTone[c.state])}>
-            {c.loaded ? formatCredits(c.balance) : "…"}
+            {c.loaded ? <CreditFigure stored={c.balance} /> : "…"}
             <span className="font-sans text-base text-muted-foreground">credits</span>
           </div>
         </div>
         <dl className="grid gap-4 border-t pt-4 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-muted-foreground">Per hour</dt>
-            <dd className="mt-1 font-mono tabular-nums">{formatCredits(c.perHour)}</dd>
+            <dd className="mt-1 font-mono tabular-nums"><CreditFigure stored={c.perHour} /></dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Per day</dt>
-            <dd className="mt-1 font-mono tabular-nums">{formatCredits(c.perHour * 24)}</dd>
+            <dd className="mt-1 font-mono tabular-nums"><CreditFigure stored={c.perHour * 24} /></dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Lasts</dt>
