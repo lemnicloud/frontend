@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { pb, type Model, type Service, type Volume } from "@/lib/pb";
 import { formatCpu, formatMemory, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { LazyCodeEditor } from "@/components/lazy-code-editor";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { privateName, useNetworks } from "@/pages/Networks";
 import { SizeInput, toMB, useVolumes, type Unit } from "@/pages/Volumes";
@@ -363,7 +364,7 @@ export function NewServicePage() {
                     </div>
                     <div className="grid gap-1.5">
                       <Label htmlFor="source-code">Code</Label>
-                      <Textarea id="source-code" className="min-h-80 resize-y font-mono text-sm leading-6" value={sourceCode} onChange={(e) => setSourceCode(e.target.value)} spellCheck={false} />
+                      <LazyCodeEditor id="source-code" label="Code" filename={sourceFilename} value={sourceCode} onChange={setSourceCode} height="20rem" />
                       <p className="text-xs text-muted-foreground">The file is snapshotted on each deploy and mounted read-only in the running service.</p>
                     </div>
                   </div>

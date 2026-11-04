@@ -13,6 +13,27 @@
 
 @custom-variant dark (&:is(.dark *));
 
+.code-editor {
+  overflow: hidden;
+  border: 1px solid var(--input);
+  background: var(--background);
+  transition: border-color 150ms, box-shadow 150ms;
+}
+
+.code-editor:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+.code-editor .cm-editor,
+.code-editor .cm-scroller {
+  font-family: "Geist Mono", monospace;
+}
+
+.code-editor .cm-editor {
+  font-size: 0.875rem;
+}
+
 /* shadcn/ui's regular neutral theme with square corners. Purple is the primary color,
    turquoise the focus ring and the second half of the brand gradient. */
 :root {

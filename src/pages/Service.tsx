@@ -24,6 +24,7 @@ import { useNamespace } from "@/pages/Overview";
 import { AttachVolume, useVolumes, VolumeState, volumeUsage } from "@/pages/Volumes";
 import { ServiceShell } from "@/components/service-shell";
 import { ServiceMonitoring } from "@/components/service-monitoring";
+import { LazyCodeEditor } from "@/components/lazy-code-editor";
 
 import { ServiceDomains } from "@/components/service-domains";
 
@@ -324,7 +325,7 @@ function EditorCard({ service }: { service: Service }) {
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="editor-code">Code</Label>
-          <Textarea id="editor-code" className="min-h-96 resize-y font-mono text-sm leading-6" value={code} onChange={(e) => setCode(e.target.value)} spellCheck={false} />
+          <LazyCodeEditor id="editor-code" label="Code" filename={filename} value={code} onChange={setCode} />
         </div>
       </CardContent>
       <CardFooter className="justify-end gap-2 border-t">
