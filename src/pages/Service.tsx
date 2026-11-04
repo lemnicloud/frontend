@@ -239,7 +239,7 @@ export function ServicePage() {
             </Card>
           </div>
           <CellsCard service={s} cells={cells.data ?? []} />
-          {latest && <DeploymentCard deployment={latest} />}
+          {latest && <DeploymentCard deployment={latest} serviceId={s.id} />}
         </TabsContent>
 
         {s.type === "web" && <TabsContent value="domains" className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">{tab === "domains" && namespace.data && <ServiceDomains service={s} namespace={namespace.data} host={host} />}</TabsContent>}
