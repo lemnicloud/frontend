@@ -10,7 +10,7 @@ const styles: Record<Health, { dot: string; label: string }> = {
   failed: { dot: "bg-destructive", label: "Failed" },
   stopped: { dot: "bg-muted-foreground", label: "Stopped" },
   idle: { dot: "bg-muted-foreground/40", label: "Not deployed" },
-  unpaid: { dot: "bg-destructive", label: "Out of credits" },
+  unpaid: { dot: "bg-destructive", label: "Below zero" },
 };
 
 /** A service's health from its cells and its latest deployment. unpaid means the namespace balance is below zero and this tier has a price. */

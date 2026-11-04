@@ -139,9 +139,9 @@ export function SettingsPage() {
     <div className="flex w-full flex-col gap-10 p-6">
       <div>
         <h1 className="text-2xl">Settings</h1>
-        <p className="mt-1 text-muted-foreground">Credits, details and limits for {ns}.</p>
+        <p className="mt-1 text-muted-foreground">Balance, details and limits for {ns}.</p>
       </div>
-      <SettingsSection title="Billing" description="Running services spend credits by the hour. Stopped services cost nothing.">
+      <SettingsSection title="Billing" description="Running services are billed by the hour. Stopped services cost nothing.">
         <BillingCard ns={ns} />
       </SettingsSection>
       <SettingsSection title="General" description="Every resource belongs to a namespace, never to a person.">
@@ -192,26 +192,25 @@ function BillingCard({ ns }: { ns: string }) {
           <div className="text-sm text-muted-foreground">Balance</div>
           <div className={cn("mt-1 flex items-baseline gap-2 font-mono text-4xl tabular-nums", creditTone[c.state])}>
             {c.loaded ? <CreditFigure stored={c.balance} /> : "…"}
-            <span className="font-sans text-base text-muted-foreground">credits</span>
           </div>
         </div>
         <dl className="grid gap-4 border-t pt-4 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-muted-foreground">Per hour</dt>
-            <dd className="mt-1 font-mono tabular-nums">{formatCreditsTrimmed(c.perHour)}</dd>
+            <dd className="mt-1 font-mono tabular-nums">{c.perHour < 0 ? "-$" : "$"}{formatCreditsTrimmed(Math.abs(c.perHour))}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Per day</dt>
-            <dd className="mt-1 font-mono tabular-nums">{formatCreditsTrimmed(c.perHour * 24)}</dd>
+            <dd className="mt-1 font-mono tabular-nums">{c.perHour < 0 ? "-$" : "$"}{formatCreditsTrimmed(Math.abs(c.perHour * 24))}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Lasts</dt>
-            <dd className={cn("mt-1", creditTone[c.state])}>{c.state === "out" ? "Out of credits" : c.perHour > 0 ? formatRunway(c.hoursLeft) : "No charges right now"}</dd>
+            <dd className={cn("mt-1", creditTone[c.state])}>{c.state === "out" ? "Below zero" : c.perHour > 0 ? formatRunway(c.hoursLeft) : "No charges right now"}</dd>
           </div>
         </dl>
         {c.state !== "ok" && (
           <p className={cn("border p-3 text-sm", c.state === "out" ? "border-destructive/40 text-destructive" : "border-warning/40 text-warning")}>
-            {c.state === "out" ? "The balance is below zero." : `At this rate the balance runs out in ${formatRunway(c.hoursLeft)}.`} Ask your administrator to add credits.
+            {c.state === "out" ? "The balance is below zero." : `At this rate the balance runs out in ${formatRunway(c.hoursLeft)}.`} Ask your administrator to add to the balance.
           </p>
         )}
       </CardContent>

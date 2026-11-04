@@ -26,17 +26,24 @@ export function formatRunway(hours: number) {
 
 export const creditTone = { ok: "", low: "text-warning", out: "text-destructive" };
 
-/** A credit amount with the fractional part smaller and quieter. */
+/** A dollar amount with the fractional part smaller and quieter. */
 export function CreditFigure({ stored }: { stored: number }) {
-  const text = formatCredits(stored);
+  const negative = stored < 0;
+  const text = formatCredits(Math.abs(stored));
   const dot = text.lastIndexOf(".");
-  if (dot < 0) return text;
+  const whole = dot < 0 ? text : text.slice(0, dot);
+  const frac = dot < 0 ? "" : text.slice(dot);
   return (
     <>
-      {text.slice(0, dot)}
-      <span className="text-[0.65em] font-normal text-muted-foreground">{text.slice(dot)}</span>
+      {negative ? "-$" : "$"}
+      {whole}
+      {frac && <span className="text-[0.65em] font-normal text-muted-foreground">{frac}</span>}
     </>
   );
+}
+
+function dollars(stored: number, digits: 2 | 4 = 2) {
+  return `${stored < 0 ? "-$" : "$"}${formatCredits(Math.abs(stored), digits)}`;
 }
 
 /** The balance in the top bar, on every page of a namespace. */
@@ -49,16 +56,15 @@ export function CreditBalance({ ns }: { ns: string }) {
         <Button asChild variant="outline" size="sm" className={cn("gap-1.5 font-mono tabular-nums", creditTone[c.state])}>
           <Link to="/ns/$ns/settings" params={{ ns }}>
             <Coins />
-            {formatCredits(c.balance, 2)}
-            <span className="hidden font-sans text-muted-foreground sm:inline">credits</span>
+            {dollars(c.balance)}
           </Link>
         </Button>
       </TooltipTrigger>
       <TooltipContent>
         {c.state === "out"
-          ? "Out of credits."
+          ? "Balance is below zero."
           : c.perHour > 0
-            ? `${formatCredits(c.perHour, 2)} an hour. Lasts ${formatRunway(c.hoursLeft)}.`
+            ? `${dollars(c.perHour)} an hour. Lasts ${formatRunway(c.hoursLeft)}.`
             : "Nothing running is charged right now."}
       </TooltipContent>
     </Tooltip>

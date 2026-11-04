@@ -35,9 +35,9 @@ const creditFormat = {
   4: new Intl.NumberFormat("en", { minimumFractionDigits: 4, maximumFractionDigits: 4 }),
 };
 
-/** Credits are stored in ten-thousandths, so 120450 shows as "12.0450". Two digits rounds. */
+/** Credits are stored in millionths, so 1204500 shows as "1.2045". Two digits rounds. */
 export function formatCredits(n: number, digits: 2 | 4 = 4) {
-  return creditFormat[digits].format(n / 10000);
+  return creditFormat[digits].format(n / 1000000);
 }
 
 /** Same four-decimal amount with trailing zeros removed: 4.7000 is "4.7". */
