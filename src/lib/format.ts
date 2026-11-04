@@ -30,6 +30,10 @@ export function formatCpu(cpu: number) {
   return `${+cpu.toFixed(2)} vCPU`;
 }
 
+export function formatCredits(n: number) {
+  return `${+n.toFixed(2)}`;
+}
+
 /** Splits an https git URL into what's safe to show: host and path, never credentials. */
 export function parseRepo(url: string) {
   let u: URL;

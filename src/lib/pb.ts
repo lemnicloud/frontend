@@ -10,6 +10,8 @@ export interface Namespace extends RecordModel {
   kind: "personal" | "shared" | "system";
   personal_for: string;
   admins: string[];
+  /** Balance. The hourly job subtracts cell-hours. Members can read it. */
+  credits: number;
 }
 
 export interface CustomDomain extends RecordModel {

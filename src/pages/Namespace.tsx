@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GitCommitHorizontal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { currentUser, pb, type Deployment, type Member, type Namespace, type Service } from "@/lib/pb";
-import { formatCpu, formatMemory, shortSha, timeAgo } from "@/lib/format";
+import { formatCpu, formatCredits, formatMemory, shortSha, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { useVolumes } from "@/pages/Volumes";
@@ -150,6 +150,8 @@ export function SettingsPage() {
             <dd className="font-mono">{n?.slug}</dd>
             <dt className="text-muted-foreground">Kind</dt>
             <dd className="capitalize">{n?.kind}</dd>
+            <dt className="text-muted-foreground">Credits</dt>
+            <dd className={cn("font-mono", (n?.credits ?? 0) < 0 && "text-destructive")}>{n ? formatCredits(n.credits ?? 0) : ""}</dd>
             <dt className="text-muted-foreground">ID</dt>
             <dd className="font-mono text-xs">{n?.id}</dd>
           </dl>
