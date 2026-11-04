@@ -90,22 +90,22 @@ export function ServicePage() {
   const tab = info.isFetched && models.isFetched && !allowed.has(requested) ? "overview" : requested;
 
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col">
-      <Tabs value={tab} className="flex min-h-0 flex-1 flex-col">
-        <div className="flex shrink-0 flex-col gap-6 px-6 pt-6 pb-4">
+    <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col">
+      <Tabs value={tab} className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 shrink-0 flex-col gap-6 px-4 pt-4 pb-4 sm:px-6 sm:pt-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-start gap-4">
+        <div className="flex min-w-0 items-start gap-3 sm:gap-4">
           <div className="brand-gradient flex size-12 items-center justify-center text-white">
             {s.type === "web" ? <Globe className="size-5" /> : s.type === "private" ? <Lock className="size-5" /> : <Workflow className="size-5" />}
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-2xl">{s.name}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <StatusLabel health={health} />
               {s.repo_url ? (
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
                   <GitBranch className="size-4" />
-                  <span className="font-mono">{repo?.path ?? s.repo_url}</span>
+                  <span className="truncate font-mono">{repo?.path ?? s.repo_url}</span>
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5">
@@ -129,22 +129,24 @@ export function ServicePage() {
         </div>
       </div>
 
-          <TabsList className="shrink-0 self-start">
-          {serviceTabs.filter((id) => allowed.has(id)).map((id) => (
-            <TabsTrigger key={id} value={id} asChild>
-              <Link
-                to={id === "overview" ? "/ns/$ns/services/$service" : "/ns/$ns/services/$service/$tab"}
-                params={id === "overview" ? { ns, service: name } : { ns, service: name, tab: id }}
-                activeOptions={{ exact: true }}
-              >
-                {tabLabel[id]}
-              </Link>
-            </TabsTrigger>
-          ))}
-        </TabsList>
+          <div className="min-w-0 w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <TabsList className="w-max">
+              {serviceTabs.filter((id) => allowed.has(id)).map((id) => (
+                <TabsTrigger key={id} value={id} asChild>
+                  <Link
+                    to={id === "overview" ? "/ns/$ns/services/$service" : "/ns/$ns/services/$service/$tab"}
+                    params={id === "overview" ? { ns, service: name } : { ns, service: name, tab: id }}
+                    activeOptions={{ exact: true }}
+                  >
+                    {tabLabel[id]}
+                  </Link>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
         </div>
 
-        <TabsContent value="overview" className="flex flex-col gap-6 px-6 pb-6">
+        <TabsContent value="overview" className="flex min-w-0 flex-col gap-6 px-4 pb-4 sm:px-6 sm:pb-6">
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <Card>
               <CardHeader>
@@ -154,7 +156,7 @@ export function ServicePage() {
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <Field label="Domain" wide>
                   {host ? (
-                    <a href={`https://${host}`} target="_blank" rel="noreferrer" className="font-mono text-sm hover:underline">
+                    <a href={`https://${host}`} target="_blank" rel="noreferrer" className="break-all font-mono text-sm hover:underline">
                       {host}
                     </a>
                   ) : s.type === "private" ? (
@@ -238,7 +240,7 @@ export function ServicePage() {
 
         {monitoringUrl && <TabsContent value="monitoring" className="min-h-0 flex-1">{tab === "monitoring" && <ServiceMonitoring serviceId={s.id} url={monitoringUrl} />}</TabsContent>}
 
-        <TabsContent value="deployments" className="flex flex-col gap-3 px-6 pb-6">
+        <TabsContent value="deployments" className="flex min-w-0 flex-col gap-3 px-4 pb-4 sm:px-6 sm:pb-6">
           {deployments.data?.items.length ? (
             deployments.data.items.map((d, i) => <DeploymentCard key={d.id} deployment={d} current={i === 0} compact={i > 0} />)
           ) : (
@@ -246,13 +248,13 @@ export function ServicePage() {
           )}
         </TabsContent>
 
-        <TabsContent value="environment" className="px-6 pb-6">
+        <TabsContent value="environment" className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">
           <EnvironmentCard service={s} />
         </TabsContent>
 
-        {runtime?.shell && <TabsContent value="shell" className="px-6 pb-6">{tab === "shell" && <ServiceShell serviceId={s.id} />}</TabsContent>}
+        {runtime?.shell && <TabsContent value="shell" className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">{tab === "shell" && <ServiceShell serviceId={s.id} />}</TabsContent>}
 
-        <TabsContent value="settings" className="flex flex-col gap-6 px-6 pb-6">
+        <TabsContent value="settings" className="flex min-w-0 flex-col gap-6 px-4 pb-4 sm:px-6 sm:pb-6">
           {!runtime?.application && s.repo_url && <BuildCard service={s} />}
           <ScaleCard service={s} />
           <VolumesCard ns={ns} service={s} />
