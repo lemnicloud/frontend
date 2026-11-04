@@ -191,6 +191,8 @@ export interface Model {
     /** Network caps per cell, in Mbit/s. Absent means that direction is unlimited. Private networks aren't capped. */
     net_up_mbps?: number;
     net_down_mbps?: number;
+    /** Price of one cell for an hour, in ten-thousandths of a credit. Zero is free. */
+    credits_per_hour: number;
   }[];
   runtimes: {
     id: string;

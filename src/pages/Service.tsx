@@ -101,12 +101,12 @@ export function ServicePage() {
   const host = serviceHost(s, ns, info.data?.services_domain);
   const monitoringUrl = info.data?.monitoring_url;
   const latest = deployments.data?.items[0];
-  const health = serviceHealth(s, cells.data ?? [], latest);
-  const repo = parseRepo(s.repo_url);
   const placed = findTier(models.data, s.tier);
+  const tier = placed?.tier;
+  const health = serviceHealth(s, cells.data ?? [], latest, (namespace.data?.credits ?? 0) < 0 && (tier?.credits_per_hour ?? 0) > 0);
+  const repo = parseRepo(s.repo_url);
   const runtime = allRuntimes(models.data).find((r) => r.id === s.runtime);
   const network = networks.data?.find((n) => n.id === s.network);
-  const tier = placed?.tier;
   const allowed = new Set<string>(["overview", "deployments", "environment", "settings"]);
   if (s.type === "web") allowed.add("domains");
   if (monitoringUrl) allowed.add("monitoring");

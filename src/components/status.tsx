@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import type { Cell, Deployment, Service } from "@/lib/pb";
 
-export type Health = "ready" | "deploying" | "degraded" | "failed" | "stopped" | "idle";
+export type Health = "ready" | "deploying" | "degraded" | "failed" | "stopped" | "idle" | "unpaid";
 
 const styles: Record<Health, { dot: string; label: string }> = {
   ready: { dot: "bg-success", label: "Ready" },
@@ -10,10 +10,12 @@ const styles: Record<Health, { dot: string; label: string }> = {
   failed: { dot: "bg-destructive", label: "Failed" },
   stopped: { dot: "bg-muted-foreground", label: "Stopped" },
   idle: { dot: "bg-muted-foreground/40", label: "Not deployed" },
+  unpaid: { dot: "bg-destructive", label: "Out of credits" },
 };
 
-/** A service's health from its cells and its latest deployment. */
-export function serviceHealth(service: Service, cells: Cell[], latest?: Deployment): Health {
+/** A service's health from its cells and its latest deployment. unpaid means the namespace balance is below zero and this tier has a price. */
+export function serviceHealth(service: Service, cells: Cell[], latest?: Deployment, unpaid = false): Health {
+  if (unpaid && service.cell_count > 0) return "unpaid";
   if (!service.release) return latest?.status === "failed" ? "failed" : latest ? "deploying" : "idle";
   if (service.desired_state === "stopped" || service.cell_count === 0) return "stopped";
   if (latest && (latest.status === "checking_out" || latest.status === "rolling_out" || latest.status === "pending")) return "deploying";

@@ -92,6 +92,7 @@ export function OverviewPage() {
               cells={(cells.data ?? []).filter((c) => c.service === s.id)}
               latest={deployments.data?.items.find((d) => d.service === s.id)}
               tier={findTier(models.data, s.tier)?.tier}
+              balance={namespace.data?.credits}
               app={s.repo_url ? undefined : allRuntimes(models.data).find((r) => r.id === s.runtime)?.name}
               domain={info.data?.services_domain}
             />
@@ -124,10 +125,10 @@ function HostLink({ host }: { host: string }) {
   );
 }
 
-function ServiceCard({ ns, service: s, cells, latest, tier, app, domain }: { ns: string; service: Service; cells: Cell[]; latest?: Deployment; tier?: Model["tiers"][number]; app?: string; domain?: string }) {
+function ServiceCard({ ns, service: s, cells, latest, tier, app, domain, balance }: { ns: string; service: Service; cells: Cell[]; latest?: Deployment; tier?: Model["tiers"][number]; app?: string; domain?: string; balance?: number }) {
   const host = serviceHost(s, ns, domain);
   const repo = parseRepo(s.repo_url);
-  const health = serviceHealth(s, cells, latest);
+  const health = serviceHealth(s, cells, latest, (balance ?? 0) < 0 && (tier?.credits_per_hour ?? 0) > 0);
   const running = cells.filter((c) => c.desired_state === "running" && c.actual_state === "running").length;
   return (
     <Card className="group relative gap-0 py-0 transition-shadow hover:ring-foreground/25">
