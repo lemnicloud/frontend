@@ -9,6 +9,27 @@ export interface Namespace extends RecordModel {
   display_name: string;
   kind: "personal" | "shared" | "system";
   personal_for: string;
+  admins: string[];
+}
+
+export interface CustomDomain extends RecordModel {
+  namespace: string;
+  service: string;
+  hostname: string;
+  verified_target: string;
+  verified_at: string;
+  last_checked_at: string;
+  dns_failed_since: string;
+  https_checked_at: string;
+  status: "pending" | "configuring" | "ready" | "attention";
+  last_error: string;
+  verification_method: "cname" | "txt";
+  verification_token: string;
+  certificate_mode: "automatic" | "uploaded";
+  certificate_issuer: string;
+  certificate_names: string[] | null;
+  certificate_expires_at: string;
+  certificate_trust: "public" | "private" | "";
 }
 
 export interface Service extends RecordModel {

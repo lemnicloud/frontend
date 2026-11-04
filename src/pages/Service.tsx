@@ -25,11 +25,14 @@ import { AttachVolume, useVolumes, VolumeState, volumeUsage } from "@/pages/Volu
 import { ServiceShell } from "@/components/service-shell";
 import { ServiceMonitoring } from "@/components/service-monitoring";
 
+import { ServiceDomains } from "@/components/service-domains";
+
 const live = { refetchInterval: 2000 };
 
-const serviceTabs = ["overview", "monitoring", "deployments", "environment", "shell", "settings"] as const;
+const serviceTabs = ["overview", "domains", "monitoring", "deployments", "environment", "shell", "settings"] as const;
 const tabLabel: Record<(typeof serviceTabs)[number], string> = {
   overview: "Overview",
+  domains: "Custom Domains",
   monitoring: "Logs & monitoring",
   deployments: "Deployments",
   environment: "Environment",
@@ -68,7 +71,7 @@ export function ServicePage() {
   useEffect(() => {
     if (!svc.data || !info.isFetched || !models.isFetched) return;
     const runtimeOk = allRuntimes(models.data).some((r) => r.id === svc.data.runtime && r.shell);
-    const ok = requested === "overview" || requested === "deployments" || requested === "environment" || requested === "settings" || (requested === "monitoring" && !!info.data?.monitoring_url) || (requested === "shell" && runtimeOk);
+    const ok = (requested === "domains" && svc.data.type === "web") || requested === "overview" || requested === "deployments" || requested === "environment" || requested === "settings" || (requested === "monitoring" && !!info.data?.monitoring_url) || (requested === "shell" && runtimeOk);
     if (!ok) navigate({ to: "/ns/$ns/services/$service", params: { ns, service: name }, replace: true });
   }, [svc.data, info.isFetched, info.data?.monitoring_url, models.isFetched, models.data, requested, ns, name, navigate]);
 
@@ -85,6 +88,7 @@ export function ServicePage() {
   const network = networks.data?.find((n) => n.id === s.network);
   const tier = placed?.tier;
   const allowed = new Set<string>(["overview", "deployments", "environment", "settings"]);
+  if (s.type === "web") allowed.add("domains");
   if (monitoringUrl) allowed.add("monitoring");
   if (runtime?.shell) allowed.add("shell");
   const tab = info.isFetched && models.isFetched && !allowed.has(requested) ? "overview" : requested;
@@ -237,6 +241,8 @@ export function ServicePage() {
           <CellsCard service={s} cells={cells.data ?? []} />
           {latest && <DeploymentCard deployment={latest} />}
         </TabsContent>
+
+        {s.type === "web" && <TabsContent value="domains" className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">{tab === "domains" && namespace.data && <ServiceDomains service={s} namespace={namespace.data} host={host} />}</TabsContent>}
 
         {monitoringUrl && <TabsContent value="monitoring" className="min-h-0 flex-1">{tab === "monitoring" && <ServiceMonitoring serviceId={s.id} url={monitoringUrl} />}</TabsContent>}
 
