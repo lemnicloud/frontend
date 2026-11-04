@@ -31,14 +31,14 @@ export function formatCpu(cpu: number) {
 }
 
 const creditShort = new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const creditExact = new Intl.NumberFormat("en", { maximumFractionDigits: 6 });
+const creditExact = new Intl.NumberFormat("en", { minimumFractionDigits: 6, maximumFractionDigits: 6 });
 
 /** Top bar. Credits are millionths, so 1204500 shows as "1.20". */
 export function formatCredits(n: number) {
   return creditShort.format(n / 1000000);
 }
 
-/** Settings. The same millionths, with no fixed decimal count: 60 shows as "0.00006". */
+/** Settings. The same millionths, always six decimals: 60 shows as "0.000060". */
 export function formatCreditsExact(n: number) {
   return creditExact.format(n / 1000000);
 }
