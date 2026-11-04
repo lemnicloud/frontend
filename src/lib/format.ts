@@ -38,9 +38,14 @@ export function formatCredits(n: number) {
   return creditShort.format(n / 1000000);
 }
 
-/** Settings. The same millionths, always six decimals: 60 shows as "0.000060". */
+/** Settings balance. The same millionths, always six decimals: 60 shows as "0.000060". */
 export function formatCreditsExact(n: number) {
   return creditExact.format(n / 1000000);
+}
+
+/** Hour, day, and month rates. Six decimals with trailing zeros removed: "0.000060" is "0.00006". */
+export function formatCreditsTrimmed(n: number) {
+  return formatCreditsExact(n).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
 }
 
 /** Splits an https git URL into what's safe to show: host and path, never credentials. */
