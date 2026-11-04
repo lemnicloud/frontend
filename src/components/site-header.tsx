@@ -38,6 +38,7 @@ export function SiteHeader() {
   if (ns) crumbs.push({ label: ns, to: "/ns/$ns", params: { ns } });
   if (service) crumbs.push({ label: service });
   else if (path.endsWith("/new")) crumbs.push({ label: "New service" });
+  else if (path.endsWith("/repositories")) crumbs.push({ label: "Repositories" });
   else if (path.endsWith("/volumes")) crumbs.push({ label: "Volumes" });
   else if (path.endsWith("/networks")) crumbs.push({ label: "Networks" });
   else if (path.endsWith("/activity")) crumbs.push({ label: "Activity" });

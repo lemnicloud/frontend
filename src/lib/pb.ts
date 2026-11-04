@@ -166,7 +166,16 @@ export interface NamespaceLimits {
 /** What a namespace may use, and what its running services, volumes and networks are allocated. */
 export interface NamespaceUsage {
   limits: NamespaceLimits;
-  used: { cpu: number; memory_mb: number; storage_mb: number; networks: number; credits_per_hour: number; repo_mb: number };
+  used: {
+    cpu: number;
+    memory_mb: number;
+    storage_mb: number;
+    networks: number;
+    credits_per_hour: number;
+    repo_mb: number;
+    /** Each service's repository disk, in bytes. A service with none is left out. */
+    repos?: { service_id: string; bytes: number }[];
+  };
 }
 
 /** A web service's public hostname: `<name>--<namespace slug>.<domain>`. */
