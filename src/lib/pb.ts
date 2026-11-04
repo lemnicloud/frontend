@@ -29,7 +29,6 @@ export interface CustomDomain extends RecordModel {
   certificate_issuer: string;
   certificate_names: string[] | null;
   certificate_expires_at: string;
-  certificate_trust: "public" | "private" | "";
   redirect_default: boolean;
 }
 

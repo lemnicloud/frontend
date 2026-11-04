@@ -137,10 +137,9 @@ function DomainCertificate({ domain, serviceId, canManage, refresh }: { domain: 
   const [automaticOpen, setAutomaticOpen] = useState(false);
   const [certificate, setCertificate] = useState("");
   const [privateKey, setPrivateKey] = useState("");
-  const [privateCA, setPrivateCA] = useState(false);
   const url = `/api/services/${serviceId}/domains/${domain.id}/certificate`;
   const upload = useMutation({
-    mutationFn: () => pb.send<CustomDomain>(url, { method: "PUT", body: { certificate, private_key: privateKey, allow_private_ca: privateCA } }),
+    mutationFn: () => pb.send<CustomDomain>(url, { method: "PUT", body: { certificate, private_key: privateKey } }),
     onSuccess: () => { setOpen(false); setCertificate(""); setPrivateKey(""); refresh(); toast.success("Certificate uploaded. HTTPS readiness will update automatically."); },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -154,7 +153,6 @@ function DomainCertificate({ domain, serviceId, canManage, refresh }: { domain: 
   return <div className="grid min-w-0 gap-3 rounded-md border p-4 text-sm">
     <div className="flex items-center gap-2 font-medium"><ShieldCheck className="size-4" /> HTTPS: {uploaded ? "uploaded certificate" : "automatic certificate"}</div>
     {uploaded ? <dl className="grid min-w-0 gap-2 sm:grid-cols-[7rem_minmax(0,1fr)]">
-      <dt className="text-muted-foreground">Trust</dt><dd>{domain.certificate_trust === "public" ? "Publicly trusted" : "Origin or private CA. Browsers won't trust it directly, so serve it behind a proxy that does (for example Cloudflare)."}</dd>
       <dt className="text-muted-foreground">Issuer</dt><dd className="break-all">{domain.certificate_issuer}</dd>
       <dt className="text-muted-foreground">Covers</dt><dd className="break-all font-mono">{domain.certificate_names?.join(", ")}</dd>
       <dt className="text-muted-foreground">Expires</dt><dd>{domain.certificate_expires_at ? new Date(domain.certificate_expires_at).toLocaleString() : "Unknown"}. Uploaded certificates are not renewed automatically.</dd>
@@ -165,9 +163,8 @@ function DomainCertificate({ domain, serviceId, canManage, refresh }: { domain: 
         <DialogContent className="sm:max-w-2xl">
           <form onSubmit={(event) => { event.preventDefault(); upload.mutate(); }} className="grid min-w-0 gap-4">
             <DialogHeader><DialogTitle>Upload certificate</DialogTitle><DialogDescription>For {domain.hostname}. Uploading a certificate doesn't verify ownership: the domain still needs its DNS check.</DialogDescription></DialogHeader>
-            <div className="grid gap-2"><Label htmlFor={`cert-${domain.id}`}>Certificate chain (PEM)</Label><Input type="file" accept=".pem,.crt,.cer" onChange={readFile(setCertificate)} /><Textarea id={`cert-${domain.id}`} value={certificate} onChange={(event) => setCertificate(event.target.value)} placeholder="-----BEGIN CERTIFICATE-----" className="h-32 font-mono text-xs" spellCheck={false} required /><p className="text-xs text-muted-foreground">Domain certificate first, then its intermediates. An origin certificate can be uploaded on its own.</p></div>
+            <div className="grid gap-2"><Label htmlFor={`cert-${domain.id}`}>Certificate chain (PEM)</Label><Input type="file" accept=".pem,.crt,.cer" onChange={readFile(setCertificate)} /><Textarea id={`cert-${domain.id}`} value={certificate} onChange={(event) => setCertificate(event.target.value)} placeholder="-----BEGIN CERTIFICATE-----" className="h-32 font-mono text-xs" spellCheck={false} required /><p className="text-xs text-muted-foreground">It must cover <span className="font-mono">{domain.hostname}</span>. Other names are fine unless they belong to the platform or another service. Put the domain certificate first, then any intermediates. Trust and expiry are up to you.</p></div>
             <div className="grid gap-2"><Label htmlFor={`key-${domain.id}`}>Private key (PEM, unencrypted)</Label><Input type="file" accept=".pem,.key" onChange={readFile(setPrivateKey)} /><Textarea id={`key-${domain.id}`} value={privateKey} onChange={(event) => setPrivateKey(event.target.value)} placeholder="-----BEGIN PRIVATE KEY-----" className="h-32 font-mono text-xs" spellCheck={false} autoComplete="off" required /><p className="text-xs text-muted-foreground">Stored encrypted and never shown again.</p></div>
-            <div className="flex items-center gap-3"><Switch id={`private-ca-${domain.id}`} checked={privateCA} onCheckedChange={setPrivateCA} /><Label htmlFor={`private-ca-${domain.id}`}>Origin or private CA certificate, such as a Cloudflare Origin certificate</Label></div>
             <DialogFooter><Button type="submit" disabled={upload.isPending || !certificate.trim() || !privateKey.trim()}>{upload.isPending && <Loader2 className="animate-spin" />} Upload</Button></DialogFooter>
           </form>
         </DialogContent>
