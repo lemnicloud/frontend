@@ -14,14 +14,17 @@ function formatRepoBytes(n: number) {
   return formatMemory(Math.ceil(n / 1048576));
 }
 
+function hasRepo(s: Service) {
+  return !!(s.repo_url || s.source_filename);
+}
+
 function repoLabel(s: Service) {
   if (s.repo_url) {
     const repo = parseRepo(s.repo_url);
     const name = repo ? `${repo.host}/${repo.path}` : s.repo_url;
     return s.ref ? `${name} @ ${s.ref}` : name;
   }
-  if (s.source_filename) return s.source_filename;
-  return "No repository";
+  return s.source_filename;
 }
 
 export function RepositoriesPage() {
@@ -35,7 +38,7 @@ export function RepositoriesPage() {
     queryFn: () => pb.collection("services").getFullList<Service>({ filter: pb.filter("namespace = {:n}", { n: nsId }), sort: "name" }),
   });
   const bytes = new Map((usage.data?.used.repos ?? []).map((r) => [r.service_id, r.bytes]));
-  const rows = [...(services.data ?? [])].sort((a, b) => (bytes.get(b.id) ?? 0) - (bytes.get(a.id) ?? 0) || a.name.localeCompare(b.name));
+  const rows = (services.data ?? []).filter(hasRepo).sort((a, b) => (bytes.get(b.id) ?? 0) - (bytes.get(a.id) ?? 0) || a.name.localeCompare(b.name));
   const limit = usage.data?.limits.limit_repo_mb;
   const used = usage.data?.used.repo_mb ?? 0;
   const share = limit ? Math.min(1, used / limit) : 0;
@@ -84,7 +87,7 @@ export function RepositoriesPage() {
           </div>
           <div>
             <h2 className="text-lg">No repositories yet</h2>
-            <p className="mt-1 max-w-md text-sm text-muted-foreground">A repository appears here when you create a service.</p>
+            <p className="mt-1 max-w-md text-sm text-muted-foreground">A repository appears here when a service is deployed from git or the editor.</p>
           </div>
         </div>
       )}
