@@ -1,25 +1,34 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, ExternalLink, Globe, Loader2, Plus, RefreshCw, ShieldCheck, Trash2, Upload } from "lucide-react";
+import { Copy, ExternalLink, Globe, Loader2, MoreHorizontal, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { currentUser, pb, type CustomDomain, type Namespace, type Service } from "@/lib/pb";
+import { timeAgo } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { StatusDot, type Health } from "@/components/status";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
 const labels: Record<CustomDomain["status"], string> = {
-  pending: "Waiting for DNS", configuring: "Configuring HTTPS", ready: "Ready", attention: "Needs attention",
+  pending: "Waiting for DNS", configuring: "Setting up HTTPS", ready: "Ready", attention: "Needs attention",
 };
+
+const health: Record<CustomDomain["status"], Health> = {
+  pending: "deploying", configuring: "deploying", ready: "ready", attention: "failed",
+};
+
+const live = (d: CustomDomain) => !!d.verified_at && !d.dns_failed_since;
 
 export function ServiceDomains({ service, namespace, host }: { service: Service; namespace: Namespace; host: string }) {
   const cache = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const [hostname, setHostname] = useState("");
   const me = currentUser();
   const canManage = !!me?.verified && !!namespace.admins?.includes(me.id);
   const key = ["domains", service.id];
@@ -28,57 +37,91 @@ export function ServiceDomains({ service, namespace, host }: { service: Service;
     queryFn: () => pb.collection("domains").getFullList<CustomDomain>({ filter: pb.filter("service = {:id}", { id: service.id }), sort: "created" }),
   });
   const refresh = () => cache.invalidateQueries({ queryKey: key });
-  const add = useMutation({
-    mutationFn: () => pb.send<CustomDomain>(`/api/services/${service.id}/domains`, { method: "POST", body: { hostname } }),
-    onSuccess: () => { setOpen(false); setHostname(""); refresh(); toast.success("Domain added. Set the CNAME record, then check DNS."); },
-    onError: (error: Error) => toast.error(error.message),
-  });
+  const list = domains.data ?? [];
   return <div className="flex min-w-0 flex-col gap-6">
     <div className="flex flex-wrap items-start justify-between gap-4">
-      <div><h2 className="text-lg font-medium">Custom Domains</h2><p className="mt-1 text-sm text-muted-foreground">Connect your own subdomains to this service. HTTPS is managed automatically, or you can upload your own certificate.</p></div>
-      {canManage && <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild><Button disabled={!host}><Plus /> Add domain</Button></DialogTrigger>
-        <DialogContent>
-          <form onSubmit={(event) => { event.preventDefault(); add.mutate(); }} className="grid gap-4">
-            <DialogHeader><DialogTitle>Add custom domain</DialogTitle><DialogDescription>Use a subdomain such as app.example.com. Apex domains and wildcards aren't supported yet.</DialogDescription></DialogHeader>
-            <div className="grid gap-2"><Label htmlFor="custom-domain">Hostname</Label><Input id="custom-domain" value={hostname} onChange={(event) => setHostname(event.target.value)} placeholder="app.example.com" autoCapitalize="none" autoCorrect="off" spellCheck={false} required maxLength={253} /></div>
-            <p className="text-sm text-muted-foreground">You'll point a CNAME record to <span className="break-all font-mono">{host}</span>. Behind a DNS proxy, you can verify with a TXT record instead.</p>
-            <DialogFooter><Button type="submit" disabled={add.isPending || !hostname.trim()}>{add.isPending && <Loader2 className="animate-spin" />} Add domain</Button></DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>}
+      <div><h2 className="text-lg font-medium">Custom Domains</h2><p className="mt-1 text-sm text-muted-foreground">Serve this service on your own subdomains, with HTTPS.</p></div>
+      {canManage && <AddDomain serviceId={service.id} host={host} refresh={refresh} />}
     </div>
-    {!canManage && <p className="text-sm text-muted-foreground">A verified namespace administrator can add, check, and remove domains.</p>}
-    {domains.isLoading ? <Skeleton className="h-40" /> : domains.isError ? <Card><CardContent className="flex items-center gap-3 py-6"><p>Couldn't load custom domains.</p><Button variant="outline" onClick={() => domains.refetch()}>Retry</Button></CardContent></Card> : domains.data?.length ? domains.data.map((domain) => <DomainCard key={domain.id} domain={domain} host={host} serviceId={service.id} canManage={canManage} refresh={refresh} />) : <Card><CardContent className="flex flex-col items-center gap-3 py-10 text-center"><Globe className="size-7 text-muted-foreground" /><p>No custom domains yet.</p><p className="max-w-lg text-sm text-muted-foreground">Add a subdomain, point its CNAME to this service's hostname, then check DNS. Your default service URL stays available.</p></CardContent></Card>}
+    {!canManage && <p className="text-sm text-muted-foreground">Only verified namespace administrators can change domains.</p>}
+    {domains.isLoading ? <Skeleton className="h-40" />
+      : domains.isError ? <Card><CardContent className="flex items-center gap-3 py-6"><p>Couldn't load custom domains.</p><Button variant="outline" onClick={() => domains.refetch()}>Retry</Button></CardContent></Card>
+      : list.length === 0 ? <Card><CardContent className="flex flex-col items-center gap-3 py-10 text-center"><Globe className="size-7 text-muted-foreground" /><p>No custom domains yet.</p><p className="max-w-md text-sm text-muted-foreground">Add a subdomain such as app.example.com, then add one DNS record. Your default address keeps working.</p></CardContent></Card>
+      : <>
+        {host && <DefaultAddress host={host} domains={list} serviceId={service.id} canManage={canManage} refresh={refresh} />}
+        <Card className="min-w-0 gap-0 py-0"><ul className="divide-y">{list.map((domain) => <DomainRow key={domain.id} domain={domain} host={host} serviceId={service.id} canManage={canManage} refresh={refresh} />)}</ul></Card>
+      </>}
   </div>;
 }
 
-function DomainCard({ domain, host, serviceId, canManage, refresh }: { domain: CustomDomain; host: string; serviceId: string; canManage: boolean; refresh: () => unknown }) {
-  const [removeOpen, setRemoveOpen] = useState(false);
+function AddDomain({ serviceId, host, refresh }: { serviceId: string; host: string; refresh: () => unknown }) {
+  const [open, setOpen] = useState(false);
+  const [hostname, setHostname] = useState("");
+  const add = useMutation({
+    mutationFn: () => pb.send<CustomDomain>(`/api/services/${serviceId}/domains`, { method: "POST", body: { hostname } }),
+    onSuccess: () => { setOpen(false); setHostname(""); refresh(); toast.success("Domain added. Now add its DNS record."); },
+    onError: (error: Error) => toast.error(error.message),
+  });
+  return <Dialog open={open} onOpenChange={setOpen}>
+    <DialogTrigger asChild><Button disabled={!host}><Plus /> Add domain</Button></DialogTrigger>
+    <DialogContent>
+      <form onSubmit={(event) => { event.preventDefault(); add.mutate(); }} className="grid gap-4">
+        <DialogHeader><DialogTitle>Add a domain</DialogTitle><DialogDescription>Enter a subdomain you control. Root domains (example.com) and wildcards aren't supported.</DialogDescription></DialogHeader>
+        <div className="grid gap-2"><Label htmlFor="custom-domain">Domain</Label><Input id="custom-domain" value={hostname} onChange={(event) => setHostname(event.target.value)} placeholder="app.example.com" autoCapitalize="none" autoCorrect="off" spellCheck={false} required maxLength={253} /></div>
+        <DialogFooter><Button type="submit" disabled={add.isPending || !hostname.trim()}>{add.isPending && <Loader2 className="animate-spin" />} Add domain</Button></DialogFooter>
+      </form>
+    </DialogContent>
+  </Dialog>;
+}
+
+function DefaultAddress({ host, domains, serviceId, canManage, refresh }: { host: string; domains: CustomDomain[]; serviceId: string; canManage: boolean; refresh: () => unknown }) {
+  const current = domains.find((d) => d.redirect_default);
+  const choices = domains.filter((d) => live(d) || d.redirect_default);
+  const change = useMutation({
+    mutationFn: (value: string) => value === "serve"
+      ? pb.send(`/api/services/${serviceId}/domains/${current!.id}/redirect`, { method: "PUT", body: { enabled: false } })
+      : pb.send(`/api/services/${serviceId}/domains/${value}/redirect`, { method: "PUT", body: { enabled: true } }),
+    onSuccess: () => { refresh(); toast.success("Default address updated."); },
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const paused = current && !live(current);
+  return <Card className="min-w-0 py-4"><CardContent className="flex flex-wrap items-center justify-between gap-3 px-4">
+    <div className="min-w-0"><p className="text-sm font-medium">Default address</p><p className="break-all font-mono text-xs text-muted-foreground">{host}</p></div>
+    <div className="grid w-full gap-1 sm:w-auto sm:justify-items-end">
+      <Select value={current?.id ?? "serve"} onValueChange={(value) => change.mutate(value)} disabled={!canManage || change.isPending || (choices.length === 0 && !current)}>
+        <SelectTrigger className="w-full sm:w-80" aria-label="Default address behavior"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="serve">Serves the app</SelectItem>
+          {choices.map((d) => <SelectItem key={d.id} value={d.id}>Redirects to {d.hostname}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      <p className="text-xs text-muted-foreground">{paused ? `Paused until ${current.hostname} is verified again.` : current ? "Permanent redirect (308). The path is kept." : choices.length ? "You can redirect it to a ready domain." : "A domain must be verified before you can redirect to it."}</p>
+    </div>
+  </CardContent></Card>;
+}
+
+function DomainRow({ domain, host, serviceId, canManage, refresh }: { domain: CustomDomain; host: string; serviceId: string; canManage: boolean; refresh: () => unknown }) {
+  const base = `/api/services/${serviceId}/domains/${domain.id}`;
+  const ready = domain.status === "ready";
+  const [showDNS, setShowDNS] = useState(false);
+  const [dialog, setDialog] = useState<"" | "certificate" | "automatic" | "method" | "remove">("");
+  const close = () => setDialog("");
+  const done = (message: string) => () => { close(); refresh(); toast.success(message); };
+  const fail = (error: Error) => toast.error(error.message);
   const check = useMutation({
-    mutationFn: () => pb.send<CustomDomain>(`/api/services/${serviceId}/domains/${domain.id}/check`, { method: "POST" }),
-    onSuccess: (result) => { refresh(); result.verified_at && !result.dns_failed_since ? toast.success("DNS verified. HTTPS readiness will update automatically.") : toast.error(result.last_error || "DNS isn't ready yet."); },
-    onError: (error: Error) => toast.error(error.message),
+    mutationFn: () => pb.send<CustomDomain>(`${base}/check`, { method: "POST" }),
+    onSuccess: (result) => { refresh(); live(result) ? toast.success("DNS verified. HTTPS is being set up.") : toast.error(result.last_error || "DNS isn't ready yet."); },
+    onError: fail,
   });
-  const remove = useMutation({
-    mutationFn: () => pb.send(`/api/services/${serviceId}/domains/${domain.id}`, { method: "DELETE" }),
-    onSuccess: () => { setRemoveOpen(false); refresh(); toast.success("Domain removed"); },
-    onError: (error: Error) => toast.error(error.message),
+  const method = useMutation({
+    mutationFn: (next: CustomDomain["verification_method"]) => pb.send(`${base}/verification`, { method: "PUT", body: { method: next } }),
+    onSuccess: done("Verification method changed. Add the new DNS record, then check DNS."), onError: fail,
   });
-  const verification = useMutation({
-    mutationFn: (method: CustomDomain["verification_method"]) => pb.send<CustomDomain>(`/api/services/${serviceId}/domains/${domain.id}/verification`, { method: "PUT", body: { method } }),
-    onSuccess: () => { refresh(); toast.success("Verification method changed. Set the DNS record, then check DNS."); },
-    onError: (error: Error) => toast.error(error.message),
-  });
-  const redirect = useMutation({
-    mutationFn: (enabled: boolean) => pb.send<CustomDomain>(`/api/services/${serviceId}/domains/${domain.id}/redirect`, { method: "PUT", body: { enabled } }),
-    onSuccess: (result) => { refresh(); toast.success(result.redirect_default ? `${host} now redirects to ${domain.hostname}.` : `${host} serves the service again.`); },
-    onError: (error: Error) => toast.error(error.message),
-  });
-  const txt = domain.verification_method === "txt";
-  const txtName = `_angelcloud.${domain.hostname}`;
+  const automatic = useMutation({ mutationFn: () => pb.send(`${base}/certificate`, { method: "DELETE" }), onSuccess: done("Switched to automatic HTTPS."), onError: fail });
+  const remove = useMutation({ mutationFn: () => pb.send(base, { method: "DELETE" }), onSuccess: done("Domain removed."), onError: fail });
+
   const checkedAt = domain.last_checked_at ? Date.parse(domain.last_checked_at) : 0;
-  const [coolingDown, setCoolingDown] = useState(Date.now() - checkedAt < 30_000);
+  const [coolingDown, setCoolingDown] = useState(false);
   useEffect(() => {
     const remaining = checkedAt + 30_000 - Date.now();
     setCoolingDown(remaining > 0);
@@ -86,93 +129,123 @@ function DomainCard({ domain, host, serviceId, canManage, refresh }: { domain: C
     const timer = window.setTimeout(() => setCoolingDown(false), remaining);
     return () => window.clearTimeout(timer);
   }, [checkedAt]);
-  return <Card className="min-w-0">
-    <CardHeader>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <CardTitle className="min-w-0 break-all font-mono text-base">{domain.status === "ready" ? <a href={`https://${domain.hostname}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 hover:underline">{domain.hostname}<ExternalLink className="size-4 shrink-0" /></a> : domain.hostname}</CardTitle>
-        <span className="border px-2 py-1 text-xs" role="status">{labels[domain.status]}</span>
+
+  const uploaded = domain.certificate_mode === "uploaded";
+  const otherMethod = domain.verification_method === "txt" ? "cname" : "txt";
+  const checkButton = <Button variant="outline" size="sm" disabled={check.isPending || coolingDown || !host} onClick={() => check.mutate()}>{check.isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />} {coolingDown ? "Checked just now" : "Check DNS"}</Button>;
+
+  return <li className="grid min-w-0 gap-4 p-4">
+    <div className="flex min-w-0 items-start gap-3">
+      <StatusDot health={health[domain.status]} className="mt-1.5" />
+      <div className="min-w-0 flex-1">
+        <p className="break-all font-mono text-sm font-medium">{ready ? <a href={`https://${domain.hostname}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:underline">{domain.hostname}<ExternalLink className="size-3.5 shrink-0" /></a> : domain.hostname}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground" role="status">
+          {labels[domain.status]}
+          {" · "}{uploaded ? `Your certificate, expires ${new Date(domain.certificate_expires_at).toLocaleDateString()}` : "Automatic HTTPS"}
+          {domain.redirect_default && " · Default address redirects here"}
+        </p>
       </div>
-      {domain.last_error && <CardDescription>{domain.last_error}</CardDescription>}
-    </CardHeader>
-    <CardContent className="grid min-w-0 gap-4">
-      <details open={domain.status !== "ready"}>
-        <summary className="cursor-pointer text-sm font-medium">DNS instructions</summary>
-        <dl className="mt-3 grid min-w-0 gap-3 rounded-md border p-4 text-sm sm:grid-cols-[5rem_minmax(0,1fr)]">
-          <dt className="text-muted-foreground">Type</dt><dd className="font-mono">CNAME</dd>
-          <dt className="text-muted-foreground">Name</dt><dd className="break-all font-mono">{domain.hostname}</dd>
-          <dt className="text-muted-foreground">Target</dt><dd className="flex min-w-0 items-center gap-2"><span className="min-w-0 break-all font-mono">{host || "Platform hostname unavailable"}</span><CopyButton value={host} label="CNAME target" /></dd>
-        </dl>
-        {txt && <dl className="mt-3 grid min-w-0 gap-3 rounded-md border p-4 text-sm sm:grid-cols-[5rem_minmax(0,1fr)]">
-          <dt className="text-muted-foreground">Type</dt><dd className="font-mono">TXT</dd>
-          <dt className="text-muted-foreground">Name</dt><dd className="flex min-w-0 items-center gap-2"><span className="min-w-0 break-all font-mono">{txtName}</span><CopyButton value={txtName} label="TXT name" /></dd>
-          <dt className="text-muted-foreground">Value</dt><dd className="flex min-w-0 items-center gap-2"><span className="min-w-0 break-all font-mono">{domain.verification_token}</span><CopyButton value={domain.verification_token} label="TXT value" /></dd>
-        </dl>}
-        <p className="mt-3 text-sm text-muted-foreground">{txt
-          ? "Ownership is checked with the TXT record, so the CNAME may be proxied (for example by Cloudflare) once the domain is verified. Keep the TXT record in place: it is checked periodically."
-          : "Use DNS-only mode with proxying and CNAME flattening disabled. To put a proxy such as Cloudflare in front, switch to TXT verification first."} Some DNS providers expect only the subdomain in the Name field. DNS changes can take time to propagate. New bindings expire after 7 days if never verified.</p>
-        {canManage && <Button variant="link" className="mt-1 h-auto px-0" disabled={verification.isPending} onClick={() => verification.mutate(txt ? "cname" : "txt")}>{verification.isPending && <Loader2 className="animate-spin" />} {txt ? "Verify with CNAME instead" : "Verify with a TXT record instead"}</Button>}
-      </details>
-      {(domain.verified_at || domain.redirect_default) && host && <div className="flex min-w-0 items-start gap-3 rounded-md border p-4 text-sm">
-        <Switch id={`redirect-${domain.id}`} checked={domain.redirect_default} disabled={!canManage || redirect.isPending} onCheckedChange={(enabled) => redirect.mutate(enabled)} />
-        <div className="grid min-w-0 gap-1"><Label htmlFor={`redirect-${domain.id}`}>Redirect the service hostname to this domain</Label><p className="text-muted-foreground"><span className="break-all font-mono">{host}</span> answers with a permanent redirect (308) to <span className="break-all font-mono">https://{domain.hostname}</span>, keeping the path. Only one domain per service can be the redirect target. The redirect pauses while this domain isn't verified.</p></div>
+      {canManage && <DropdownMenu>
+        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${domain.hostname}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-60">
+          {ready && <DropdownMenuItem onSelect={() => setShowDNS((v) => !v)}>{showDNS ? "Hide DNS records" : "Show DNS records"}</DropdownMenuItem>}
+          {ready && <DropdownMenuItem disabled={coolingDown} onSelect={() => check.mutate()}>Check DNS now</DropdownMenuItem>}
+          <DropdownMenuItem onSelect={() => setDialog("certificate")}>{uploaded ? "Replace certificate" : "Use your own certificate"}</DropdownMenuItem>
+          {uploaded && <DropdownMenuItem onSelect={() => setDialog("automatic")}>Use automatic HTTPS</DropdownMenuItem>}
+          <DropdownMenuItem onSelect={() => live(domain) ? setDialog("method") : method.mutate(otherMethod)}>{otherMethod === "txt" ? "Verify with a TXT record instead" : "Verify with a CNAME instead"}</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onSelect={() => setDialog("remove")}><Trash2 /> Remove</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>}
+    </div>
+
+    {domain.last_error && !ready && <p className={cn("rounded-md border px-3 py-2 text-sm", domain.status === "attention" ? "border-destructive/40 bg-destructive/5 text-destructive" : "text-muted-foreground")}>{domain.last_error}</p>}
+    {domain.last_error && ready && <p className="text-sm text-muted-foreground">{domain.last_error}</p>}
+
+    {(!ready || showDNS) && <div className="grid min-w-0 gap-3 sm:pl-5">
+      {!ready && <p className="text-sm font-medium">1. Add {domain.verification_method === "txt" ? "these DNS records" : "this DNS record"} at your DNS provider</p>}
+      {!live(domain) && canManage && <Tabs value={domain.verification_method || "cname"} onValueChange={(value) => method.mutate(value as CustomDomain["verification_method"])}>
+        <TabsList><TabsTrigger value="cname" disabled={method.isPending}>CNAME</TabsTrigger><TabsTrigger value="txt" disabled={method.isPending}>CNAME + TXT (for proxies)</TabsTrigger></TabsList>
+      </Tabs>}
+      <DNSRecords domain={domain} host={host} />
+      <p className="text-xs text-muted-foreground">{domain.verification_method === "txt"
+        ? "The TXT record proves you own the domain, so you can turn on a proxy like Cloudflare once it's verified. Keep the TXT record: it's checked regularly."
+        : "Keep the record DNS-only (proxy off). Using Cloudflare's proxy? Switch to CNAME + TXT."} Some providers want only the first part of the name, such as {domain.hostname.split(".")[0]}.</p>
+      {!ready && <div className="flex flex-wrap items-center gap-3">
+        <p className="text-sm font-medium">2.</p>
+        {canManage && checkButton}
+        <p className="text-xs text-muted-foreground">{domain.last_checked_at ? `Last checked ${timeAgo(domain.last_checked_at)}.` : "We also check automatically every few minutes."} DNS changes can take a while to appear.</p>
       </div>}
-      <DomainCertificate domain={domain} serviceId={serviceId} canManage={canManage} refresh={refresh} />
-      {canManage && <div className="flex flex-wrap gap-2">
-        <Button variant="outline" disabled={check.isPending || coolingDown || !host} onClick={() => check.mutate()}>{check.isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />} {coolingDown ? "Check again shortly" : "Check DNS"}</Button>
-        <Dialog open={removeOpen} onOpenChange={setRemoveOpen}>
-          <DialogTrigger asChild><Button variant="ghost"><Trash2 /> Remove</Button></DialogTrigger>
-          <DialogContent><DialogHeader><DialogTitle>Remove custom domain?</DialogTitle><DialogDescription>Traffic for {domain.hostname} will stop reaching this service once the edge updates. Remove its DNS records from your DNS provider too.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setRemoveOpen(false)}>Cancel</Button><Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate()}>{remove.isPending && <Loader2 className="animate-spin" />} Remove domain</Button></DialogFooter></DialogContent>
-        </Dialog>
-      </div>}
-    </CardContent>
-  </Card>;
+    </div>}
+
+    <CertificateDialog open={dialog === "certificate"} onOpenChange={(open) => setDialog(open ? "certificate" : "")} domain={domain} url={`${base}/certificate`} refresh={refresh} />
+    <Confirm open={dialog === "automatic"} onClose={close} title="Use automatic HTTPS?" action="Use automatic HTTPS" pending={automatic.isPending} onConfirm={() => automatic.mutate()}>
+      Your certificate and key will be deleted. Automatic certificates need DNS to point straight to us, without a proxy.
+    </Confirm>
+    <Confirm open={dialog === "method"} onClose={close} title={`Verify with ${otherMethod === "txt" ? "a TXT record" : "a CNAME"}?`} action="Switch" pending={method.isPending} onConfirm={() => method.mutate(otherMethod)}>
+      {domain.hostname} stops serving traffic until the new record is verified. Add the new record first if you can.
+    </Confirm>
+    <Confirm open={dialog === "remove"} onClose={close} title={`Remove ${domain.hostname}?`} action="Remove domain" destructive pending={remove.isPending} onConfirm={() => remove.mutate()}>
+      It will stop reaching this service within a minute.{domain.redirect_default && " The default address will serve the app again."} Remove its DNS records at your provider too.
+    </Confirm>
+  </li>;
 }
 
-function CopyButton({ value, label }: { value: string; label: string }) {
-  return <Button variant="ghost" size="icon" className="shrink-0" disabled={!value} aria-label={`Copy ${label}`} onClick={async () => { try { await navigator.clipboard.writeText(value); toast.success(`${label} copied`); } catch { toast.error(`Couldn't copy ${label}`); } }}><Copy /></Button>;
+function DNSRecords({ domain, host }: { domain: CustomDomain; host: string }) {
+  const rows: [string, string, string][] = [["CNAME", domain.hostname, host]];
+  if (domain.verification_method === "txt") rows.push(["TXT", `_angelcloud.${domain.hostname}`, domain.verification_token]);
+  return <div className="min-w-0 overflow-x-auto rounded-md border">
+    <table className="w-full text-left text-sm">
+      <thead className="text-xs text-muted-foreground"><tr className="border-b"><th className="px-3 py-2 font-normal">Type</th><th className="px-3 py-2 font-normal">Name</th><th className="px-3 py-2 font-normal">Value</th></tr></thead>
+      <tbody>{rows.map(([type, name, value]) => <tr key={type} className="border-b last:border-0 align-top">
+        <td className="px-3 py-2 font-mono">{type}</td>
+        <td className="px-3 py-2"><CopyText value={name} label={`${type} name`} /></td>
+        <td className="px-3 py-2"><CopyText value={value} label={`${type} value`} /></td>
+      </tr>)}</tbody>
+    </table>
+  </div>;
 }
 
-function DomainCertificate({ domain, serviceId, canManage, refresh }: { domain: CustomDomain; serviceId: string; canManage: boolean; refresh: () => unknown }) {
-  const [open, setOpen] = useState(false);
-  const [automaticOpen, setAutomaticOpen] = useState(false);
+function CopyText({ value, label }: { value: string; label: string }) {
+  return <span className="flex min-w-0 items-start gap-1">
+    <span className="min-w-0 break-all font-mono">{value || "Unavailable"}</span>
+    <Button variant="ghost" size="icon" className="-my-1.5 size-7 shrink-0" disabled={!value} aria-label={`Copy ${label}`} onClick={async () => { try { await navigator.clipboard.writeText(value); toast.success("Copied"); } catch { toast.error("Couldn't copy"); } }}><Copy className="size-3.5" /></Button>
+  </span>;
+}
+
+function Confirm({ open, onClose, title, action, destructive, pending, onConfirm, children }: { open: boolean; onClose: () => void; title: string; action: string; destructive?: boolean; pending: boolean; onConfirm: () => void; children: React.ReactNode }) {
+  return <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <DialogContent>
+      <DialogHeader><DialogTitle>{title}</DialogTitle><DialogDescription>{children}</DialogDescription></DialogHeader>
+      <DialogFooter><Button variant="outline" onClick={onClose}>Cancel</Button><Button variant={destructive ? "destructive" : "default"} disabled={pending} onClick={onConfirm}>{pending && <Loader2 className="animate-spin" />} {action}</Button></DialogFooter>
+    </DialogContent>
+  </Dialog>;
+}
+
+function CertificateDialog({ open, onOpenChange, domain, url, refresh }: { open: boolean; onOpenChange: (open: boolean) => void; domain: CustomDomain; url: string; refresh: () => unknown }) {
   const [certificate, setCertificate] = useState("");
   const [privateKey, setPrivateKey] = useState("");
-  const url = `/api/services/${serviceId}/domains/${domain.id}/certificate`;
   const upload = useMutation({
-    mutationFn: () => pb.send<CustomDomain>(url, { method: "PUT", body: { certificate, private_key: privateKey } }),
-    onSuccess: () => { setOpen(false); setCertificate(""); setPrivateKey(""); refresh(); toast.success("Certificate uploaded. HTTPS readiness will update automatically."); },
+    mutationFn: () => pb.send(url, { method: "PUT", body: { certificate, private_key: privateKey } }),
+    onSuccess: () => { onOpenChange(false); setCertificate(""); setPrivateKey(""); refresh(); toast.success("Certificate uploaded. It will be live within a minute."); },
     onError: (error: Error) => toast.error(error.message),
   });
-  const automatic = useMutation({
-    mutationFn: () => pb.send<CustomDomain>(url, { method: "DELETE" }),
-    onSuccess: () => { setAutomaticOpen(false); refresh(); toast.success("Switched to automatic HTTPS."); },
-    onError: (error: Error) => toast.error(error.message),
-  });
-  const uploaded = domain.certificate_mode === "uploaded";
-  const readFile = (set: (value: string) => void) => async (event: React.ChangeEvent<HTMLInputElement>) => { const file = event.target.files?.[0]; if (file) set(await file.text()); };
-  return <div className="grid min-w-0 gap-3 rounded-md border p-4 text-sm">
-    <div className="flex items-center gap-2 font-medium"><ShieldCheck className="size-4" /> HTTPS: {uploaded ? "uploaded certificate" : "automatic certificate"}</div>
-    {uploaded ? <dl className="grid min-w-0 gap-2 sm:grid-cols-[7rem_minmax(0,1fr)]">
-      <dt className="text-muted-foreground">Issuer</dt><dd className="break-all">{domain.certificate_issuer}</dd>
-      <dt className="text-muted-foreground">Covers</dt><dd className="break-all font-mono">{domain.certificate_names?.join(", ")}</dd>
-      <dt className="text-muted-foreground">Expires</dt><dd>{domain.certificate_expires_at ? new Date(domain.certificate_expires_at).toLocaleString() : "Unknown"}. Uploaded certificates are not renewed automatically.</dd>
-    </dl> : <p className="text-muted-foreground">The edge obtains and renews a public certificate once DNS points directly to it.</p>}
-    {canManage && <div className="flex flex-wrap gap-2">
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild><Button variant="outline"><Upload /> {uploaded ? "Replace certificate" : "Upload certificate"}</Button></DialogTrigger>
-        <DialogContent className="sm:max-w-2xl">
-          <form onSubmit={(event) => { event.preventDefault(); upload.mutate(); }} className="grid min-w-0 gap-4">
-            <DialogHeader><DialogTitle>Upload certificate</DialogTitle><DialogDescription>For {domain.hostname}. Uploading a certificate doesn't verify ownership: the domain still needs its DNS check.</DialogDescription></DialogHeader>
-            <div className="grid gap-2"><Label htmlFor={`cert-${domain.id}`}>Certificate chain (PEM)</Label><Input type="file" accept=".pem,.crt,.cer" onChange={readFile(setCertificate)} /><Textarea id={`cert-${domain.id}`} value={certificate} onChange={(event) => setCertificate(event.target.value)} placeholder="-----BEGIN CERTIFICATE-----" className="h-32 font-mono text-xs" spellCheck={false} required /><p className="text-xs text-muted-foreground">It must cover <span className="font-mono">{domain.hostname}</span>. Other names are fine unless they belong to the platform or another service. Put the domain certificate first, then any intermediates. Trust and expiry are up to you.</p></div>
-            <div className="grid gap-2"><Label htmlFor={`key-${domain.id}`}>Private key (PEM, unencrypted)</Label><Input type="file" accept=".pem,.key" onChange={readFile(setPrivateKey)} /><Textarea id={`key-${domain.id}`} value={privateKey} onChange={(event) => setPrivateKey(event.target.value)} placeholder="-----BEGIN PRIVATE KEY-----" className="h-32 font-mono text-xs" spellCheck={false} autoComplete="off" required /><p className="text-xs text-muted-foreground">Stored encrypted and never shown again.</p></div>
-            <DialogFooter><Button type="submit" disabled={upload.isPending || !certificate.trim() || !privateKey.trim()}>{upload.isPending && <Loader2 className="animate-spin" />} Upload</Button></DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-      {uploaded && <Dialog open={automaticOpen} onOpenChange={setAutomaticOpen}>
-        <DialogTrigger asChild><Button variant="ghost">Switch to automatic HTTPS</Button></DialogTrigger>
-        <DialogContent><DialogHeader><DialogTitle>Switch to automatic HTTPS?</DialogTitle><DialogDescription>The uploaded certificate and key will be deleted. Automatic certificates need the CNAME to point directly to the edge, without a proxy.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setAutomaticOpen(false)}>Cancel</Button><Button disabled={automatic.isPending} onClick={() => automatic.mutate()}>{automatic.isPending && <Loader2 className="animate-spin" />} Switch</Button></DialogFooter></DialogContent>
-      </Dialog>}
-    </div>}
+  const field = (id: string, label: string, hint: string, value: string, set: (value: string) => void, placeholder: string, accept: string) => <div className="grid min-w-0 gap-2">
+    <div className="flex items-center justify-between gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Button type="button" variant="ghost" size="sm" asChild><label className="cursor-pointer"><Upload /> Choose file<input type="file" accept={accept} className="sr-only" onChange={async (event) => { const file = event.target.files?.[0]; if (file) set(await file.text()); }} /></label></Button>
+    </div>
+    <Textarea id={id} value={value} onChange={(event) => set(event.target.value)} placeholder={placeholder} className="h-28 field-sizing-fixed resize-none font-mono text-xs" spellCheck={false} autoComplete="off" required />
+    <p className="text-xs text-muted-foreground">{hint}</p>
   </div>;
+  return <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogContent className="sm:max-w-lg">
+      <form onSubmit={(event) => { event.preventDefault(); upload.mutate(); }} className="grid min-w-0 gap-4">
+        <DialogHeader><DialogTitle>Use your own certificate</DialogTitle><DialogDescription>For {domain.hostname}. Any certificate that covers it works, including a Cloudflare Origin certificate. You'll need to renew it yourself.</DialogDescription></DialogHeader>
+        {field(`cert-${domain.id}`, "Certificate", "PEM. Your certificate first, then any intermediates.", certificate, setCertificate, "-----BEGIN CERTIFICATE-----", ".pem,.crt,.cer")}
+        {field(`key-${domain.id}`, "Private key", "PEM, not password protected. Stored encrypted, never shown again.", privateKey, setPrivateKey, "-----BEGIN PRIVATE KEY-----", ".pem,.key")}
+        <DialogFooter><Button type="submit" disabled={upload.isPending || !certificate.trim() || !privateKey.trim()}>{upload.isPending && <Loader2 className="animate-spin" />} Upload</Button></DialogFooter>
+      </form>
+    </DialogContent>
+  </Dialog>;
 }
