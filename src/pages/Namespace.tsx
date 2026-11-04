@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GitCommitHorizontal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { currentUser, pb, type Deployment, type Member, type Namespace, type Service } from "@/lib/pb";
-import { formatCpu, formatMemory, shortSha, timeAgo } from "@/lib/format";
+import { formatCpu, formatCreditsTrimmed, formatMemory, shortSha, timeAgo } from "@/lib/format";
 import { CreditFigure, creditTone, formatRunway, useCredits } from "@/components/credits";
 import { CopyText } from "@/components/service-domains";
 import { cn } from "@/lib/utils";
@@ -198,11 +198,11 @@ function BillingCard({ ns }: { ns: string }) {
         <dl className="grid gap-4 border-t pt-4 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-muted-foreground">Per hour</dt>
-            <dd className="mt-1 font-mono tabular-nums"><CreditFigure stored={c.perHour} /></dd>
+            <dd className="mt-1 font-mono tabular-nums">{formatCreditsTrimmed(c.perHour)}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Per day</dt>
-            <dd className="mt-1 font-mono tabular-nums"><CreditFigure stored={c.perHour * 24} /></dd>
+            <dd className="mt-1 font-mono tabular-nums">{formatCreditsTrimmed(c.perHour * 24)}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Lasts</dt>
