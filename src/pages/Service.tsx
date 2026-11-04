@@ -29,11 +29,11 @@ import { ServiceDomains } from "@/components/service-domains";
 
 const live = { refetchInterval: 2000 };
 
-const serviceTabs = ["overview", "domains", "monitoring", "deployments", "environment", "shell", "settings"] as const;
+const serviceTabs = ["overview", "monitoring", "deployments", "environment", "shell", "domains", "settings"] as const;
 const tabLabel: Record<(typeof serviceTabs)[number], string> = {
   overview: "Overview",
   domains: "Custom Domains",
-  monitoring: "Logs & monitoring",
+  monitoring: "Logs & Monitoring",
   deployments: "Deployments",
   environment: "Environment",
   shell: "Shell",
@@ -498,7 +498,7 @@ function ScaleCard({ service }: { service: Service }) {
       toast.success("Scaling");
       qc.invalidateQueries({ queryKey: ["service"] });
     },
-    onError: (e: any) => toast.error(e?.response?.data?.tier?.message ?? e.message),
+    onError: (e: any) => toast.error(e?.response?.data?.cell_count?.message ?? e?.response?.data?.tier?.message ?? e.message),
   });
   // A service can move between tier groups on the runner pool it runs on (its volumes and
   // checkout are there), as long as the group offers its runtime.
@@ -543,11 +543,10 @@ function ScaleCard({ service }: { service: Service }) {
               </div>
             )}
           </div>
-          {hasVolumes ? (
-            <span className="text-sm text-muted-foreground">One cell: the service has a volume.</span>
-          ) : (
-            <CellStepper value={cells} onChange={setCells} />
-          )}
+          <div className="flex flex-col items-end gap-1">
+            <CellStepper value={cells} onChange={setCells} max={hasVolumes ? 1 : 20} />
+            {hasVolumes && <span className="text-xs text-muted-foreground">A volume limits this service to one running cell.</span>}
+          </div>
         </div>
       </CardContent>
       <CardFooter className="justify-end gap-2 border-t">
@@ -733,7 +732,7 @@ function VolumesCard({ ns, service }: { ns: string; service: Service }) {
       <CardHeader>
         <CardTitle>Volumes</CardTitle>
         <CardDescription>
-          Persistent storage mounted into the service. With a volume the service runs one cell, and deploys restart it.{" "}
+          Persistent storage mounted into the service. With a volume the service runs at most one cell, and deploys restart it.{" "}
           <Link to="/ns/$ns/volumes" params={{ ns }} className="text-foreground underline underline-offset-4">
             Manage volumes
           </Link>

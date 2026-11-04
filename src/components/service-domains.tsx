@@ -170,7 +170,7 @@ function DomainRow({ domain, host, serviceId, canManage, refresh }: { domain: Cu
       <DNSRecords domain={domain} host={host} />
       <p className="text-xs text-muted-foreground">{domain.verification_method === "txt"
         ? "The TXT record proves you own the domain, so you can turn on a proxy like Cloudflare once it's verified. Keep the TXT record: it's checked regularly."
-        : "Keep the record DNS-only (proxy off). Using Cloudflare's proxy? Switch to CNAME + TXT."} Some providers want only the first part of the name, such as {domain.hostname.split(".")[0]}.</p>
+        : "Keep the record DNS-only (proxy off). Using Cloudflare's proxy? Switch to CNAME + TXT."}</p>
       {!ready && <div className="flex flex-wrap items-center gap-3">
         <p className="text-sm font-medium">2.</p>
         {canManage && checkButton}

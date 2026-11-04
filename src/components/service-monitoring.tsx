@@ -18,7 +18,7 @@ export function ServiceMonitoring({ serviceId, url }: { serviceId: string; url: 
         <input type="hidden" name="token" value={pb.authStore.token} />
         <input type="hidden" name="theme" value={theme} />
       </form>
-      <iframe name={frame} title="Logs & monitoring" className="min-h-0 w-full flex-1 border-0" />
+      <iframe name={frame} title="Logs & Monitoring" className="min-h-0 w-full flex-1 border-0" />
     </div>
   );
 }

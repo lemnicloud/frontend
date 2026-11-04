@@ -358,7 +358,7 @@ export function AttachVolume({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{volume ? `Attach ${volume.name}` : "Attach a volume"}</DialogTitle>
-          <DialogDescription>The service restarts with the volume mounted. A service with a volume runs one cell.</DialogDescription>
+          <DialogDescription>The service restarts with the volume mounted. A service with a volume runs at most one cell.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
           {!volume && (
