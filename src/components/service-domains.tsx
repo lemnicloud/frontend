@@ -70,6 +70,11 @@ function DomainCard({ domain, host, serviceId, canManage, refresh }: { domain: C
     onSuccess: () => { refresh(); toast.success("Verification method changed. Set the DNS record, then check DNS."); },
     onError: (error: Error) => toast.error(error.message),
   });
+  const redirect = useMutation({
+    mutationFn: (enabled: boolean) => pb.send<CustomDomain>(`/api/services/${serviceId}/domains/${domain.id}/redirect`, { method: "PUT", body: { enabled } }),
+    onSuccess: (result) => { refresh(); toast.success(result.redirect_default ? `${host} now redirects to ${domain.hostname}.` : `${host} serves the service again.`); },
+    onError: (error: Error) => toast.error(error.message),
+  });
   const txt = domain.verification_method === "txt";
   const txtName = `_angelcloud.${domain.hostname}`;
   const checkedAt = domain.last_checked_at ? Date.parse(domain.last_checked_at) : 0;
@@ -107,6 +112,10 @@ function DomainCard({ domain, host, serviceId, canManage, refresh }: { domain: C
           : "Use DNS-only mode with proxying and CNAME flattening disabled. To put a proxy such as Cloudflare in front, switch to TXT verification first."} Some DNS providers expect only the subdomain in the Name field. DNS changes can take time to propagate. New bindings expire after 7 days if never verified.</p>
         {canManage && <Button variant="link" className="mt-1 h-auto px-0" disabled={verification.isPending} onClick={() => verification.mutate(txt ? "cname" : "txt")}>{verification.isPending && <Loader2 className="animate-spin" />} {txt ? "Verify with CNAME instead" : "Verify with a TXT record instead"}</Button>}
       </details>
+      {(domain.verified_at || domain.redirect_default) && host && <div className="flex min-w-0 items-start gap-3 rounded-md border p-4 text-sm">
+        <Switch id={`redirect-${domain.id}`} checked={domain.redirect_default} disabled={!canManage || redirect.isPending} onCheckedChange={(enabled) => redirect.mutate(enabled)} />
+        <div className="grid min-w-0 gap-1"><Label htmlFor={`redirect-${domain.id}`}>Redirect the service hostname to this domain</Label><p className="text-muted-foreground"><span className="break-all font-mono">{host}</span> answers with a permanent redirect (308) to <span className="break-all font-mono">https://{domain.hostname}</span>, keeping the path. Only one domain per service can be the redirect target. The redirect pauses while this domain isn't verified.</p></div>
+      </div>}
       <DomainCertificate domain={domain} serviceId={serviceId} canManage={canManage} refresh={refresh} />
       {canManage && <div className="flex flex-wrap gap-2">
         <Button variant="outline" disabled={check.isPending || coolingDown || !host} onClick={() => check.mutate()}>{check.isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />} {coolingDown ? "Check again shortly" : "Check DNS"}</Button>
