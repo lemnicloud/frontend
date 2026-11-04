@@ -206,7 +206,7 @@ function DNSRecords({ domain, host }: { domain: CustomDomain; host: string }) {
   </div>;
 }
 
-function CopyText({ value, label }: { value: string; label: string }) {
+export function CopyText({ value, label }: { value: string; label: string }) {
   return <span className="flex min-w-0 items-start gap-1">
     <span className="min-w-0 break-all font-mono">{value || "Unavailable"}</span>
     <Button variant="ghost" size="icon" className="-my-1.5 size-7 shrink-0" disabled={!value} aria-label={`Copy ${label}`} onClick={async () => { try { await navigator.clipboard.writeText(value); toast.success("Copied"); } catch { toast.error("Couldn't copy"); } }}><Copy className="size-3.5" /></Button>

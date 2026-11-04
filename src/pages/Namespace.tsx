@@ -5,6 +5,8 @@ import { GitCommitHorizontal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { currentUser, pb, type Deployment, type Member, type Namespace, type Service } from "@/lib/pb";
 import { formatCpu, formatCredits, formatMemory, shortSha, timeAgo } from "@/lib/format";
+import { creditTone, formatRunway, useCredits } from "@/components/credits";
+import { CopyText } from "@/components/service-domains";
 import { cn } from "@/lib/utils";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { useVolumes } from "@/pages/Volumes";
@@ -134,32 +136,89 @@ export function SettingsPage() {
   const namespace = useNamespace(ns);
   const n = namespace.data;
   return (
-    <div className="flex w-full flex-col gap-6 p-6">
+    <div className="flex w-full flex-col gap-10 p-6">
       <div>
         <h1 className="text-2xl">Settings</h1>
-        <p className="mt-1 text-muted-foreground">General information about {ns}.</p>
+        <p className="mt-1 text-muted-foreground">Credits, details and limits for {ns}.</p>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Namespace</CardTitle>
-          <CardDescription>Every resource belongs to a namespace, never to a person.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <dl className="grid grid-cols-[max-content_1fr] gap-x-8 gap-y-3 text-sm">
-            <dt className="text-muted-foreground">Slug</dt>
-            <dd className="font-mono">{n?.slug}</dd>
-            <dt className="text-muted-foreground">Kind</dt>
-            <dd className="capitalize">{n?.kind}</dd>
-            <dt className="text-muted-foreground">Credits</dt>
-            <dd className={cn("font-mono", (n?.credits ?? 0) < 0 && "text-destructive")}>{n ? formatCredits(n.credits ?? 0) : ""}</dd>
-            <dt className="text-muted-foreground">ID</dt>
-            <dd className="font-mono text-xs">{n?.id}</dd>
-          </dl>
-        </CardContent>
-      </Card>
-      <LimitsCard nsId={n?.id} />
+      <SettingsSection title="Billing" description="Running services spend credits by the hour. Stopped services cost nothing.">
+        <BillingCard ns={ns} />
+      </SettingsSection>
+      <SettingsSection title="General" description="Every resource belongs to a namespace, never to a person.">
+        <Card>
+          <CardContent>
+            <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-8 gap-y-4 text-sm">
+              <dt className="text-muted-foreground">Name</dt>
+              <dd>{n?.display_name || n?.slug}</dd>
+              <dt className="text-muted-foreground">Slug</dt>
+              <dd>{n && <CopyText value={n.slug} label="slug" />}</dd>
+              <dt className="text-muted-foreground">Kind</dt>
+              <dd>{n && (n.kind === "personal" ? "Personal, only you can use it" : n.kind === "shared" ? "Shared with its members" : "System")}</dd>
+              <dt className="text-muted-foreground">Created</dt>
+              <dd>{n && timeAgo(n.created)}</dd>
+              <dt className="text-muted-foreground">ID</dt>
+              <dd className="text-xs">{n && <CopyText value={n.id} label="ID" />}</dd>
+            </dl>
+          </CardContent>
+        </Card>
+      </SettingsSection>
+      <SettingsSection title="Limits" description="What running services, volumes and private networks can use. Your administrator sets these.">
+        <LimitsCard nsId={n?.id} />
+      </SettingsSection>
       {n && <DeleteNamespace namespace={n} />}
     </div>
+  );
+}
+
+/** A titled row of the settings page: the heading on the left, the card on the right. */
+function SettingsSection({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
+      <div>
+        <h2 className="font-medium">{title}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function BillingCard({ ns }: { ns: string }) {
+  const c = useCredits(ns);
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-6">
+        <div>
+          <div className="text-sm text-muted-foreground">Balance</div>
+          <div className={cn("mt-1 flex items-baseline gap-2 font-mono text-4xl tabular-nums", creditTone[c.state])}>
+            {c.loaded ? formatCredits(c.balance) : "…"}
+            <span className="font-sans text-base text-muted-foreground">credits</span>
+          </div>
+        </div>
+        <dl className="grid gap-4 border-t pt-4 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-muted-foreground">Per hour</dt>
+            <dd className="mt-1 font-mono tabular-nums">{formatCredits(c.perHour)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Per day</dt>
+            <dd className="mt-1 font-mono tabular-nums">{formatCredits(c.perHour * 24)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Lasts</dt>
+            <dd className={cn("mt-1", creditTone[c.state])}>{c.state === "out" ? "Out of credits" : c.perHour > 0 ? formatRunway(c.hoursLeft) : "No charges right now"}</dd>
+          </div>
+        </dl>
+        {c.state !== "ok" && (
+          <p className={cn("border p-3 text-sm", c.state === "out" ? "border-destructive/40 text-destructive" : "border-warning/40 text-warning")}>
+            {c.state === "out" ? "The balance is below zero." : `At this rate the balance runs out in ${formatRunway(c.hoursLeft)}.`} Ask your administrator to add credits.
+          </p>
+        )}
+      </CardContent>
+      <CardFooter className="border-t text-xs text-muted-foreground">
+        At the top of every hour, each running cell is charged its tier's hourly rate. The rates above are for what is running now.
+      </CardFooter>
+    </Card>
   );
 }
 
@@ -203,49 +262,49 @@ function DeleteNamespace({ namespace }: { namespace: Namespace }) {
   const left = counted(services.data?.length ?? 0, volumes.data?.length ?? 0);
   const loading = services.isLoading || volumes.isLoading;
   return (
-    <Card className="border-destructive/40">
-      <CardHeader>
-        <CardTitle>Delete namespace</CardTitle>
-        <CardDescription>
-          Removes {namespace.slug}, its networks and everyone's access to it. Its services and volumes have to be deleted first. This can't be undone.
-        </CardDescription>
-      </CardHeader>
-      {left && (
-        <CardContent className="text-sm">
-          Still in this namespace: {left}.{" "}
-          <Link to="/ns/$ns" params={{ ns: namespace.slug }} className="underline underline-offset-4">
-            Services
-          </Link>{" "}
-          ·{" "}
-          <Link to="/ns/$ns/volumes" params={{ ns: namespace.slug }} className="underline underline-offset-4">
-            Volumes
-          </Link>
-        </CardContent>
-      )}
-      <CardFooter className="justify-end border-t border-destructive/20">
-        <Dialog onOpenChange={() => setConfirm("")}>
-          <DialogTrigger asChild>
-            <Button variant="destructive" disabled={loading || !!left}>
-              <Trash2 /> Delete
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Delete {namespace.slug}?</DialogTitle>
-              <DialogDescription>
-                Type <span className="font-mono text-foreground">{namespace.slug}</span> to confirm.
-              </DialogDescription>
-            </DialogHeader>
-            <Input className="font-mono" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoFocus />
-            <DialogFooter>
-              <Button variant="destructive" disabled={confirm !== namespace.slug || remove.isPending} onClick={() => remove.mutate()}>
-                Delete namespace
+    <SettingsSection title="Danger zone" description="Actions here can't be undone.">
+      <Card className="border-destructive/40">
+        <CardHeader>
+          <CardTitle>Delete namespace</CardTitle>
+          <CardDescription>Removes {namespace.slug}, its networks and everyone's access to it. Its services and volumes have to be deleted first.</CardDescription>
+        </CardHeader>
+        {left && (
+          <CardContent className="text-sm">
+            Still in this namespace: {left}.{" "}
+            <Link to="/ns/$ns" params={{ ns: namespace.slug }} className="underline underline-offset-4">
+              Services
+            </Link>{" "}
+            ·{" "}
+            <Link to="/ns/$ns/volumes" params={{ ns: namespace.slug }} className="underline underline-offset-4">
+              Volumes
+            </Link>
+          </CardContent>
+        )}
+        <CardFooter className="justify-end border-t border-destructive/20">
+          <Dialog onOpenChange={() => setConfirm("")}>
+            <DialogTrigger asChild>
+              <Button variant="destructive" disabled={loading || !!left}>
+                <Trash2 /> Delete
               </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </CardFooter>
-    </Card>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Delete {namespace.slug}?</DialogTitle>
+                <DialogDescription>
+                  Type <span className="font-mono text-foreground">{namespace.slug}</span> to confirm.
+                </DialogDescription>
+              </DialogHeader>
+              <Input className="font-mono" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoFocus />
+              <DialogFooter>
+                <Button variant="destructive" disabled={confirm !== namespace.slug || remove.isPending} onClick={() => remove.mutate()}>
+                  Delete namespace
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </CardFooter>
+      </Card>
+    </SettingsSection>
   );
 }
 
@@ -255,11 +314,7 @@ function LimitsCard({ nsId }: { nsId?: string }) {
   const u = usage.data?.used;
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Limits</CardTitle>
-        <CardDescription>What this namespace's running services, volumes and private networks can use. Your administrator sets these.</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
+      <CardContent className="grid gap-5 sm:grid-cols-2 sm:gap-x-8">
         <Meter label="CPU" used={u?.cpu ?? 0} limit={l?.cpu} format={formatCpu} />
         <Meter label="Memory" used={u?.memory_mb ?? 0} limit={l?.memory_mb} format={formatMemory} />
         <Meter label="Volumes" used={u?.storage_mb ?? 0} limit={l?.storage_mb} format={formatMemory} />

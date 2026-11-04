@@ -30,8 +30,11 @@ export function formatCpu(cpu: number) {
   return `${+cpu.toFixed(2)} vCPU`;
 }
 
+const credits = new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** "1,204.50", like money: always two decimals. */
 export function formatCredits(n: number) {
-  return `${+n.toFixed(2)}`;
+  return credits.format(n);
 }
 
 /** Splits an https git URL into what's safe to show: host and path, never credentials. */

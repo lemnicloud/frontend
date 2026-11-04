@@ -3,7 +3,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Boxes, ExternalLink, GitBranch, GitCommitHorizontal, Lock, Package, Plus, Rocket, Search, Workflow } from "lucide-react";
 import { pb, serviceHost, type Cell, type Deployment, type Namespace, type NamespaceUsage, type Model, type Service } from "@/lib/pb";
-import { formatCredits, parseRepo, shortSha, timeAgo } from "@/lib/format";
+import { parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { serviceHealth, StatusLabel } from "@/components/status";
 import { allRuntimes, findTier, useModels, usePlatformInfo } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ export function useNamespace(slug: string) {
   return useQuery({
     queryKey: ["namespace", slug],
     queryFn: () => pb.collection("namespaces").getFirstListItem<Namespace>(pb.filter("slug = {:s}", { s: slug })),
+    refetchInterval: 60_000,
   });
 }
 
@@ -25,6 +26,7 @@ export function useNamespaceUsage(nsId?: string) {
     queryKey: ["usage", nsId],
     enabled: !!nsId,
     queryFn: () => pb.send<NamespaceUsage>(`/api/namespaces/${nsId}/usage`, {}),
+    refetchInterval: 60_000,
   });
 }
 
@@ -59,15 +61,7 @@ export function OverviewPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl">Services</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Everything running in {ns}.
-            {namespace.data && (
-              <>
-                {" "}
-                <span className={namespace.data.credits < 0 ? "font-mono text-destructive" : "font-mono text-foreground"}>{formatCredits(namespace.data.credits ?? 0)}</span> credits.
-              </>
-            )}
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">Everything running in {ns}.</p>
         </div>
         <Button asChild size="lg">
           <Link to="/ns/$ns/new" params={{ ns }}>

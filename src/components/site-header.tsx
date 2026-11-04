@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { CreditBalance } from "@/components/credits";
 
 export function SiteHeader() {
   const { ns, service } = useParams({ strict: false }) as { ns?: string; service?: string };
@@ -67,7 +68,8 @@ export function SiteHeader() {
           ))}
         </BreadcrumbList>
       </Breadcrumb>
-      <div className="ml-auto">
+      <div className="ml-auto flex items-center gap-2">
+        {ns && <CreditBalance ns={ns} />}
         <AccountMenu />
       </div>
     </header>
