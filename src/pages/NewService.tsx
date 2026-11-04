@@ -104,7 +104,13 @@ export function NewServicePage() {
     setSourceFilename(selectedRuntime.example_source_filename ?? "");
     setSourceCode(selectedRuntime.example_source_code ?? "");
     if (!selectedRuntime.example_source_filename || !selectedRuntime.example_source_code) setSourceMode("repository");
+    else if (sourceMode === "editor") setEntrypoint(selectedRuntime.example_entrypoint_editor ?? "");
   }, [selectedRuntime?.id]);
+
+  const selectSourceMode = (mode: SourceMode) => {
+    setSourceMode(mode);
+    if (mode === "editor") setEntrypoint(selectedRuntime?.example_entrypoint_editor ?? "");
+  };
   // Choosing a runtime the current model doesn't suit switches to the first model that does,
   // or, when none does, at least to one that offers it.
   useEffect(() => {
@@ -303,7 +309,7 @@ export function NewServicePage() {
           </Section>
           {!isApp && (
             <Section title="Source" description="Deploy a Git repository, or paste one file directly into the editor.">
-              <Tabs value={sourceMode} onValueChange={(value) => setSourceMode(value as SourceMode)} className="gap-4">
+              <Tabs value={sourceMode} onValueChange={(value) => selectSourceMode(value as SourceMode)} className="gap-4">
                 <TabsList>
                   <TabsTrigger value="repository"><GitBranch /> Repository</TabsTrigger>
                   <TabsTrigger value="editor" disabled={!hasEditorTemplate} title={hasEditorTemplate ? undefined : "This runtime has no editor template"}><FileCode2 /> Code editor</TabsTrigger>

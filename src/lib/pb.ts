@@ -199,6 +199,7 @@ export interface Model {
     example_source_filename?: string;
     example_source_code?: string;
     example_build_script?: string;
+    example_entrypoint_editor?: string;
     /** A ready-to-use application: its own command, a default port, maybe private. */
     application: boolean;
     entrypoint?: string;
