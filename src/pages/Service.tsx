@@ -248,7 +248,7 @@ export function ServicePage() {
 
         <TabsContent value="deployments" className="flex min-w-0 flex-col gap-3 px-4 pb-4 sm:px-6 sm:pb-6">
           {deployments.data?.items.length ? (
-            deployments.data.items.map((d, i) => <DeploymentCard key={d.id} deployment={d} current={i === 0} compact={i > 0} />)
+            deployments.data.items.map((d, i) => <DeploymentCard key={d.id} deployment={d} serviceId={s.id} current={i === 0} compact={i > 0} />)
           ) : (
             <p className="text-muted-foreground">No deployments yet.</p>
           )}
@@ -368,8 +368,9 @@ function CellsCard({ service, cells }: { service: Service; cells: Cell[] }) {
   );
 }
 
-function DeploymentCard({ deployment: d, current, compact }: { deployment: Deployment; current?: boolean; compact?: boolean }) {
+function DeploymentCard({ deployment: d, serviceId, current, compact }: { deployment: Deployment; serviceId: string; current?: boolean; compact?: boolean }) {
   const rel = d.expand?.release;
+  const built = d.events?.some((e) => e.message.includes("building"));
   return (
     <Card className="gap-3 py-4">
       <CardContent className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4">
@@ -401,9 +402,26 @@ function DeploymentCard({ deployment: d, current, compact }: { deployment: Deplo
               <pre className="mt-2 max-h-80 overflow-auto border bg-muted/40 p-3 font-mono text-xs whitespace-pre-wrap">{rel.build_log}</pre>
             </details>
           )}
+          {!rel?.build_log && built && rel && <BuildLog serviceId={serviceId} releaseId={rel.id} live={d.status === "checking_out"} failed={d.status === "failed"} />}
         </CardFooter>
       )}
     </Card>
+  );
+}
+
+function BuildLog({ serviceId, releaseId, live, failed }: { serviceId: string; releaseId: string; live: boolean; failed: boolean }) {
+  const log = useQuery({
+    queryKey: ["build-log", serviceId, releaseId],
+    refetchInterval: live ? 2000 : false,
+    queryFn: () => pb.send<{ log: string }>(`/api/services/${serviceId}/releases/${releaseId}/build-log`, {}),
+  });
+  return (
+    <details className="mt-3" open={failed || live}>
+      <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">Build log</summary>
+      {log.isPending ? <p className="mt-2 text-xs text-muted-foreground">Loading build log…</p>
+        : log.isError ? <p className="mt-2 text-xs text-muted-foreground">Couldn't read the build log.</p>
+        : <pre className="mt-2 max-h-80 overflow-auto border bg-muted/40 p-3 font-mono text-xs whitespace-pre-wrap">{log.data?.log || "No build output."}</pre>}
+    </details>
   );
 }
 
