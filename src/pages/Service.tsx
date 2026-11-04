@@ -426,6 +426,7 @@ function EnvironmentCard({ service }: { service: Service }) {
   });
   const platform: [string, string][] = [
     ...(service.type === "web" ? ([["PORT", String(service.port)]] as [string, string][]) : []),
+    ["ANGEL_SERVICE_ID", "the service's ID"],
     ["ANGEL_SERVICE_NAME", service.name],
     ["ANGEL_RELEASE_VERSION", "the release's version"],
     ["ANGEL_GIT_COMMIT", "the release's commit"],
