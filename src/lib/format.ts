@@ -32,9 +32,9 @@ export function formatCpu(cpu: number) {
 
 const credits = new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** "1,204.50", like money: always two decimals. */
+/** Credits are stored in hundredths, so 120450 shows as "1,204.50". */
 export function formatCredits(n: number) {
-  return credits.format(n);
+  return credits.format(n / 100);
 }
 
 /** Splits an https git URL into what's safe to show: host and path, never credentials. */
