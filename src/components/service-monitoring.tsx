@@ -3,7 +3,7 @@ import { useTheme } from "next-themes";
 import { pb } from "@/lib/pb";
 
 /** The service's Grafana dashboard, in the console's theme. A hidden form posts the console's
-    token into the frame. The monitoring host answers with a session cookie and a redirect to the dashboard. */
+    token into the frame. The monitoring host copies it to an HttpOnly cookie and redirects to the dashboard. */
 export function ServiceMonitoring({ serviceId, url }: { serviceId: string; url: string }) {
   const form = useRef<HTMLFormElement>(null);
   const { resolvedTheme } = useTheme();

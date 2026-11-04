@@ -9,6 +9,7 @@ Design docs live in the `docs` repository (`frontend.md`).
 ```sh
 npm install
 npm run dev        # proxies /api to a backend on 127.0.0.1:8090
+npx vite --config vite.preview.config.ts  # previews against the live console API
 npm run build      # type-checks, then writes dist/
 ```
 
