@@ -160,7 +160,7 @@ export interface NamespaceLimits {
   /** How many private networks the namespace may have. */
   networks?: number;
   /** Cap on the namespace's repository datasets, in MB. */
-  repo_quota_mb?: number;
+  limit_repo_mb?: number;
 }
 
 /** What a namespace may use, and what its running services, volumes and networks are allocated. */
