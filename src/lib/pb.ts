@@ -118,7 +118,6 @@ export interface Release extends RecordModel {
   status: string;
   error: string;
   build_script: string;
-  build_log: string;
 }
 
 export interface Deployment extends RecordModel {

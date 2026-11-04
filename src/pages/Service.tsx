@@ -396,13 +396,7 @@ function DeploymentCard({ deployment: d, serviceId, current, compact }: { deploy
               </li>
             ))}
           </ol>
-          {rel?.build_log && (
-            <details className="mt-3" open={d.status === "failed"}>
-              <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">Build log</summary>
-              <pre className="mt-2 max-h-80 overflow-auto border bg-muted/40 p-3 font-mono text-xs whitespace-pre-wrap">{rel.build_log}</pre>
-            </details>
-          )}
-          {!rel?.build_log && built && rel && <BuildLog serviceId={serviceId} releaseId={rel.id} live={d.status === "checking_out"} failed={d.status === "failed"} />}
+          {built && rel && <BuildLog serviceId={serviceId} releaseId={rel.id} live={d.status === "checking_out"} failed={d.status === "failed"} />}
         </CardFooter>
       )}
     </Card>
