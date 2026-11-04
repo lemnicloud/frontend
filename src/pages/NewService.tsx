@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
+import { Check, FileCode2, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Model, type Service, type Volume } from "@/lib/pb";
 import { formatCpu, formatMemory, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
@@ -23,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 // Your own code on a runtime, or a ready-to-use application (coming later: its command is its
 // own, so only the port is set).
 type Kind = "runtime" | "application";
+type SourceMode = "repository" | "editor";
 
 // Persistent storage for the new service: none, a new volume, or an unattached one.
 type VolumeMode = "none" | "new" | "existing";
@@ -39,6 +40,9 @@ export function NewServicePage() {
   const usage = useNamespaceUsage(namespace.data?.id);
 
   const [repoUrl, setRepoUrl] = useState("");
+  const [sourceMode, setSourceMode] = useState<SourceMode>("repository");
+  const [sourceFilename, setSourceFilename] = useState("");
+  const [sourceCode, setSourceCode] = useState("");
   const [ref, setRef] = useState("master");
   const [workDir, setWorkDir] = useState("");
   const [name, setName] = useState("");
@@ -74,6 +78,7 @@ export function NewServicePage() {
   const choices = kind === "application" ? applications : runtimes;
   const selectedRuntime = choices.find((r) => r.id === runtime);
   const isApp = kind === "application";
+  const hasEditorTemplate = !!selectedRuntime?.example_source_filename && !!selectedRuntime?.example_source_code;
   const fixedMount = selectedRuntime?.required_mount_path ?? "";
   // A runtime can require variables. Those rows stay, and a required secret stays a secret.
   useEffect(() => {
@@ -92,6 +97,14 @@ export function NewServicePage() {
   useEffect(() => {
     setPort(isApp ? (selectedRuntime?.default_port ? String(selectedRuntime.default_port) : "") : "3000");
   }, [isApp, selectedRuntime?.id]);
+  // Each runtime owns the starter file for the editor. Changing runtimes starts from that
+  // runtime's example rather than carrying code written for a different language.
+  useEffect(() => {
+    if (!selectedRuntime || selectedRuntime.application) return;
+    setSourceFilename(selectedRuntime.example_source_filename ?? "");
+    setSourceCode(selectedRuntime.example_source_code ?? "");
+    if (!selectedRuntime.example_source_filename || !selectedRuntime.example_source_code) setSourceMode("repository");
+  }, [selectedRuntime?.id]);
   // Choosing a runtime the current model doesn't suit switches to the first model that does,
   // or, when none does, at least to one that offers it.
   useEffect(() => {
@@ -153,7 +166,9 @@ export function NewServicePage() {
   const missing = (() => {
     if (!nameValid) return name.length > 0 && name.length < 3 ? "Use at least 3 characters for the name." : "Choose a valid name.";
     if (!selectedRuntime) return isApp ? "No applications are available yet." : "Pick a runtime.";
-    if (!isApp && !repo) return "Add a repository URL.";
+    if (!isApp && sourceMode === "repository" && !repo) return "Add a repository URL.";
+    if (!isApp && sourceMode === "editor" && (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(sourceFilename) || [".", "..", ".git"].includes(sourceFilename))) return "Choose a valid source filename.";
+    if (!isApp && sourceMode === "editor" && !sourceCode) return "Add some code.";
     if (!isApp && !entrypoint.trim()) return "Set an entrypoint.";
     if (!portValid) return "Use a port between 1 and 65535.";
     if (!selectedTier) {
@@ -181,7 +196,11 @@ export function NewServicePage() {
         name,
         type: isPrivate ? "private" : isWeb ? "web" : "worker",
         // An application has no repository, and its command is its own (the backend sets it).
-        ...(isApp ? {} : { repo_url: repoUrl.trim(), ref: ref.trim() || "master", root_dir: workDir.trim().replace(/^\/+/, ""), build_script: buildScript.trim(), entrypoint: entrypoint.trim() }),
+        ...(isApp
+          ? {}
+          : sourceMode === "editor"
+            ? { source_filename: sourceFilename.trim(), source_code: sourceCode, build_script: buildScript.trim(), entrypoint: entrypoint.trim() }
+            : { repo_url: repoUrl.trim(), ref: ref.trim() || "master", root_dir: workDir.trim().replace(/^\/+/, ""), build_script: buildScript.trim(), entrypoint: entrypoint.trim() }),
         port: hasPort ? portNumber : 0,
         tier,
         runtime,
@@ -283,62 +302,75 @@ export function NewServicePage() {
             </Tabs>
           </Section>
           {!isApp && (
-          <Section title="Repository" description="Public git https url. For a private repository, include an access token.">
-            <div className="flex flex-col gap-4">
-              <div className="relative">
-                <GitBranch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  className="h-11 pl-9 font-mono"
-                  placeholder="https://username:secret@host/repo.git"
-                  value={repoUrl}
-                  onChange={(e) => setRepoUrl(e.target.value)}
-                  aria-label="Repository URL"
-                  aria-invalid={!!repoUrl.trim() && !repo}
-                  spellCheck={false}
-                  autoComplete="off"
-                />
-              </div>
-              {repo ? (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border bg-muted/40 px-3 py-2 text-sm">
-                  <Check className="size-4 text-success" />
-                  <span className="text-muted-foreground">{repo.host}</span>
-                  <span className="font-mono">{repo.path}</span>
-                  {repo.hasCredentials && (
-                    <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <KeyRound className="size-3.5" /> Uses an access token
-                    </span>
-                  )}
-                </div>
-              ) : (
-                repoUrl.trim() !== "" && <p className="text-sm text-destructive">Enter an https:// URL that points to a repository.</p>
-              )}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="grid gap-1.5">
-                  <Label htmlFor="ref">Branch or tag</Label>
-                  <Input id="ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} />
-                </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="workdir">Working directory</Label>
-                  <Input id="workdir" className="font-mono" placeholder="/" value={workDir} onChange={(e) => setWorkDir(e.target.value)} spellCheck={false} />
-                </div>
-              </div>
-              <div className="grid gap-1.5">
+            <Section title="Source" description="Deploy a Git repository, or paste one file directly into the editor.">
+              <Tabs value={sourceMode} onValueChange={(value) => setSourceMode(value as SourceMode)} className="gap-4">
+                <TabsList>
+                  <TabsTrigger value="repository"><GitBranch /> Repository</TabsTrigger>
+                  <TabsTrigger value="editor" disabled={!hasEditorTemplate} title={hasEditorTemplate ? undefined : "This runtime has no editor template"}><FileCode2 /> Code editor</TabsTrigger>
+                </TabsList>
+                <TabsContent value="repository">
+                  <div className="flex flex-col gap-4">
+                    <div className="relative">
+                      <GitBranch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        className="h-11 pl-9 font-mono"
+                        placeholder="https://username:secret@host/repo.git"
+                        value={repoUrl}
+                        onChange={(e) => setRepoUrl(e.target.value)}
+                        aria-label="Repository URL"
+                        aria-invalid={!!repoUrl.trim() && !repo}
+                        spellCheck={false}
+                        autoComplete="off"
+                      />
+                    </div>
+                    {repo ? (
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border bg-muted/40 px-3 py-2 text-sm">
+                        <Check className="size-4 text-success" />
+                        <span className="text-muted-foreground">{repo.host}</span>
+                        <span className="font-mono">{repo.path}</span>
+                        {repo.hasCredentials && (
+                          <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <KeyRound className="size-3.5" /> Uses an access token
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      repoUrl.trim() !== "" && <p className="text-sm text-destructive">Enter an https:// URL that points to a repository.</p>
+                    )}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="grid gap-1.5">
+                        <Label htmlFor="ref">Branch or tag</Label>
+                        <Input id="ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} />
+                      </div>
+                      <div className="grid gap-1.5">
+                        <Label htmlFor="workdir">Working directory</Label>
+                        <Input id="workdir" className="font-mono" placeholder="/" value={workDir} onChange={(e) => setWorkDir(e.target.value)} spellCheck={false} />
+                      </div>
+                    </div>
+                  </div>
+                </TabsContent>
+                <TabsContent value="editor">
+                  <div className="flex flex-col gap-3">
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="source-filename">Filename</Label>
+                      <Input id="source-filename" className="font-mono" value={sourceFilename} onChange={(e) => setSourceFilename(e.target.value)} spellCheck={false} />
+                    </div>
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="source-code">Code</Label>
+                      <Textarea id="source-code" className="min-h-80 resize-y font-mono text-sm leading-6" value={sourceCode} onChange={(e) => setSourceCode(e.target.value)} spellCheck={false} />
+                      <p className="text-xs text-muted-foreground">The file is snapshotted on each deploy and mounted read-only in the running service.</p>
+                    </div>
+                  </div>
+                </TabsContent>
+              </Tabs>
+              <div className="mt-4 grid gap-1.5">
                 <Label htmlFor="build" className="flex items-baseline gap-2">
                   Build script <span className="text-xs font-normal text-muted-foreground">Optional</span>
                 </Label>
-                <Textarea
-                  id="build"
-                  className="min-h-24 font-mono text-sm"
-                  placeholder={"npm ci\nnpm run build"}
-                  value={buildScript}
-                  onChange={(e) => setBuildScript(e.target.value)}
-                  spellCheck={false}
-                />
-                <p className="text-xs text-muted-foreground">Runs after each checkout, in the working directory, with your environment variables. A failing command fails the deploy.</p>
+                <Textarea id="build" className="min-h-24 font-mono text-sm" placeholder={selectedRuntime?.example_build_script} value={buildScript} onChange={(e) => setBuildScript(e.target.value)} spellCheck={false} />
+                <p className="text-xs text-muted-foreground">Runs after the source is prepared, with your environment variables. A failing command fails the deploy.</p>
               </div>
-            </div>
-          </Section>
-
+            </Section>
           )}
 
           <Section
@@ -579,10 +611,8 @@ export function NewServicePage() {
               <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2">
                 {!isApp && (
                   <>
-                    <Row label="Source">{repo ? <span className="font-mono">{repo.path}</span> : "—"}</Row>
-                    <Row label="Branch">
-                      <span className="font-mono">{ref || "master"}</span>
-                    </Row>
+                    <Row label="Source">{sourceMode === "editor" ? <span className="font-mono">{sourceFilename || "—"}</span> : repo ? <span className="font-mono">{repo.path}</span> : "—"}</Row>
+                    {sourceMode === "repository" && <Row label="Branch"><span className="font-mono">{ref || "master"}</span></Row>}
                   </>
                 )}
                 {host && (

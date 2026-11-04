@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Copy, ExternalLink, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
+import { ChevronDown, Copy, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { pb, serviceHost, type Cell, type Deployment, type EnvVar, type Service } from "@/lib/pb";
@@ -111,6 +111,11 @@ export function ServicePage() {
                   <GitBranch className="size-4" />
                   <span className="truncate font-mono">{repo?.path ?? s.repo_url}</span>
                 </span>
+              ) : s.source_filename ? (
+                <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+                  <FileCode2 className="size-4" />
+                  <span className="truncate font-mono">{s.source_filename}</span>
+                </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5">
                   <RuntimeIcon runtime={runtime} className="size-4" />
@@ -189,6 +194,11 @@ export function ServicePage() {
                     <span className="font-mono text-sm">{s.ref}</span>
                   </Field>
                 )}
+                {s.source_filename && (
+                  <Field label="Source file">
+                    <span className="font-mono text-sm">{s.source_filename}</span>
+                  </Field>
+                )}
                 <Field label="Entrypoint">
                   <span className="font-mono text-sm">{s.entrypoint}</span>
                 </Field>
@@ -238,6 +248,7 @@ export function ServicePage() {
               </CardContent>
             </Card>
           </div>
+          {s.source_filename && <EditorCard service={s} />}
           <CellsCard service={s} cells={cells.data ?? []} />
           {latest && <DeploymentCard deployment={latest} serviceId={s.id} />}
         </TabsContent>
@@ -261,7 +272,7 @@ export function ServicePage() {
         {runtime?.shell && <TabsContent value="shell" className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">{tab === "shell" && <ServiceShell serviceId={s.id} />}</TabsContent>}
 
         <TabsContent value="settings" className="flex min-w-0 flex-col gap-6 px-4 pb-4 sm:px-6 sm:pb-6">
-          {!runtime?.application && s.repo_url && <BuildCard service={s} />}
+          {!runtime?.application && <BuildCard service={s} />}
           <ScaleCard service={s} />
           <VolumesCard ns={ns} service={s} />
           <NetworkCard ns={ns} service={s} />
@@ -269,6 +280,60 @@ export function ServicePage() {
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+function EditorCard({ service }: { service: Service }) {
+  const qc = useQueryClient();
+  const [filename, setFilename] = useState(service.source_filename);
+  const [code, setCode] = useState(service.source_code);
+  useEffect(() => {
+    setFilename(service.source_filename);
+    setCode(service.source_code);
+  }, [service.source_filename, service.source_code]);
+  const next = { source_filename: filename.trim(), source_code: code };
+  const dirty = next.source_filename !== service.source_filename || next.source_code !== service.source_code;
+  const valid = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(next.source_filename) && ![".", "..", ".git"].includes(next.source_filename) && !!code;
+  const save = useMutation({
+    mutationFn: async (deploy: boolean) => {
+      if (dirty) await pb.collection("services").update(service.id, next);
+      if (deploy) await pb.send(`/api/services/${service.id}/deploy`, { method: "POST", body: {} });
+      return deploy;
+    },
+    onSuccess: (deployed) => {
+      toast.success(deployed ? `Deploying ${next.source_filename}` : "Code saved. The next deploy uses it.");
+      qc.invalidateQueries({ queryKey: ["service"] });
+      if (deployed) qc.invalidateQueries({ queryKey: ["deployments"] });
+    },
+    onError: (e: any) => {
+      const data = e?.response?.data ?? {};
+      const field = Object.keys(data)[0];
+      toast.error(field ? data[field].message : (e?.response?.message ?? e.message));
+    },
+  });
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2"><FileCode2 className="size-5" /> Code editor</CardTitle>
+        <CardDescription>Edit the service's single source file. Saving does not affect the running release until you deploy.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <div className="grid gap-1.5 sm:max-w-sm">
+          <Label htmlFor="editor-filename">Filename</Label>
+          <Input id="editor-filename" className="font-mono" value={filename} onChange={(e) => setFilename(e.target.value)} spellCheck={false} />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="editor-code">Code</Label>
+          <Textarea id="editor-code" className="min-h-96 resize-y font-mono text-sm leading-6" value={code} onChange={(e) => setCode(e.target.value)} spellCheck={false} />
+        </div>
+      </CardContent>
+      <CardFooter className="justify-end gap-2 border-t">
+        <Button variant="outline" disabled={!dirty || !valid || save.isPending} onClick={() => save.mutate(false)}>Save</Button>
+        <Button disabled={!valid || save.isPending} onClick={() => save.mutate(true)}>
+          {save.isPending ? <Loader2 className="animate-spin" /> : <Rocket />} Save & deploy
+        </Button>
+      </CardFooter>
+    </Card>
   );
 }
 
@@ -599,8 +664,8 @@ function BuildCard({ service }: { service: Service }) {
     setEntrypoint(service.entrypoint);
   };
   useEffect(reset, [service.ref, service.build_script, service.entrypoint]);
-  const next = { ref: ref.trim(), build_script: buildScript.trim(), entrypoint: entrypoint.trim() };
-  const dirty = next.ref !== service.ref || next.build_script !== (service.build_script ?? "") || next.entrypoint !== service.entrypoint;
+  const next = { ...(service.repo_url ? { ref: ref.trim() } : {}), build_script: buildScript.trim(), entrypoint: entrypoint.trim() };
+  const dirty = (service.repo_url ? ref.trim() !== service.ref : false) || next.build_script !== (service.build_script ?? "") || next.entrypoint !== service.entrypoint;
   const save = useMutation({
     mutationFn: () => pb.collection("services").update(service.id, next),
     onSuccess: () => {
@@ -623,13 +688,15 @@ function BuildCard({ service }: { service: Service }) {
       <CardContent className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-1.5">
-            <Label>Repository</Label>
-            <span className="truncate font-mono text-sm leading-9">{repo ? `${repo.host}/${repo.path}` : "—"}</span>
+            <Label>{service.repo_url ? "Repository" : "Source file"}</Label>
+            <span className="truncate font-mono text-sm leading-9">{repo ? `${repo.host}/${repo.path}` : service.source_filename}</span>
           </div>
+          {service.repo_url && (
           <div className="grid gap-1.5">
             <Label htmlFor="build-ref">Branch or tag</Label>
             <Input id="build-ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} />
           </div>
+          )}
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="build-script" className="flex items-baseline gap-2">
@@ -638,7 +705,7 @@ function BuildCard({ service }: { service: Service }) {
           <Textarea
             id="build-script"
             className="min-h-24 font-mono text-sm"
-            placeholder={"npm ci\nnpm run build"}
+            placeholder={runtime?.example_build_script}
             value={buildScript}
             onChange={(e) => setBuildScript(e.target.value)}
             spellCheck={false}
@@ -662,7 +729,7 @@ function BuildCard({ service }: { service: Service }) {
         <Button variant="outline" disabled={!dirty} onClick={reset}>
           Reset
         </Button>
-        <Button disabled={!dirty || !next.ref || !next.entrypoint || save.isPending} onClick={() => save.mutate()}>
+        <Button disabled={!dirty || (service.repo_url ? !ref.trim() : false) || !next.entrypoint || save.isPending} onClick={() => save.mutate()}>
           Save
         </Button>
       </CardFooter>

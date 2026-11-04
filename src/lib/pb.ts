@@ -38,6 +38,8 @@ export interface Service extends RecordModel {
   type: "web" | "private" | "worker" | "cron";
   repo_url: string;
   ref: string;
+  source_filename: string;
+  source_code: string;
   root_dir: string;
   build_script: string;
   runtime: string;
@@ -114,6 +116,7 @@ export interface Release extends RecordModel {
   version: number;
   reason: "deploy" | "env";
   ref: string;
+  source_filename: string;
   commit_sha: string;
   status: string;
   error: string;
@@ -193,6 +196,9 @@ export interface Model {
     description: string;
     icon: string;
     example_entrypoint: string;
+    example_source_filename?: string;
+    example_source_code?: string;
+    example_build_script?: string;
     /** A ready-to-use application: its own command, a default port, maybe private. */
     application: boolean;
     entrypoint?: string;
