@@ -159,12 +159,14 @@ export interface NamespaceLimits {
   storage_mb?: number;
   /** How many private networks the namespace may have. */
   networks?: number;
+  /** Cap on the namespace's repository datasets, in MB. */
+  repo_quota_mb?: number;
 }
 
 /** What a namespace may use, and what its running services, volumes and networks are allocated. */
 export interface NamespaceUsage {
   limits: NamespaceLimits;
-  used: { cpu: number; memory_mb: number; storage_mb: number; networks: number; credits_per_hour: number };
+  used: { cpu: number; memory_mb: number; storage_mb: number; networks: number; credits_per_hour: number; repo_mb: number };
 }
 
 /** A web service's public hostname: `<name>--<namespace slug>.<domain>`. */
