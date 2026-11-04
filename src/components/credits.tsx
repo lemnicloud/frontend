@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Coins } from "lucide-react";
-import { formatCredits } from "@/lib/format";
+import { formatCredits, formatCreditsExact } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,7 @@ export const creditTone = { ok: "", low: "text-warning", out: "text-destructive"
 /** A dollar amount with the fractional part smaller and quieter. */
 export function CreditFigure({ stored }: { stored: number }) {
   const negative = stored < 0;
-  const text = formatCredits(Math.abs(stored));
+  const text = formatCreditsExact(Math.abs(stored));
   const dot = text.lastIndexOf(".");
   const whole = dot < 0 ? text : text.slice(0, dot);
   const frac = dot < 0 ? "" : text.slice(dot);
@@ -42,8 +42,8 @@ export function CreditFigure({ stored }: { stored: number }) {
   );
 }
 
-function dollars(stored: number, digits: 2 | 4 = 2) {
-  return `${stored < 0 ? "-$" : "$"}${formatCredits(Math.abs(stored), digits)}`;
+function dollars(stored: number) {
+  return `${stored < 0 ? "-$" : "$"}${formatCredits(Math.abs(stored))}`;
 }
 
 /** The balance in the top bar, on every page of a namespace. */

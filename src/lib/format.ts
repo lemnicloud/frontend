@@ -30,19 +30,17 @@ export function formatCpu(cpu: number) {
   return `${+cpu.toFixed(2)} vCPU`;
 }
 
-const creditFormat = {
-  2: new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-  4: new Intl.NumberFormat("en", { minimumFractionDigits: 4, maximumFractionDigits: 4 }),
-};
+const creditShort = new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const creditExact = new Intl.NumberFormat("en", { maximumFractionDigits: 6 });
 
-/** Credits are stored in millionths, so 1204500 shows as "1.2045". Two digits rounds. */
-export function formatCredits(n: number, digits: 2 | 4 = 4) {
-  return creditFormat[digits].format(n / 1000000);
+/** Top bar. Credits are millionths, so 1204500 shows as "1.20". */
+export function formatCredits(n: number) {
+  return creditShort.format(n / 1000000);
 }
 
-/** Same four-decimal amount with trailing zeros removed: 4.7000 is "4.7". */
-export function formatCreditsTrimmed(n: number) {
-  return formatCredits(n).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
+/** Settings. The same millionths, with no fixed decimal count: 60 shows as "0.00006". */
+export function formatCreditsExact(n: number) {
+  return creditExact.format(n / 1000000);
 }
 
 /** Splits an https git URL into what's safe to show: host and path, never credentials. */

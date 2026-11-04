@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GitCommitHorizontal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { currentUser, pb, type Deployment, type Member, type Namespace, type Service } from "@/lib/pb";
-import { formatCpu, formatCreditsTrimmed, formatMemory, shortSha, timeAgo } from "@/lib/format";
+import { formatCpu, formatCreditsExact, formatMemory, shortSha, timeAgo } from "@/lib/format";
 import { CreditFigure, creditTone, formatRunway, useCredits } from "@/components/credits";
 import { CopyText } from "@/components/service-domains";
 import { cn } from "@/lib/utils";
@@ -194,14 +194,18 @@ function BillingCard({ ns }: { ns: string }) {
             {c.loaded ? <CreditFigure stored={c.balance} /> : "…"}
           </div>
         </div>
-        <dl className="grid gap-4 border-t pt-4 text-sm sm:grid-cols-3">
+        <dl className="grid gap-4 border-t pt-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <dt className="text-muted-foreground">Per hour</dt>
-            <dd className="mt-1 font-mono tabular-nums">{c.perHour < 0 ? "-$" : "$"}{formatCreditsTrimmed(Math.abs(c.perHour))}</dd>
+            <dd className="mt-1 font-mono tabular-nums">{c.perHour < 0 ? "-$" : "$"}{formatCreditsExact(Math.abs(c.perHour))}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Per day</dt>
-            <dd className="mt-1 font-mono tabular-nums">{c.perHour < 0 ? "-$" : "$"}{formatCreditsTrimmed(Math.abs(c.perHour * 24))}</dd>
+            <dd className="mt-1 font-mono tabular-nums">{c.perHour < 0 ? "-$" : "$"}{formatCreditsExact(Math.abs(c.perHour * 24))}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Per month</dt>
+            <dd className="mt-1 font-mono tabular-nums">{c.perHour < 0 ? "-$" : "$"}{formatCreditsExact(Math.abs(c.perHour * 24 * 30))}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Lasts</dt>
@@ -215,7 +219,7 @@ function BillingCard({ ns }: { ns: string }) {
         )}
       </CardContent>
       <CardFooter className="border-t text-xs text-muted-foreground">
-        At the top of every hour, each running cell is charged its tier's hourly rate. The rates above are for what is running now.
+        At the top of every hour, each running cell is charged its tier's hourly rate. Per day is 24 hours and per month is 30 days, at the rate of what is running now.
       </CardFooter>
     </Card>
   );
