@@ -331,13 +331,13 @@ export function SettingsPage() {
         ) : (
           <div className="border bg-card">
             <div className="flex flex-wrap items-center gap-4 border-b p-5">
-              {!canEditPicture && <Mark src={namespacePicture(n, me)} label={n.slug} className="size-12 text-sm" />}
+              <Mark src={namespacePicture(n, me)} label={n.slug} className="size-12 text-sm" />
               <div className="min-w-0">
                 <h3 className="break-words text-base font-medium">{n.display_name || n.slug}</h3>
                 <p className="mt-1 text-xs text-muted-foreground">{n.kind === "personal" ? <>Uses your account picture. <Link to="/account" className="text-foreground hover:underline">Edit profile</Link></> : n.kind === "shared" ? "Shared workspace identity" : "System namespace"}</p>
               </div>
+              {canEditPicture && <div className="ml-auto"><NamespacePicture key={n.id} namespace={n} /></div>}
             </div>
-            {canEditPicture && <NamespacePicture key={n.id} namespace={n} />}
             <dl className="grid gap-5 p-5 text-sm sm:grid-cols-2 xl:grid-cols-4">
               <div className="min-w-0"><dt className="text-xs text-muted-foreground">Slug</dt><dd className="mt-2 break-all"><CopyText value={n.slug} label="slug" /></dd></div>
               <div><dt className="text-xs text-muted-foreground">Kind</dt><dd className="mt-2">{n.kind === "personal" ? "Personal" : n.kind === "shared" ? "Shared" : "System"}</dd></div>
@@ -358,6 +358,7 @@ export function SettingsPage() {
 /** Picture for a shared namespace. Owners and admins can change it. */
 function NamespacePicture({ namespace }: { namespace: Namespace }) {
   const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [removed, setRemoved] = useState(false);
   const save = useMutation({
@@ -373,44 +374,46 @@ function NamespacePicture({ namespace }: { namespace: Namespace }) {
       setFile(null);
       setRemoved(false);
       qc.invalidateQueries({ queryKey: ["namespaces"] });
+      setOpen(false);
       toast.success("Picture saved");
     },
     onError: (e: any) => toast.error(e?.response?.data?.avatar?.message ?? e?.response?.message ?? e.message),
   });
+  function changeOpen(next: boolean) {
+    if (save.isPending) return;
+    setOpen(next);
+    if (!next) {
+      setFile(null);
+      setRemoved(false);
+    }
+  }
   return (
-    <div className="flex flex-wrap items-center justify-between gap-5 border-b p-5">
-      <div>
-        <h4 className="text-sm font-medium">Workspace picture</h4>
-        <p className="mt-1 text-xs text-muted-foreground">Shown in the sidebar and namespace switcher. Up to 5 MB.</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-4">
+    <Dialog open={open} onOpenChange={changeOpen}>
+      <DialogTrigger asChild><Button variant="outline" size="sm">Change picture</Button></DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Change workspace picture</DialogTitle>
+          <DialogDescription>Shown in the sidebar and namespace switcher. Use an image up to 5 MB.</DialogDescription>
+        </DialogHeader>
         <PicturePicker
-        src={namespace.avatar ? pb.files.getURL(namespace, namespace.avatar) : ""}
-        label={namespace.slug}
-        file={file}
-        removed={removed}
-        disabled={save.isPending}
-        className="size-12 text-sm"
-        onPick={(picked) => {
-          setFile(picked);
-          setRemoved(false);
-        }}
-        onClear={() => {
-          setFile(null);
-          setRemoved(true);
-        }}
-      />
-        {(file || removed) && (
-          <div className="flex items-center gap-2 border-l pl-4">
-            <Button type="button" variant="ghost" disabled={save.isPending} onClick={() => { setFile(null); setRemoved(false); }}>Cancel</Button>
-            <Button type="button" disabled={save.isPending} onClick={() => save.mutate()}>
-              {save.isPending && <Loader2 className="animate-spin" />}
-              Save picture
-            </Button>
-          </div>
-        )}
-      </div>
-    </div>
+          src={namespace.avatar ? pb.files.getURL(namespace, namespace.avatar) : ""}
+          label={namespace.slug}
+          file={file}
+          removed={removed}
+          disabled={save.isPending}
+          className="size-16 text-lg"
+          onPick={(picked) => { setFile(picked); setRemoved(false); }}
+          onClear={() => { setFile(null); setRemoved(true); }}
+        />
+        <DialogFooter>
+          <Button type="button" variant="outline" disabled={save.isPending} onClick={() => changeOpen(false)}>Cancel</Button>
+          <Button type="button" disabled={save.isPending || (!file && !removed)} onClick={() => save.mutate()}>
+            {save.isPending && <Loader2 className="animate-spin" />}
+            Save picture
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
