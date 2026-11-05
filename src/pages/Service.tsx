@@ -966,7 +966,7 @@ function VolumesCard({ ns, service }: { ns: string; service: Service }) {
         <CardTitle>Volumes</CardTitle>
         <CardDescription>
           Persistent storage mounted into the service. With a volume the service runs at most one cell, and deploys restart it.{" "}
-          <Link to="/ns/$ns/volumes" params={{ ns }} className="text-foreground underline underline-offset-4">
+          <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">
             Manage volumes
           </Link>
         </CardDescription>

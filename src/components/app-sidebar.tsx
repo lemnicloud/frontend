@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, ArrowLeft, Boxes, Check, ChevronsUpDown, GitBranch, HardDrive, Network, Plus, Settings, UserRound, Users } from "lucide-react";
+import { Activity, ArrowLeft, Boxes, Check, ChevronsUpDown, HardDrive, Network, Plus, Settings, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Namespace } from "@/lib/pb";
 import { fileURL, Mark, namespacePicture, useAccount } from "@/components/mark";
@@ -51,8 +51,7 @@ export function AppSidebar() {
 
   const nav = [
     { label: "Services", icon: Boxes, to: "/ns/$ns" as const, match: (p: string) => p === `/app/ns/${ns}` || p.includes("/services/") || p.endsWith("/new") },
-    { label: "Repositories", icon: GitBranch, to: "/ns/$ns/repositories" as const, match: (p: string) => p.endsWith("/repositories") },
-    { label: "Volumes", icon: HardDrive, to: "/ns/$ns/volumes" as const, match: (p: string) => p.endsWith("/volumes") },
+    { label: "Storage", icon: HardDrive, to: "/ns/$ns/storage" as const, match: (p: string) => p.endsWith("/storage") || p.endsWith("/repositories") || p.endsWith("/volumes") },
     { label: "Networks", icon: Network, to: "/ns/$ns/networks" as const, match: (p: string) => p.endsWith("/networks") },
     { label: "Activity", icon: Activity, to: "/ns/$ns/activity" as const, match: (p: string) => p.endsWith("/activity") },
     ...(current && current.kind !== "personal" ? [{ label: "Members", icon: Users, to: "/ns/$ns/members" as const, match: (p: string) => p.endsWith("/members") }] : []),

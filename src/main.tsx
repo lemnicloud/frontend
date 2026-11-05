@@ -18,8 +18,7 @@ import { ServicePage } from "@/pages/Service";
 import { ActivityPage, MembersPage, SettingsPage } from "@/pages/Namespace";
 import { AccountPage } from "@/pages/Account";
 import { NetworksPage } from "@/pages/Networks";
-import { VolumesPage } from "@/pages/Volumes";
-import { RepositoriesPage } from "@/pages/Repositories";
+import { StoragePage } from "@/pages/Storage";
 
 const rootRoute = createRootRoute({ component: Outlet });
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/login", component: Login });
@@ -52,8 +51,21 @@ const indexRoute = createRoute({
 const nsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns", component: OverviewPage });
 const newRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/new", component: NewServicePage });
 const activityRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/activity", component: ActivityPage });
-const repositoriesRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/repositories", component: RepositoriesPage });
-const volumesRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/volumes", component: VolumesPage });
+const storageRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/storage", component: StoragePage });
+const repositoriesRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: "/ns/$ns/repositories",
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: "/ns/$ns/storage", params });
+  },
+});
+const volumesRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: "/ns/$ns/volumes",
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: "/ns/$ns/storage", params });
+  },
+});
 const networksRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/networks", component: NetworksPage });
 const membersRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/members", component: MembersPage });
 const settingsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/settings", component: SettingsPage });
@@ -64,7 +76,7 @@ const serviceTabRoute = createRoute({ getParentRoute: () => shellRoute, path: "/
 const router = createRouter({
   routeTree: rootRoute.addChildren([
     loginRoute,
-    shellRoute.addChildren([indexRoute, nsRoute, newRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, membersRoute, settingsRoute, accountRoute, serviceRoute, serviceTabRoute]),
+    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, membersRoute, settingsRoute, accountRoute, serviceRoute, serviceTabRoute]),
   ]),
   basepath: "/app",
 });

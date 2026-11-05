@@ -584,7 +584,7 @@ export function NewServicePage() {
                 ) : (
                   <p className="text-sm text-muted-foreground">
                     No unattached volumes for {model?.name ?? "this tier"}.{" "}
-                    <Link to="/ns/$ns/volumes" params={{ ns }} className="text-foreground underline underline-offset-4">
+                    <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">
                       Manage volumes
                     </Link>
                   </p>

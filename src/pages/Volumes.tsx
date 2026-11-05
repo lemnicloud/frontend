@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HardDrive, Link2, Loader2, Plus, Trash2, Unlink } from "lucide-react";
 import { toast } from "sonner";
@@ -55,8 +55,7 @@ export function volumeUsage(v: Volume) {
   return `${formatMemory(Math.round((v.used_bytes ?? 0) / 1048576))} of ${formatMemory(v.size_mb)}`;
 }
 
-export function VolumesPage() {
-  const { ns } = useParams({ from: "/shell/ns/$ns/volumes" });
+export function VolumesSection({ ns }: { ns: string }) {
   const namespace = useNamespace(ns);
   const nsId = namespace.data?.id;
   const volumes = useVolumes(nsId);
@@ -69,12 +68,12 @@ export function VolumesPage() {
   const [creating, setCreating] = useState(false);
 
   return (
-    <div className="flex w-full flex-col gap-6 p-6">
+    <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl">Volumes</h1>
-          <p className="mt-1 max-w-2xl text-muted-foreground">
-            Detachable persistent storage for your services.
+          <h2 className="text-lg font-medium">Volumes</h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            Detachable disks for data that has to survive deploys, such as uploads or a database.
           </p>
         </div>
         {!!volumes.data?.length && (
@@ -110,7 +109,7 @@ export function VolumesPage() {
       )}
 
       {nsId && <CreateVolume nsId={nsId} models={models.data ?? []} open={creating} onOpenChange={setCreating} />}
-    </div>
+    </section>
   );
 }
 

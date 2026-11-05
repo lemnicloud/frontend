@@ -536,8 +536,8 @@ function DeleteNamespace({ namespace }: { namespace: Namespace }) {
               Services
             </Link>{" "}
             ·{" "}
-            <Link to="/ns/$ns/volumes" params={{ ns: namespace.slug }} className="underline underline-offset-4">
-              Volumes
+            <Link to="/ns/$ns/storage" params={{ ns: namespace.slug }} className="underline underline-offset-4">
+              Storage
             </Link>
           </CardContent>
         )}
