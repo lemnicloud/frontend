@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, GitBranch, KeyRound, Loader2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, GitBranch, KeyRound, Loader2, ShieldCheck } from "lucide-react";
 import { pb } from "@/lib/pb";
 import { toSlug } from "@/lib/format";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -16,23 +15,13 @@ const points: { icon: LucideIcon; text: string }[] = [
   { icon: KeyRound, text: "Environment variables and secrets in one place" },
 ];
 
-// The faint grid behind both halves, fading out from the top.
-const grid =
-  "pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:40px_40px] [mask-image:radial-gradient(ellipse_80%_60%_at_50%_0%,black,transparent)]";
-
-// The rack is the server-rendered block in index.html. The services domain is already written into it.
-function LoginRack() {
-  const html = document.getElementById("angel-login-rack")?.innerHTML ?? "";
-  if (!html.trim()) return null;
-  return <div dangerouslySetInnerHTML={{ __html: html }} />;
-}
-
 export function Login() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<"login" | "signup">(() => (window.location.hash === "#signup" ? "signup" : "login"));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [handle, setHandle] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -63,92 +52,51 @@ export function Login() {
 
   function switchMode(next: "login" | "signup") {
     setMode(next);
+    setShowPassword(false);
     setError("");
     history.replaceState(null, "", next === "signup" ? "#signup" : window.location.pathname + window.location.search);
   }
 
   return (
-    <div className="grid min-h-svh lg:grid-cols-2">
-      <div className="relative hidden flex-col overflow-hidden border-r border-border bg-muted/40 p-10 lg:flex">
-        <div aria-hidden className={grid} />
-        <div aria-hidden className="brand-gradient glow-drift pointer-events-none absolute -bottom-48 -left-40 size-[32rem] opacity-25 blur-3xl" />
-        <a href="/" className="relative flex items-center gap-2 text-[15px] font-semibold tracking-tight">
-          <Logo />
-          angelcloud
-        </a>
-        <div className="relative my-auto flex max-w-md flex-col gap-10">
-          <div className="rise">
-            <h1 className="text-5xl leading-[1.05]">Give it code and deploy.</h1>
-            <p className="mt-4 text-lg text-muted-foreground">A repository in, a URL out.</p>
+    <div className="flex min-h-svh flex-col bg-background">
+      <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b px-5 sm:px-8">
+        <a href="/" className="flex items-center gap-2 text-base font-semibold"><Logo className="h-7 w-auto" />angelcloud</a>
+        <a href="/" className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="size-3.5" />Back to website</a>
+      </header>
+      <main className="grid flex-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <section className="relative hidden flex-col justify-between gap-12 border-r bg-primary/5 px-10 py-12 lg:flex xl:px-16">
+          <div className="my-auto flex w-full max-w-xl flex-col gap-10 self-center">
+            <div><p className="mb-5 font-mono text-xs uppercase tracking-widest text-primary">Your next release starts here</p><h1 className="text-5xl font-medium leading-[1.06] tracking-tight xl:text-6xl">A home for<br />what you build.</h1><p className="mt-5 max-w-md text-lg leading-relaxed text-muted-foreground">Apps, workers, and databases. One console to deploy your code and keep it running.</p></div>
+            <div className="border bg-background p-5">
+              <div className="flex items-center justify-between gap-3 border-b pb-3"><span className="font-mono text-xs">your-project</span><span className="text-xs text-muted-foreground">Deployment example</span></div>
+              <div className="mt-5 flex items-center gap-3"><span className="flex size-9 shrink-0 items-center justify-center border bg-primary/5 text-primary"><GitBranch className="size-4" /></span><div className="min-w-0"><p className="font-mono text-sm">main → production</p><p className="mt-1 text-xs text-muted-foreground">Source. Build. Release.</p></div><ArrowRight className="ml-auto size-4 text-primary" /></div>
+              <div className="mt-5 grid grid-cols-3 divide-x border bg-muted/20">{["Web app", "Worker", "Database"].map((label) => <div key={label} className="min-w-0 px-2 py-3 text-center text-xs"><span className="mr-1.5 inline-block size-1.5 bg-primary" aria-hidden />{label}</div>)}</div>
+            </div>
+            <ul className="grid gap-4">{points.map(({ icon: Icon, text }) => <li key={text} className="flex items-center gap-3 text-sm text-muted-foreground"><Icon className="size-4 shrink-0 text-primary" />{text}</li>)}</ul>
           </div>
-          <div className="rise rise-2">
-            <LoginRack />
+          <p className="text-xs text-muted-foreground">FreeBSD jails underneath. Your workflow on top.</p>
+        </section>
+        <section className="flex min-w-0 flex-col items-center justify-center px-5 py-12 sm:px-8">
+          <div className="w-full max-w-sm">
+            <div className="mb-8 flex border bg-muted/30 p-1" aria-label="Account access">
+              <button type="button" aria-pressed={mode === "login"} disabled={busy} className={`flex-1 px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${mode === "login" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`} onClick={() => switchMode("login")}>Sign in</button>
+              <button type="button" aria-pressed={mode === "signup"} disabled={busy} className={`flex-1 px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${mode === "signup" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`} onClick={() => switchMode("signup")}>Create account</button>
+            </div>
+            <div className="mb-7"><h2 className="text-3xl font-medium tracking-tight">{mode === "login" ? "Welcome back." : "Make yourself at home."}</h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{mode === "login" ? "Sign in to your console. Your projects are waiting." : "Create your account and a personal namespace for your projects."}</p></div>
+            <form onSubmit={submit}>
+              <fieldset disabled={busy} className="flex min-w-0 flex-col gap-5 disabled:opacity-70">
+                {mode === "signup" && <div className="grid gap-2"><Label htmlFor="name">Full name</Label><Input id="name" className="h-11" autoComplete="name" placeholder="Your name" required maxLength={255} value={name} onChange={(e) => setName(e.target.value)} /></div>}
+                <div className="grid gap-2"><Label htmlFor="email">Email address</Label><Input id="email" type="email" className="h-11" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+                {mode === "signup" && <div className="grid gap-2"><Label htmlFor="handle">Handle</Label><div className="relative"><span className="pointer-events-none absolute inset-y-0 left-3 flex items-center font-mono text-sm text-muted-foreground">@</span><Input id="handle" className="h-11 pl-8 font-mono" required maxLength={24} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={handle} onChange={(e) => setHandle(toSlug(e.target.value))} placeholder="your-handle" aria-describedby="handle-help" /></div><p id="handle-help" className="text-xs leading-relaxed text-muted-foreground">Your personal namespace. Up to 24 lowercase letters, digits, and dashes.</p></div>}
+                <div className="grid gap-2"><Label htmlFor="password">Password</Label><div className="relative"><Input id="password" type={showPassword ? "text" : "password"} className="h-11 pr-12" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby={mode === "signup" ? "password-help" : undefined} /><Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1.5 size-8" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</Button></div>{mode === "signup" && <p id="password-help" className="text-xs text-muted-foreground">Use at least 8 characters.</p>}</div>
+                {error && <p role="alert" className="border border-destructive/30 bg-destructive/5 px-3 py-3 text-sm text-destructive">{error}</p>}
+                <Button type="submit" size="lg" className="mt-1 h-11 w-full" disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : null}{mode === "login" ? "Sign in to console" : "Create account"}{!busy && <ArrowRight className="size-4" />}</Button>
+              </fieldset>
+            </form>
+            <p className="mt-6 text-center text-sm text-muted-foreground">{mode === "login" ? "Starting something new? " : "Already part of angelcloud? "}<button type="button" disabled={busy} className="font-medium text-foreground underline-offset-4 hover:underline" onClick={() => switchMode(mode === "login" ? "signup" : "login")}>{mode === "login" ? "Create an account" : "Sign in"}</button></p>
           </div>
-          <ul className="rise rise-3 grid gap-3 text-sm text-muted-foreground">
-            {points.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3">
-                <span className="inline-flex size-7 shrink-0 items-center justify-center bg-primary/10 text-primary" aria-hidden>
-                  <Icon className="size-3.5" />
-                </span>
-                {text}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      <div className="relative flex flex-col items-center justify-center gap-8 overflow-hidden p-6">
-        <div aria-hidden className={grid + " lg:hidden"} />
-        <div aria-hidden className="brand-gradient pointer-events-none absolute top-1/2 left-1/2 size-[28rem] -translate-1/2 opacity-15 blur-3xl" />
-        <a href="/" className="relative flex items-center gap-2 text-[15px] font-semibold tracking-tight lg:hidden">
-          <Logo />
-          angelcloud
-        </a>
-        <div className="rise rise-1 relative flex w-full max-w-[400px] flex-col gap-5">
-          <Card className="gap-6 py-8 shadow-lg">
-            <div aria-hidden className="brand-gradient absolute inset-x-0 top-0 h-0.5" />
-            <CardHeader className="px-8">
-              <CardTitle className="text-2xl">{mode === "login" ? "Welcome back" : "Create your account"}</CardTitle>
-              <CardDescription>{mode === "login" ? "Sign in to your console." : "Your handle is also your personal namespace."}</CardDescription>
-            </CardHeader>
-            <CardContent className="px-8">
-              <form onSubmit={submit} className="flex flex-col gap-4">
-                {mode === "signup" && (
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="name">Full name</Label>
-                    <Input id="name" className="h-10" autoComplete="name" placeholder="Kawaii Angel" required maxLength={255} value={name} onChange={(e) => setName(e.target.value)} />
-                  </div>
-                )}
-                <div className="grid gap-1.5">
-                  <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" className="h-10" autoComplete="email" placeholder="angelkawaii@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
-                </div>
-                {mode === "signup" && (
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="handle">Handle</Label>
-                    <Input id="handle" className="h-10 font-mono" required maxLength={24} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={handle} onChange={(e) => setHandle(toSlug(e.target.value))} placeholder="angel" />
-                  </div>
-                )}
-                <div className="grid gap-1.5">
-                  <Label htmlFor="password">Password</Label>
-                  <Input id="password" type="password" className="h-10" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
-                </div>
-                {error && <p className="border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p>}
-                <Button type="submit" size="lg" className="mt-2 h-10" disabled={busy}>
-                  {busy ? <Loader2 className="animate-spin" /> : null}
-                  {mode === "login" ? "Sign in" : "Create account"}
-                  {!busy && <ArrowRight />}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-          <p className="text-center text-sm text-muted-foreground">
-            {mode === "login" ? "New to angelcloud? " : "Already have an account? "}
-            <button type="button" className="font-medium text-foreground underline-offset-4 hover:underline" onClick={() => switchMode(mode === "login" ? "signup" : "login")}>
-              {mode === "login" ? "Create an account" : "Sign in"}
-            </button>
-          </p>
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   );
 }

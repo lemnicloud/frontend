@@ -11,6 +11,7 @@ import { VerificationNotice } from "@/components/verification-notice";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
+import { NotFoundPage } from "@/pages/NotFound";
 import { Login } from "@/pages/Login";
 import { OverviewPage } from "@/pages/Overview";
 import { NewServicePage } from "@/pages/NewService";
@@ -20,7 +21,7 @@ import { AccountPage } from "@/pages/Account";
 import { NetworksPage } from "@/pages/Networks";
 import { StoragePage } from "@/pages/Storage";
 
-const rootRoute = createRootRoute({ component: Outlet });
+const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFoundPage });
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/login", component: Login });
 const shellRoute = createRoute({
   getParentRoute: () => rootRoute,

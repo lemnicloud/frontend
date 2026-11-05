@@ -25,6 +25,7 @@ export default defineConfig({
       input: {
         main: "index.html",
         landing: "landing.html",
+        notFound: "404.html",
       },
     },
   },
