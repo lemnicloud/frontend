@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Boxes, Check, ChevronsUpDown, GitBranch, HardDrive, Network, Plus, Settings, User, Users } from "lucide-react";
+import { Activity, Boxes, Check, ChevronsUpDown, GitBranch, HardDrive, Network, Plus, Settings } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Namespace } from "@/lib/pb";
+import { Mark, namespacePicture, useAccount } from "@/components/mark";
 import { SLUG, toSlug } from "@/lib/format";
 import { usePlatformInfo } from "@/components/service-controls";
 import {
@@ -88,6 +89,7 @@ export function AppSidebar() {
 function NamespaceSwitcher({ namespaces, current }: { namespaces: Namespace[]; current?: Namespace }) {
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
+  const user = useAccount();
   const info = usePlatformInfo();
   // True for this user. Operators grant it, or leave creation on for everyone.
   const canCreate = info.data?.namespace_creation !== false;
@@ -98,9 +100,7 @@ function NamespaceSwitcher({ namespaces, current }: { namespaces: Namespace[]; c
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent">
-                <div className="brand-gradient flex aspect-square size-8 items-center justify-center text-sm font-semibold text-white">
-                  {(current?.slug ?? "a").slice(0, 1).toUpperCase()}
-                </div>
+                <Mark src={current ? namespacePicture(current, user) : ""} label={current?.slug ?? "a"} className="size-8 text-sm" />
                 <div className="grid flex-1 text-left leading-tight">
                   <span className="truncate font-mono text-sm font-semibold">{current?.slug ?? "angelcloud"}</span>
                   <span className="truncate text-xs text-muted-foreground">
@@ -114,7 +114,7 @@ function NamespaceSwitcher({ namespaces, current }: { namespaces: Namespace[]; c
               <DropdownMenuLabel className="text-xs text-muted-foreground">Namespaces</DropdownMenuLabel>
               {namespaces.map((n) => (
                 <DropdownMenuItem key={n.id} onClick={() => navigate({ to: "/ns/$ns", params: { ns: n.slug } })} className="gap-2">
-                  {n.kind === "personal" ? <User className="size-4" /> : <Users className="size-4" />}
+                  <Mark src={namespacePicture(n, user)} label={n.slug} className="size-5 text-[10px]" />
                   <span className="font-mono">{n.slug}</span>
                   {n.id === current?.id && <Check className="ml-auto size-4" />}
                 </DropdownMenuItem>

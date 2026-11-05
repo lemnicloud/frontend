@@ -1,8 +1,9 @@
 import { Fragment } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
-import { LogOut, Monitor, Moon, Sun, User } from "lucide-react";
+import { LogOut, Monitor, Moon, Sun, User, UserRound } from "lucide-react";
 import { useTheme } from "next-themes";
-import { pb, currentUser } from "@/lib/pb";
+import { pb } from "@/lib/pb";
+import { fileURL, Mark, useAccount } from "@/components/mark";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -27,7 +28,6 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { CreditBalance } from "@/components/credits";
 
@@ -44,6 +44,7 @@ export function SiteHeader() {
   else if (path.endsWith("/activity")) crumbs.push({ label: "Activity" });
   else if (path.endsWith("/members")) crumbs.push({ label: "Members" });
   else if (path.endsWith("/settings")) crumbs.push({ label: "Settings" });
+  else if (path === "/account" || path === "/app/account") crumbs.push({ label: "Account" });
 
   return (
     <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur">
@@ -80,26 +81,29 @@ export function SiteHeader() {
 function AccountMenu() {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
-  const user = currentUser();
+  const user = useAccount();
   const handle: string = user?.handle ?? "";
+  const name = user?.name?.trim() ?? "";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="h-9 gap-2 px-1.5" aria-label="Account">
-          <Avatar className="size-7 rounded-none">
-            <AvatarFallback className="brand-gradient rounded-none text-xs font-semibold text-white">{handle.slice(0, 2).toUpperCase()}</AvatarFallback>
-          </Avatar>
+          <Mark src={fileURL(user, user?.avatar)} label={name || handle} letters={2} className="size-7 text-xs" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col gap-0.5">
-            <span className="font-mono text-sm font-semibold">@{handle}</span>
+            <span className="truncate text-sm font-semibold">{name || `@${handle}`}</span>
+            {name && <span className="truncate font-mono text-xs text-muted-foreground">@{handle}</span>}
             <span className="truncate text-xs text-muted-foreground">{user?.email}</span>
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
+          <DropdownMenuItem onClick={() => navigate({ to: "/account" })}>
+            <UserRound /> Profile
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => navigate({ to: "/ns/$ns", params: { ns: handle } })}>
             <User /> Personal namespace
           </DropdownMenuItem>

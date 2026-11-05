@@ -30,6 +30,7 @@ function LoginRack() {
 export function Login() {
   const navigate = useNavigate();
   const [mode, setMode] = useState<"login" | "signup">(() => (window.location.hash === "#signup" ? "signup" : "login"));
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [handle, setHandle] = useState("");
@@ -42,7 +43,12 @@ export function Login() {
     setError("");
     try {
       if (mode === "signup") {
-        await pb.collection("users").create({ email, password, passwordConfirm: password, handle });
+        const fullName = name.trim();
+        if (!fullName) {
+          setError("Enter your full name.");
+          return;
+        }
+        await pb.collection("users").create({ email, password, passwordConfirm: password, handle, name: fullName });
       }
       await pb.collection("users").authWithPassword(email, password);
       navigate({ to: "/" });
@@ -106,6 +112,12 @@ export function Login() {
             </CardHeader>
             <CardContent className="px-8">
               <form onSubmit={submit} className="flex flex-col gap-4">
+                {mode === "signup" && (
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="name">Full name</Label>
+                    <Input id="name" className="h-10" autoComplete="name" placeholder="Ada Lovelace" required maxLength={255} value={name} onChange={(e) => setName(e.target.value)} />
+                  </div>
+                )}
                 <div className="grid gap-1.5">
                   <Label htmlFor="email">Email</Label>
                   <Input id="email" type="email" className="h-10" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />

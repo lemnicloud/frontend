@@ -10,8 +10,18 @@ export interface Namespace extends RecordModel {
   kind: "personal" | "shared" | "system";
   personal_for: string;
   admins: string[];
+  /** Shared namespaces only. A personal namespace shows its user's picture. */
+  avatar: string;
   /** Balance. The hourly job subtracts cell-hours. Members can read it. */
   credits: number;
+}
+
+export interface Account extends RecordModel {
+  email: string;
+  name: string;
+  handle: string;
+  avatar: string;
+  verified: boolean;
 }
 
 export interface CustomDomain extends RecordModel {
@@ -134,7 +144,7 @@ export interface Deployment extends RecordModel {
 }
 
 export function currentUser() {
-  return pb.authStore.isValid ? pb.authStore.record : null;
+  return pb.authStore.isValid ? (pb.authStore.record as Account | null) : null;
 }
 
 export interface Member extends RecordModel {

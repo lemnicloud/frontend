@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { GitCommitHorizontal, Trash2, UserPlus } from "lucide-react";
+import { GitCommitHorizontal, Loader2, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { currentUser, pb, type Deployment, type Member, type Namespace, type Service } from "@/lib/pb";
+import { Mark, namespacePicture, PicturePicker, useAccount } from "@/components/mark";
 import { formatCpu, formatCreditsTrimmed, formatMemory, shortSha, timeAgo } from "@/lib/format";
 import { CreditFigure, creditTone, formatRunway, useCredits } from "@/components/credits";
 import { CopyText } from "@/components/service-domains";
@@ -300,6 +301,18 @@ export function SettingsPage() {
   const { ns } = useParams({ from: "/shell/ns/$ns/settings" });
   const namespace = useNamespace(ns);
   const n = namespace.data;
+  const me = useAccount();
+  const role = useQuery({
+    queryKey: ["my-role", n?.id, me?.id],
+    enabled: !!n && !!me,
+    queryFn: () =>
+      pb
+        .collection("namespace_members")
+        .getFirstListItem<Member>(pb.filter("namespace = {:n} && user = {:u}", { n: n!.id, u: me!.id }))
+        .then((m) => m.role)
+        .catch(() => null),
+  });
+  const canEditPicture = n?.kind === "shared" && (role.data === "owner" || role.data === "admin");
   return (
     <div className="flex w-full flex-col gap-10 p-6">
       <div>
@@ -313,6 +326,28 @@ export function SettingsPage() {
         <Card>
           <CardContent>
             <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-8 gap-y-4 text-sm">
+              {n && (
+                <>
+                  <dt className="text-muted-foreground">Picture</dt>
+                  <dd>
+                    {n.kind === "personal" ? (
+                      <div className="flex items-center gap-3">
+                        <Mark src={namespacePicture(n, me)} label={n.slug} className="size-10 text-sm" />
+                        <span className="text-muted-foreground">
+                          Your account picture.{" "}
+                          <Link to="/account" className="font-medium text-foreground underline-offset-4 hover:underline">
+                            Change it on your profile
+                          </Link>
+                        </span>
+                      </div>
+                    ) : canEditPicture ? (
+                      <NamespacePicture namespace={n} />
+                    ) : (
+                      <Mark src={namespacePicture(n, me)} label={n.slug} className="size-10 text-sm" />
+                    )}
+                  </dd>
+                </>
+              )}
               <dt className="text-muted-foreground">Name</dt>
               <dd>{n?.display_name || n?.slug}</dd>
               <dt className="text-muted-foreground">Slug</dt>
@@ -331,6 +366,53 @@ export function SettingsPage() {
         <LimitsCard nsId={n?.id} />
       </SettingsSection>
       {n && <DeleteNamespace namespace={n} />}
+    </div>
+  );
+}
+
+/** Picture for a shared namespace. Owners and admins can change it. */
+function NamespacePicture({ namespace }: { namespace: Namespace }) {
+  const qc = useQueryClient();
+  const [file, setFile] = useState<File | null>(null);
+  const [removed, setRemoved] = useState(false);
+  const save = useMutation({
+    mutationFn: () => {
+      const body: Record<string, unknown> = {};
+      if (file) body.avatar = file;
+      else if (removed) body.avatar = null;
+      else return Promise.resolve(namespace);
+      return pb.collection("namespaces").update<Namespace>(namespace.id, body);
+    },
+    onSuccess: () => {
+      setFile(null);
+      setRemoved(false);
+      qc.invalidateQueries({ queryKey: ["namespaces"] });
+      toast.success("Picture saved");
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.avatar?.message ?? e?.response?.message ?? e.message),
+  });
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <PicturePicker
+        src={namespace.avatar ? pb.files.getURL(namespace, namespace.avatar) : ""}
+        label={namespace.slug}
+        file={file}
+        removed={removed}
+        disabled={save.isPending}
+        className="size-10 text-sm"
+        onPick={(picked) => {
+          setFile(picked);
+          setRemoved(false);
+        }}
+        onClear={() => {
+          setFile(null);
+          setRemoved(true);
+        }}
+      />
+      <Button type="button" disabled={save.isPending || (!file && !removed)} onClick={() => save.mutate()}>
+        {save.isPending && <Loader2 className="animate-spin" />}
+        Save picture
+      </Button>
     </div>
   );
 }
