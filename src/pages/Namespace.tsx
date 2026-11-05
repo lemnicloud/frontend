@@ -353,7 +353,7 @@ export function SettingsPage() {
               <dt className="text-muted-foreground">Slug</dt>
               <dd>{n && <CopyText value={n.slug} label="slug" />}</dd>
               <dt className="text-muted-foreground">Kind</dt>
-              <dd>{n && (n.kind === "personal" ? "Personal. One member, the owner." : n.kind === "shared" ? "Shared. Access is by membership." : "System. Platform resources.")}</dd>
+              <dd>{n && (n.kind === "personal" ? "Personal" : n.kind === "shared" ? "Shared" : "System")}</dd>
               <dt className="text-muted-foreground">Created</dt>
               <dd>{n && timeAgo(n.created)}</dd>
               <dt className="text-muted-foreground">ID</dt>
