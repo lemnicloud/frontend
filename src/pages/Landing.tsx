@@ -1,6 +1,8 @@
+import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Copy, GitBranch, Hammer, HardDrive, KeyRound, Network, Package, Rocket, Workflow } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { formatCredits, formatCreditsTrimmed } from "@/lib/format";
 import freebsdLogo from "@/assets/freebsd.svg";
 import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
 
@@ -61,6 +63,139 @@ function IconTile({ icon: Icon }: { icon: LucideIcon }) {
     <span className="inline-flex size-9 items-center justify-center bg-primary/10 text-primary" aria-hidden>
       <Icon className="size-4.5" />
     </span>
+  );
+}
+
+const GB = 1024;
+// Slider stops, in MB of data stored.
+const storedStops = [128, 256, 512, GB, 2 * GB, 5 * GB, 10 * GB, 25 * GB, 50 * GB, 100 * GB, 250 * GB, 500 * GB, 1024 * GB];
+const storedTicks = [0, 3, 6, 9, 12];
+// Volume sizes the example reserves: the smallest that leaves a quarter free.
+const quotaStops = [1, 2, 5, 10, 25, 50, 100, 250, 500, 1024, 2048].map((n) => n * GB);
+const poolBlocks = 48;
+
+function formatSize(mb: number) {
+  if (mb < GB) return `${mb} MB`;
+  return mb < 1024 * GB ? `${mb / GB} GB` : `${mb / (1024 * GB)} TB`;
+}
+
+// The way zfs list prints sizes: 512M, 10G, 1T.
+function zfsSize(mb: number) {
+  return formatSize(mb).replace(/ (.)B$/, "$1");
+}
+
+/** The landing's volume price as a slider over the data stored. perMBHour is credits.per_mb_hour, in billionths of a dollar. */
+export function VolumeSlider({ perMBHour }: { perMBHour: number }) {
+  const [stop, setStop] = useState(6);
+  const stored = storedStops[stop];
+  const quota = quotaStops.find((q) => q >= stored * 1.25) ?? quotaStops[quotaStops.length - 1];
+  const filled = Math.max(1, Math.round((stored / quota) * poolBlocks));
+  const hourly = stored * perMBHour;
+  const progress = (stop / (storedStops.length - 1)) * 100;
+
+  return (
+    <div className="grid items-center gap-10 lg:grid-cols-2">
+      <div className="min-w-0">
+        <h3 className="text-xl">Volumes</h3>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+          Backed by ZFS. Each volume is its own dataset that can grow up to the size you reserve, and you pay only for the bytes stored.
+        </p>
+
+        <div className="mt-8 flex items-baseline justify-between gap-4">
+          <label htmlFor="volume-stored" className="text-sm text-muted-foreground">
+            Data stored
+          </label>
+          <span className="font-mono text-2xl font-semibold tracking-tight">{formatSize(stored)}</span>
+        </div>
+        <input
+          id="volume-stored"
+          type="range"
+          min={0}
+          max={storedStops.length - 1}
+          step={1}
+          value={stop}
+          onChange={(e) => setStop(Number(e.target.value))}
+          aria-valuetext={formatSize(stored)}
+          className="mt-3 h-2 w-full cursor-pointer appearance-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-background [&::-moz-range-thumb]:bg-primary [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-background [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:shadow-[0_0_0_1px_var(--primary)]"
+          style={{
+            background: `linear-gradient(to right, var(--primary), var(--brand-turquoise)) 0 / ${progress}% 100% no-repeat, var(--muted)`,
+          }}
+        />
+        <div className="relative mt-2 h-4 font-mono text-[11px] text-muted-foreground" aria-hidden>
+          {storedTicks.map((i) => {
+            const at = (i / (storedStops.length - 1)) * 100;
+            return (
+              <span key={i} className="absolute -translate-x-1/2 first:translate-x-0 last:-translate-x-full" style={{ left: `${at}%` }}>
+                {zfsSize(storedStops[i])}
+              </span>
+            );
+          })}
+        </div>
+
+        <div className="mt-8 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          {perMBHour > 0 ? (
+            <>
+              <span className="text-4xl font-semibold tracking-tight">
+                ${formatCredits(hourly * 24 * 30)}
+                <span className="text-base font-normal text-muted-foreground">/month</span>
+              </span>
+              <span className="text-sm text-muted-foreground">${formatCreditsTrimmed(hourly)}/hour</span>
+            </>
+          ) : (
+            <span className="text-4xl font-semibold tracking-tight">Free</span>
+          )}
+        </div>
+        {perMBHour > 0 && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            ${formatCreditsTrimmed(GB * perMBHour * 24 * 30)}/GB/month · ${formatCreditsTrimmed(GB * perMBHour)}/GB/hour, counted by the MB
+          </p>
+        )}
+      </div>
+
+      <div className="min-w-0 border border-border bg-background">
+        <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+          <div className="flex items-center gap-1.5" aria-hidden>
+            <span className="size-2 bg-border" />
+            <span className="size-2 bg-border" />
+            <span className="size-2 bg-border" />
+          </div>
+          <span className="font-mono text-xs text-muted-foreground">angel · zfs list</span>
+        </div>
+        <div className="px-4 py-4 font-mono text-xs">
+          <div className="grid grid-cols-[1fr_auto_auto] gap-x-6 text-muted-foreground">
+            <span>NAME</span>
+            <span className="w-12 text-right">USED</span>
+            <span className="w-12 text-right">QUOTA</span>
+          </div>
+          <div className="mt-1 grid grid-cols-[1fr_auto_auto] gap-x-6">
+            <span className="truncate">volumes/pgdata</span>
+            <span className="w-12 text-right text-primary">{zfsSize(stored)}</span>
+            <span className="w-12 text-right">{zfsSize(quota)}</span>
+          </div>
+          <div className="mt-5 grid grid-cols-12 gap-1" role="img" aria-label={`${formatSize(stored)} used of a ${formatSize(quota)} volume`}>
+            {Array.from({ length: poolBlocks }, (_, i) => (
+              <span
+                key={i}
+                className="aspect-square motion-safe:transition-colors motion-safe:duration-300"
+                style={{
+                  background:
+                    i < filled ? `color-mix(in oklch, var(--brand-turquoise) ${(i / (poolBlocks - 1)) * 100}%, var(--primary))` : "var(--muted)",
+                  transitionDelay: `${i * 6}ms`,
+                }}
+              />
+            ))}
+          </div>
+        </div>
+        <div className="flex items-center justify-between gap-4 border-t border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground">
+          <span>
+            Reserved <span className="text-foreground">{formatSize(quota)}</span>
+          </span>
+          <span>
+            Billed for <span className="text-foreground">{formatSize(stored)}</span>
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }
 

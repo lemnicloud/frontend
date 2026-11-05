@@ -2,7 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { ThemeProvider } from "next-themes";
 import "@/styles/theme.css";
-import { LandingLead, LandingRest, reveal } from "@/pages/Landing";
+import { LandingLead, LandingRest, VolumeSlider, reveal } from "@/pages/Landing";
 
 const options = { attribute: "class", defaultTheme: "system", enableSystem: true, disableTransitionOnChange: true } as const;
 
@@ -28,6 +28,17 @@ if (after) {
   );
 }
 
+// The backend writes the volume price as text, with the rate to price the slider from.
+const volume = document.getElementById("volume-price");
+if (volume) {
+  ReactDOM.createRoot(volume).render(
+    <React.StrictMode>
+      <VolumeSlider perMBHour={Number(volume.dataset.perMbHour) || 0} />
+    </React.StrictMode>,
+  );
+}
+
 // The sizes block is server-rendered HTML, so its headings and cards are marked here.
-document.querySelectorAll("#sizes h2, #sizes h2 + p").forEach((el) => reveal(el));
-document.querySelectorAll("#sizes .grid > div").forEach((el, i) => reveal(el, (i % 4) * 70));
+document.querySelectorAll("#sizes h2, #sizes h2 + p, #volume-price").forEach((el) => reveal(el));
+// No stagger on the cards: the delay would also hold back their hover lift.
+document.querySelectorAll("#sizes .tier-card").forEach((el) => reveal(el));

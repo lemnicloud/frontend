@@ -267,6 +267,23 @@ html {
   background: linear-gradient(135deg, var(--primary), var(--brand-turquoise));
 }
 
+/* A landing size card lifts on hover, its stroke turning brand purple. */
+.tier-card.pixel-corners.border:hover {
+  --pixel-stroke: color-mix(in oklch, var(--primary) 70%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Keeps the rise-in transitions from [data-reveal] below. */
+  .tier-card.pixel-corners.border {
+    transition:
+      opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      translate 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .tier-card.pixel-corners.border:hover {
+    translate: 0 -2px;
+  }
+}
+
 /* Motion on the landing and sign-in pages: content rises in on load (.rise, staggered with
    .rise-1 to .rise-5), sections further down rise as they scroll into view ([data-reveal], set
    from script), the hero glow drifts and the preview's status dots breathe. None of it runs when
