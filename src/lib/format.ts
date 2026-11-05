@@ -33,14 +33,14 @@ export function formatCpu(cpu: number) {
 const creditShort = new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const creditExact = new Intl.NumberFormat("en", { minimumFractionDigits: 6, maximumFractionDigits: 6 });
 
-/** Top bar. Credits are millionths, so 1204500 shows as "1.20". */
+/** Top bar and the settings balance. Credits are billionths, so 1200000000 shows as "1.20". */
 export function formatCredits(n: number) {
-  return creditShort.format(n / 1000000);
+  return creditShort.format(n / 1000000000);
 }
 
-/** Settings balance. The same millionths, always six decimals: 60 shows as "0.000060". */
+/** Hour, day, and month rates start from six decimals. Credits are billionths. */
 export function formatCreditsExact(n: number) {
-  return creditExact.format(n / 1000000);
+  return creditExact.format(n / 1000000000);
 }
 
 /** Hour, day, and month rates. Six decimals with trailing zeros removed: "0.000060" is "0.00006". */
