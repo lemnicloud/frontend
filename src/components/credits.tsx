@@ -12,9 +12,10 @@ export function useCredits(ns: string) {
   const usage = useNamespaceUsage(namespace.data?.id);
   const balance = namespace.data?.credits ?? 0;
   const perHour = usage.data?.used.credits_per_hour ?? 0;
+  const storagePerHour = usage.data?.used.storage_credits_per_hour ?? 0;
   const hoursLeft = perHour > 0 ? Math.max(0, balance / perHour) : Infinity;
   const state: "ok" | "low" | "out" = balance < 0 ? "out" : hoursLeft < 24 ? "low" : "ok";
-  return { loaded: namespace.isSuccess, balance, perHour, hoursLeft, state };
+  return { loaded: namespace.isSuccess, balance, perHour, storagePerHour, hoursLeft, state };
 }
 
 /** "about 3 days" */

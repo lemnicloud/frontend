@@ -195,18 +195,9 @@ function BillingCard({ ns }: { ns: string }) {
           </div>
         </div>
         <dl className="grid gap-4 border-t pt-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <dt className="text-muted-foreground">Per hour</dt>
-            <dd className="mt-1 font-mono tabular-nums">{c.perHour < 0 ? "-$" : "$"}{formatCreditsTrimmed(Math.abs(c.perHour))}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Per day</dt>
-            <dd className="mt-1 font-mono tabular-nums">{c.perHour < 0 ? "-$" : "$"}{formatCreditsTrimmed(Math.abs(c.perHour * 24))}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Per month</dt>
-            <dd className="mt-1 font-mono tabular-nums">{c.perHour < 0 ? "-$" : "$"}{formatCreditsTrimmed(Math.abs(c.perHour * 24 * 30))}</dd>
-          </div>
+          <Rate label="Per hour" total={c.perHour} storage={c.storagePerHour} />
+          <Rate label="Per day" total={c.perHour * 24} storage={c.storagePerHour * 24} />
+          <Rate label="Per month" total={c.perHour * 24 * 30} storage={c.storagePerHour * 24 * 30} />
           <div>
             <dt className="text-muted-foreground">Lasts</dt>
             <dd className={cn("mt-1", creditTone[c.state])}>{c.state === "out" ? "Below zero" : c.perHour > 0 ? formatRunway(c.hoursLeft) : "No charges right now"}</dd>
@@ -226,6 +217,24 @@ function BillingCard({ ns }: { ns: string }) {
 }
 
 /** "2 services and 1 volume" */
+function money(n: number) {
+  return `${n < 0 ? "-$" : "$"}${formatCreditsTrimmed(Math.abs(n))}`;
+}
+
+function Rate({ label, total, storage }: { label: string; total: number; storage: number }) {
+  return (
+    <div>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="mt-1 font-mono tabular-nums">{money(total)}</dd>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Cells {money(total - storage)}
+        <br />
+        Storage {money(storage)}
+      </p>
+    </div>
+  );
+}
+
 function counted(services: number, volumes: number) {
   const parts = [services && `${services} service${services === 1 ? "" : "s"}`, volumes && `${volumes} volume${volumes === 1 ? "" : "s"}`].filter(Boolean);
   return parts.join(" and ");
@@ -328,10 +337,19 @@ function LimitsCard({ nsId }: { nsId?: string }) {
   );
 }
 
+function formatStored(bytes: number) {
+  const mb = bytes / 1048576;
+  if (mb >= 1024) return `${+(mb / 1024).toFixed(2)} GB`;
+  if (mb >= 1) return `${+mb.toFixed(mb >= 10 ? 1 : 2)} MB`;
+  if (bytes <= 0) return "0 MB";
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
 function VolumeMeter({ reservedMB, usedBytes, limitMB }: { reservedMB: number; usedBytes: number; limitMB?: number }) {
   const reserved = limitMB ? Math.min(1, reservedMB / limitMB) : reservedMB > 0 ? 1 : 0;
   const usedOfLimit = limitMB ? Math.min(reserved, usedBytes / (limitMB * 1048576)) : reservedMB > 0 ? Math.min(1, usedBytes / (reservedMB * 1048576)) : 0;
-  const label = limitMB === undefined ? `${formatMemory(reservedMB)} · No limit` : `${formatMemory(reservedMB)} of ${formatMemory(limitMB)}`;
+  const reservedLabel = limitMB === undefined ? `${formatMemory(reservedMB)} · No limit` : `${formatMemory(reservedMB)} of ${formatMemory(limitMB)}`;
+  const label = `${formatStored(usedBytes)} used · ${reservedLabel}`;
   return (
     <div className="grid gap-2">
       <div className="flex items-baseline justify-between gap-4 text-sm">

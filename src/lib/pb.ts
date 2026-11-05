@@ -174,6 +174,8 @@ export interface NamespaceUsage {
     volume_used_bytes: number;
     networks: number;
     credits_per_hour: number;
+    /** Disk part of credits_per_hour. Cells are the rest. */
+    storage_credits_per_hour: number;
     repo_mb: number;
     /** Each service's repository disk, in bytes. A service with none is left out. */
     repos?: { service_id: string; bytes: number }[];
