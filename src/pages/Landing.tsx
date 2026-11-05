@@ -10,7 +10,7 @@ import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
 // the hero and the sizes, LandingRest after them.
 
 const steps: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: GitBranch, title: "Check out", body: "angelcloud fetches your repository over HTTPS and checks out the branch or tag you choose." },
+  { icon: GitBranch, title: "Check out", body: "angelcloud fetches your repository and checks out the branch or tag you choose." },
   { icon: Hammer, title: "Build", body: "Your build script runs if you have one. If it fails, the release that's running keeps serving." },
   { icon: Rocket, title: "Roll out", body: "New copies start on the new release, and each old one stops once its replacement is healthy." },
 ];

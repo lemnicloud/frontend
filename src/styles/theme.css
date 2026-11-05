@@ -272,18 +272,18 @@ html {
 }
 
 /* A landing size card lifts on hover, its stroke turning brand purple. */
-.tier-card.pixel-corners.border:hover {
-  --pixel-stroke: color-mix(in oklch, var(--primary) 70%, transparent);
+.tier-card.border:hover {
+  border-color: color-mix(in oklch, var(--primary) 70%, transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
   /* Keeps the rise-in transitions from [data-reveal] below. */
-  .tier-card.pixel-corners.border {
+  .tier-card.border {
     transition:
       opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
       transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
       translate 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
   }
-  .tier-card.pixel-corners.border:hover {
+  .tier-card.border:hover {
     translate: 0 -2px;
   }
 }
@@ -344,3 +344,25 @@ html {
 #sizes .tier-card .mt-auto .text-lg { font-family: var(--font-mono); font-size: 1.75rem; letter-spacing: -0.04em; }
 #sizes .tier-card .mt-auto > div { align-items: flex-start; flex-direction: column; gap: 0.5rem; }
 #sizes .tier-card .mt-auto .text-sm { margin-left: 0.25rem; font-family: var(--font-sans); letter-spacing: normal; }
+
+/* Decorative horns stay out of the accessible headline text. */
+.freebsd-wordmark {
+  position: relative;
+  display: inline-block;
+  color: #d92536;
+  white-space: nowrap;
+}
+.dark .freebsd-wordmark { color: #ff5b67; }
+.freebsd-wordmark::before,
+.freebsd-wordmark::after {
+  content: "";
+  position: absolute;
+  top: -0.12em;
+  width: 0.3em;
+  height: 0.32em;
+  background: currentColor;
+  clip-path: polygon(0 0, 28% 24%, 56% 66%, 100% 100%, 12% 87%, 0 55%);
+  pointer-events: none;
+}
+.freebsd-wordmark::before { left: 0.04em; transform: rotate(-10deg); }
+.freebsd-wordmark::after { right: 0.02em; transform: scaleX(-1) rotate(-10deg); }

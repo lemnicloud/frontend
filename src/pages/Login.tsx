@@ -66,7 +66,7 @@ export function Login() {
       <main className="grid flex-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <section className="relative hidden flex-col justify-between gap-12 border-r bg-primary/5 px-10 py-12 lg:flex xl:px-16">
           <div className="my-auto flex w-full max-w-xl flex-col gap-10 self-center">
-            <div><h1 className="text-5xl font-medium leading-[1.06] tracking-tight xl:text-6xl">FreeBSD platform<br /><span className="text-primary">for your apps.</span></h1><p className="mt-5 max-w-md text-lg leading-relaxed text-muted-foreground">Apps, workers, and databases. One console to deploy your code and keep it running.</p></div>
+            <div><h1 className="text-5xl font-medium leading-[1.06] tracking-tight xl:text-6xl"><span className="freebsd-wordmark">FreeBSD</span> platform<br /><span className="text-primary">for your apps.</span></h1><p className="mt-5 max-w-md text-lg leading-relaxed text-muted-foreground">Apps, workers, and databases. One console to deploy your code and keep it running.</p></div>
             <div className="border bg-background p-5">
               <div className="flex items-center justify-between gap-3 border-b pb-3"><span className="font-mono text-xs">your-project</span><span className="text-xs text-muted-foreground">Deployment example</span></div>
               <div className="mt-5 flex items-center gap-3"><span className="flex size-9 shrink-0 items-center justify-center border bg-primary/5 text-primary"><GitBranch className="size-4" /></span><div className="min-w-0"><p className="font-mono text-sm">main → production</p><p className="mt-1 text-xs text-muted-foreground">Source. Build. Release.</p></div><ArrowRight className="ml-auto size-4 text-primary" /></div>
