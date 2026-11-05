@@ -11,7 +11,6 @@ import { allRuntimes, applyRequired, CellStepper, EnvEditor, envPayload, findTie
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -861,13 +860,27 @@ function HttpCard({ service }: { service: Service }) {
         <CardTitle>HTTP</CardTitle>
         <CardDescription>Handlers on this service's public route, before the proxy.</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {rows.map((c) => (
-          <div key={c.id} className="flex items-center justify-between gap-4">
-            <Label htmlFor={`edge-${c.id}`}>{c.name}</Label>
-            <Switch id={`edge-${c.id}`} checked={on.has(c.id)} disabled={save.isPending} onCheckedChange={(enabled) => toggle(c.id, enabled)} />
-          </div>
-        ))}
+      <CardContent>
+        <div className="flex flex-wrap gap-2">
+          {rows.map((c) => {
+            const enabled = on.has(c.id);
+            return (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={enabled}
+                disabled={save.isPending}
+                onClick={() => toggle(c.id, !enabled)}
+                className={cn(
+                  "flex aspect-square w-24 items-center justify-center border p-2 text-center text-sm font-medium break-words transition-colors hover:bg-muted/50 disabled:opacity-50",
+                  enabled ? "border-primary bg-primary/5" : "text-muted-foreground",
+                )}
+              >
+                <span className="line-clamp-4">{c.name}</span>
+              </button>
+            );
+          })}
+        </div>
       </CardContent>
     </Card>
   );
