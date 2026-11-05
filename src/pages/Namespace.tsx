@@ -577,7 +577,7 @@ function LimitsCard({ nsId }: { nsId?: string }) {
         <Meter label="CPU" used={u?.cpu ?? 0} limit={l?.cpu} format={formatCpu} />
         <Meter label="Memory" used={u?.memory_mb ?? 0} limit={l?.memory_mb} format={formatMemory} />
         <VolumeMeter reservedMB={u?.storage_mb ?? 0} usedBytes={u?.volume_used_bytes ?? 0} limitMB={l?.storage_mb} />
-        <Meter label="Storage" used={u?.repo_mb ?? 0} limit={l?.limit_repo_mb} format={formatMemory} />
+        <Meter label="Repository" used={u?.repo_mb ?? 0} limit={l?.limit_repo_mb} format={formatMemory} />
         <Meter label="Networks" used={u?.networks ?? 0} limit={l?.networks} format={(n) => String(n)} />
       </CardContent>
     </Card>

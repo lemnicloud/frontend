@@ -52,13 +52,13 @@ export function RepositoriesPage() {
 
       <div className="grid max-w-xl gap-2">
         <div className="flex items-baseline justify-between gap-4 text-sm">
-          <span className="font-medium">Storage</span>
+          <span className="font-medium">Repository</span>
           <span className="font-mono text-xs text-muted-foreground">
             {limit === undefined ? `${formatMemory(used)} · No limit` : `${formatMemory(used)} of ${formatMemory(limit)}`}
           </span>
         </div>
         {limit !== undefined && (
-          <div className="h-1.5 bg-muted" role="meter" aria-label="Storage" aria-valuenow={used} aria-valuemax={limit}>
+          <div className="h-1.5 bg-muted" role="meter" aria-label="Repository" aria-valuenow={used} aria-valuemax={limit}>
             <div className={cn("h-full", used > limit ? "bg-destructive" : share >= 0.9 ? "bg-warning" : "bg-primary")} style={{ width: `${share * 100}%` }} />
           </div>
         )}
