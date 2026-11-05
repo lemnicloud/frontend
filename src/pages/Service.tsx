@@ -179,101 +179,42 @@ export function ServicePage() {
         </div>
 
         <TabsContent value="overview" className="flex min-w-0 flex-col gap-6 px-4 pb-4 sm:px-6 sm:pb-6">
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <Card>
-              <CardHeader>
-                <CardTitle>Details</CardTitle>
-                <CardDescription>How this service runs, and where it's reached.</CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-4 sm:grid-cols-2">
-                <Field label="Domain" wide>
-                  {host ? (
-                    <a href={`https://${host}`} target="_blank" rel="noreferrer" className="break-all font-mono text-sm hover:underline">
-                      {host}
-                    </a>
-                  ) : s.type === "private" ? (
-                    network ? (
-                      <span className="font-mono text-sm">
-                        {privateName(s.name, network.name)}:{s.port}
-                      </span>
-                    ) : (
-                      <span className="text-sm text-muted-foreground">Private: put it in a network to reach it</span>
-                    )
-                  ) : (
-                    <span className="text-sm text-muted-foreground">None: workers have no public URL</span>
-                  )}
-                </Field>
-                <Field label="Release">
-                  {s.expand?.release ? (
-                    <span className="inline-flex items-center gap-1.5 font-mono text-sm">
-                      v{s.expand.release.version} <GitCommitHorizontal className="size-4 text-muted-foreground" /> {shortSha(s.expand.release.commit_sha)}
-                    </span>
-                  ) : (
-                    <span className="text-sm text-muted-foreground">Not deployed</span>
-                  )}
-                </Field>
-                {s.repo_url && (
-                  <Field label="Branch">
-                    <span className="font-mono text-sm">{s.ref}</span>
-                  </Field>
-                )}
-                {s.source_filename && (
-                  <Field label="Source file">
-                    <span className="font-mono text-sm">{s.source_filename}</span>
-                  </Field>
-                )}
-                <Field label="Entrypoint">
-                  <span className="font-mono text-sm">{s.entrypoint}</span>
-                </Field>
-                {s.repo_url && (
-                <Field label="Build">
-                  {s.build_script ? (
-                    <span className="truncate font-mono text-sm" title={s.build_script}>
-                      {s.build_script.split("\n")[0]}
-                      {s.build_script.includes("\n") ? " …" : ""}
-                    </span>
-                  ) : (
-                    <span className="text-sm text-muted-foreground">None</span>
-                  )}
-                </Field>
-                )}
-                <Field label="Runtime">
-                  <span className="inline-flex items-center gap-1.5 text-sm">
-                    <RuntimeIcon runtime={runtime} className="size-4" />
-                    {runtime?.name ?? "—"}
-                  </span>
-                </Field>
-                {network && (
-                  <Field label="Private name">
-                    <span className="font-mono text-sm">{privateName(s.name, network.name)}</span>
-                  </Field>
-                )}
+          <div className="grid items-stretch gap-4 xl:grid-cols-3">
+            <Card className="h-full min-w-0">
+              <CardHeader><CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />Connectivity</CardTitle><CardDescription>{host ? "Your service’s public address" : "How other services reach this application"}</CardDescription></CardHeader>
+              <CardContent className="flex flex-1 flex-col gap-4">
+                {host ? <a href={`https://${host}`} target="_blank" rel="noreferrer" className="flex items-start gap-2 border bg-muted/20 p-3 hover:bg-muted/40"><span className="min-w-0 flex-1 break-all font-mono text-xs leading-relaxed">{host}</span><ExternalLink className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" /></a> : <p className="border bg-muted/20 p-3 text-sm text-muted-foreground">{s.type === "private" ? network ? "Available inside its private network" : "Join a private network to connect to this service" : s.type === "web" ? "Public address is not available yet" : "This service runs without a public address"}</p>}
+                {network && <Field label="Private hostname"><span className="break-all font-mono text-xs">{privateName(s.name, network.name)}{s.type === "private" ? `:${s.port}` : ""}</span></Field>}
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs"><span className="capitalize text-muted-foreground">{s.type} service</span><Link to="/ns/$ns/services/$service/$tab" params={{ ns, service: s.name, tab: s.type === "web" ? "domains" : "settings" }} className="font-medium hover:underline">{s.type === "web" ? "Manage domains" : "Connection settings"} →</Link></div>
               </CardContent>
             </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Tier</CardTitle>
-                <CardDescription>
-                  {placed ? `${placed.model.name} · ` : ""}
-                  {s.cell_count} × {tier?.name ?? "—"}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                {tier && (
-                  <>
-                    <div className="flex gap-6">
-                      <Metric label="CPU" value={formatCpu(tier.cpu * s.cell_count)} />
-                      <Metric label="Memory" value={formatMemory(tier.memory_mb * s.cell_count)} />
-                    </div>
-                    <TierLimits tier={tier} />
-                  </>
-                )}
+            <Card className="h-full min-w-0">
+              <CardHeader><CardTitle className="flex items-center gap-2">{s.repo_url ? <GitBranch className="size-4 text-primary" /> : <FileCode2 className="size-4 text-primary" />}{s.repo_url ? "Repository" : s.source_filename ? "Editor source" : "Application"}</CardTitle><CardDescription>{s.repo_url ? "Code deployed from your Git repository" : s.source_filename ? "A single source file, edited here" : "Runtime and release information"}</CardDescription></CardHeader>
+              <CardContent className="flex flex-1 flex-col gap-4">
+                {repo ? <a href={`https://${repo.host}/${repo.path}`} target="_blank" rel="noreferrer" className="flex items-start gap-2 font-mono text-sm hover:underline"><span className="min-w-0 flex-1 break-all">{repo.host}/{repo.path}</span><ExternalLink className="mt-1 size-3 shrink-0 text-muted-foreground" /></a> : <p className="break-all font-mono text-sm">{s.source_filename || runtime?.name || "Managed application"}</p>}
+                <div className="grid min-w-0 grid-cols-2 gap-4">
+                  <Field label="Runtime"><span className="inline-flex items-center gap-1.5 text-sm"><RuntimeIcon runtime={runtime} className="size-4 shrink-0" />{runtime?.name ?? "—"}</span></Field>
+                  <Field label={s.repo_url ? "Branch or tag" : "Current release"}><span className="break-all font-mono text-xs">{s.repo_url ? s.ref || "Default branch" : s.expand?.release ? `v${s.expand.release.version} · ${shortSha(s.expand.release.commit_sha)}` : "Not deployed"}</span></Field>
+                </div>
+                <div className="min-w-0 border-t pt-3"><p className="mb-1.5 text-xs text-muted-foreground">Start command</p><p className="break-all font-mono text-xs">{s.entrypoint || "Provided by runtime"}</p></div>
+                {s.repo_url && <div className="min-w-0"><p className="mb-1.5 text-xs text-muted-foreground">Build command</p><p className="truncate font-mono text-xs" title={s.build_script}>{s.build_script || "No build step"}</p></div>}
+                {s.repo_url && <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs"><span className="font-mono text-muted-foreground">{s.expand?.release ? `v${s.expand.release.version} · ${shortSha(s.expand.release.commit_sha)}` : "Not deployed"}</span><Link to="/ns/$ns/services/$service/$tab" params={{ ns, service: s.name, tab: "settings" }} className="font-medium hover:underline">Build settings →</Link></div>}
+              </CardContent>
+            </Card>
+            <Card className="h-full min-w-0">
+              <CardHeader><CardTitle className="flex items-center gap-2"><Box className="size-4 text-primary" />Compute</CardTitle><CardDescription>{placed ? `${placed.model.name} · ` : ""}{s.cell_count} {s.cell_count === 1 ? "cell" : "cells"} × {tier?.name ?? "—"}</CardDescription></CardHeader>
+              <CardContent className="flex flex-1 flex-col gap-4">
+                {tier ? <><div className="flex flex-wrap gap-6"><Metric label="Total CPU" value={formatCpu(tier.cpu * s.cell_count)} /><Metric label="Total memory" value={formatMemory(tier.memory_mb * s.cell_count)} /></div><div className="border-t pt-3"><p className="mb-2 text-xs text-muted-foreground">Per-cell throughput</p><TierLimits tier={tier} /></div></> : <p className="text-sm text-muted-foreground">Resource details are unavailable.</p>}
+                <div className="mt-auto flex items-center justify-between gap-2 border-t pt-3 text-xs"><span className="text-muted-foreground">Allocated resources</span><Link to="/ns/$ns/services/$service/$tab" params={{ ns, service: s.name, tab: "settings" }} className="font-medium hover:underline">Adjust scale →</Link></div>
               </CardContent>
             </Card>
           </div>
-          {s.source_filename && <EditorCard service={s} />}
-          <CellsCard service={s} cells={cells.data ?? []} />
-          {latest && <DeploymentCard deployment={latest} serviceId={s.id} />}
+          {s.source_filename && !s.repo_url && <EditorCard service={s} />}
+          {cells.isError ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Cells couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => void cells.refetch()}>Retry</Button></div> : cells.isLoading ? <Skeleton className="h-36" /> : <CellsCard service={s} cells={cells.data ?? []} />}
+          <section className="flex min-w-0 flex-col gap-3">
+            <div className="flex items-center justify-between gap-3"><h2 className="text-base font-medium">Latest activity</h2><Link to="/ns/$ns/services/$service/$tab" params={{ ns, service: s.name, tab: "deployments" }} className="text-xs font-medium hover:underline">All deployments →</Link></div>
+            {deployments.isError ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Deployment activity couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => void deployments.refetch()}>Retry</Button></div> : deployments.isLoading ? <Skeleton className="h-24" /> : latest ? <DeploymentCard deployment={latest} serviceId={s.id} current /> : <p className="border p-5 text-sm text-muted-foreground">No deployments yet. Deploy this service to see activity here.</p>}
+          </section>
         </TabsContent>
 
         {s.type === "web" && <TabsContent value="domains" className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">{tab === "domains" && namespace.data && <ServiceDomains service={s} namespace={namespace.data} host={host} />}</TabsContent>}
@@ -295,13 +236,13 @@ export function ServicePage() {
         {runtime?.shell && <TabsContent value="shell" className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">{tab === "shell" && <ServiceShell serviceId={s.id} />}</TabsContent>}
 
         <TabsContent value="settings" className="flex min-w-0 flex-col gap-8 px-4 pb-4 sm:px-6 sm:pb-6">
-          <div className={cn("grid items-start gap-5", !runtime?.application && "xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]")}>
+          <div className={cn("grid items-stretch gap-5", !runtime?.application && "xl:grid-cols-2")}>
             {!runtime?.application && <BuildCard service={s} />}
             <ScaleCard service={s} />
           </div>
           <section className="flex min-w-0 flex-col gap-4">
             <div><h2 className="text-base font-medium">Connections</h2><p className="mt-1 text-sm text-muted-foreground">The data and private services your application depends on.</p></div>
-            <div className="grid items-start gap-5 xl:grid-cols-2">
+            <div className="grid items-stretch gap-5 xl:grid-cols-2">
               <VolumesCard ns={ns} service={s} />
               <NetworkCard ns={ns} service={s} />
             </div>
@@ -376,10 +317,10 @@ function EditorCard({ service }: { service: Service }) {
   });
   return (
     <>
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><FileCode2 className="size-5" /> Code editor</CardTitle>
-        <CardDescription>Edit the service's single source file. Saving does not affect the running release until you deploy.</CardDescription>
+        <div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="flex items-center gap-2"><FileCode2 className="size-4 text-primary" />Source editor</CardTitle><span className={cn("text-xs", dirty ? "text-warning" : "text-muted-foreground")} role="status">{dirty ? "Unsaved changes" : "All changes saved"}</span></div>
+        <CardDescription>Edit, save, and deploy your source file. Your running release changes only when you deploy.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {draft && (draft.filename !== service.source_filename || draft.code !== service.source_code) && (
@@ -391,12 +332,12 @@ function EditorCard({ service }: { service: Service }) {
             </div>
           </div>
         )}
-        <div className="grid gap-1.5 sm:max-w-sm">
+        <div className="flex flex-wrap items-center gap-3">
           <Label htmlFor="editor-filename">Filename</Label>
-          <Input id="editor-filename" className="font-mono" value={filename} onChange={(e) => setFilename(e.target.value)} spellCheck={false} />
+          <Input id="editor-filename" className="w-full font-mono sm:w-72" value={filename} onChange={(e) => setFilename(e.target.value)} spellCheck={false} />
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="editor-code">Code</Label>
+          <Label htmlFor="editor-code" className="sr-only">Code</Label>
           <LazyCodeEditor
             id="editor-code"
             label="Code"
@@ -413,7 +354,8 @@ function EditorCard({ service }: { service: Service }) {
           />
         </div>
       </CardContent>
-      <CardFooter className="justify-end gap-2 border-t">
+      <CardFooter className="flex-wrap justify-end gap-2 border-t">
+        <span className="mr-auto text-xs text-muted-foreground">Saving updates the source. Deploying creates a release.</span>
         <Button variant="outline" disabled={!dirty || !valid || save.isPending} onClick={() => save.mutate(false)}>Save</Button>
         <Button disabled={!valid || save.isPending} onClick={() => save.mutate(true)}>
           {save.isPending ? <Loader2 className="animate-spin" /> : <Rocket />} Save & deploy
@@ -491,11 +433,12 @@ function DeployButton({ service, canPickRef }: { service: Service; canPickRef: b
 }
 
 function CellsCard({ service, cells }: { service: Service; cells: Cell[] }) {
+  const hasNotes = cells.some((cell) => cell.last_exit_reason);
   return (
     <Card className="gap-0 pb-0">
       <CardHeader className="border-b pb-4">
-        <CardTitle>Cells</CardTitle>
-        <CardDescription>Each cell runs one copy of your service. During a release, new cells start before the old ones stop.</CardDescription>
+        <div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="flex items-center gap-2"><Box className="size-4 text-primary" />Cells</CardTitle><span className="text-xs text-muted-foreground">{cells.filter((c) => c.actual_state === "running" && c.desired_state === "running").length} running · {service.cell_count} configured</span></div>
+        <CardDescription>Live instances of your service, with their release and current state.</CardDescription>
       </CardHeader>
       {cells.length ? (
         <Table>
@@ -505,7 +448,7 @@ function CellsCard({ service, cells }: { service: Service; cells: Cell[] }) {
               <TableHead>State</TableHead>
               <TableHead>Release</TableHead>
               <TableHead>Started</TableHead>
-              <TableHead className="pr-6">Note</TableHead>
+              {hasNotes && <TableHead className="pr-6">Note</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody className="font-mono text-sm">
@@ -519,7 +462,7 @@ function CellsCard({ service, cells }: { service: Service; cells: Cell[] }) {
                   v{c.expand?.release?.version} <span className="text-muted-foreground">{shortSha(c.expand?.release?.commit_sha)}</span>
                 </TableCell>
                 <TableCell className="text-muted-foreground">{timeAgo(c.ready_at || c.created)}</TableCell>
-                <TableCell className="max-w-64 truncate pr-6 text-muted-foreground">{c.last_exit_reason}</TableCell>
+                {hasNotes && <TableCell className="max-w-64 truncate pr-6 text-muted-foreground" title={c.last_exit_reason}>{c.last_exit_reason}</TableCell>}
               </TableRow>
             ))}
           </TableBody>
@@ -688,7 +631,7 @@ function ScaleCard({ service }: { service: Service }) {
     if (next && !next.tiers.some((t) => t.id === tier)) setTier(next.tiers.find((t) => tierFits(t, runtime))?.id ?? "");
   };
   return (
-    <Card className="min-w-0">
+    <Card className="h-full min-w-0">
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><Box className="size-4 text-primary" />Compute & scale</CardTitle>
         <CardDescription>Choose the resources for each cell, then how many copies to run.</CardDescription>
@@ -725,7 +668,7 @@ function ScaleCard({ service }: { service: Service }) {
           </div>
         </div>
       </CardContent>
-      {(dirty || save.isPending) && <CardFooter className="flex-wrap justify-end gap-2 border-t">
+      {(dirty || save.isPending) && <CardFooter className="mt-auto flex-wrap justify-end gap-2 border-t">
         <span className="mr-auto text-xs text-muted-foreground">Unsaved resource changes</span>
         <Button
           variant="outline"
@@ -780,7 +723,7 @@ function BuildCard({ service }: { service: Service }) {
   });
   const repo = parseRepo(service.repo_url);
   return (
-    <Card className="min-w-0">
+    <Card className="h-full min-w-0">
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><Workflow className="size-4 text-primary" />Deployment workflow</CardTitle>
         <CardDescription>From source code to a running service. Changes apply on your next deploy.</CardDescription>
@@ -809,7 +752,7 @@ function BuildCard({ service }: { service: Service }) {
           </div>
         </div>
       </CardContent>
-      {(dirty || save.isPending) && <CardFooter className="flex-wrap justify-end gap-2 border-t">
+      {(dirty || save.isPending) && <CardFooter className="mt-auto flex-wrap justify-end gap-2 border-t">
         <span className="mr-auto text-xs text-muted-foreground">Saved changes apply on the next deploy</span>
         <Button variant="outline" disabled={save.isPending} onClick={reset}>Reset</Button>
         <Button disabled={(service.repo_url ? !ref.trim() : false) || !next.entrypoint || save.isPending} onClick={() => save.mutate()}>{save.isPending && <Loader2 className="animate-spin" />}Save workflow</Button>
@@ -883,7 +826,7 @@ function NetworkCard({ ns, service }: { ns: string; service: Service }) {
   });
   const selected = networks.data?.find((n) => n.id === network);
   return (
-    <Card className="min-w-0">
+    <Card className="h-full min-w-0">
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><NetworkIcon className="size-4 text-primary" />Private network</CardTitle>
         <CardDescription>Connect to other services using a private hostname. Network changes replace cells one at a time.</CardDescription>
@@ -908,7 +851,7 @@ function NetworkCard({ ns, service }: { ns: string; service: Service }) {
           </p>
         )}
       </CardContent>
-      {(network !== service.network || save.isPending) && <CardFooter className="justify-end gap-2 border-t">
+      {(network !== service.network || save.isPending) && <CardFooter className="mt-auto justify-end gap-2 border-t">
         <Button variant="outline" disabled={network === service.network || save.isPending} onClick={() => setNetwork(service.network)}>
           Reset
         </Button>
@@ -929,7 +872,7 @@ function VolumesCard({ ns, service }: { ns: string; service: Service }) {
   const pool = findTier(models.data, service.tier)?.model.pool;
   const free = (volumes.data ?? []).filter((v) => !v.service && v.desired_state === "present" && v.pool === pool);
   return (
-    <Card className="min-w-0">
+    <Card className="h-full min-w-0">
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><HardDrive className="size-4 text-primary" />Persistent storage</CardTitle>
         <CardDescription>
@@ -962,7 +905,7 @@ function VolumesCard({ ns, service }: { ns: string; service: Service }) {
           <p className="text-sm text-muted-foreground">No volumes attached.</p>
         )}
       </CardContent>
-      <CardFooter className="flex-wrap justify-between gap-3 border-t">
+      <CardFooter className="mt-auto flex-wrap justify-between gap-3 border-t">
         <span className="text-xs text-muted-foreground">{attached.length} {attached.length === 1 ? "volume" : "volumes"} attached</span>
         <Tooltip>
           <TooltipTrigger asChild>
