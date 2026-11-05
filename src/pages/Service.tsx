@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Copy, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
+import { Box, ChevronDown, Copy, HardDrive, Network as NetworkIcon, Terminal, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
 import { DynamicIcon, iconNames, type IconName } from "lucide-react/dynamic";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { privateName, useNetworks } from "@/pages/Networks";
@@ -293,11 +294,18 @@ export function ServicePage() {
 
         {runtime?.shell && <TabsContent value="shell" className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">{tab === "shell" && <ServiceShell serviceId={s.id} />}</TabsContent>}
 
-        <TabsContent value="settings" className="flex min-w-0 flex-col gap-6 px-4 pb-4 sm:px-6 sm:pb-6">
-          {!runtime?.application && <BuildCard service={s} />}
-          <ScaleCard service={s} />
-          <VolumesCard ns={ns} service={s} />
-          <NetworkCard ns={ns} service={s} />
+        <TabsContent value="settings" className="flex min-w-0 flex-col gap-8 px-4 pb-4 sm:px-6 sm:pb-6">
+          <div className={cn("grid items-start gap-5", !runtime?.application && "xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]")}>
+            {!runtime?.application && <BuildCard service={s} />}
+            <ScaleCard service={s} />
+          </div>
+          <section className="flex min-w-0 flex-col gap-4">
+            <div><h2 className="text-base font-medium">Connections</h2><p className="mt-1 text-sm text-muted-foreground">The data and private services your application depends on.</p></div>
+            <div className="grid items-start gap-5 xl:grid-cols-2">
+              <VolumesCard ns={ns} service={s} />
+              <NetworkCard ns={ns} service={s} />
+            </div>
+          </section>
           {s.type === "web" && <HttpCard service={s} />}
           <DangerZone ns={ns} service={s} />
         </TabsContent>
@@ -680,12 +688,13 @@ function ScaleCard({ service }: { service: Service }) {
     if (next && !next.tiers.some((t) => t.id === tier)) setTier(next.tiers.find((t) => tierFits(t, runtime))?.id ?? "");
   };
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
-        <CardTitle>Scale</CardTitle>
-        <CardDescription>Changing the tier replaces cells one at a time, without downtime. Changing the count adds or removes cells.</CardDescription>
+        <CardTitle className="flex items-center gap-2"><Box className="size-4 text-primary" />Compute & scale</CardTitle>
+        <CardDescription>Choose the resources for each cell, then how many copies to run.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
+        <div className="flex items-center justify-between border-b pb-3 text-xs text-muted-foreground"><span>Resource allocation</span><span className="border px-2 py-1">Applies immediately</span></div>
         {groups.length > 1 ? (
           <ModelPicker models={groups} value={model?.id ?? ""} onChange={pickGroup} />
         ) : (
@@ -701,11 +710,11 @@ function ScaleCard({ service }: { service: Service }) {
         ) : (
           <p className="text-sm text-muted-foreground">This service's tier is no longer offered. Contact your administrator to change it.</p>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border bg-muted/30 p-4">
           <div>
-            <div className="font-medium">Cells</div>
+            <div className="text-sm font-medium">Running cells</div>
             {selected && (
-              <div className="font-mono text-sm text-muted-foreground">
+              <div className="mt-1 font-mono text-xs text-muted-foreground">
                 {formatCpu(selected.cpu * cells)} · {formatMemory(selected.memory_mb * cells)} in total
               </div>
             )}
@@ -716,10 +725,11 @@ function ScaleCard({ service }: { service: Service }) {
           </div>
         </div>
       </CardContent>
-      <CardFooter className="justify-end gap-2 border-t">
+      {(dirty || save.isPending) && <CardFooter className="flex-wrap justify-end gap-2 border-t">
+        <span className="mr-auto text-xs text-muted-foreground">Unsaved resource changes</span>
         <Button
           variant="outline"
-          disabled={!dirty}
+          disabled={!dirty || save.isPending}
           onClick={() => {
             setGroupId("");
             setTier(service.tier);
@@ -729,9 +739,9 @@ function ScaleCard({ service }: { service: Service }) {
           Reset
         </Button>
         <Button disabled={!dirty || !selected || save.isPending} onClick={() => save.mutate()}>
-          Apply
+          {save.isPending && <Loader2 className="animate-spin" />} Apply scaling
         </Button>
-      </CardFooter>
+      </CardFooter>}
     </Card>
   );
 }
@@ -770,59 +780,40 @@ function BuildCard({ service }: { service: Service }) {
   });
   const repo = parseRepo(service.repo_url);
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
-        <CardTitle>Build and run</CardTitle>
-        <CardDescription>What each deploy checks out, how it builds and how it starts. Changes take effect on the next deploy.</CardDescription>
+        <CardTitle className="flex items-center gap-2"><Workflow className="size-4 text-primary" />Deployment workflow</CardTitle>
+        <CardDescription>From source code to a running service. Changes apply on your next deploy.</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="grid gap-1.5">
-            <Label>{service.repo_url ? "Repository" : "Source file"}</Label>
-            <span className="truncate font-mono text-sm leading-9">{repo ? `${repo.host}/${repo.path}` : service.source_filename}</span>
+      <CardContent>
+        <div className="flex flex-col">
+          <div className="relative border-l border-primary/25 pb-6 pl-6 ml-3">
+            <span className="absolute -left-3 top-0 flex size-6 items-center justify-center border bg-card font-mono text-xs text-primary">1</span>
+            <h3 className="mb-3 text-sm font-medium">Source</h3>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+              <div className="min-w-0"><p className="text-xs text-muted-foreground">{service.repo_url ? "Repository" : "Source file"}</p><p className="mt-2 break-all font-mono text-xs">{repo ? `${repo.host}/${repo.path}` : service.source_filename}</p></div>
+              {service.repo_url && <div className="grid gap-1.5"><Label htmlFor="build-ref" className="text-xs">Branch or tag</Label><Input id="build-ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} /></div>}
+            </div>
           </div>
-          {service.repo_url && (
-          <div className="grid gap-1.5">
-            <Label htmlFor="build-ref">Branch or tag</Label>
-            <Input id="build-ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} />
+          <div className="relative ml-3 border-l border-primary/25 pb-6 pl-6">
+            <span className="absolute -left-3 top-0 flex size-6 items-center justify-center border bg-card font-mono text-xs text-primary">2</span>
+            <div className="mb-3 flex items-baseline gap-2"><Label htmlFor="build-script">Build</Label><span className="text-xs text-muted-foreground">Optional</span></div>
+            <Textarea id="build-script" className="min-h-28 bg-muted/20 font-mono text-sm" placeholder={runtime?.example_build_script} value={buildScript} onChange={(e) => setBuildScript(e.target.value)} spellCheck={false} />
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Runs after checkout with your environment variables. A failing command stops the deploy.</p>
           </div>
-          )}
-        </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor="build-script" className="flex items-baseline gap-2">
-            Build script <span className="text-xs font-normal text-muted-foreground">Optional</span>
-          </Label>
-          <Textarea
-            id="build-script"
-            className="min-h-24 font-mono text-sm"
-            placeholder={runtime?.example_build_script}
-            value={buildScript}
-            onChange={(e) => setBuildScript(e.target.value)}
-            spellCheck={false}
-          />
-          <p className="text-xs text-muted-foreground">Runs after each checkout, in the working directory, with your environment variables. A failing command fails the deploy.</p>
-        </div>
-        <div className="grid gap-1.5">
-          <Label htmlFor="build-entrypoint">Entrypoint</Label>
-          <Input
-            id="build-entrypoint"
-            className="font-mono"
-            placeholder={runtime?.example_entrypoint || "./start.sh"}
-            value={entrypoint}
-            onChange={(e) => setEntrypoint(e.target.value)}
-            spellCheck={false}
-          />
-          <p className="text-xs text-muted-foreground">The command that starts your service, run from the working directory.</p>
+          <div className="relative ml-3 pl-6">
+            <span className="absolute -left-3 top-0 flex size-6 items-center justify-center border bg-card font-mono text-xs text-primary">3</span>
+            <Label htmlFor="build-entrypoint" className="mb-3">Run</Label>
+            <div className="relative"><Terminal className="absolute left-3 top-2 size-4 text-muted-foreground" /><Input id="build-entrypoint" className="pl-9 font-mono" placeholder={runtime?.example_entrypoint || "./start.sh"} value={entrypoint} onChange={(e) => setEntrypoint(e.target.value)} spellCheck={false} /></div>
+            <p className="mt-2 text-xs text-muted-foreground">The command that starts your service, from its working directory.</p>
+          </div>
         </div>
       </CardContent>
-      <CardFooter className="justify-end gap-2 border-t">
-        <Button variant="outline" disabled={!dirty} onClick={reset}>
-          Reset
-        </Button>
-        <Button disabled={!dirty || (service.repo_url ? !ref.trim() : false) || !next.entrypoint || save.isPending} onClick={() => save.mutate()}>
-          Save
-        </Button>
-      </CardFooter>
+      {(dirty || save.isPending) && <CardFooter className="flex-wrap justify-end gap-2 border-t">
+        <span className="mr-auto text-xs text-muted-foreground">Saved changes apply on the next deploy</span>
+        <Button variant="outline" disabled={save.isPending} onClick={reset}>Reset</Button>
+        <Button disabled={(service.repo_url ? !ref.trim() : false) || !next.entrypoint || save.isPending} onClick={() => save.mutate()}>{save.isPending && <Loader2 className="animate-spin" />}Save workflow</Button>
+      </CardFooter>}
     </Card>
   );
 }
@@ -854,36 +845,21 @@ function HttpCard({ service }: { service: Service }) {
     save.mutate({ id, next });
   };
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
-        <CardTitle>HTTP</CardTitle>
-        <CardDescription>Handlers that see each request on the public route before it reaches your service.</CardDescription>
+        <div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />Public traffic</CardTitle><span className="text-xs text-muted-foreground">Changes save automatically</span></div>
+        <CardDescription>Control how HTTP requests are handled before they reach your service.</CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <CardContent className="grid gap-3 lg:grid-cols-3">
         {rows.map((c) => {
           const enabled = on.has(c.id);
           const pending = save.isPending && save.variables?.id === c.id;
           return (
-            <label
-              key={c.id}
-              className={cn(
-                "flex cursor-pointer items-start gap-3 border p-4 transition-colors hover:bg-muted/40 has-disabled:cursor-not-allowed",
-                enabled && "border-primary bg-primary/5 hover:bg-primary/10",
-              )}
-            >
-              <Checkbox className="mt-0.5" checked={enabled} disabled={save.isPending} onCheckedChange={(v) => toggle(c.id, v === true)} />
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="text-sm font-medium">{c.name}</span>
-                {c.description && <span className="text-xs text-muted-foreground">{c.description}</span>}
-              </span>
-              {pending ? (
-                <Loader2 className="size-5 shrink-0 animate-spin text-muted-foreground" />
-              ) : (
-                iconNames.includes(c.icon as IconName) && (
-                  <DynamicIcon name={c.icon as IconName} className={cn("size-5 shrink-0", enabled ? "text-primary" : "text-muted-foreground")} />
-                )
-              )}
-            </label>
+            <div key={c.id} className="flex items-center gap-3 border p-4">
+              {pending ? <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" /> : iconNames.includes(c.icon as IconName) ? <DynamicIcon name={c.icon as IconName} className={cn("size-4 shrink-0", enabled ? "text-primary" : "text-muted-foreground")} /> : <Globe className="size-4 shrink-0 text-muted-foreground" />}
+              <div className="min-w-0 flex-1"><Label htmlFor={`edge-${c.id}`} className="text-sm">{c.name}</Label>{c.description && <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{c.description}</p>}</div>
+              <Switch id={`edge-${c.id}`} checked={enabled} disabled={save.isPending} onCheckedChange={(v) => toggle(c.id, v)} />
+            </div>
           );
         })}
       </CardContent>
@@ -907,18 +883,18 @@ function NetworkCard({ ns, service }: { ns: string; service: Service }) {
   });
   const selected = networks.data?.find((n) => n.id === network);
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
-        <CardTitle>Private network</CardTitle>
-        <CardDescription>Services in the same network reach each other by name. Changing it replaces cells one at a time, without downtime.</CardDescription>
+        <CardTitle className="flex items-center gap-2"><NetworkIcon className="size-4 text-primary" />Private network</CardTitle>
+        <CardDescription>Connect to other services using a private hostname. Network changes replace cells one at a time.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
         {networks.data?.length ? (
           <>
             <NetworkSelect networks={networks.data} value={network} onChange={setNetwork} />
             {selected && (
-              <p className="text-sm text-muted-foreground">
-                Reachable at <span className="font-mono text-foreground">{privateName(service.name, selected.name)}</span>
+              <p className="mt-2 border bg-muted/30 p-3 text-xs text-muted-foreground">
+                {network === service.network ? "Private hostname" : "Hostname after applying"}<span className="mt-1 block break-all font-mono text-foreground">{privateName(service.name, selected.name)}</span>
               </p>
             )}
           </>
@@ -932,14 +908,14 @@ function NetworkCard({ ns, service }: { ns: string; service: Service }) {
           </p>
         )}
       </CardContent>
-      <CardFooter className="justify-end gap-2 border-t">
-        <Button variant="outline" disabled={network === service.network} onClick={() => setNetwork(service.network)}>
+      {(network !== service.network || save.isPending) && <CardFooter className="justify-end gap-2 border-t">
+        <Button variant="outline" disabled={network === service.network || save.isPending} onClick={() => setNetwork(service.network)}>
           Reset
         </Button>
         <Button disabled={network === service.network || save.isPending} onClick={() => save.mutate()}>
-          Apply
+          {save.isPending && <Loader2 className="animate-spin" />} Apply network
         </Button>
-      </CardFooter>
+      </CardFooter>}
     </Card>
   );
 }
@@ -953,11 +929,11 @@ function VolumesCard({ ns, service }: { ns: string; service: Service }) {
   const pool = findTier(models.data, service.tier)?.model.pool;
   const free = (volumes.data ?? []).filter((v) => !v.service && v.desired_state === "present" && v.pool === pool);
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
-        <CardTitle>Volumes</CardTitle>
+        <CardTitle className="flex items-center gap-2"><HardDrive className="size-4 text-primary" />Persistent storage</CardTitle>
         <CardDescription>
-          Persistent storage mounted into the service. With a volume the service runs at most one cell, and deploys restart it.{" "}
+          Data that survives deploys. Attached volumes limit the service to one cell.{" "}
           <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">
             Manage volumes
           </Link>
@@ -966,10 +942,10 @@ function VolumesCard({ ns, service }: { ns: string; service: Service }) {
       <CardContent className="flex flex-col gap-2">
         {attached.length ? (
           attached.map((v) => (
-            <div key={v.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border px-3 py-2 text-sm">
-              <div className="flex flex-col">
+            <div key={v.id} className="flex flex-wrap items-center justify-between gap-3 border bg-muted/20 p-3 text-sm">
+              <div className="flex min-w-0 flex-col gap-1">
                 <span>
-                  <span className="font-mono">/srv/{v.mount_path}</span>
+                  <span className="break-all font-mono">/srv/{v.mount_path}</span>
                   <span className="text-muted-foreground"> · {v.name}</span>
                 </span>
                 <span className="text-xs text-muted-foreground">{volumeUsage(v)}</span>
@@ -986,7 +962,8 @@ function VolumesCard({ ns, service }: { ns: string; service: Service }) {
           <p className="text-sm text-muted-foreground">No volumes attached.</p>
         )}
       </CardContent>
-      <CardFooter className="justify-end border-t">
+      <CardFooter className="flex-wrap justify-between gap-3 border-t">
+        <span className="text-xs text-muted-foreground">{attached.length} {attached.length === 1 ? "volume" : "volumes"} attached</span>
         <Tooltip>
           <TooltipTrigger asChild>
             <span>
@@ -1020,16 +997,16 @@ function DangerZone({ ns, service }: { ns: string; service: Service }) {
     onError: (e: any) => toast.error(e.message),
   });
   return (
-    <Card className="border-destructive/40">
-      <CardHeader>
-        <CardTitle>Delete service</CardTitle>
+    <Card className="min-w-0 gap-4 border-destructive/30 bg-destructive/3 ring-destructive/20 sm:flex-row sm:items-center sm:justify-between">
+      <CardHeader className="min-w-0 flex-1">
+        <CardTitle className="text-sm">Danger zone</CardTitle>
         <CardDescription>Stops every cell and removes the service, its releases, deployments and environment variables. This can't be undone.</CardDescription>
       </CardHeader>
-      <CardFooter className="justify-end border-t border-destructive/20">
+      <div className="shrink-0 px-4">
         <Dialog>
           <DialogTrigger asChild>
             <Button variant="destructive">
-              <Trash2 /> Delete
+              <Trash2 /> Delete service
             </Button>
           </DialogTrigger>
           <DialogContent>
@@ -1059,7 +1036,7 @@ function DangerZone({ ns, service }: { ns: string; service: Service }) {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </CardFooter>
+      </div>
     </Card>
   );
 }
