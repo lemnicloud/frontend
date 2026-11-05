@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Boxes, Check, ChevronsUpDown, GitBranch, HardDrive, Network, Plus, Settings, UserRound, Users } from "lucide-react";
+import { Activity, ArrowLeft, Boxes, Check, ChevronsUpDown, GitBranch, HardDrive, Network, Plus, Settings, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Namespace } from "@/lib/pb";
 import { fileURL, Mark, namespacePicture, useAccount } from "@/components/mark";
@@ -39,11 +39,15 @@ export function useNamespaces() {
   });
 }
 
+/** The namespace open before Profile, so Back returns there. */
+let lastNamespace = "";
+
 export function AppSidebar() {
   const { ns } = useParams({ strict: false }) as { ns?: string };
   const path = useRouterState({ select: (s) => s.location.pathname });
   const namespaces = useNamespaces();
   const current = namespaces.data?.find((n) => n.slug === ns);
+  if (ns) lastNamespace = ns;
 
   const nav = [
     { label: "Services", icon: Boxes, to: "/ns/$ns" as const, match: (p: string) => p === `/app/ns/${ns}` || p.includes("/services/") || p.endsWith("/new") },
@@ -58,7 +62,7 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <NamespaceSwitcher namespaces={namespaces.data ?? []} current={current} />
+        {ns ? <NamespaceSwitcher namespaces={namespaces.data ?? []} current={current} /> : <ProfileBack namespaces={namespaces.data ?? []} />}
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
@@ -92,6 +96,26 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarRail />
     </Sidebar>
+  );
+}
+
+function ProfileBack({ namespaces }: { namespaces: Namespace[] }) {
+  const navigate = useNavigate();
+  const user = useAccount();
+  const remembered = lastNamespace && (!namespaces.length || namespaces.some((n) => n.slug === lastNamespace)) ? lastNamespace : "";
+  const slug = remembered || user?.handle || "";
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton size="lg" tooltip="Back" disabled={!slug} onClick={() => navigate({ to: "/ns/$ns", params: { ns: slug } })}>
+          <ArrowLeft />
+          <div className="grid flex-1 text-left leading-tight">
+            <span className="truncate text-sm font-semibold">Back</span>
+            {slug && <span className="truncate font-mono text-xs text-muted-foreground">{slug}</span>}
+          </div>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
   );
 }
 
