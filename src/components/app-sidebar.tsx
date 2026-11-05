@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Boxes, Check, ChevronsUpDown, GitBranch, HardDrive, Network, Plus, Settings, Users } from "lucide-react";
+import { Activity, Boxes, Check, ChevronsUpDown, GitBranch, HardDrive, Network, Plus, Settings, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Namespace } from "@/lib/pb";
-import { Mark, namespacePicture, useAccount } from "@/components/mark";
+import { fileURL, Mark, namespacePicture, useAccount } from "@/components/mark";
 import { SLUG, toSlug } from "@/lib/format";
 import { usePlatformInfo } from "@/components/service-controls";
 import {
@@ -45,17 +45,15 @@ export function AppSidebar() {
   const namespaces = useNamespaces();
   const current = namespaces.data?.find((n) => n.slug === ns);
 
-  const nav = ns
-    ? [
-        { label: "Services", icon: Boxes, to: "/ns/$ns", match: (p: string) => p === `/app/ns/${ns}` || p.includes("/services/") || p.endsWith("/new") },
-        { label: "Repositories", icon: GitBranch, to: "/ns/$ns/repositories", match: (p: string) => p.endsWith("/repositories") },
-        { label: "Volumes", icon: HardDrive, to: "/ns/$ns/volumes", match: (p: string) => p.endsWith("/volumes") },
-        { label: "Networks", icon: Network, to: "/ns/$ns/networks", match: (p: string) => p.endsWith("/networks") },
-        { label: "Activity", icon: Activity, to: "/ns/$ns/activity", match: (p: string) => p.endsWith("/activity") },
-        { label: "Members", icon: Users, to: "/ns/$ns/members", match: (p: string) => p.endsWith("/members") },
-        { label: "Settings", icon: Settings, to: "/ns/$ns/settings", match: (p: string) => p.endsWith("/settings") },
-      ]
-    : [];
+  const nav = [
+    { label: "Services", icon: Boxes, to: "/ns/$ns" as const, match: (p: string) => p === `/app/ns/${ns}` || p.includes("/services/") || p.endsWith("/new") },
+    { label: "Repositories", icon: GitBranch, to: "/ns/$ns/repositories" as const, match: (p: string) => p.endsWith("/repositories") },
+    { label: "Volumes", icon: HardDrive, to: "/ns/$ns/volumes" as const, match: (p: string) => p.endsWith("/volumes") },
+    { label: "Networks", icon: Network, to: "/ns/$ns/networks" as const, match: (p: string) => p.endsWith("/networks") },
+    { label: "Activity", icon: Activity, to: "/ns/$ns/activity" as const, match: (p: string) => p.endsWith("/activity") },
+    ...(current && current.kind !== "personal" ? [{ label: "Members", icon: Users, to: "/ns/$ns/members" as const, match: (p: string) => p.endsWith("/members") }] : []),
+    { label: "Settings", icon: Settings, to: "/ns/$ns/settings" as const, match: (p: string) => p.endsWith("/settings") },
+  ];
 
   return (
     <Sidebar collapsible="icon">
@@ -64,19 +62,30 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Namespace</SidebarGroupLabel>
+          <SidebarGroupLabel>{ns ? "Namespace" : "Account"}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {nav.map((item) => (
-                <SidebarMenuItem key={item.label}>
-                  <SidebarMenuButton asChild isActive={item.match(path)} tooltip={item.label}>
-                    <Link to={item.to} params={{ ns: ns! }}>
-                      <item.icon />
-                      <span>{item.label}</span>
+              {ns ? (
+                nav.map((item) => (
+                  <SidebarMenuItem key={item.label}>
+                    <SidebarMenuButton asChild isActive={item.match(path)} tooltip={item.label}>
+                      <Link to={item.to} params={{ ns }}>
+                        <item.icon />
+                        <span>{item.label}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))
+              ) : (
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive tooltip="Profile">
+                    <Link to="/account">
+                      <UserRound />
+                      <span>Profile</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
-              ))}
+              )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -100,11 +109,16 @@ function NamespaceSwitcher({ namespaces, current }: { namespaces: Namespace[]; c
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent">
-                <Mark src={current ? namespacePicture(current, user) : ""} label={current?.slug ?? "a"} className="size-8 text-sm" />
+                <Mark
+                  src={current ? namespacePicture(current, user) : fileURL(user, user?.avatar)}
+                  label={current?.slug ?? user?.name ?? user?.handle ?? "a"}
+                  letters={current ? 1 : 2}
+                  className="size-8 text-sm"
+                />
                 <div className="grid flex-1 text-left leading-tight">
-                  <span className="truncate font-mono text-sm font-semibold">{current?.slug ?? "angelcloud"}</span>
+                  <span className={`truncate text-sm font-semibold ${current ? "font-mono" : ""}`}>{current?.slug ?? user?.name ?? "Account"}</span>
                   <span className="truncate text-xs text-muted-foreground">
-                    {current ? (current.kind === "personal" ? "Personal namespace" : "Shared namespace") : "Choose a namespace"}
+                    {current ? (current.kind === "personal" ? "Personal namespace" : "Shared namespace") : user?.handle ? `@${user.handle}` : "Account"}
                   </span>
                 </div>
                 <ChevronsUpDown className="ml-auto size-4" />

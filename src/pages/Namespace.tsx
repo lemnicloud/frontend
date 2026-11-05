@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, Navigate, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GitCommitHorizontal, Loader2, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
@@ -103,13 +103,14 @@ export function MembersPage() {
   const myRole = members.data?.find((m) => m.user === me?.id)?.role;
   const canManage = namespace.data?.kind === "shared" && (myRole === "owner" || myRole === "admin");
   const ownerCount = members.data?.filter((m) => m.role === "owner").length ?? 0;
+  if (namespace.data?.kind === "personal") return <Navigate to="/ns/$ns" params={{ ns }} replace />;
   return (
     <div className="flex w-full flex-col gap-6 p-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl">Members</h1>
           <p className="mt-1 text-muted-foreground">
-            {namespace.data?.kind === "personal" ? "Personal namespace can't have external members." : `Members of ${ns}.`}
+            Members of {ns}.
           </p>
         </div>
         {canManage && (
