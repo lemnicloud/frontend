@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, LayoutDashboard, Settings2, SlidersHorizontal, Box, ChevronDown, Copy, HardDrive, Network as NetworkIcon, Terminal, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
+import { Activity, LayoutDashboard, Settings2, SlidersHorizontal, Box, ChevronDown, HardDrive, Network as NetworkIcon, Terminal, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
 import { DynamicIcon, iconNames, type IconName } from "lucide-react/dynamic";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { pb, serviceHost, type Cell, type Deployment, type EdgeConfig, type EnvVar, type Service, type Volume } from "@/lib/pb";
+import { pb, currentUser, serviceHost, type MemberInfo, type Cell, type Deployment, type EdgeConfig, type EnvVar, type Service, type Volume } from "@/lib/pb";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
 import { allRuntimes, applyRequired, CellStepper, EnvEditor, envPayload, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
@@ -870,6 +870,12 @@ function NetworkCard({ ns, service }: { ns: string; service: Service }) {
 function VolumesCard({ ns, service }: { ns: string; service: Service }) {
   const volumes = useVolumes(service.namespace);
   const models = useModels();
+  const members = useQuery({
+    queryKey: ["members", service.namespace],
+    queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${service.namespace}/members`, {}),
+  });
+  const role = members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
+  const canBrowse = !!role && role !== "viewer";
   const [attaching, setAttaching] = useState(false);
   const [detaching, setDetaching] = useState<Volume | null>(null);
   const attached = (volumes.data ?? []).filter((v) => v.service === service.id);
@@ -897,8 +903,13 @@ function VolumesCard({ ns, service }: { ns: string; service: Service }) {
                 </span>
                 <span className="text-xs text-muted-foreground">{volumeUsage(v)}</span>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <VolumeState volume={v} />
+                {canBrowse && (v.status === "ready" && v.desired_state !== "deleted" ? (
+                  <Button variant="outline" size="sm" asChild>
+                    <Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }}>Browse files</Link>
+                  </Button>
+                ) : <Button variant="outline" size="sm" disabled title="Volume must be ready to browse files">Browse files</Button>)}
                 <Button variant="ghost" size="sm" onClick={() => setDetaching(v)}>
                   Detach
                 </Button>
@@ -963,19 +974,7 @@ function DangerZone({ ns, service }: { ns: string; service: Service }) {
                 Type <span className="font-mono text-foreground">{service.name}</span> to confirm.
               </DialogDescription>
             </DialogHeader>
-            <div className="flex items-center gap-2">
-              <Input className="font-mono" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoFocus />
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => {
-                  navigator.clipboard?.writeText(service.name);
-                }}
-                aria-label="Copy name"
-              >
-                <Copy />
-              </Button>
-            </div>
+            <Input className="font-mono" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoFocus />
             <DialogFooter>
               <Button variant="destructive" disabled={confirm !== service.name || remove.isPending} onClick={() => remove.mutate()}>
                 Delete service

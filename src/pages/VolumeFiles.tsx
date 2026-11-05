@@ -584,8 +584,7 @@ export function VolumeFilesPage() {
       {volume?.service && (
         <p className="border border-warning/30 bg-warning/5 p-3 text-sm">
           This volume is attached to a service. File changes take effect
-          immediately and may disrupt the application. Database files require
-          application-aware backups.
+          immediately and may disrupt the application.
         </p>
       )}
       {namespace.isError || volumes.isError || members.isError ? (
@@ -704,9 +703,6 @@ export function VolumeFilesPage() {
             <Button variant="ghost" size="sm" onClick={() => setDesc(!desc)}>
               {desc ? "Descending" : "Ascending"}
             </Button>
-            <span className="text-xs text-muted-foreground">
-              Hidden files included
-            </span>
             {selected.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
                 <span className="text-xs text-muted-foreground">
