@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Boxes, Check, ChevronsUpDown, GitBranch, HardDrive, Network, Plus, Settings } from "lucide-react";
+import { Activity, Boxes, Check, ChevronsUpDown, GitBranch, HardDrive, Network, Plus, Settings, Users } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Namespace } from "@/lib/pb";
 import { Mark, namespacePicture, useAccount } from "@/components/mark";
