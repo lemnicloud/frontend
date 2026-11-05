@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { GitCommitHorizontal, Trash2 } from "lucide-react";
+import { GitCommitHorizontal, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { currentUser, pb, type Deployment, type Member, type Namespace, type Service } from "@/lib/pb";
 import { formatCpu, formatCreditsTrimmed, formatMemory, shortSha, timeAgo } from "@/lib/format";
@@ -17,6 +17,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 /** Every deployment in the namespace, newest first. */
 export function ActivityPage() {
@@ -90,18 +92,30 @@ export function MembersPage() {
   const { ns } = useParams({ from: "/shell/ns/$ns/members" });
   const namespace = useNamespace(ns);
   const nsId = namespace.data?.id;
+  const me = currentUser();
+  const [adding, setAdding] = useState(false);
   const members = useQuery({
     queryKey: ["members", nsId],
     enabled: !!nsId,
     queryFn: () => pb.collection("namespace_members").getFullList<Member>({ filter: pb.filter("namespace = {:n}", { n: nsId }), expand: "user", sort: "role" }),
   });
+  const myRole = members.data?.find((m) => m.user === me?.id)?.role;
+  const canManage = namespace.data?.kind === "shared" && (myRole === "owner" || myRole === "admin");
+  const ownerCount = members.data?.filter((m) => m.role === "owner").length ?? 0;
   return (
     <div className="flex w-full flex-col gap-6 p-6">
-      <div>
-        <h1 className="text-2xl">Members</h1>
-        <p className="mt-1 text-muted-foreground">
-          {namespace.data?.kind === "personal" ? "A personal namespace has exactly one member: you. Share services by moving them to a shared namespace." : `Who can use ${ns}, and how.`}
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl">Members</h1>
+          <p className="mt-1 text-muted-foreground">
+            {namespace.data?.kind === "personal" ? "A personal namespace has exactly one member: you. Share services by moving them to a shared namespace." : `Who can use ${ns}, and how.`}
+          </p>
+        </div>
+        {canManage && (
+          <Button size="lg" onClick={() => setAdding(true)}>
+            <UserPlus /> Add member
+          </Button>
+        )}
       </div>
       <Card className="gap-0 py-0">
         <Table>
@@ -119,15 +133,166 @@ export function MembersPage() {
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="pr-6 text-right">
-                  <span className="border px-2 py-0.5 text-xs capitalize">{m.role}</span>
+                <TableCell className="w-48 text-right">
+                  <MemberRole member={m} myRole={myRole} lastOwner={m.role === "owner" && ownerCount === 1} />
+                </TableCell>
+                <TableCell className="w-12 pr-4 text-right">
+                  <RemoveMember member={m} myRole={myRole} lastOwner={m.role === "owner" && ownerCount === 1} />
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </Card>
+      {nsId && <AddMember namespaceID={nsId} canAddOwner={myRole === "owner"} open={adding} onOpenChange={setAdding} />}
     </div>
+  );
+}
+
+const memberRoles: Member["role"][] = ["owner", "admin", "developer", "viewer"];
+
+function MemberRole({ member, myRole, lastOwner }: { member: Member; myRole?: Member["role"]; lastOwner: boolean }) {
+  const qc = useQueryClient();
+  const canManage = myRole === "owner" || (myRole === "admin" && member.role !== "owner");
+  const roles = myRole === "owner" ? memberRoles : memberRoles.filter((role) => role !== "owner");
+  const change = useMutation({
+    mutationFn: (role: Member["role"]) => pb.collection("namespace_members").update<Member>(member.id, { role }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["members"] });
+      qc.invalidateQueries({ queryKey: ["namespaces"] });
+      toast.success("Updated member role");
+    },
+    onError: (e: any) => toast.error(e?.response?.message ?? e.message),
+  });
+  if (!canManage) return <span className="border px-2 py-0.5 text-xs capitalize">{member.role}</span>;
+  return (
+    <Select value={member.role} disabled={change.isPending} onValueChange={(role) => role !== member.role && change.mutate(role as Member["role"])}>
+      <SelectTrigger size="sm" className="ml-auto capitalize" aria-label={`Role for ${member.expand?.user?.handle ?? member.user}`}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent align="end">
+        {roles.map((role) => (
+          <SelectItem key={role} value={role} disabled={lastOwner && role !== "owner"} className="capitalize">
+            {role}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function RemoveMember({ member, myRole, lastOwner }: { member: Member; myRole?: Member["role"]; lastOwner: boolean }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const canRemove = (myRole === "owner" || (myRole === "admin" && member.role !== "owner")) && !lastOwner;
+  const handle = member.expand?.user?.handle ?? member.user;
+  const remove = useMutation({
+    mutationFn: () => pb.collection("namespace_members").delete(member.id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["members"] });
+      qc.invalidateQueries({ queryKey: ["namespaces"] });
+      toast.success(`Removed @${handle}`);
+      setOpen(false);
+    },
+    onError: (e: any) => toast.error(e?.response?.message ?? e.message),
+  });
+  if (!canRemove) return null;
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label={`Remove @${handle}`}>
+          <Trash2 />
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Remove @{handle}?</DialogTitle>
+          <DialogDescription>They will immediately lose access to this namespace and its services.</DialogDescription>
+        </DialogHeader>
+        <DialogFooter showCloseButton>
+          <Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate()}>
+            Remove member
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AddMember({ namespaceID, canAddOwner, open, onOpenChange }: { namespaceID: string; canAddOwner: boolean; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const qc = useQueryClient();
+  const [handle, setHandle] = useState("");
+  const [role, setRole] = useState<Member["role"]>("developer");
+  const add = useMutation({
+    mutationFn: () =>
+      pb.send<Member>(`/api/namespaces/${namespaceID}/members`, {
+        method: "POST",
+        body: { handle: handle.trim(), role },
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["members"] });
+      qc.invalidateQueries({ queryKey: ["namespaces"] });
+      toast.success(`Added @${handle.trim().replace(/^@/, "")}`);
+      setHandle("");
+      setRole("developer");
+      onOpenChange(false);
+    },
+    onError: (e: any) => toast.error(e?.response?.message ?? e.message),
+  });
+  const roles = canAddOwner ? memberRoles : memberRoles.filter((value) => value !== "owner");
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
+          setHandle("");
+          setRole("developer");
+        }
+        onOpenChange(next);
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Add a member</DialogTitle>
+          <DialogDescription>They need an existing AngelCloud account. Enter their exact handle.</DialogDescription>
+        </DialogHeader>
+        <form
+          className="grid gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (handle.trim()) add.mutate();
+          }}
+        >
+          <div className="grid gap-2">
+            <Label htmlFor="member-handle">Handle</Label>
+            <Input id="member-handle" value={handle} onChange={(event) => setHandle(event.target.value)} placeholder="@username" autoComplete="off" autoFocus />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="member-role">Role</Label>
+            <Select value={role} onValueChange={(value) => setRole(value as Member["role"])}>
+              <SelectTrigger id="member-role" className="w-full capitalize">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {roles.map((value) => (
+                  <SelectItem key={value} value={value} className="capitalize">
+                    {value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Owners manage everything. Admins manage members and domains. Developers deploy services. Viewers have read-only access.
+            </p>
+          </div>
+          <DialogFooter showCloseButton>
+            <Button type="submit" disabled={!handle.trim() || add.isPending}>
+              Add member
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
