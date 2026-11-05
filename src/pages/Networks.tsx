@@ -1,18 +1,17 @@
 import { useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Network as NetworkIcon, Plus, Trash2 } from "lucide-react";
+import { Copy, Loader2, MoreHorizontal, Network as NetworkIcon, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Network, type Service } from "@/lib/pb";
 import { checkRange, rangesOverlap, suggestRange, toServiceName } from "@/lib/format";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 /** The networks of a namespace, by name. */
 export function useNetworks(nsId?: string) {
@@ -37,12 +36,6 @@ export function NetworksPage() {
   const networkLimit = usage.data?.limits.networks;
   const networksUsed = usage.data?.used.networks ?? networks.data?.length ?? 0;
   const atNetworkLimit = networkLimit !== undefined && networksUsed >= networkLimit;
-  const networkLimitNote =
-    networkLimit === 0
-      ? "This namespace can't have a network."
-      : atNetworkLimit
-        ? `This namespace can have ${networkLimit === 1 ? "1 network" : `${networkLimit} networks`}.`
-        : "";
   const services = useQuery({
     queryKey: ["services", nsId],
     enabled: !!nsId,
@@ -50,43 +43,47 @@ export function NetworksPage() {
   });
   const [creating, setCreating] = useState(false);
 
+  const canCreate = !!nsId && networks.isSuccess && usage.isSuccess && !atNetworkLimit;
+
   return (
-    <div className="flex w-full flex-col gap-6 p-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="flex w-full flex-col gap-8 py-4 sm:py-6 lg:py-8">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl">Networks</h1>
-          <p className="mt-1 max-w-2xl text-muted-foreground">Services communicate privately via DNS within their network, with isolation across networks.</p>
-          {networkLimitNote && <p className="mt-2 text-sm text-muted-foreground">{networkLimitNote}</p>}
+          <h1 className="text-2xl font-medium">Networks</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Connect services privately with internal DNS. Each network is isolated from the others.</p>
         </div>
-        {!!networks.data?.length && (
-          <Button size="lg" disabled={atNetworkLimit} onClick={() => setCreating(true)}>
+        <div className="flex flex-wrap items-center gap-3">
+          {usage.data && <span className="text-xs text-muted-foreground">{networkLimit === undefined ? `${networksUsed} networks used · no limit` : `${networksUsed} of ${networkLimit} networks used`}</span>}
+          <Button size="sm" disabled={!canCreate} onClick={() => setCreating(true)}>
             <Plus /> Create network
           </Button>
-        )}
+          {atNetworkLimit && <p className="w-full text-xs text-muted-foreground sm:text-right">Network limit reached</p>}
+          {usage.isError && <p role="alert" className="w-full text-xs text-destructive">Network limits couldn’t be loaded. <button className="underline" onClick={() => void usage.refetch()}>Retry</button></p>}
+        </div>
       </div>
 
-      {networks.isLoading ? (
-        <Skeleton className="h-40" />
+      {namespace.isError || networks.isError ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">
+          Networks couldn’t be loaded.
+          <Button variant="outline" size="sm" onClick={() => { void namespace.refetch(); void networks.refetch(); }}>Retry</Button>
+        </div>
+      ) : !nsId || networks.isLoading ? (
+        <Skeleton className="h-44" />
       ) : networks.data?.length ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
+        <div className="flex flex-col gap-5">
           {networks.data.map((n) => (
-            <NetworkCard key={n.id} ns={ns} network={n} services={(services.data ?? []).filter((s) => s.network === n.id)} />
+            <NetworkPanel key={n.id} ns={ns} network={n} services={(services.data ?? []).filter((s) => s.network === n.id)} servicesLoaded={services.isSuccess} servicesError={services.isError} onRetryServices={() => void services.refetch()} />
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-4 border border-dashed px-6 py-20 text-center">
-          <div className="brand-gradient flex size-12 items-center justify-center text-white">
-            <NetworkIcon className="size-6" />
+        <div className="flex flex-col items-center gap-4 border border-dashed px-6 py-16 text-center">
+          <div className="flex size-12 items-center justify-center border bg-muted/30">
+            <NetworkIcon className="size-5 text-muted-foreground" />
           </div>
           <div>
-            <h2 className="text-lg">No networks yet</h2>
-            <p className="mt-1 max-w-md text-sm text-muted-foreground">
-              Create a network to let services talk to each other privately, for example an API and the workers behind it.
-            </p>
+            <h2 className="text-base font-medium">No networks yet</h2>
+            <p className="mt-1 max-w-md text-sm text-muted-foreground">Create a network to connect your API, database, and workers privately. Add services when you create them or from their settings.</p>
           </div>
-          <Button disabled={atNetworkLimit} onClick={() => setCreating(true)}>
-            <Plus /> Create network
-          </Button>
         </div>
       )}
 
@@ -95,7 +92,7 @@ export function NetworksPage() {
   );
 }
 
-function NetworkCard({ ns, network, services }: { ns: string; network: Network; services: Service[] }) {
+function NetworkPanel({ ns, network, services, servicesLoaded, servicesError, onRetryServices }: { ns: string; network: Network; services: Service[]; servicesLoaded: boolean; servicesError: boolean; onRetryServices: () => void }) {
   const qc = useQueryClient();
   const remove = useMutation({
     mutationFn: () => pb.collection("networks").delete(network.id),
@@ -106,41 +103,61 @@ function NetworkCard({ ns, network, services }: { ns: string; network: Network; 
     },
     onError: (e: any) => toast.error(e?.response?.message ?? e.message),
   });
+
+  async function copyHostname(hostname: string) {
+    try {
+      await navigator.clipboard.writeText(hostname);
+      toast.success("Private hostname copied");
+    } catch {
+      toast.error("Couldn’t copy the hostname. Select and copy it manually.");
+    }
+  }
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="font-mono">{network.name}</CardTitle>
-        <CardDescription className="font-mono">{network.ip_range}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {services.length ? (
-          <ul className="flex flex-col gap-2 text-sm">
-            {services.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-baseline justify-between gap-x-4">
-                <Link to="/ns/$ns/services/$service" params={{ ns, service: s.name }} className="font-mono hover:underline">
-                  {s.name}
-                </Link>
-                <span className="font-mono text-xs text-muted-foreground">{privateName(s.name, network.name)}</span>
-              </li>
-            ))}
+    <section className="min-w-0 border bg-card" aria-labelledby={`network-${network.id}`}>
+      <div className="flex items-start justify-between gap-4 border-b p-4 sm:p-5">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center border bg-muted/30"><NetworkIcon className="size-4 text-muted-foreground" /></div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id={`network-${network.id}`} className="break-all font-mono text-sm font-medium">{network.name}</h2>
+              {servicesLoaded && <span className="border px-1.5 py-0.5 text-xs text-muted-foreground">{services.length} {services.length === 1 ? "service" : "services"}</span>}
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">Subnet <span className="ml-1 font-mono text-foreground">{network.ip_range}</span></p>
+          </div>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${network.name}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuItem variant="destructive" disabled={!servicesLoaded || services.length > 0 || remove.isPending} onSelect={() => remove.mutate()}><Trash2 />Delete network</DropdownMenuItem>
+            <p className="px-2 py-1 text-xs text-muted-foreground">{!servicesLoaded ? "Load attached services before deleting." : services.length > 0 ? "Remove attached services before deleting." : "Only empty networks can be deleted."}</p>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      {servicesError ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">Attached services couldn’t be loaded.<Button variant="outline" size="sm" onClick={onRetryServices}>Retry</Button></div>
+      ) : !servicesLoaded ? (
+        <div className="p-4"><Skeleton className="h-12" /></div>
+      ) : services.length ? (
+        <div>
+          <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1fr)_minmax(0,2fr)_2rem] gap-4 border-b bg-muted/30 px-5 py-2.5 text-xs text-muted-foreground sm:grid"><span>Service</span><span>Private hostname</span><span /></div>
+          <ul className="divide-y">
+            {services.map((s) => {
+              const hostname = privateName(s.name, network.name);
+              return (
+                <li key={s.id} className="grid grid-cols-[minmax(0,1fr)_2rem] items-center gap-x-4 gap-y-2 p-4 transition-colors hover:bg-muted/30 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_2rem] sm:px-5">
+                  <Link to="/ns/$ns/services/$service" params={{ ns, service: s.name }} className="min-w-0 break-all font-mono text-sm font-medium hover:underline">{s.name}</Link>
+                  <span className="col-start-1 row-start-2 select-text break-all font-mono text-xs text-muted-foreground sm:col-auto sm:row-auto">{hostname}</span>
+                  <Button variant="ghost" size="icon" className="col-start-2 row-start-1 row-span-2 size-8 sm:col-auto sm:row-auto sm:row-span-1" aria-label={`Copy ${hostname}`} title="Copy private hostname" onClick={() => void copyHostname(hostname)}><Copy className="size-3.5" /></Button>
+                </li>
+              );
+            })}
           </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">No services yet. Add one from its settings, or when you create it.</p>
-        )}
-      </CardContent>
-      <CardFooter className="justify-end border-t">
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span>
-              <Button variant="ghost" size="sm" disabled={services.length > 0 || remove.isPending} onClick={() => remove.mutate()}>
-                <Trash2 /> Delete
-              </Button>
-            </span>
-          </TooltipTrigger>
-          {services.length > 0 && <TooltipContent>Move or delete its services first.</TooltipContent>}
-        </Tooltip>
-      </CardFooter>
-    </Card>
+        </div>
+      ) : (
+        <div className="px-5 py-8"><p className="text-sm font-medium">No services attached</p><p className="mt-1 text-sm text-muted-foreground">Choose this network from a service’s settings or when creating a service.</p></div>
+      )}
+    </section>
   );
 }
 
