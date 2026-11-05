@@ -357,12 +357,12 @@ html {
 .freebsd-wordmark::after {
   content: "";
   position: absolute;
-  top: -0.12em;
-  width: 0.3em;
-  height: 0.32em;
+  top: 0;
+  width: 0.25em;
+  height: 0.25em;
   background: currentColor;
-  clip-path: polygon(0 0, 28% 24%, 56% 66%, 100% 100%, 12% 87%, 0 55%);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 0C2 10 9 17 23 24H8C1 17 0 8 2 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
   pointer-events: none;
 }
-.freebsd-wordmark::before { left: 0.04em; transform: rotate(-10deg); }
-.freebsd-wordmark::after { right: 0.02em; transform: scaleX(-1) rotate(-10deg); }
+.freebsd-wordmark::before { left: 0.06em; }
+.freebsd-wordmark::after { right: 0.12em; transform: scaleX(-1); }
