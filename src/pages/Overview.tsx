@@ -1,13 +1,14 @@
 import { useRef, useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Boxes, ExternalLink, GitBranch, GitCommitHorizontal, Lock, Package, Plus, Rocket, Search, Workflow } from "lucide-react";
+import { Activity, Boxes, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Lock, Package, Plus, Search, Workflow } from "lucide-react";
 import { pb, serviceHost, type Cell, type Deployment, type Namespace, type NamespaceUsage, type Model, type Service } from "@/lib/pb";
 import { parseRepo, shortSha, timeAgo } from "@/lib/format";
-import { serviceHealth, StatusLabel } from "@/components/status";
+import { serviceHealth, StatusLabel, type Health } from "@/components/status";
 import { allRuntimes, findTier, useModels, usePlatformInfo } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -34,6 +35,8 @@ export function OverviewPage() {
   const { ns } = useParams({ from: "/shell/ns/$ns" });
   const namespace = useNamespace(ns);
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<ServiceFilter>("all");
+  const [type, setType] = useState("all");
   const nsId = namespace.data?.id;
   const live = { enabled: !!nsId, refetchInterval: 3000 };
   const services = useQuery({
@@ -54,55 +57,73 @@ export function OverviewPage() {
   const models = useModels();
   const info = usePlatformInfo();
 
-  const list = (services.data ?? []).filter((s) => s.name.includes(query.toLowerCase()) || s.repo_url.includes(query));
+  const healthLoaded = cells.isSuccess && deployments.isSuccess && models.isSuccess;
+  const rows = (services.data ?? []).map((s) => {
+    const serviceCells = (cells.data ?? []).filter((c) => c.service === s.id);
+    const latest = deployments.data?.items.find((d) => d.service === s.id);
+    const tier = findTier(models.data, s.tier)?.tier;
+    const runtime = allRuntimes(models.data).find((r) => r.id === s.runtime);
+    const health = serviceHealth(s, serviceCells, latest, (namespace.data?.credits ?? 0) < 0 && (tier?.credits_per_hour ?? 0) > 0);
+    return { service: s, cells: serviceCells, latest, tier, runtime, health };
+  });
+  const search = query.trim().toLowerCase();
+  const list = rows.filter((r) =>
+    [r.service.name, r.service.repo_url, r.service.source_filename, r.runtime?.name].some((value) => value?.toLowerCase().includes(search)) &&
+    (type === "all" || r.service.type === type) &&
+    matchesFilter(r.health, filter),
+  );
+  const filtered = !!search || filter !== "all" || type !== "all";
 
   return (
-    <div className="flex w-full flex-col gap-6 p-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl">Services</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Services deployed in {ns} namespace.</p>
-        </div>
-        <Button asChild size="lg">
-          <Link to="/ns/$ns/new" params={{ ns }}>
-            <Plus /> New service
-          </Link>
-        </Button>
+    <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div><h1 className="text-2xl font-medium">Services</h1><p className="mt-1 text-sm text-muted-foreground">Your applications, workers, and databases in {ns}.</p></div>
+        <Button asChild><Link to="/ns/$ns/new" params={{ ns }}><Plus />New service</Link></Button>
       </div>
-      {!!services.data?.length && (
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="h-9 pl-9" placeholder="Search services" value={query} onChange={(e) => setQuery(e.target.value)} />
-        </div>
-      )}
-
-      {services.isLoading ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-44" />
-          ))}
-        </div>
-      ) : list.length ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
-          {list.map((s) => (
-            <ServiceCard
-              key={s.id}
-              ns={ns}
-              service={s}
-              cells={(cells.data ?? []).filter((c) => c.service === s.id)}
-              latest={deployments.data?.items.find((d) => d.service === s.id)}
-              tier={findTier(models.data, s.tier)?.tier}
-              balance={namespace.data?.credits}
-              app={s.repo_url ? undefined : allRuntimes(models.data).find((r) => r.id === s.runtime)?.name}
-              domain={info.data?.services_domain}
-            />
-          ))}
-        </div>
-      ) : (
-        <EmptyState ns={ns} filtered={!!query} />
-      )}
+      {namespace.isError || services.isError ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Services couldn’t be loaded.<Button size="sm" variant="outline" onClick={() => { void namespace.refetch(); void services.refetch(); }}>Retry</Button></div>
+      ) : !nsId || services.isLoading ? (
+        <div className="flex flex-col gap-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}</div>
+      ) : services.data?.length ? (
+        <>
+          <div className="grid grid-cols-2 border bg-card sm:grid-cols-5">
+            {serviceFilters.map((item) => (
+              <button key={item.id} type="button" aria-pressed={filter === item.id} disabled={item.id !== "all" && !healthLoaded} onClick={() => setFilter(item.id)} className={cn("relative flex min-w-0 flex-col gap-2 p-4 text-left last:col-span-2 sm:last:col-span-1 transition-colors hover:bg-muted/40 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 sm:p-5", filter === item.id && "bg-primary/5 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary")}>
+                <span className="flex items-center gap-2 text-xs text-muted-foreground"><span className={cn("size-1.5 shrink-0", item.tone)} aria-hidden />{item.label}</span>
+                <span className="font-mono text-2xl tabular-nums">{item.id === "all" || healthLoaded ? rows.filter((r) => matchesFilter(r.health, item.id)).length : "—"}</span>
+              </button>
+            ))}
+          </div>
+          {(cells.isError || deployments.isError || models.isError) && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-3 text-sm">Some status details couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => { void cells.refetch(); void deployments.refetch(); void models.refetch(); }}>Retry</Button></div>}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative min-w-48 flex-1 sm:max-w-md"><Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search services" className="pl-9" placeholder="Search name, repository, or runtime…" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
+            <Select value={type} onValueChange={setType}><SelectTrigger className="w-40" aria-label="Service type"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All types</SelectItem><SelectItem value="web">Web services</SelectItem><SelectItem value="private">Private services</SelectItem><SelectItem value="worker">Workers</SelectItem><SelectItem value="cron">Cron jobs</SelectItem></SelectContent></Select>
+            <span className="text-xs text-muted-foreground sm:ml-auto">{list.length} of {rows.length} services</span>
+            {filtered && <Button variant="ghost" size="sm" onClick={() => { setQuery(""); setFilter("all"); setType("all"); }}>Clear filters</Button>}
+          </div>
+          {list.length ? <div className="min-w-0 border bg-card">
+            <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] gap-5 border-b bg-muted/30 px-5 py-3 text-xs text-muted-foreground xl:grid"><span>Service</span><span>Status</span><span>Source / runtime</span><span>Cells / tier</span><span>Latest activity</span></div>
+            <ul className="divide-y">{list.map((row) => <ServiceRow key={row.service.id} ns={ns} {...row} runtime={row.runtime?.name} domain={info.data?.services_domain} healthLoaded={healthLoaded} cellsLoaded={cells.isSuccess} deploymentsLoaded={deployments.isSuccess} />)}</ul>
+          </div> : <EmptyState ns={ns} filtered />}
+        </>
+      ) : <EmptyState ns={ns} filtered={false} />}
     </div>
   );
+}
+
+type ServiceFilter = "all" | "ready" | "deploying" | "attention" | "inactive";
+const serviceFilters: { id: ServiceFilter; label: string; tone: string }[] = [
+  { id: "all", label: "All services", tone: "bg-primary" },
+  { id: "ready", label: "Ready", tone: "bg-success" },
+  { id: "deploying", label: "Deploying", tone: "bg-warning" },
+  { id: "attention", label: "Needs attention", tone: "bg-destructive" },
+  { id: "inactive", label: "Inactive", tone: "bg-muted-foreground" },
+];
+function matchesFilter(health: Health, filter: ServiceFilter) {
+  if (filter === "all") return true;
+  if (filter === "attention") return health === "degraded" || health === "failed" || health === "unpaid";
+  if (filter === "inactive") return health === "stopped" || health === "idle";
+  return health === filter;
 }
 
 // A long host is cut off in the card; hovering it then shows the whole host.
@@ -125,67 +146,26 @@ function HostLink({ host }: { host: string }) {
   );
 }
 
-function ServiceCard({ ns, service: s, cells, latest, tier, app, domain, balance }: { ns: string; service: Service; cells: Cell[]; latest?: Deployment; tier?: Model["tiers"][number]; app?: string; domain?: string; balance?: number }) {
+function ServiceRow({ ns, service: s, cells, latest, tier, runtime, domain, health, healthLoaded, cellsLoaded, deploymentsLoaded }: { ns: string; service: Service; cells: Cell[]; latest?: Deployment; tier?: Model["tiers"][number]; runtime?: string; domain?: string; health: Health; healthLoaded: boolean; cellsLoaded: boolean; deploymentsLoaded: boolean }) {
   const host = serviceHost(s, ns, domain);
   const repo = parseRepo(s.repo_url);
-  const health = serviceHealth(s, cells, latest, (balance ?? 0) < 0 && (tier?.credits_per_hour ?? 0) > 0);
   const running = cells.filter((c) => c.desired_state === "running" && c.actual_state === "running").length;
   return (
-    <Card className="group relative gap-0 py-0 transition-shadow hover:ring-foreground/25">
-      <Link to="/ns/$ns/services/$service" params={{ ns, service: s.name }} className="absolute inset-0 z-0" aria-label={`Open ${s.name}`} />
-      <CardHeader className="flex flex-row items-start gap-3 border-b px-4 py-4">
-        <div className="flex size-9 shrink-0 items-center justify-center bg-muted text-muted-foreground">
-          {s.type === "web" ? <Boxes className="size-4" /> : s.type === "private" ? <Lock className="size-4" /> : <Workflow className="size-4" />}
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="truncate font-mono font-medium">{s.name}</div>
-          {host ? (
-            <HostLink host={host} />
-          ) : (
-            <div className="text-xs text-muted-foreground">{s.type === "private" ? `Private · port ${s.port}` : "Worker · no public URL"}</div>
-          )}
-        </div>
-        <StatusLabel health={health} className="text-xs" />
-      </CardHeader>
-      <CardContent className="flex flex-col gap-2 px-4 py-4 text-sm">
-        {latest?.expand?.release && !s.repo_url ? (
-          // An application has no commit to show: just when it was last deployed.
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Rocket className="size-4 shrink-0" />
-            <span className="truncate">{latest.kind === "env_change" ? "Environment changed" : "Deployed"}</span>
-            <span className="ml-auto shrink-0 text-xs">{timeAgo(latest.created)}</span>
-          </div>
-        ) : latest?.expand?.release ? (
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <GitCommitHorizontal className="size-4 shrink-0" />
-            <span className="font-mono text-foreground">{shortSha(latest.expand.release.commit_sha) || "…"}</span>
-            <span className="truncate">{latest.kind === "env_change" ? "Environment changed" : `Deployed ${latest.expand.release.ref}`}</span>
-            <span className="ml-auto shrink-0 text-xs">{timeAgo(latest.created)}</span>
-          </div>
-        ) : (
-          <div className="text-muted-foreground">Never deployed</div>
-        )}
-        {s.repo_url ? (
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <GitBranch className="size-4 shrink-0" />
-            <span className="truncate font-mono text-xs">
-              {repo ? repo.path : s.repo_url} <span className="text-foreground">@{s.ref}</span>
-            </span>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Package className="size-4 shrink-0" />
-            <span className="truncate text-xs">{app ?? "Application"}</span>
-          </div>
-        )}
-        <div className="mt-1 flex gap-4 font-mono text-xs text-muted-foreground">
-          <span>
-            <span className="text-foreground tabular-nums">{running}</span>/{s.cell_count} cells
-          </span>
-          {tier && <span>{tier.name}</span>}
-        </div>
-      </CardContent>
-    </Card>
+    <li className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-4 p-4 transition-colors hover:bg-muted/20 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] xl:px-5 xl:py-5">
+      <div className="flex min-w-0 items-center gap-3 sm:col-span-2 xl:col-span-1">
+        <div className="flex size-10 shrink-0 items-center justify-center border bg-muted/30 text-muted-foreground">{s.type === "web" ? <Boxes className="size-4" /> : s.type === "private" ? <Lock className="size-4" /> : <Workflow className="size-4" />}</div>
+        <div className="min-w-0"><Link to="/ns/$ns/services/$service" params={{ ns, service: s.name }} className="block truncate font-mono text-sm font-medium hover:text-primary hover:underline">{s.name}</Link><div className="mt-1">{host ? <HostLink host={host} /> : <p className="text-xs text-muted-foreground">{s.type === "private" ? `Private · port ${s.port}` : s.type === "web" ? "Web service" : s.type === "cron" ? "Scheduled job" : "Background worker"}</p>}</div></div>
+      </div>
+      <div className="xl:col-auto">{healthLoaded ? <StatusLabel health={health} className="text-xs" /> : <span className="text-xs text-muted-foreground">Status unavailable</span>}</div>
+      <div className="col-span-2 min-w-0 sm:col-span-1 xl:col-auto">
+        <div className="flex min-w-0 items-center gap-1.5 text-xs">{s.repo_url ? <GitBranch className="size-3.5 shrink-0 text-muted-foreground" /> : s.source_filename ? <FileCode2 className="size-3.5 shrink-0 text-muted-foreground" /> : <Package className="size-3.5 shrink-0 text-muted-foreground" />}<span className="truncate font-mono" title={s.repo_url || s.source_filename || runtime}>{s.repo_url ? repo?.path || s.repo_url : s.source_filename || runtime || "Application"}</span></div>
+        <p className="mt-1 truncate text-xs text-muted-foreground">{s.repo_url ? `${s.ref || "Default branch"} · ${runtime || "Runtime unavailable"}` : runtime || "Runtime unavailable"}</p>
+      </div>
+      <div className="min-w-0"><p className="font-mono text-xs">{cellsLoaded ? running : "—"}<span className="text-muted-foreground">/{s.cell_count} cells</span></p><p className="mt-1 text-xs text-muted-foreground">{tier?.name || "Tier unavailable"}</p></div>
+      <div className="min-w-0 text-right sm:text-left">
+        {latest ? <><p className="flex items-center justify-end gap-1.5 text-xs sm:justify-start">{s.repo_url && latest.expand?.release?.commit_sha ? <><GitCommitHorizontal className="size-3.5 text-muted-foreground" /><span className="font-mono">{shortSha(latest.expand.release.commit_sha)}</span></> : <><Activity className="size-3.5 text-muted-foreground" /><span>{latest.kind === "env_change" ? "Env change" : "Deployment"}</span></>}</p><p className="mt-1 text-xs text-muted-foreground">{timeAgo(latest.created)}</p></> : <p className="text-xs text-muted-foreground">{deploymentsLoaded ? "No recent activity" : "Activity unavailable"}</p>}
+      </div>
+    </li>
   );
 }
 
@@ -198,7 +178,7 @@ function EmptyState({ ns, filtered }: { ns: string; filtered: boolean }) {
       <div>
         <h2 className="text-lg">{filtered ? "No matching services" : "Deploy your first service"}</h2>
         <p className="mt-1 max-w-md text-sm text-muted-foreground">
-          {filtered ? "Try another search." : "Connect a git repository to get a running service with its own URL, scaling and zero-downtime releases."}
+          {filtered ? "Try another search or clear your filters." : "Connect a Git repository, write a source file, or launch an application to get started."}
         </p>
       </div>
       {!filtered && (
