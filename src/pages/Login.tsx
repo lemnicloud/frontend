@@ -115,12 +115,12 @@ export function Login() {
                 {mode === "signup" && (
                   <div className="grid gap-1.5">
                     <Label htmlFor="name">Full name</Label>
-                    <Input id="name" className="h-10" autoComplete="name" placeholder="Ada Lovelace" required maxLength={255} value={name} onChange={(e) => setName(e.target.value)} />
+                    <Input id="name" className="h-10" autoComplete="name" placeholder="Kawaii Angel" required maxLength={255} value={name} onChange={(e) => setName(e.target.value)} />
                   </div>
                 )}
                 <div className="grid gap-1.5">
                   <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" className="h-10" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
+                  <Input id="email" type="email" className="h-10" autoComplete="email" placeholder="angelkawaii@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
                 {mode === "signup" && (
                   <div className="grid gap-1.5">

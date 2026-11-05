@@ -319,10 +319,10 @@ export function SettingsPage() {
         <h1 className="text-2xl">Settings</h1>
         <p className="mt-1 text-muted-foreground">Balance, details and limits for {ns}.</p>
       </div>
-      <SettingsSection title="Billing" description="Running services are billed by the hour. Stopped services cost nothing.">
+      <SettingsSection title="Billing" description="Charge for each running service, by the hour. A stopped service is not charged.">
         <BillingCard ns={ns} />
       </SettingsSection>
-      <SettingsSection title="General" description="Every resource belongs to a namespace, never to a person.">
+      <SettingsSection title="General" description="Name, slug, kind, picture, and creation time.">
         <Card>
           <CardContent>
             <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-8 gap-y-4 text-sm">
@@ -334,9 +334,9 @@ export function SettingsPage() {
                       <div className="flex items-center gap-3">
                         <Mark src={namespacePicture(n, me)} label={n.slug} className="size-10 text-sm" />
                         <span className="text-muted-foreground">
-                          Your account picture.{" "}
+                          Account picture.{" "}
                           <Link to="/account" className="font-medium text-foreground underline-offset-4 hover:underline">
-                            Change it on your profile
+                            Edit on the profile page
                           </Link>
                         </span>
                       </div>
@@ -353,7 +353,7 @@ export function SettingsPage() {
               <dt className="text-muted-foreground">Slug</dt>
               <dd>{n && <CopyText value={n.slug} label="slug" />}</dd>
               <dt className="text-muted-foreground">Kind</dt>
-              <dd>{n && (n.kind === "personal" ? "Personal, only you can use it" : n.kind === "shared" ? "Shared with its members" : "System")}</dd>
+              <dd>{n && (n.kind === "personal" ? "Personal. One member, the owner." : n.kind === "shared" ? "Shared. Access is by membership." : "System. Platform resources.")}</dd>
               <dt className="text-muted-foreground">Created</dt>
               <dd>{n && timeAgo(n.created)}</dd>
               <dt className="text-muted-foreground">ID</dt>
@@ -362,7 +362,7 @@ export function SettingsPage() {
           </CardContent>
         </Card>
       </SettingsSection>
-      <SettingsSection title="Limits" description="What running services, volumes and private networks can use. Your administrator sets these.">
+      <SettingsSection title="Limits" description="Caps on CPU, memory, storage, repository space, and private networks. Set by an operator.">
         <LimitsCard nsId={n?.id} />
       </SettingsSection>
       {n && <DeleteNamespace namespace={n} />}
@@ -521,7 +521,7 @@ function DeleteNamespace({ namespace }: { namespace: Namespace }) {
   const left = counted(services.data?.length ?? 0, volumes.data?.length ?? 0);
   const loading = services.isLoading || volumes.isLoading;
   return (
-    <SettingsSection title="Danger zone" description="Actions here can't be undone.">
+    <SettingsSection title="Danger zone" description="Deletes the namespace. Cannot be undone.">
       <Card className="border-destructive/40">
         <CardHeader>
           <CardTitle>Delete namespace</CardTitle>
