@@ -37,7 +37,6 @@ export function RepositoriesSection({ ns }: { ns: string }) {
   const rows = (services.data ?? []).filter(hasRepo).sort((a, b) => (bytes.get(b.id) ?? 0) - (bytes.get(a.id) ?? 0) || a.name.localeCompare(b.name));
   const limit = usage.data?.limits.limit_repo_mb;
   const used = usage.data?.used.repo_mb ?? 0;
-  const total = rows.reduce((sum, s) => sum + (bytes.get(s.id) ?? 0), 0);
   const latest = new Map<string, Deployment>();
   for (const d of deployments.data?.items ?? []) {
     if (d.kind === "env_change" || latest.has(d.service)) continue;
@@ -66,7 +65,7 @@ export function RepositoriesSection({ ns }: { ns: string }) {
       ) : rows.length ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
           {rows.map((s) => (
-            <RepoCard key={s.id} ns={ns} service={s} bytes={bytes.get(s.id) ?? 0} limit={limit} total={total} deployed={latest.get(s.id)} />
+            <RepoCard key={s.id} ns={ns} service={s} bytes={bytes.get(s.id) ?? 0} limit={limit} deployed={latest.get(s.id)} />
           ))}
         </div>
       ) : (
@@ -112,11 +111,10 @@ function UsageSummary({ used, limit }: { used: number; limit?: number }) {
   );
 }
 
-function RepoCard({ ns, service: s, bytes, limit, total, deployed }: { ns: string; service: Service; bytes: number; limit?: number; total: number; deployed?: Deployment }) {
+function RepoCard({ ns, service: s, bytes, limit, deployed }: { ns: string; service: Service; bytes: number; limit?: number; deployed?: Deployment }) {
   const repo = s.repo_url ? parseRepo(s.repo_url) : null;
-  const cap = limit !== undefined ? limit * 1048576 : 0;
-  const share = cap > 0 ? Math.min(1, bytes / cap) : cap === 0 && limit !== undefined ? (bytes > 0 ? 1 : 0) : total > 0 ? bytes / total : 0;
-  const over = limit !== undefined && (cap === 0 ? bytes > 0 : bytes > cap);
+  const used = formatRepoBytes(bytes);
+  const over = limit !== undefined && bytes > limit * 1048576;
   return (
     <Card>
       <CardHeader>
@@ -150,21 +148,7 @@ function RepoCard({ ns, service: s, bytes, limit, total, deployed }: { ns: strin
           </span>
         )}
         <p className="text-xs text-muted-foreground">{deployed ? `Deployed ${timeAgo(deployed.created)}` : "Never deployed"}</p>
-        <div className="grid gap-1.5">
-          <div className="flex items-baseline justify-between gap-4 text-xs">
-            <span className="text-muted-foreground">Disk</span>
-            <span className={cn("font-mono", over && "text-destructive")}>{formatRepoBytes(bytes)}</span>
-          </div>
-          <div
-            className="h-1.5 bg-muted"
-            role="meter"
-            aria-label={`${s.name} repository disk`}
-            aria-valuenow={bytes}
-            aria-valuemax={cap || total || undefined}
-          >
-            <div className={cn("h-full", over ? "bg-destructive" : "bg-primary")} style={{ width: `${share * 100}%` }} />
-          </div>
-        </div>
+        <p className={cn("text-sm text-muted-foreground", over && "text-destructive")}>{limit === undefined ? used : `${used} of ${formatMemory(limit)}`}</p>
       </CardContent>
     </Card>
   );

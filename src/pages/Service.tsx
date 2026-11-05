@@ -5,7 +5,7 @@ import { ChevronDown, Copy, ExternalLink, FileCode2, GitBranch, GitCommitHorizon
 import { DynamicIcon, iconNames, type IconName } from "lucide-react/dynamic";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { pb, serviceHost, type Cell, type Deployment, type EdgeConfig, type EnvVar, type Service } from "@/lib/pb";
+import { pb, serviceHost, type Cell, type Deployment, type EdgeConfig, type EnvVar, type Service, type Volume } from "@/lib/pb";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
 import { allRuntimes, applyRequired, CellStepper, EnvEditor, envPayload, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
@@ -23,7 +23,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { privateName, useNetworks } from "@/pages/Networks";
 import { useNamespace } from "@/pages/Overview";
-import { AttachVolume, useVolumes, VolumeState, volumeUsage } from "@/pages/Volumes";
+import { AttachVolume, DetachVolume, useVolumes, VolumeState, volumeUsage } from "@/pages/Volumes";
 import { ServiceShell } from "@/components/service-shell";
 import { ServiceMonitoring } from "@/components/service-monitoring";
 import { LazyCodeEditor } from "@/components/lazy-code-editor";
@@ -945,21 +945,13 @@ function NetworkCard({ ns, service }: { ns: string; service: Service }) {
 }
 
 function VolumesCard({ ns, service }: { ns: string; service: Service }) {
-  const qc = useQueryClient();
   const volumes = useVolumes(service.namespace);
   const models = useModels();
   const [attaching, setAttaching] = useState(false);
+  const [detaching, setDetaching] = useState<Volume | null>(null);
   const attached = (volumes.data ?? []).filter((v) => v.service === service.id);
   const pool = findTier(models.data, service.tier)?.model.pool;
   const free = (volumes.data ?? []).filter((v) => !v.service && v.desired_state === "present" && v.pool === pool);
-  const detach = useMutation({
-    mutationFn: (id: string) => pb.collection("volumes").update(id, { service: "", mount_path: "" }),
-    onSuccess: () => {
-      toast.success("Detached. The service restarts without it.");
-      qc.invalidateQueries({ queryKey: ["volumes"] });
-    },
-    onError: (e: any) => toast.error(e?.response?.message ?? e.message),
-  });
   return (
     <Card>
       <CardHeader>
@@ -984,7 +976,7 @@ function VolumesCard({ ns, service }: { ns: string; service: Service }) {
               </div>
               <div className="flex items-center gap-3">
                 <VolumeState volume={v} />
-                <Button variant="ghost" size="sm" disabled={detach.isPending} onClick={() => detach.mutate(v.id)}>
+                <Button variant="ghost" size="sm" onClick={() => setDetaching(v)}>
                   Detach
                 </Button>
               </div>
@@ -1009,6 +1001,7 @@ function VolumesCard({ ns, service }: { ns: string; service: Service }) {
         </Tooltip>
       </CardFooter>
       <AttachVolume service={service} volumes={free} models={models.data ?? []} open={attaching} onOpenChange={setAttaching} />
+      {detaching && <DetachVolume volume={detaching} serviceName={service.name} open onOpenChange={(o) => !o && setDetaching(null)} />}
     </Card>
   );
 }

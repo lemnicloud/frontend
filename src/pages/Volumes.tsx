@@ -114,20 +114,12 @@ export function VolumesSection({ ns }: { ns: string }) {
 }
 
 function VolumeCard({ ns, volume: v, models, services }: { ns: string; volume: Volume; models: Model[]; services: Service[] }) {
-  const qc = useQueryClient();
   const [resizing, setResizing] = useState(false);
   const [attaching, setAttaching] = useState(false);
+  const [detaching, setDetaching] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const service = services.find((s) => s.id === v.service);
   const gone = v.desired_state === "deleted";
-  const detach = useMutation({
-    mutationFn: () => pb.collection("volumes").update(v.id, { service: "", mount_path: "" }),
-    onSuccess: () => {
-      toast.success(`Detached ${v.name}`);
-      qc.invalidateQueries({ queryKey: ["volumes"] });
-    },
-    onError: (e: any) => toast.error(errorMessage(e)),
-  });
   return (
     <Card className={cn(gone && "opacity-60")}>
       <CardHeader>
@@ -159,7 +151,7 @@ function VolumeCard({ ns, volume: v, models, services }: { ns: string; volume: V
             Resize
           </Button>
           {service ? (
-            <Button variant="ghost" size="sm" disabled={detach.isPending} onClick={() => detach.mutate()}>
+            <Button variant="ghost" size="sm" onClick={() => setDetaching(true)}>
               <Unlink /> Detach
             </Button>
           ) : (
@@ -181,6 +173,7 @@ function VolumeCard({ ns, volume: v, models, services }: { ns: string; volume: V
       )}
       <ResizeVolume volume={v} open={resizing} onOpenChange={setResizing} />
       <AttachVolume volume={v} services={services} models={models} open={attaching} onOpenChange={setAttaching} />
+      {service && <DetachVolume volume={v} serviceName={service.name} open={detaching} onOpenChange={setDetaching} />}
       <DeleteVolume volume={v} open={deleting} onOpenChange={setDeleting} />
     </Card>
   );
@@ -419,6 +412,39 @@ export function AttachVolume({
           </Button>
           <Button disabled={!target || !(service?.id ?? serviceId) || !path.trim() || save.isPending} onClick={() => save.mutate()}>
             {save.isPending && <Loader2 className="animate-spin" />} Attach
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function DetachVolume({ volume: v, serviceName, open, onOpenChange }: { volume: Volume; serviceName: string; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const qc = useQueryClient();
+  const detach = useMutation({
+    mutationFn: () => pb.collection("volumes").update(v.id, { service: "", mount_path: "" }),
+    onSuccess: () => {
+      toast.success(`Detached ${v.name}`);
+      qc.invalidateQueries({ queryKey: ["volumes"] });
+      onOpenChange(false);
+    },
+    onError: (e: any) => toast.error(errorMessage(e)),
+  });
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Detach {v.name}?</DialogTitle>
+          <DialogDescription>
+            <span className="font-mono text-foreground">{serviceName}</span> restarts without it. The data stays on the volume.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button disabled={detach.isPending} onClick={() => detach.mutate()}>
+            {detach.isPending && <Loader2 className="animate-spin" />} Detach
           </Button>
         </DialogFooter>
       </DialogContent>
