@@ -128,13 +128,16 @@ export function NewServicePage() {
     setSourceFilename(selectedRuntime.example_source_filename ?? "");
     setSourceCode(selectedRuntime.example_source_code ?? "");
     editorTouched.current = false;
-    if (!selectedRuntime.example_source_filename || !selectedRuntime.example_source_code) setSourceMode("repository");
-    else if (sourceMode === "editor") setEntrypoint(selectedRuntime.example_entrypoint_editor ?? "");
+    if (!selectedRuntime.example_source_filename || !selectedRuntime.example_source_code) {
+      setSourceMode("repository");
+      if (sourceMode === "editor") setEntrypoint("");
+    } else if (sourceMode === "editor") setEntrypoint(selectedRuntime.example_entrypoint_editor ?? "");
   }, [selectedRuntime?.id]);
 
   const selectSourceMode = (mode: SourceMode) => {
+    if (mode === sourceMode) return;
     setSourceMode(mode);
-    if (mode === "editor") setEntrypoint(selectedRuntime?.example_entrypoint_editor ?? "");
+    setEntrypoint(mode === "editor" ? selectedRuntime?.example_entrypoint_editor ?? "" : "");
   };
   useBlocker({
     shouldBlockFn: () => editorTouched.current && !window.confirm("Discard your source edits?"),
