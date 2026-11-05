@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GitCommitHorizontal, Loader2, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
-import { currentUser, pb, type Deployment, type Member, type Namespace, type Service } from "@/lib/pb";
+import { currentUser, pb, type Deployment, type Member, type MemberInfo, type Namespace, type Service } from "@/lib/pb";
 import { Mark, namespacePicture, PicturePicker, useAccount } from "@/components/mark";
 import { formatCpu, formatCreditsTrimmed, formatMemory, shortSha, timeAgo } from "@/lib/format";
 import { CreditFigure, creditTone, formatRunway, useCredits } from "@/components/credits";
@@ -98,9 +98,9 @@ export function MembersPage() {
   const members = useQuery({
     queryKey: ["members", nsId],
     enabled: !!nsId,
-    queryFn: () => pb.collection("namespace_members").getFullList<Member>({ filter: pb.filter("namespace = {:n}", { n: nsId }), expand: "user", sort: "role" }),
+    queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${nsId}/members`),
   });
-  const myRole = members.data?.find((m) => m.user === me?.id)?.role;
+  const myRole = members.data?.find((m) => m.handle === me?.handle)?.role;
   const canManage = namespace.data?.kind === "shared" && (myRole === "owner" || myRole === "admin");
   const ownerCount = members.data?.filter((m) => m.role === "owner").length ?? 0;
   if (namespace.data?.kind === "personal") return <Navigate to="/ns/$ns" params={{ ns }} replace />;
@@ -127,11 +127,11 @@ export function MembersPage() {
                 <TableCell className="py-3 pl-6">
                   <div className="flex items-center gap-3">
                     <Avatar className="size-8 rounded-none">
-                      <AvatarFallback className="rounded-none font-mono text-xs">{(m.expand?.user?.handle ?? "?").slice(0, 2).toUpperCase()}</AvatarFallback>
+                      <AvatarFallback className="rounded-none font-mono text-xs">{(m.name.trim() || m.handle || "?").slice(0, 2).toUpperCase()}</AvatarFallback>
                     </Avatar>
                     <div>
-                      <div className="font-mono text-sm">@{m.expand?.user?.handle ?? m.user}</div>
-                      <div className="text-xs text-muted-foreground">{m.expand?.user?.email}</div>
+                      <div className="text-sm">{m.name.trim() || m.handle}</div>
+                      <div className="font-mono text-xs text-muted-foreground">@{m.handle}</div>
                     </div>
                   </div>
                 </TableCell>
@@ -153,7 +153,7 @@ export function MembersPage() {
 
 const memberRoles: Member["role"][] = ["owner", "admin", "developer", "viewer"];
 
-function MemberRole({ member, myRole, lastOwner }: { member: Member; myRole?: Member["role"]; lastOwner: boolean }) {
+function MemberRole({ member, myRole, lastOwner }: { member: MemberInfo; myRole?: Member["role"]; lastOwner: boolean }) {
   const qc = useQueryClient();
   const canManage = myRole === "owner" || (myRole === "admin" && member.role !== "owner");
   const roles = myRole === "owner" ? memberRoles : memberRoles.filter((role) => role !== "owner");
@@ -169,7 +169,7 @@ function MemberRole({ member, myRole, lastOwner }: { member: Member; myRole?: Me
   if (!canManage) return <span className="border px-2 py-0.5 text-xs capitalize">{member.role}</span>;
   return (
     <Select value={member.role} disabled={change.isPending} onValueChange={(role) => role !== member.role && change.mutate(role as Member["role"])}>
-      <SelectTrigger size="sm" className="ml-auto capitalize" aria-label={`Role for ${member.expand?.user?.handle ?? member.user}`}>
+      <SelectTrigger size="sm" className="ml-auto capitalize" aria-label={`Role for ${member.name.trim() || member.handle}`}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent align="end">
@@ -183,11 +183,12 @@ function MemberRole({ member, myRole, lastOwner }: { member: Member; myRole?: Me
   );
 }
 
-function RemoveMember({ member, myRole, lastOwner }: { member: Member; myRole?: Member["role"]; lastOwner: boolean }) {
+function RemoveMember({ member, myRole, lastOwner }: { member: MemberInfo; myRole?: Member["role"]; lastOwner: boolean }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const canRemove = (myRole === "owner" || (myRole === "admin" && member.role !== "owner")) && !lastOwner;
-  const handle = member.expand?.user?.handle ?? member.user;
+  const handle = member.handle;
+  const label = member.name.trim() || `@${member.handle}`;
   const remove = useMutation({
     mutationFn: () => pb.collection("namespace_members").delete(member.id),
     onSuccess: () => {
@@ -208,7 +209,7 @@ function RemoveMember({ member, myRole, lastOwner }: { member: Member; myRole?: 
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Remove @{handle}?</DialogTitle>
+          <DialogTitle>Remove {label}?</DialogTitle>
           <DialogDescription>They will immediately lose access to this namespace and its services.</DialogDescription>
         </DialogHeader>
         <DialogFooter showCloseButton>

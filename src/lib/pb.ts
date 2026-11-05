@@ -154,6 +154,14 @@ export interface Member extends RecordModel {
   expand?: { user?: RecordModel & { handle: string; email: string; name: string } };
 }
 
+/** A member as the namespace list returns them: name and handle, never email. */
+export interface MemberInfo {
+  id: string;
+  role: Member["role"];
+  name: string;
+  handle: string;
+}
+
 export interface PlatformInfo {
   services_domain: string;
   /** Whether users may create shared namespaces. */
