@@ -98,7 +98,7 @@ export function MembersPage() {
   const members = useQuery({
     queryKey: ["members", nsId],
     enabled: !!nsId,
-    queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${nsId}/members`),
+    queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${nsId}/members`, {}),
   });
   const myRole = members.data?.find((m) => m.handle === me?.handle)?.role;
   const canManage = namespace.data?.kind === "shared" && (myRole === "owner" || myRole === "admin");
