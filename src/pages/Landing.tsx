@@ -68,10 +68,10 @@ function IconTile({ icon: Icon }: { icon: LucideIcon }) {
 
 const GB = 1024;
 // Slider stops, in MB of data stored.
-const storedStops = [128, 256, 512, GB, 2 * GB, 5 * GB, 10 * GB, 25 * GB, 50 * GB, 100 * GB, 250 * GB, 500 * GB, 1024 * GB];
-const storedTicks = [0, 3, 6, 9, 12];
+const storedStops = [128, 256, 512, GB, 2 * GB, 5 * GB, 10 * GB, 25 * GB, 50 * GB, 100 * GB];
+const storedTicks = [0, 3, 6, 9];
 // Volume sizes the example reserves: the smallest that leaves a quarter free.
-const quotaStops = [1, 2, 5, 10, 25, 50, 100, 250, 500, 1024, 2048].map((n) => n * GB);
+const quotaStops = [1, 2, 5, 10, 25, 50, 100, 250].map((n) => n * GB);
 const poolBlocks = 48;
 
 function formatSize(mb: number) {
