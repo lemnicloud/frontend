@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { HardDrive, Link2, Loader2, Plus, Trash2, Unlink } from "lucide-react";
+import { HardDrive, Link2, Loader2, MoreHorizontal, Plus, Trash2, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Model, type Service, type Volume } from "@/lib/pb";
 import { formatMemory, toVolumeName, VOLUME_NAME } from "@/lib/format";
@@ -9,13 +9,12 @@ import { cn } from "@/lib/utils";
 import { useNamespace } from "@/pages/Overview";
 import { ModelPicker, useModels } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 /** A namespace's volumes, by name, refreshed while any is changing. */
 export function useVolumes(nsId?: string) {
@@ -71,24 +70,26 @@ export function VolumesSection({ ns }: { ns: string }) {
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-lg font-medium">Volumes</h2>
+          <h2 className="flex items-center gap-2 text-base font-medium">Volumes {volumes.isSuccess && <span className="border px-1.5 py-0.5 font-mono text-xs text-muted-foreground">{volumes.data.length}</span>}</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Detachable disks for data that has to survive deploys, such as uploads or a database.
+            Persistent disks for databases, uploads, and application data.
           </p>
         </div>
-        {!!volumes.data?.length && (
-          <Button size="lg" onClick={() => setCreating(true)}>
+        {nsId && (
+          <Button size="sm" onClick={() => setCreating(true)}>
             <Plus /> Create volume
           </Button>
         )}
       </div>
 
-      {volumes.isLoading ? (
+      {namespace.isError || volumes.isError ? (
+        <div role="alert" className="flex items-center justify-between gap-3 border p-4 text-sm">Volumes couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => { void namespace.refetch(); void volumes.refetch(); }}>Retry</Button></div>
+      ) : !nsId || volumes.isLoading ? (
         <Skeleton className="h-40" />
       ) : volumes.data?.length ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
+        <div className="divide-y border">
           {volumes.data.map((v) => (
-            <VolumeCard key={v.id} ns={ns} volume={v} models={models.data ?? []} services={services.data ?? []} />
+            <VolumeRow key={v.id} ns={ns} volume={v} models={models.data ?? []} services={services.data ?? []} servicesLoaded={services.isSuccess} />
           ))}
         </div>
       ) : (
@@ -113,7 +114,7 @@ export function VolumesSection({ ns }: { ns: string }) {
   );
 }
 
-function VolumeCard({ ns, volume: v, models, services }: { ns: string; volume: Volume; models: Model[]; services: Service[] }) {
+function VolumeRow({ ns, volume: v, models, services, servicesLoaded }: { ns: string; volume: Volume; models: Model[]; services: Service[]; servicesLoaded: boolean }) {
   const [resizing, setResizing] = useState(false);
   const [attaching, setAttaching] = useState(false);
   const [detaching, setDetaching] = useState(false);
@@ -121,61 +122,33 @@ function VolumeCard({ ns, volume: v, models, services }: { ns: string; volume: V
   const service = services.find((s) => s.id === v.service);
   const gone = v.desired_state === "deleted";
   return (
-    <Card className={cn(gone && "opacity-60")}>
-      <CardHeader>
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <CardTitle className="font-mono">{v.name}</CardTitle>
-            <CardDescription>{volumeUsage(v)}</CardDescription>
-          </div>
-          <VolumeState volume={v} />
-        </div>
-      </CardHeader>
-      <CardContent className="text-sm">
-        {service ? (
-          <span>
-            Attached to{" "}
-            <Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="font-mono hover:underline">
-              {service.name}
-            </Link>{" "}
-            at <span className="font-mono">/srv/{v.mount_path}</span>
-          </span>
-        ) : (
-          <span className="text-muted-foreground">Not attached</span>
-        )}
-        {v.status === "failed" && v.last_error && <p className="mt-2 text-destructive">{v.last_error}</p>}
-      </CardContent>
-      {!gone && (
-        <CardFooter className="flex-wrap justify-end gap-2 border-t">
-          <Button variant="ghost" size="sm" onClick={() => setResizing(true)}>
-            Resize
-          </Button>
-          {service ? (
-            <Button variant="ghost" size="sm" onClick={() => setDetaching(true)}>
-              <Unlink /> Detach
-            </Button>
-          ) : (
-            <Button variant="ghost" size="sm" onClick={() => setAttaching(true)}>
-              <Link2 /> Attach
-            </Button>
-          )}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span>
-                <Button variant="ghost" size="sm" disabled={!!service} onClick={() => setDeleting(true)}>
-                  <Trash2 /> Delete
-                </Button>
-              </span>
-            </TooltipTrigger>
-            {service && <TooltipContent>Detach it first.</TooltipContent>}
-          </Tooltip>
-        </CardFooter>
-      )}
+    <div className={cn("grid items-center gap-4 p-4 transition-colors hover:bg-muted/30 grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_11rem_minmax(0,1fr)_auto]", gone && "opacity-60")}>
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex size-9 shrink-0 items-center justify-center border bg-muted/30"><HardDrive className="size-4 text-muted-foreground" /></div>
+        <div className="min-w-0"><h3 className="truncate font-mono text-sm font-medium" title={v.name}>{v.name}</h3><div className="mt-1"><VolumeState volume={v} /></div></div>
+      </div>
+      <div className="min-w-0 col-start-1 lg:col-auto">
+        <p className="font-mono text-xs">{volumeUsage(v)}</p>
+        <div className="mt-2 h-1 max-w-44 bg-muted" role="meter" aria-label={`${v.name} disk usage`} aria-valuemin={0} aria-valuemax={Math.max(1, v.size_mb)} aria-valuenow={Math.min(Math.max(1, v.size_mb), (v.used_bytes ?? 0) / 1048576)} aria-valuetext={volumeUsage(v)}><div className="h-full bg-primary" style={{ width: `${Math.min(100, Math.max(0, (v.used_bytes ?? 0) / (v.size_mb * 1048576 || 1) * 100))}%` }} /></div>
+      </div>
+      <div className="min-w-0 text-sm col-start-1 lg:col-auto">
+        {service ? <><Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="inline-flex max-w-full items-center gap-1.5 font-mono text-xs hover:underline"><Link2 className="size-3 shrink-0" /><span className="truncate">{service.name}</span></Link><p className="mt-1 truncate font-mono text-xs text-muted-foreground" title={`/srv/${v.mount_path}`}>/srv/{v.mount_path}</p></> : <span className="text-xs text-muted-foreground">{v.service ? servicesLoaded ? "Attached service unavailable" : "Loading attachment…" : "Not attached"}</span>}
+      </div>
+      <div className="col-start-2 row-start-1 lg:col-auto lg:row-auto">
+        {!gone && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${v.name}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuItem onSelect={() => setResizing(true)}>Resize volume</DropdownMenuItem>
+          {v.service ? <DropdownMenuItem disabled={!service} onSelect={() => setDetaching(true)}><Unlink />Detach volume</DropdownMenuItem> : <DropdownMenuItem disabled={!servicesLoaded} onSelect={() => setAttaching(true)}><Link2 />Attach to service</DropdownMenuItem>}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" disabled={!!v.service} onSelect={() => setDeleting(true)}><Trash2 />Delete volume</DropdownMenuItem>
+          {!!v.service && <p className="px-2 py-1 text-xs text-muted-foreground">Detach before deleting.</p>}
+        </DropdownMenuContent></DropdownMenu>}
+      </div>
+      {v.status === "failed" && v.last_error && <p className="break-words text-xs text-destructive sm:col-span-full">{v.last_error}</p>}
       <ResizeVolume volume={v} open={resizing} onOpenChange={setResizing} />
       <AttachVolume volume={v} services={services} models={models} open={attaching} onOpenChange={setAttaching} />
       {service && <DetachVolume volume={v} serviceName={service.name} open={detaching} onOpenChange={setDetaching} />}
       <DeleteVolume volume={v} open={deleting} onOpenChange={setDeleting} />
-    </Card>
+    </div>
   );
 }
 
