@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { privateName, useNetworks } from "@/pages/Networks";
@@ -836,11 +837,8 @@ function HttpCard({ service }: { service: Service }) {
   }, [service.edge_configs]);
   const qc = useQueryClient();
   const save = useMutation({
-    mutationFn: (edge_configs: string[]) => pb.collection("services").update(service.id, { edge_configs }),
-    onSuccess: () => {
-      toast.success("HTTP settings saved");
-      qc.invalidateQueries({ queryKey: ["service"] });
-    },
+    mutationFn: ({ next }: { id: string; next: string[] }) => pb.collection("services").update(service.id, { edge_configs: next }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["service"] }),
     onError: (e: any) => {
       setSelected(service.edge_configs ?? []);
       toast.error(e?.response?.data?.edge_configs?.message ?? e.message);
@@ -849,55 +847,64 @@ function HttpCard({ service }: { service: Service }) {
   const rows = (configs.data ?? []).filter((c) => !c.hidden);
   if (rows.length === 0) return null;
   const on = new Set(selected);
-  const notes = rows.filter((c) => c.description);
+  // The edge applies handlers in name order, which matches the query's sort.
+  const chain = rows.filter((c) => on.has(c.id));
   const toggle = (id: string, enabled: boolean) => {
     const next = enabled ? [...selected, id] : selected.filter((x) => x !== id);
     setSelected(next);
-    save.mutate(next);
+    save.mutate({ id, next });
   };
   return (
     <Card>
       <CardHeader>
         <CardTitle>HTTP</CardTitle>
-        <CardDescription>Handlers on this service's public route, before the proxy.</CardDescription>
+        <CardDescription>Handlers that see each request on the public route before it reaches your service.</CardDescription>
       </CardHeader>
-      <CardContent>
-        <div className="flex flex-wrap gap-2">
+      <CardContent className="flex flex-col gap-4">
+        <ol className="flex flex-wrap items-center gap-y-2 border bg-muted/30 px-3 py-2.5 text-xs" aria-label="Request path">
+          <li className="flex items-center gap-1.5 text-muted-foreground">
+            <Globe className="size-3.5" /> Internet
+          </li>
+          {chain.map((c, i) => (
+            <li key={c.id} className="flex items-center">
+              <span className="mx-2 h-px w-4 bg-border" aria-hidden />
+              <span className="flex items-center gap-1.5 border border-primary/40 bg-primary/5 px-2 py-0.5 font-medium">
+                <span className="font-mono text-[10px] text-primary">{i + 1}</span>
+                {c.name}
+              </span>
+            </li>
+          ))}
+          <li className="flex items-center">
+            <span className="mx-2 h-px w-4 bg-border" aria-hidden />
+            <span className="font-mono font-medium">{service.name}</span>
+          </li>
+        </ol>
+        <div className="divide-y border">
           {rows.map((c) => {
             const enabled = on.has(c.id);
-            const tile = (
-              <button
-                key={c.description ? undefined : c.id}
-                type="button"
-                aria-pressed={enabled}
-                disabled={save.isPending}
-                onClick={() => toggle(c.id, !enabled)}
-                className={cn(
-                  "flex aspect-square w-24 items-center justify-center border p-2 text-center text-sm font-medium break-words transition-colors hover:bg-muted/50 disabled:opacity-50",
-                  enabled ? "border-primary bg-primary/5" : "text-muted-foreground",
-                )}
-              >
-                <span className="line-clamp-4">{c.name}</span>
-              </button>
-            );
-            if (!c.description) return tile;
+            const step = chain.indexOf(c) + 1;
+            const pending = save.isPending && save.variables?.id === c.id;
             return (
-              <Tooltip key={c.id}>
-                <TooltipTrigger asChild>{tile}</TooltipTrigger>
-                <TooltipContent>{c.description}</TooltipContent>
-              </Tooltip>
+              <label key={c.id} className={cn("flex cursor-pointer items-start gap-3 px-3 py-2.5 transition-colors hover:bg-muted/40", enabled && "bg-primary/[0.03]")}>
+                <span
+                  className={cn(
+                    "mt-0.5 flex size-5 shrink-0 items-center justify-center border font-mono text-[10px]",
+                    enabled ? "border-primary/40 text-primary" : "border-dashed text-muted-foreground/50",
+                  )}
+                  aria-hidden
+                >
+                  {enabled && step}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className={cn("text-sm font-medium", !enabled && "text-muted-foreground")}>{c.name}</span>
+                  {c.description && <span className="text-xs text-muted-foreground">{c.description}</span>}
+                </span>
+                {pending && <Loader2 className="mt-0.5 size-4 animate-spin text-muted-foreground" />}
+                <Switch className="mt-0.5" checked={enabled} disabled={save.isPending} onCheckedChange={(v) => toggle(c.id, v)} aria-label={c.name} />
+              </label>
             );
           })}
         </div>
-        {notes.length > 0 && (
-          <div className="mt-3 flex flex-col gap-1">
-            {notes.map((c) => (
-              <p key={c.id} className="text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">{c.name}.</span> {c.description}
-              </p>
-            ))}
-          </div>
-        )}
       </CardContent>
     </Card>
   );
