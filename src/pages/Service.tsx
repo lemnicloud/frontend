@@ -849,6 +849,7 @@ function HttpCard({ service }: { service: Service }) {
   const rows = (configs.data ?? []).filter((c) => !c.hidden);
   if (rows.length === 0) return null;
   const on = new Set(selected);
+  const notes = rows.filter((c) => c.description);
   const toggle = (id: string, enabled: boolean) => {
     const next = enabled ? [...selected, id] : selected.filter((x) => x !== id);
     setSelected(next);
@@ -864,9 +865,9 @@ function HttpCard({ service }: { service: Service }) {
         <div className="flex flex-wrap gap-2">
           {rows.map((c) => {
             const enabled = on.has(c.id);
-            return (
+            const tile = (
               <button
-                key={c.id}
+                key={c.description ? undefined : c.id}
                 type="button"
                 aria-pressed={enabled}
                 disabled={save.isPending}
@@ -879,8 +880,24 @@ function HttpCard({ service }: { service: Service }) {
                 <span className="line-clamp-4">{c.name}</span>
               </button>
             );
+            if (!c.description) return tile;
+            return (
+              <Tooltip key={c.id}>
+                <TooltipTrigger asChild>{tile}</TooltipTrigger>
+                <TooltipContent>{c.description}</TooltipContent>
+              </Tooltip>
+            );
           })}
         </div>
+        {notes.length > 0 && (
+          <div className="mt-3 flex flex-col gap-1">
+            {notes.map((c) => (
+              <p key={c.id} className="text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">{c.name}.</span> {c.description}
+              </p>
+            ))}
+          </div>
+        )}
       </CardContent>
     </Card>
   );

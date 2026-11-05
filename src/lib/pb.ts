@@ -71,6 +71,7 @@ export interface Service extends RecordModel {
 /** An operator-owned Caddy handler a web service can turn on. */
 export interface EdgeConfig extends RecordModel {
   name: string;
+  description: string;
   default_enabled: boolean;
   hidden: boolean;
   config: unknown;
