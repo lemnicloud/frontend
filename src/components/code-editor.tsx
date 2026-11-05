@@ -6,8 +6,6 @@ import { useCodeLanguage } from "@/components/code-language";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const sourceLimit = 512000;
-
 export interface CodeEditorProps {
   id: string;
   label: string;
@@ -15,6 +13,8 @@ export interface CodeEditorProps {
   value: string;
   onChange: (value: string) => void;
   height?: string;
+  maxBytes?: number;
+  allowFullscreen?: boolean;
   dirty?: boolean;
   valid?: boolean;
   saving?: boolean;
@@ -26,7 +26,7 @@ export interface CodeEditorProps {
 
 /** A controlled single-file editor. Language packages are loaded only after the filename
  * identifies one, keeping the service forms lighter than an eager all-language bundle. */
-export default function CodeEditor({ id, label, filename, value, onChange, height = "24rem", dirty, valid = true, saving, onSave, onDeploy, onDiff, diffDisabled }: CodeEditorProps) {
+export default function CodeEditor({ id, label, filename, value, onChange, height = "24rem", maxBytes = 512000, allowFullscreen = true, dirty, valid = true, saving, onSave, onDeploy, onDiff, diffDisabled }: CodeEditorProps) {
   const { resolvedTheme } = useTheme();
   const language = useCodeLanguage(filename);
   const [fullscreen, setFullscreen] = useState(false);
@@ -38,7 +38,7 @@ export default function CodeEditor({ id, label, filename, value, onChange, heigh
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
       const editor = document.getElementById(id);
-      if (event.key === "F11" && (fullscreen || !!editor?.contains(document.activeElement))) {
+      if (event.key === "F11" && allowFullscreen && (fullscreen || !!editor?.contains(document.activeElement))) {
         event.preventDefault();
         setFullscreen((open) => !open);
       } else if (event.key === "Escape" && fullscreen) {
@@ -51,7 +51,7 @@ export default function CodeEditor({ id, label, filename, value, onChange, heigh
       window.removeEventListener("keydown", keydown);
       if (fullscreen) document.body.style.overflow = "";
     };
-  }, [fullscreen, id]);
+  }, [fullscreen, id, allowFullscreen]);
 
   const updateCursor = (update: ViewUpdate) => {
     if (!update.selectionSet && !update.docChanged) return;
@@ -92,9 +92,8 @@ export default function CodeEditor({ id, label, filename, value, onChange, heigh
         {onDiff && <Button type="button" variant="ghost" size="icon-sm" title="Compare with deployed release" aria-label="Compare with deployed release" disabled={diffDisabled} onClick={onDiff}><GitCompareArrows /></Button>}
         {fullscreen && onSave && <Button type="button" variant="outline" size="sm" disabled={!dirty || !valid || saving} onClick={onSave}><Save /> Save</Button>}
         {fullscreen && onDeploy && <Button type="button" size="sm" disabled={!valid || saving} onClick={onDeploy}><Rocket /> Save & deploy</Button>}
-        <Button type="button" variant="ghost" size="icon-sm" title={fullscreen ? "Exit fullscreen (F11)" : "Fullscreen (F11)"} aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"} onClick={() => setFullscreen((open) => !open)}>
-          {fullscreen ? <Minimize2 /> : <Maximize2 />}
-        </Button>
+        {allowFullscreen && <Button type="button" variant="ghost" size="icon-sm" title={fullscreen ? "Exit fullscreen (F11)" : "Fullscreen (F11)"} aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"} onClick={() => setFullscreen((open) => !open)}>
+          {fullscreen ? <Minimize2 /> : <Maximize2 />}        </Button>}
       </div>
       <CodeMirror
         value={value}
@@ -123,7 +122,7 @@ export default function CodeEditor({ id, label, filename, value, onChange, heigh
       />
       <div className="flex items-center justify-between gap-4 border-t border-input bg-muted/40 px-3 py-1.5 font-mono text-[11px] text-muted-foreground">
         <span>{language.name} · Ln {cursor.line}, Col {cursor.column}</span>
-        <span className={cn(bytes > sourceLimit && "text-destructive")}>{bytes.toLocaleString()} / {sourceLimit.toLocaleString()} bytes</span>
+        <span className={cn(bytes > maxBytes && "text-destructive")}>{bytes.toLocaleString()} / {maxBytes.toLocaleString()} bytes</span>
       </div>
     </div>
   );

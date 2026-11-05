@@ -32,11 +32,12 @@ import { Button } from "@/components/ui/button";
 import { CreditBalance } from "@/components/credits";
 
 export function SiteHeader() {
-  const { ns, service } = useParams({ strict: false }) as { ns?: string; service?: string };
+  const { ns, service, volume } = useParams({ strict: false }) as { ns?: string; service?: string; volume?: string };
   const path = useRouterState({ select: (s) => s.location.pathname });
   const crumbs: { label: string; to?: string; params?: Record<string, string> }[] = [];
   if (ns) crumbs.push({ label: ns, to: "/ns/$ns", params: { ns } });
   if (service) crumbs.push({ label: service });
+  else if (volume && ns) { crumbs.push({ label: "Storage", to: "/ns/$ns/storage", params: { ns } }); crumbs.push({ label: volume }); crumbs.push({ label: "Files" }); }
   else if (path.endsWith("/new")) crumbs.push({ label: "New service" });
   else if (path.endsWith("/storage") || path.endsWith("/repositories") || path.endsWith("/volumes")) crumbs.push({ label: "Storage" });
   else if (path.endsWith("/networks")) crumbs.push({ label: "Networks" });

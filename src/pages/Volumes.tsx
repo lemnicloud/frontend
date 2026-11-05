@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HardDrive, Link2, Loader2, MoreHorizontal, Plus, Trash2, Unlink } from "lucide-react";
 import { toast } from "sonner";
-import { pb, type Model, type Service, type Volume } from "@/lib/pb";
+import { pb, currentUser, type MemberInfo, type Model, type Service, type Volume } from "@/lib/pb";
 import { formatMemory, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNamespace } from "@/pages/Overview";
@@ -64,6 +64,9 @@ export function VolumesSection({ ns }: { ns: string }) {
     enabled: !!nsId,
     queryFn: () => pb.collection("services").getFullList<Service>({ filter: pb.filter("namespace = {:n}", { n: nsId }), sort: "name" }),
   });
+  const members = useQuery({ queryKey: ["members", nsId], enabled: !!nsId, queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${nsId}/members`, {}) });
+  const role = members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
+  const canBrowse = !!role && role !== "viewer";
   const [creating, setCreating] = useState(false);
 
   return (
@@ -89,7 +92,7 @@ export function VolumesSection({ ns }: { ns: string }) {
       ) : volumes.data?.length ? (
         <div className="divide-y border">
           {volumes.data.map((v) => (
-            <VolumeRow key={v.id} ns={ns} volume={v} models={models.data ?? []} services={services.data ?? []} servicesLoaded={services.isSuccess} />
+            <VolumeRow key={v.id} ns={ns} volume={v} models={models.data ?? []} services={services.data ?? []} servicesLoaded={services.isSuccess} canBrowse={canBrowse} />
           ))}
         </div>
       ) : (
@@ -114,7 +117,7 @@ export function VolumesSection({ ns }: { ns: string }) {
   );
 }
 
-function VolumeRow({ ns, volume: v, models, services, servicesLoaded }: { ns: string; volume: Volume; models: Model[]; services: Service[]; servicesLoaded: boolean }) {
+function VolumeRow({ ns, volume: v, models, services, servicesLoaded, canBrowse }: { ns: string; volume: Volume; models: Model[]; services: Service[]; servicesLoaded: boolean; canBrowse: boolean }) {
   const [resizing, setResizing] = useState(false);
   const [attaching, setAttaching] = useState(false);
   const [detaching, setDetaching] = useState(false);
@@ -134,7 +137,9 @@ function VolumeRow({ ns, volume: v, models, services, servicesLoaded }: { ns: st
       <div className="min-w-0 text-sm col-start-1 lg:col-auto">
         {service ? <><Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="inline-flex max-w-full items-center gap-1.5 font-mono text-xs hover:underline"><Link2 className="size-3 shrink-0" /><span className="truncate">{service.name}</span></Link><p className="mt-1 truncate font-mono text-xs text-muted-foreground" title={`/srv/${v.mount_path}`}>/srv/{v.mount_path}</p></> : <span className="text-xs text-muted-foreground">{v.service ? servicesLoaded ? "Attached service unavailable" : "Loading attachment…" : "Not attached"}</span>}
       </div>
-      <div className="col-start-2 row-start-1 lg:col-auto lg:row-auto">
+      <div className="col-start-2 row-start-1 flex flex-wrap items-center gap-1 lg:col-auto lg:row-auto">
+        {canBrowse && v.status === "ready" && !gone && <Button variant="outline" size="sm" asChild><Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }}>Browse files</Link></Button>}
+        {canBrowse && (v.status !== "ready" || gone) && <Button variant="outline" size="sm" disabled title="Volume must be ready to browse files">Browse files</Button>}
         {!gone && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${v.name}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-44">
           <DropdownMenuItem onSelect={() => setResizing(true)}>Resize volume</DropdownMenuItem>
           {v.service ? <DropdownMenuItem disabled={!service} onSelect={() => setDetaching(true)}><Unlink />Detach volume</DropdownMenuItem> : <DropdownMenuItem disabled={!servicesLoaded} onSelect={() => setAttaching(true)}><Link2 />Attach to service</DropdownMenuItem>}

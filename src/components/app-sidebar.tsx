@@ -51,7 +51,7 @@ export function AppSidebar() {
 
   const nav = [
     { label: "Services", icon: Boxes, to: "/ns/$ns" as const, match: (p: string) => p === `/app/ns/${ns}` || p.includes("/services/") || p.endsWith("/new") },
-    { label: "Storage", icon: HardDrive, to: "/ns/$ns/storage" as const, match: (p: string) => p.endsWith("/storage") || p.endsWith("/repositories") || p.endsWith("/volumes") },
+    { label: "Storage", icon: HardDrive, to: "/ns/$ns/storage" as const, match: (p: string) => p.endsWith("/storage") || p.includes("/storage/") || p.endsWith("/repositories") || p.endsWith("/volumes") },
     { label: "Networks", icon: Network, to: "/ns/$ns/networks" as const, match: (p: string) => p.endsWith("/networks") },
     { label: "Activity", icon: Activity, to: "/ns/$ns/activity" as const, match: (p: string) => p.endsWith("/activity") },
     ...(current && current.kind !== "personal" ? [{ label: "Members", icon: Users, to: "/ns/$ns/members" as const, match: (p: string) => p.endsWith("/members") }] : []),

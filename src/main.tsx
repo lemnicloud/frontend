@@ -19,6 +19,7 @@ import { ServicePage } from "@/pages/Service";
 import { ActivityPage, MembersPage, SettingsPage } from "@/pages/Namespace";
 import { AccountPage } from "@/pages/Account";
 import { NetworksPage } from "@/pages/Networks";
+import { VolumeFilesPage } from "@/pages/VolumeFiles";
 import { StoragePage } from "@/pages/Storage";
 
 const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFoundPage });
@@ -52,6 +53,7 @@ const indexRoute = createRoute({
 const nsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns", component: OverviewPage });
 const newRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/new", component: NewServicePage });
 const activityRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/activity", component: ActivityPage });
+const volumeFilesRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/storage/$volume/files", component: VolumeFilesPage, validateSearch: (search: Record<string, unknown>) => ({ path: typeof search.path === "string" ? search.path : "" }) });
 const storageRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/storage", component: StoragePage });
 const repositoriesRoute = createRoute({
   getParentRoute: () => shellRoute,
@@ -77,7 +79,7 @@ const serviceTabRoute = createRoute({ getParentRoute: () => shellRoute, path: "/
 const router = createRouter({
   routeTree: rootRoute.addChildren([
     loginRoute,
-    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, membersRoute, settingsRoute, accountRoute, serviceRoute, serviceTabRoute]),
+    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, volumeFilesRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, membersRoute, settingsRoute, accountRoute, serviceRoute, serviceTabRoute]),
   ]),
   basepath: "/app",
 });
