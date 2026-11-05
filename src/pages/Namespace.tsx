@@ -108,7 +108,7 @@ export function MembersPage() {
         <div>
           <h1 className="text-2xl">Members</h1>
           <p className="mt-1 text-muted-foreground">
-            {namespace.data?.kind === "personal" ? "A personal namespace has exactly one member: you. Share services by moving them to a shared namespace." : `Who can use ${ns}, and how.`}
+            {namespace.data?.kind === "personal" ? "Personal namespace can't have external members." : `Members of ${ns}.`}
           </p>
         </div>
         {canManage && (

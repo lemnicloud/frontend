@@ -61,7 +61,7 @@ export function OverviewPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl">Services</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Everything running in {ns}.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Services deployed in {ns} namespace.</p>
         </div>
         <Button asChild size="lg">
           <Link to="/ns/$ns/new" params={{ ns }}>

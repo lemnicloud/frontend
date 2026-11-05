@@ -47,7 +47,7 @@ export function RepositoriesPage() {
     <div className="flex w-full flex-col gap-6 p-6">
       <div>
         <h1 className="text-2xl">Repositories</h1>
-        <p className="mt-1 max-w-2xl text-muted-foreground">Checkouts for this namespace. The size is the git store plus every release still kept for that service.</p>
+        <p className="mt-1 max-w-2xl text-muted-foreground">Git checkouts for this namespace.</p>
       </div>
 
       <div className="grid max-w-xl gap-2">

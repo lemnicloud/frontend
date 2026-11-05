@@ -74,7 +74,7 @@ export function VolumesPage() {
         <div>
           <h1 className="text-2xl">Volumes</h1>
           <p className="mt-1 max-w-2xl text-muted-foreground">
-            Persistent storage for your services. A volume keeps its data across deploys, and you can move it between services.
+            Detachable persistent storage for your services.
           </p>
         </div>
         {!!volumes.data?.length && (

@@ -55,7 +55,7 @@ export function NetworksPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl">Networks</h1>
-          <p className="mt-1 max-w-2xl text-muted-foreground">Services in the same network reach each other privately, by name. Services outside a network stay isolated.</p>
+          <p className="mt-1 max-w-2xl text-muted-foreground">Services communicate privately via DNS within their network, with isolation across networks.</p>
           {networkLimitNote && <p className="mt-2 text-sm text-muted-foreground">{networkLimitNote}</p>}
         </div>
         {!!networks.data?.length && (
