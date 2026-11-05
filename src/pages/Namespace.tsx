@@ -219,7 +219,7 @@ function BillingCard({ ns }: { ns: string }) {
         )}
       </CardContent>
       <CardFooter className="border-t text-xs text-muted-foreground">
-        At the top of every hour, each running cell is charged its tier's hourly rate. Per day is 24 hours and per month is 30 days, at the rate of what is running now.
+        Per hour is the running cells plus storage at its size now. Storage is the volume sizes and the repository bytes, added together and rounded up to the next MB. Per day is 24 hours and per month is 30 days.
       </CardFooter>
     </Card>
   );
