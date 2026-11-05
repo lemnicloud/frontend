@@ -72,6 +72,7 @@ export interface Service extends RecordModel {
 export interface EdgeConfig extends RecordModel {
   name: string;
   default_enabled: boolean;
+  hidden: boolean;
   config: unknown;
 }
 

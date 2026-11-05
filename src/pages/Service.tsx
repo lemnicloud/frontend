@@ -846,7 +846,7 @@ function HttpCard({ service }: { service: Service }) {
       toast.error(e?.response?.data?.edge_configs?.message ?? e.message);
     },
   });
-  const rows = configs.data ?? [];
+  const rows = (configs.data ?? []).filter((c) => !c.hidden);
   if (rows.length === 0) return null;
   const on = new Set(selected);
   const toggle = (id: string, enabled: boolean) => {
