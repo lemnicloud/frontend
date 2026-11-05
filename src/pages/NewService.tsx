@@ -655,7 +655,7 @@ export function NewServicePage() {
           </Section>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
+        <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
           <div className="border border-primary/30 bg-primary/5 p-5" aria-live="polite" aria-atomic="true">
             <p className="text-sm font-medium">Estimated compute cost</p>
             <div className="mt-4 flex flex-wrap items-baseline gap-2"><span className="break-all font-mono text-4xl tracking-tight">{computePerMonth === undefined ? "—" : `$${computePerMonth > 0 && computePerMonth < 10000000 ? formatCreditsTrimmed(computePerMonth) : formatCredits(computePerMonth)}`}</span><span className="text-sm text-muted-foreground">/ month</span></div>

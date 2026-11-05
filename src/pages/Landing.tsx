@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Copy, GitBranch, Hammer, HardDrive, KeyRound, Network, Package, Rocket, Workflow } from "lucide-react";
+import { ArrowRight, Copy, GitBranch, Hammer, HardDrive, KeyRound, Network, Package, Rocket, Workflow } from "lucide-react";
 import { Logo } from "@/components/logo";
-import { formatCredits, formatCreditsTrimmed } from "@/lib/format";
+import { formatCpu, formatCredits, formatCreditsTrimmed, formatMemory } from "@/lib/format";
 import freebsdLogo from "@/assets/freebsd.svg";
 import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
 
@@ -19,7 +19,7 @@ const features: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: KeyRound, title: "Environment variables", body: "Set configuration and secrets in one place. Secret values can't be read back, and saving rolls out a new release." },
   { icon: Copy, title: "Scale out or up", body: "Run more copies of a service, or move it to a bigger size. Traffic is balanced across the copies." },
   { icon: HardDrive, title: "Volumes", body: "Attach a disk at a path like /srv/data. Its data outlives deploys, restarts and the service itself." },
-  { icon: Network, title: "Private networks", body: "Services in a network reach each other by name, like api.backend.internal. Nothing outside can." },
+  { icon: Network, title: "Private networks", body: "Connect services by names like api.backend.internal, and keep databases off the public internet." },
   { icon: Workflow, title: "Workers", body: "Leave the port empty and a service runs in the background, with no public URL." },
   { icon: Package, title: "Ready-made apps", body: "Start a database like PostgreSQL without a repository, kept private to its network." },
 ];
@@ -202,52 +202,22 @@ export function VolumeSlider({ perMBHour }: { perMBHour: number }) {
 export function LandingLead() {
   return (
     <>
-      <section id="deploy" className="scroll-mt-14 border-b border-border">
-        <div className="mx-auto max-w-6xl px-6 py-20">
-          <SectionHeading eyebrow="How it works" title="From a repository to a running service">
-            Deploy from the console. Every release is a commit you can see, and the service stays up while it rolls out.
-          </SectionHeading>
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {steps.map((s, i) => (
-              <article key={s.title} ref={(el) => reveal(el, i * 90)} className="border border-border bg-background p-6">
-                <IconTile icon={s.icon} />
-                <h3 className="mt-5 text-base">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.body}</p>
-              </article>
-            ))}
+      <section id="deploy" className="scroll-mt-14 border-b">
+        <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
+          <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
+            <SectionHeading eyebrow="The deployment flow" title="From commit to serving traffic.">Keep your workflow. We handle the build and rollout.</SectionHeading>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {steps.map((step, i) => <article key={step.title} className="border bg-card p-5"><div className="flex items-center justify-between"><IconTile icon={step.icon} /><span className="font-mono text-xs text-muted-foreground">0{i + 1}</span></div><h3 className="mt-5 font-medium">{step.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.body}</p></article>)}
+            </div>
           </div>
         </div>
       </section>
-
-      <section id="features" className="scroll-mt-14 border-b border-border">
-        <div className="mx-auto max-w-6xl px-6 py-20">
-          <SectionHeading eyebrow="Features" title="Everything a service needs" />
-          <div className="mt-10 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((f, i) => (
-              <article key={f.title} ref={(el) => reveal(el, (i % 3) * 90)}>
-                <IconTile icon={f.icon} />
-                <h3 className="mt-4 text-base">{f.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.body}</p>
-              </article>
-            ))}
+      <section id="features" className="scroll-mt-14 border-b">
+        <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
+          <SectionHeading eyebrow="One platform" title="Build the whole application.">The web service is just the beginning. Connect the rest without leaving your project.</SectionHeading>
+          <div className="mt-8 grid border bg-card sm:grid-cols-2 lg:grid-cols-3">
+            {features.map((feature) => <article key={feature.title} className="border-b border-r p-6"><IconTile icon={feature.icon} /><h3 className="mt-5 font-medium">{feature.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.body}</p></article>)}
           </div>
-        </div>
-      </section>
-
-      <section id="freebsd" className="scroll-mt-14 border-b border-border bg-muted/40">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 md:grid-cols-[minmax(0,1fr)_auto]">
-          <div className="max-w-2xl">
-            <SectionHeading eyebrow="Built on FreeBSD" title="A jail for every service">
-              FreeBSD is an operating system made for servers. angelcloud runs each service in its own jail, with its own files and its own network address, kept apart from every other service.
-            </SectionHeading>
-            <p className="mt-3 text-muted-foreground">
-              Your code is read-only inside the jail. A service writes only to the volumes you attach.
-            </p>
-          </div>
-          <a ref={(el) => reveal(el, 120)} href="https://www.freebsd.org/" aria-label="FreeBSD" className="inline-flex shrink-0 justify-self-start md:justify-self-end">
-            <img src={freebsdLogo} alt="" className="h-14 w-auto sm:h-16 dark:hidden" />
-            <img src={freebsdLogoOnDark} alt="" className="hidden h-14 w-auto sm:h-16 dark:block" />
-          </a>
         </div>
       </section>
     </>
@@ -257,40 +227,49 @@ export function LandingLead() {
 export function LandingRest() {
   return (
     <>
-      <section className="border-b border-border">
-        <div className="mx-auto max-w-6xl px-6 py-20">
-          <div ref={(el) => reveal(el)} className="relative overflow-hidden border border-border bg-background px-8 py-12 sm:px-12">
-            <div aria-hidden className="brand-gradient pointer-events-none absolute -right-24 -bottom-24 size-72 opacity-15 blur-3xl" />
-            <div className="relative flex flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-5">
-                <Logo className="hidden h-12 w-auto sm:block" />
-                <div>
-                  <h2 className="text-3xl">Deploy your first service</h2>
-                  <p className="mt-2 text-muted-foreground">Create an account, point it at a repository, and deploy.</p>
-                </div>
-              </div>
-              <a
-                className="pixel-corners inline-flex h-10 shrink-0 items-center justify-center bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/85"
-                href="/app/login#signup"
-              >
-                Get started
-              </a>
-            </div>
-          </div>
+      <section id="freebsd" className="scroll-mt-14 border-b">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-6 py-16 md:grid-cols-2">
+          <div><SectionHeading eyebrow="FreeBSD underneath" title="A separate space for every service.">Each service runs in its own jail, with its own files and network address. Source code is mounted read-only; persistent data belongs on attached ZFS volumes.</SectionHeading><a href="https://www.freebsd.org/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Meet FreeBSD <ArrowRight className="size-4" /></a></div>
+          <div className="flex flex-col gap-6 border bg-muted/20 p-8"><img src={freebsdLogo} alt="FreeBSD" className="h-14 w-auto self-start dark:hidden" /><img src={freebsdLogoOnDark} alt="FreeBSD" className="hidden h-14 w-auto self-start dark:block" /><div className="grid grid-cols-3 gap-3">{["web", "worker", "database"].map((name) => <div key={name} className="min-w-0 border bg-background p-3"><Package className="size-4 text-primary" /><p className="mt-3 truncate font-mono text-xs">{name}</p><p className="mt-1 text-xs text-muted-foreground">Own jail</p></div>)}</div><p className="text-xs text-muted-foreground">Isolated services. Explicit connections. Persistent volumes.</p></div>
         </div>
       </section>
-
-      <footer>
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <a href="/" className="flex items-center gap-2 font-semibold text-foreground">
-            <Logo className="h-4 w-auto" />
-            angelcloud
-          </a>
-          <nav className="flex items-center gap-6" aria-label="Footer">
-            <a className="transition-colors hover:text-foreground" href="https://www.freebsd.org/">FreeBSD</a>
-          </nav>
-        </div>
-      </footer>
+      <section className="border-b bg-primary/5">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-8 px-6 py-16"><div><h2 className="text-3xl font-medium tracking-tight sm:text-4xl">Your next project starts here.</h2><p className="mt-3 text-muted-foreground">Bring a repository, a source file, or a database to run.</p></div><a href="/app/login#signup" className="pixel-corners inline-flex h-11 items-center gap-3 bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/85">Start building <ArrowRight className="size-4" /></a></div>
+      </section>
+      <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-xs text-muted-foreground"><a href="/" className="flex items-center gap-2 text-sm font-semibold text-foreground"><Logo className="h-5 w-auto" />angelcloud</a><nav className="flex gap-6" aria-label="Footer"><a href="#sizes" className="hover:text-foreground">Pricing</a><a href="/app" className="hover:text-foreground">Console</a><a href="https://www.freebsd.org/" className="hover:text-foreground">FreeBSD</a></nav></footer>
     </>
+  );
+}
+
+export type PricingTier = { name: string; model: string; cpu: number; memoryMB: number; perHour: number };
+
+function price(credits: number) {
+  return `$${credits > 0 && credits < 10000000 ? formatCreditsTrimmed(credits) : formatCredits(credits)}`;
+}
+
+export function ResourceEstimator({ tiers, perMBHour }: { tiers: PricingTier[]; perMBHour: number }) {
+  const [tierIndex, setTierIndex] = useState(0);
+  const [cells, setCells] = useState(1);
+  const [storageGB, setStorageGB] = useState(0);
+  const tier = tiers[tierIndex];
+  const compute = tier.perHour * cells;
+  const storage = storageGB * 1024 * perMBHour;
+  const hourly = compute + storage;
+  return (
+    <div className="grid border bg-background lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="flex flex-col gap-6 p-5 sm:p-8">
+        <div><h3 className="text-xl font-medium">Plan your resources</h3><p className="mt-2 text-sm text-muted-foreground">A live estimate using the tiers and prices currently available.</p></div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div><label htmlFor="estimate-tier" className="mb-2 block text-xs font-medium">Compute tier</label><select id="estimate-tier" value={tierIndex} onChange={(e) => setTierIndex(Number(e.target.value))} className="h-10 w-full border bg-background px-3 text-sm">{tiers.map((t, i) => <option key={i} value={i}>{t.model} / {t.name} · {formatCpu(t.cpu)} · {formatMemory(t.memoryMB)}</option>)}</select></div>
+          <div><label htmlFor="estimate-cells" className="mb-2 block text-xs font-medium">Running cells</label><input id="estimate-cells" type="number" min={1} max={20} value={cells} onChange={(e) => setCells(Math.min(20, Math.max(1, Math.round(Number(e.target.value)) || 1)))} className="h-10 w-full border bg-background px-3 font-mono text-sm" /></div>
+        </div>
+        <div><div className="mb-3 flex items-center justify-between gap-3 text-sm"><label htmlFor="estimate-storage">Data stored across repositories & volumes</label><span className="shrink-0 font-mono">{storageGB} GB</span></div><input id="estimate-storage" type="range" min={0} max={100} value={storageGB} onChange={(e) => setStorageGB(Number(e.target.value))} aria-valuetext={`${storageGB} GB stored`} className="w-full accent-primary" /><p className="mt-2 text-xs text-muted-foreground">Storage is billed by data stored, not reserved volume capacity.</p></div>
+      </div>
+      <div className="flex flex-col justify-between gap-6 border-t bg-primary/5 p-5 sm:p-8 lg:border-t-0 lg:border-l" aria-live="polite" aria-atomic="true">
+        <div><p className="text-xs font-medium text-muted-foreground">Estimated monthly total</p><div className="mt-3 flex flex-wrap items-baseline gap-2"><span className="break-all font-mono text-4xl tracking-tight">{price(hourly * 720)}</span><span className="text-sm text-muted-foreground">/ month</span></div><p className="mt-2 font-mono text-sm text-muted-foreground">${formatCreditsTrimmed(hourly)} / hour</p></div>
+        <dl className="grid gap-3 border-t border-primary/15 pt-5 text-sm"><div className="flex justify-between gap-3"><dt className="text-muted-foreground">Compute / month</dt><dd className="font-mono">{price(compute * 720)}</dd></div><div className="flex justify-between gap-3"><dt className="text-muted-foreground">Storage / month</dt><dd className="font-mono">{price(storage * 720)}</dd></div></dl>
+        <p className="text-xs leading-relaxed text-muted-foreground">Assumes 720 hours of continuous running and constant stored data. Actual charges follow usage. Stopping compute does not stop storage charges.</p>
+      </div>
+    </div>
   );
 }

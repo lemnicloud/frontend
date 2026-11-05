@@ -2,7 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { ThemeProvider } from "next-themes";
 import "@/styles/theme.css";
-import { LandingLead, LandingRest, VolumeSlider, reveal } from "@/pages/Landing";
+import { LandingLead, LandingRest, VolumeSlider, ResourceEstimator, type PricingTier, reveal } from "@/pages/Landing";
 
 const options = { attribute: "class", defaultTheme: "system", enableSystem: true, disableTransitionOnChange: true } as const;
 
@@ -42,3 +42,12 @@ if (volume) {
 document.querySelectorAll("#sizes h2, #sizes h2 + p, #volume-price").forEach((el) => reveal(el));
 // No stagger on the cards: the delay would also hold back their hover lift.
 document.querySelectorAll("#sizes .tier-card").forEach((el) => reveal(el));
+
+// Read the server-rendered prices; never invent or cache a second pricing catalog.
+const estimator = document.getElementById("pricing-estimator");
+const tiers: PricingTier[] = Array.from(document.querySelectorAll<HTMLElement>("#sizes [data-per-hour]")).map((el) => ({
+  name: el.dataset.tierName || "", model: el.dataset.modelName || "", cpu: Number(el.dataset.cpu), memoryMB: Number(el.dataset.memoryMb), perHour: Number(el.dataset.perHour),
+})).filter((tier) => Number.isFinite(tier.perHour) && tier.perHour >= 0 && tier.cpu > 0 && tier.memoryMB > 0);
+if (estimator && tiers.length && volume) {
+  ReactDOM.createRoot(estimator).render(<ThemeProvider {...options}><ResourceEstimator tiers={tiers} perMBHour={Number(volume.dataset.perMbHour) || 0} /></ThemeProvider>);
+}
