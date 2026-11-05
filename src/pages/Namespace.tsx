@@ -331,12 +331,13 @@ export function SettingsPage() {
         ) : (
           <div className="border bg-card">
             <div className="flex flex-wrap items-center gap-4 border-b p-5">
-              {canEditPicture ? <NamespacePicture namespace={n} /> : <Mark src={namespacePicture(n, me)} label={n.slug} className="size-12 text-sm" />}
+              {!canEditPicture && <Mark src={namespacePicture(n, me)} label={n.slug} className="size-12 text-sm" />}
               <div className="min-w-0">
                 <h3 className="break-words text-base font-medium">{n.display_name || n.slug}</h3>
                 <p className="mt-1 text-xs text-muted-foreground">{n.kind === "personal" ? <>Uses your account picture. <Link to="/account" className="text-foreground hover:underline">Edit profile</Link></> : n.kind === "shared" ? "Shared workspace identity" : "System namespace"}</p>
               </div>
             </div>
+            {canEditPicture && <NamespacePicture key={n.id} namespace={n} />}
             <dl className="grid gap-5 p-5 text-sm sm:grid-cols-2 xl:grid-cols-4">
               <div className="min-w-0"><dt className="text-xs text-muted-foreground">Slug</dt><dd className="mt-2 break-all"><CopyText value={n.slug} label="slug" /></dd></div>
               <div><dt className="text-xs text-muted-foreground">Kind</dt><dd className="mt-2">{n.kind === "personal" ? "Personal" : n.kind === "shared" ? "Shared" : "System"}</dd></div>
@@ -367,7 +368,8 @@ function NamespacePicture({ namespace }: { namespace: Namespace }) {
       else return Promise.resolve(namespace);
       return pb.collection("namespaces").update<Namespace>(namespace.id, body);
     },
-    onSuccess: () => {
+    onSuccess: (updated) => {
+      qc.setQueryData(["namespace", namespace.slug], updated);
       setFile(null);
       setRemoved(false);
       qc.invalidateQueries({ queryKey: ["namespaces"] });
@@ -376,14 +378,19 @@ function NamespacePicture({ namespace }: { namespace: Namespace }) {
     onError: (e: any) => toast.error(e?.response?.data?.avatar?.message ?? e?.response?.message ?? e.message),
   });
   return (
-    <div className="flex flex-col items-start gap-3">
-      <PicturePicker
+    <div className="flex flex-wrap items-center justify-between gap-5 border-b p-5">
+      <div>
+        <h4 className="text-sm font-medium">Workspace picture</h4>
+        <p className="mt-1 text-xs text-muted-foreground">Shown in the sidebar and namespace switcher. Up to 5 MB.</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-4">
+        <PicturePicker
         src={namespace.avatar ? pb.files.getURL(namespace, namespace.avatar) : ""}
         label={namespace.slug}
         file={file}
         removed={removed}
         disabled={save.isPending}
-        className="size-10 text-sm"
+        className="size-12 text-sm"
         onPick={(picked) => {
           setFile(picked);
           setRemoved(false);
@@ -393,10 +400,16 @@ function NamespacePicture({ namespace }: { namespace: Namespace }) {
           setRemoved(true);
         }}
       />
-      <Button type="button" disabled={save.isPending || (!file && !removed)} onClick={() => save.mutate()}>
-        {save.isPending && <Loader2 className="animate-spin" />}
-        Save picture
-      </Button>
+        {(file || removed) && (
+          <div className="flex items-center gap-2 border-l pl-4">
+            <Button type="button" variant="ghost" disabled={save.isPending} onClick={() => { setFile(null); setRemoved(false); }}>Cancel</Button>
+            <Button type="button" disabled={save.isPending} onClick={() => save.mutate()}>
+              {save.isPending && <Loader2 className="animate-spin" />}
+              Save picture
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -578,7 +591,6 @@ function VolumeMeter({ reservedMB, usedBytes, limitMB }: { reservedMB: number; u
         <span className="font-medium">Volumes</span>
         <span className="font-mono text-xs text-muted-foreground">{label}</span>
       </div>
-      {limitMB !== undefined && reservedMB >= limitMB && <p className={cn("text-xs", reservedMB > limitMB ? "text-destructive" : "text-warning")}>{reservedMB > limitMB ? "Over limit" : "Limit reached"}</p>}
       {(limitMB !== undefined || reservedMB > 0) && (
         <div className="h-1.5 bg-muted" role="meter" aria-label="Volumes" aria-valuemin={0} aria-valuenow={Math.min(reservedMB, Math.max(1, limitMB ?? reservedMB))} aria-valuemax={Math.max(1, limitMB ?? reservedMB)} aria-valuetext={label}>
           <div className="relative h-full bg-primary/25" style={{ width: `${reserved * 100}%` }}>
@@ -586,6 +598,7 @@ function VolumeMeter({ reservedMB, usedBytes, limitMB }: { reservedMB: number; u
           </div>
         </div>
       )}
+      {limitMB !== undefined && reservedMB >= limitMB && <p className={cn("text-xs", reservedMB > limitMB ? "text-destructive" : "text-warning")}>{reservedMB > limitMB ? "Over limit" : "Limit reached"}</p>}
     </div>
   );
 }
@@ -600,12 +613,12 @@ function Meter({ label, used, limit, format }: { label: string; used: number; li
           {limit === undefined ? `${format(used)} · No limit` : `${format(used)} of ${format(limit)}`}
         </span>
       </div>
-      {limit !== undefined && used >= limit && <p className={cn("text-xs", used > limit ? "text-destructive" : "text-warning")}>{used > limit ? "Over limit" : "Limit reached"}</p>}
       {limit !== undefined && (
         <div className="h-1.5 bg-muted" role="meter" aria-label={label} aria-valuemin={0} aria-valuenow={Math.min(used, Math.max(1, limit))} aria-valuemax={Math.max(1, limit)} aria-valuetext={`${format(used)} of ${format(limit)}`}>
           <div className={cn("h-full", used > limit ? "bg-destructive" : share >= 0.9 ? "bg-warning" : "bg-primary")} style={{ width: `${share * 100}%` }} />
         </div>
       )}
+      {limit !== undefined && used >= limit && <p className={cn("text-xs", used > limit ? "text-destructive" : "text-warning")}>{used > limit ? "Over limit" : "Limit reached"}</p>}
     </div>
   );
 }
