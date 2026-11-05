@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, FileCode2, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
+import { Box, Check, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Model, type Service, type Volume } from "@/lib/pb";
-import { formatCpu, formatMemory, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
+import { formatCpu, formatCredits, formatCreditsTrimmed, formatMemory, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { LazyCodeEditor } from "@/components/lazy-code-editor";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
@@ -184,6 +184,8 @@ export function NewServicePage() {
   const portValid = !hasPort || (Number.isInteger(portNumber) && portNumber >= 1 && portNumber <= 65535);
   const nameValid = SERVICE_NAME.test(name);
   const selectedTier = model?.tiers.find((t) => t.id === tier);
+  const computePerHour = selectedTier ? selectedTier.credits_per_hour * cells : undefined;
+  const computePerMonth = computePerHour === undefined ? undefined : computePerHour * 24 * 30;
   const host = isWeb && name && namespace.data && info.data?.services_domain ? `${name}--${namespace.data.slug}.${info.data.services_domain}` : "";
   const network = networks.data?.find((n) => n.id === networkId);
   const missingRequired = env.find((r) => r.required && !r.stored && !r.value.trim());
@@ -279,17 +281,18 @@ export function NewServicePage() {
   });
 
   return (
-    <div className="w-full p-6">
+    <div className="min-w-0 w-full p-4 sm:p-6">
       <div className="mb-8">
-        <h1 className="text-2xl">New service</h1>
-        <p className="mt-1 text-muted-foreground">
+        <h1 className="text-2xl font-medium">Create a service</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           Deploy a new service to <span className="font-mono text-foreground">{ns}</span>.
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex flex-col gap-6">
-          <Section title="Name" description="3 to 37 lowercase letters, digits and dashes. A web service is served at this name followed by the namespace.">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <div className="grid items-stretch gap-5 xl:grid-cols-2">
+          <Section title="Name" description="Give this service a name. Use 3–37 lowercase letters, digits, or dashes.">
             <div className="flex flex-col gap-2">
               <Input
                 className="font-mono"
@@ -305,7 +308,7 @@ export function NewServicePage() {
               />
               {host && (
                 <p className="text-sm text-muted-foreground">
-                  <span className="font-mono text-foreground">https://{host}</span>
+                  <span className="break-all font-mono text-xs text-foreground">https://{host}</span>
                 </p>
               )}
             </div>
@@ -338,6 +341,7 @@ export function NewServicePage() {
               </TabsContent>
             </Tabs>
           </Section>
+          </div>
           {!isApp && (
             <Section title="Source" description="Deploy a Git repository, or paste one file directly into the editor.">
               <Tabs value={sourceMode} onValueChange={(value) => selectSourceMode(value as SourceMode)} className="gap-4">
@@ -529,6 +533,7 @@ export function NewServicePage() {
             )}
           </Section>
 
+          <div className="grid items-stretch gap-5 xl:grid-cols-2">
           <Section title="Volume" description="Persistent storage that keeps its data across deploys and restarts." optional>
             <Tabs value={volumeMode} onValueChange={(v) => setVolumeMode(v as VolumeMode)} className="gap-4">
               <TabsList>
@@ -636,6 +641,7 @@ export function NewServicePage() {
             )}
           </Section>
 
+          </div>
           <Section
             title="Environment variables"
             description={
@@ -649,10 +655,22 @@ export function NewServicePage() {
           </Section>
         </div>
 
-        <aside className="lg:sticky lg:top-20 lg:self-start">
+        <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
+          <div className="border border-primary/30 bg-primary/5 p-5" aria-live="polite" aria-atomic="true">
+            <p className="text-sm font-medium">Estimated compute cost</p>
+            <div className="mt-4 flex flex-wrap items-baseline gap-2"><span className="break-all font-mono text-4xl tracking-tight">{computePerMonth === undefined ? "—" : `$${computePerMonth > 0 && computePerMonth < 10000000 ? formatCreditsTrimmed(computePerMonth) : formatCredits(computePerMonth)}`}</span><span className="text-sm text-muted-foreground">/ month</span></div>
+            <p className="mt-2 font-mono text-sm text-muted-foreground">{computePerHour === undefined ? "Select a tier to see pricing" : `$${formatCreditsTrimmed(computePerHour)} / hour`}</p>
+            <dl className="mt-5 grid gap-2 border-t border-primary/15 pt-4 text-xs">
+              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Per cell / month</dt><dd className="font-mono">{selectedTier ? `$${formatCreditsTrimmed(selectedTier.credits_per_hour * 720)}` : "—"}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Running cells</dt><dd className="font-mono">{cells}</dd></div>
+            </dl>
+            <p className="mt-4 text-xs leading-relaxed text-muted-foreground">Based on 720 hours (30 days) of continuous running. Compute charges stop when cells stop. Repository and volume storage are billed separately by data stored, including while stopped.</p>
+            {hasVolume && <p className="mt-3 border-t border-primary/15 pt-3 text-xs leading-relaxed text-muted-foreground">{volumeMode === "new" ? "Your new volume’s capacity is not a fixed storage charge. Billing grows with the data written." : "Attaching an existing volume does not duplicate its storage charge."}</p>}
+          </div>
           <Card className="gap-4">
             <CardHeader>
-              <CardTitle className="font-mono">{name || "my-app"}</CardTitle>
+              <p className="mb-1 text-xs text-muted-foreground">Ready to launch</p>
+              <CardTitle className="break-all font-mono">{name || "my-app"}</CardTitle>
               <CardDescription>{isWeb ? "Web service" : isPrivate ? "Private service" : "Worker"}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4 text-sm">
@@ -711,7 +729,7 @@ export function NewServicePage() {
               <Separator />
               <Button size="lg" className="w-full" disabled={!ready || create.isPending} onClick={() => create.mutate()}>
                 {create.isPending ? <Loader2 className="animate-spin" /> : <Rocket />}
-                Deploy
+                Create & deploy
               </Button>
               <p className="text-xs text-muted-foreground">{missing || "Your service goes live as each cell becomes healthy."}</p>
             </CardContent>
@@ -723,11 +741,13 @@ export function NewServicePage() {
 }
 
 function Section({ title, description, optional, children }: { title: string; description: string; optional?: boolean; children: React.ReactNode }) {
+  const Icon = title === "Name" ? Settings2 : title === "Runtime / Application" ? Package : title === "Source" ? GitBranch : title === "Entrypoint" ? Workflow : title === "Tier" ? Box : title === "Volume" ? HardDrive : title === "Private network" ? NetworkIcon : KeyRound;
+  const heading = title === "Runtime / Application" ? "Runtime or application" : title === "Tier" ? "Compute & scale" : title === "Entrypoint" ? "Start command" : title === "Volume" ? "Persistent storage" : title === "Name" ? "Service identity" : title;
   return (
-    <Card>
+    <Card className="h-full min-w-0">
       <CardHeader>
-        <CardTitle className="flex items-baseline gap-2">
-          {title}
+        <CardTitle className="flex flex-wrap items-center gap-2">
+          <Icon className="size-4 text-primary" />{heading}
           {optional && <span className="text-xs font-normal text-muted-foreground">Optional</span>}
         </CardTitle>
         <CardDescription>{description}</CardDescription>
@@ -741,7 +761,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   return (
     <>
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="truncate">{children}</dd>
+      <dd className="min-w-0 break-words">{children}</dd>
     </>
   );
 }
