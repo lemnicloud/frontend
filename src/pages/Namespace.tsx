@@ -320,11 +320,32 @@ function LimitsCard({ nsId }: { nsId?: string }) {
       <CardContent className="grid gap-5 sm:grid-cols-2 sm:gap-x-8">
         <Meter label="CPU" used={u?.cpu ?? 0} limit={l?.cpu} format={formatCpu} />
         <Meter label="Memory" used={u?.memory_mb ?? 0} limit={l?.memory_mb} format={formatMemory} />
-        <Meter label="Volumes" used={u?.storage_mb ?? 0} limit={l?.storage_mb} format={formatMemory} />
+        <VolumeMeter reservedMB={u?.storage_mb ?? 0} usedBytes={u?.volume_used_bytes ?? 0} limitMB={l?.storage_mb} />
         <Meter label="Storage" used={u?.repo_mb ?? 0} limit={l?.limit_repo_mb} format={formatMemory} />
         <Meter label="Networks" used={u?.networks ?? 0} limit={l?.networks} format={(n) => String(n)} />
       </CardContent>
     </Card>
+  );
+}
+
+function VolumeMeter({ reservedMB, usedBytes, limitMB }: { reservedMB: number; usedBytes: number; limitMB?: number }) {
+  const reserved = limitMB ? Math.min(1, reservedMB / limitMB) : reservedMB > 0 ? 1 : 0;
+  const usedOfLimit = limitMB ? Math.min(reserved, usedBytes / (limitMB * 1048576)) : reservedMB > 0 ? Math.min(1, usedBytes / (reservedMB * 1048576)) : 0;
+  const label = limitMB === undefined ? `${formatMemory(reservedMB)} · No limit` : `${formatMemory(reservedMB)} of ${formatMemory(limitMB)}`;
+  return (
+    <div className="grid gap-2">
+      <div className="flex items-baseline justify-between gap-4 text-sm">
+        <span className="font-medium">Volumes</span>
+        <span className="font-mono text-xs text-muted-foreground">{label}</span>
+      </div>
+      {(limitMB !== undefined || reservedMB > 0) && (
+        <div className="h-1.5 bg-muted" role="meter" aria-label="Volumes" aria-valuenow={reservedMB} aria-valuemax={limitMB ?? reservedMB}>
+          <div className="relative h-full bg-primary/25" style={{ width: `${reserved * 100}%` }}>
+            <div className="absolute inset-y-0 left-0 bg-primary" style={{ width: reserved > 0 ? `${(usedOfLimit / reserved) * 100}%` : "0%" }} />
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

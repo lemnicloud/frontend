@@ -170,6 +170,8 @@ export interface NamespaceUsage {
     cpu: number;
     memory_mb: number;
     storage_mb: number;
+    /** Bytes stored in volumes, inside the reserved sizes. */
+    volume_used_bytes: number;
     networks: number;
     credits_per_hour: number;
     repo_mb: number;
