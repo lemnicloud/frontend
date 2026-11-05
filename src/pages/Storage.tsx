@@ -13,7 +13,7 @@ export function StoragePage() {
   const namespace = useNamespace(ns);
   const usage = useNamespaceUsage(namespace.data?.id);
   return (
-    <div className="flex w-full flex-col gap-8 py-4 sm:py-6 lg:py-8">
+    <div className="flex min-w-0 w-full flex-col gap-8 p-4 sm:p-6">
       <div>
         <h1 className="text-2xl font-medium">Storage</h1>
         <p className="mt-1 text-sm text-muted-foreground">Manage your source files and persistent data.</p>
