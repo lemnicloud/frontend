@@ -72,6 +72,8 @@ export interface Service extends RecordModel {
 export interface EdgeConfig extends RecordModel {
   name: string;
   description: string;
+  /** A Lucide icon name, like "shield-check". */
+  icon: string;
   default_enabled: boolean;
   hidden: boolean;
   config: unknown;

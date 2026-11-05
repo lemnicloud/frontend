@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Copy, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
+import { DynamicIcon, iconNames, type IconName } from "lucide-react/dynamic";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { pb, serviceHost, type Cell, type Deployment, type EdgeConfig, type EnvVar, type Service } from "@/lib/pb";
@@ -17,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { privateName, useNetworks } from "@/pages/Networks";
@@ -847,8 +848,6 @@ function HttpCard({ service }: { service: Service }) {
   const rows = (configs.data ?? []).filter((c) => !c.hidden);
   if (rows.length === 0) return null;
   const on = new Set(selected);
-  // The edge applies handlers in name order, which matches the query's sort.
-  const chain = rows.filter((c) => on.has(c.id));
   const toggle = (id: string, enabled: boolean) => {
     const next = enabled ? [...selected, id] : selected.filter((x) => x !== id);
     setSelected(next);
@@ -860,51 +859,33 @@ function HttpCard({ service }: { service: Service }) {
         <CardTitle>HTTP</CardTitle>
         <CardDescription>Handlers that see each request on the public route before it reaches your service.</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <ol className="flex flex-wrap items-center gap-y-2 border bg-muted/30 px-3 py-2.5 text-xs" aria-label="Request path">
-          <li className="flex items-center gap-1.5 text-muted-foreground">
-            <Globe className="size-3.5" /> Internet
-          </li>
-          {chain.map((c, i) => (
-            <li key={c.id} className="flex items-center">
-              <span className="mx-2 h-px w-4 bg-border" aria-hidden />
-              <span className="flex items-center gap-1.5 border border-primary/40 bg-primary/5 px-2 py-0.5 font-medium">
-                <span className="font-mono text-[10px] text-primary">{i + 1}</span>
-                {c.name}
+      <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {rows.map((c) => {
+          const enabled = on.has(c.id);
+          const pending = save.isPending && save.variables?.id === c.id;
+          return (
+            <label
+              key={c.id}
+              className={cn(
+                "flex cursor-pointer items-start gap-3 border p-4 transition-colors hover:bg-muted/40 has-disabled:cursor-not-allowed",
+                enabled && "border-primary bg-primary/5 hover:bg-primary/10",
+              )}
+            >
+              <Checkbox className="mt-0.5" checked={enabled} disabled={save.isPending} onCheckedChange={(v) => toggle(c.id, v === true)} />
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="text-sm font-medium">{c.name}</span>
+                {c.description && <span className="text-xs text-muted-foreground">{c.description}</span>}
               </span>
-            </li>
-          ))}
-          <li className="flex items-center">
-            <span className="mx-2 h-px w-4 bg-border" aria-hidden />
-            <span className="font-mono font-medium">{service.name}</span>
-          </li>
-        </ol>
-        <div className="divide-y border">
-          {rows.map((c) => {
-            const enabled = on.has(c.id);
-            const step = chain.indexOf(c) + 1;
-            const pending = save.isPending && save.variables?.id === c.id;
-            return (
-              <label key={c.id} className={cn("flex cursor-pointer items-start gap-3 px-3 py-2.5 transition-colors hover:bg-muted/40", enabled && "bg-primary/[0.03]")}>
-                <span
-                  className={cn(
-                    "mt-0.5 flex size-5 shrink-0 items-center justify-center border font-mono text-[10px]",
-                    enabled ? "border-primary/40 text-primary" : "border-dashed text-muted-foreground/50",
-                  )}
-                  aria-hidden
-                >
-                  {enabled && step}
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className={cn("text-sm font-medium", !enabled && "text-muted-foreground")}>{c.name}</span>
-                  {c.description && <span className="text-xs text-muted-foreground">{c.description}</span>}
-                </span>
-                {pending && <Loader2 className="mt-0.5 size-4 animate-spin text-muted-foreground" />}
-                <Switch className="mt-0.5" checked={enabled} disabled={save.isPending} onCheckedChange={(v) => toggle(c.id, v)} aria-label={c.name} />
-              </label>
-            );
-          })}
-        </div>
+              {pending ? (
+                <Loader2 className="size-5 shrink-0 animate-spin text-muted-foreground" />
+              ) : (
+                iconNames.includes(c.icon as IconName) && (
+                  <DynamicIcon name={c.icon as IconName} className={cn("size-5 shrink-0", enabled ? "text-primary" : "text-muted-foreground")} />
+                )
+              )}
+            </label>
+          );
+        })}
       </CardContent>
     </Card>
   );
