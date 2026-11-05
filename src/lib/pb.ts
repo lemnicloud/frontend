@@ -168,6 +168,7 @@ export interface Member extends RecordModel {
 
 /** A member as the namespace list returns them: name and handle, never email. */
 export interface MemberInfo {
+  avatar_url?: string;
   id: string;
   role: Member["role"];
   name: string;

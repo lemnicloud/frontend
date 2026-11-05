@@ -357,9 +357,9 @@ html {
 .freebsd-wordmark::after {
   content: "";
   position: absolute;
-  top: 0;
-  width: 0.25em;
-  height: 0.25em;
+  top: -0.13em;
+  width: 0.38em;
+  height: 0.4em;
   background: currentColor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 0C2 10 9 17 23 24H8C1 17 0 8 2 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
   pointer-events: none;

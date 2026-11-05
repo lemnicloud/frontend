@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { GitCommitHorizontal, Loader2, Trash2, UserPlus } from "lucide-react";
+import { GitCommitHorizontal, Loader2, Search, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { currentUser, pb, type Deployment, type Member, type MemberInfo, type Namespace, type Service } from "@/lib/pb";
 import { Mark, namespacePicture, PicturePicker, useAccount } from "@/components/mark";
@@ -14,7 +14,7 @@ import { useVolumes } from "@/pages/Volumes";
 import { DeploymentState } from "@/components/status";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -96,6 +96,8 @@ export function MembersPage() {
   const nsId = namespace.data?.id;
   const me = currentUser();
   const [adding, setAdding] = useState(false);
+  const [query, setQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState("all");
   const members = useQuery({
     queryKey: ["members", nsId],
     enabled: !!nsId,
@@ -105,52 +107,44 @@ export function MembersPage() {
   const canManage = namespace.data?.kind === "shared" && (myRole === "owner" || myRole === "admin");
   const ownerCount = members.data?.filter((m) => m.role === "owner").length ?? 0;
   if (namespace.data?.kind === "personal") return <Navigate to="/ns/$ns" params={{ ns }} replace />;
+  const list = (members.data ?? []).filter((m) => (roleFilter === "all" || m.role === roleFilter) && `${m.name} ${m.handle}`.toLowerCase().includes(query.trim().toLowerCase()));
   return (
-    <div className="flex w-full flex-col gap-6 p-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl">Members</h1>
-          <p className="mt-1 text-muted-foreground">
-            Members of {ns}.
-          </p>
-        </div>
-        {canManage && (
-          <Button size="lg" onClick={() => setAdding(true)}>
-            <UserPlus /> Add member
-          </Button>
-        )}
+    <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div><h1 className="text-2xl font-medium">Members</h1><p className="mt-1 text-sm text-muted-foreground">The people with access to {ns} and its services.</p></div>
+        {canManage && <Button onClick={() => setAdding(true)}><UserPlus />Add member</Button>}
       </div>
-      <Card className="gap-0 py-0">
-        <Table>
-          <TableBody>
-            {(members.data ?? []).map((m) => (
-              <TableRow key={m.id}>
-                <TableCell className="py-3 pl-6">
-                  <div className="flex items-center gap-3">
-                    <Avatar className="size-8 rounded-none">
-                      <AvatarFallback className="rounded-none font-mono text-xs">{(m.name.trim() || m.handle || "?").slice(0, 2).toUpperCase()}</AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <div className="text-sm">{m.name.trim() || m.handle}</div>
-                      <div className="font-mono text-xs text-muted-foreground">@{m.handle}</div>
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell className="w-48 text-right">
-                  <MemberRole member={m} myRole={myRole} lastOwner={m.role === "owner" && ownerCount === 1} />
-                </TableCell>
-                <TableCell className="w-12 pr-4 text-right">
-                  <RemoveMember member={m} myRole={myRole} lastOwner={m.role === "owner" && ownerCount === 1} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
+      {namespace.isError || members.isError ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Members couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => { void namespace.refetch(); void members.refetch(); }}>Retry</Button></div> : !nsId || members.isLoading ? <Skeleton className="h-44" /> : <>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative min-w-48 flex-1 sm:max-w-sm"><Search className="pointer-events-none absolute left-3 top-2 size-4 text-muted-foreground" /><Input aria-label="Search members" placeholder="Search name or handle…" className="pl-9" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
+          <Select value={roleFilter} onValueChange={setRoleFilter}><SelectTrigger className="w-36" aria-label="Filter by role"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All roles</SelectItem>{memberRoles.map((role) => <SelectItem key={role} value={role} className="capitalize">{role}</SelectItem>)}</SelectContent></Select>
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground sm:ml-auto"><Users className="size-3.5" />{members.data?.length ?? 0} members · {ownerCount} {ownerCount === 1 ? "owner" : "owners"}</span>
+        </div>
+        <div className="min-w-0 border bg-card">
+          <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_12rem] gap-5 border-b bg-muted/30 px-5 py-3 text-xs text-muted-foreground md:grid"><span>Member</span><span>Access</span><span className="text-right">Role & actions</span></div>
+          <ul className="divide-y">{list.map((m) => <li key={m.id} className="grid items-center gap-4 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_12rem] md:gap-5 md:px-5">
+            <div className="flex min-w-0 items-center gap-3">
+              <Avatar className="size-11 rounded-none after:rounded-none"><AvatarImage src={m.avatar_url || undefined} alt={`${m.name.trim() || m.handle}'s profile picture`} className="rounded-none" /><AvatarFallback className="rounded-none bg-primary/10 font-mono text-sm text-primary">{(m.name.trim() || m.handle || "?").slice(0, 2).toUpperCase()}</AvatarFallback></Avatar>
+              <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="truncate text-sm font-medium">{m.name.trim() || m.handle}</span>{m.handle === me?.handle && <span className="border px-1.5 py-0.5 text-[10px] text-muted-foreground">You</span>}</div><p className="mt-1 truncate font-mono text-xs text-muted-foreground">@{m.handle}</p></div>
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">{roleDescriptions[m.role]}{m.role === "owner" && ownerCount === 1 && <span className="mt-1 block text-foreground">Last owner · ownership must be retained</span>}</p>
+            <div className="flex items-center justify-end gap-2"><MemberRole member={m} myRole={myRole} lastOwner={m.role === "owner" && ownerCount === 1} /><RemoveMember member={m} myRole={myRole} lastOwner={m.role === "owner" && ownerCount === 1} /></div>
+          </li>)}</ul>
+          {!list.length && <div className="px-5 py-10 text-center text-sm text-muted-foreground">{query || roleFilter !== "all" ? "No matching members. Try another search or role." : "No members found."}</div>}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{memberRoles.map((role) => <div key={role} className="border-l-2 border-primary/20 pl-4"><h2 className="text-xs font-medium capitalize">{role}</h2><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{roleDescriptions[role]}</p></div>)}</div>
+      </>}
       {nsId && <AddMember namespaceID={nsId} canAddOwner={myRole === "owner"} open={adding} onOpenChange={setAdding} />}
     </div>
   );
 }
+
+const roleDescriptions: Record<Member["role"], string> = {
+  owner: "Full control, including ownership and namespace deletion.",
+  admin: "Manage members, domains, and namespace resources.",
+  developer: "Deploy and configure services.",
+  viewer: "View services and resources without making changes.",
+};
 
 const memberRoles: Member["role"][] = ["owner", "admin", "developer", "viewer"];
 

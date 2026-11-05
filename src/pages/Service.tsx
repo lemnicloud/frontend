@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Box, ChevronDown, Copy, HardDrive, Network as NetworkIcon, Terminal, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
+import { Activity, LayoutDashboard, Settings2, SlidersHorizontal, Box, ChevronDown, Copy, HardDrive, Network as NetworkIcon, Terminal, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
 import { DynamicIcon, iconNames, type IconName } from "lucide-react/dynamic";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -62,6 +62,8 @@ const tabLabel: Record<(typeof serviceTabs)[number], string> = {
   shell: "Shell",
   settings: "Settings",
 };
+
+const tabIcon = { overview: LayoutDashboard, monitoring: Activity, deployments: Rocket, environment: SlidersHorizontal, shell: Terminal, domains: Globe, settings: Settings2 };
 
 export function ServicePage() {
   const { ns, service: name, tab: tabParam } = useParams({ strict: false }) as { ns: string; service: string; tab?: string };
@@ -161,19 +163,21 @@ export function ServicePage() {
         </div>
       </div>
 
-          <div className="min-w-0 w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <TabsList className="w-max">
-              {serviceTabs.filter((id) => allowed.has(id)).map((id) => (
-                <TabsTrigger key={id} value={id} asChild>
+          <div className="min-w-0 w-full overflow-x-auto border-b [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <TabsList variant="line" aria-label="Service navigation" className="w-max min-w-full justify-start gap-1 p-0 group-data-horizontal/tabs:h-12">
+              {serviceTabs.filter((id) => allowed.has(id)).map((id) => {
+                const Icon = tabIcon[id];
+                return (
+                <TabsTrigger key={id} value={id} className="h-12 flex-none gap-2 px-4 data-active:text-primary after:bottom-0 after:bg-primary" asChild>
                   <Link
                     to={id === "overview" ? "/ns/$ns/services/$service" : "/ns/$ns/services/$service/$tab"}
                     params={id === "overview" ? { ns, service: name } : { ns, service: name, tab: id }}
                     activeOptions={{ exact: true }}
                   >
-                    {tabLabel[id]}
+                    <Icon className="size-4" />{tabLabel[id]}
                   </Link>
                 </TabsTrigger>
-              ))}
+              ); })}
             </TabsList>
           </div>
         </div>
