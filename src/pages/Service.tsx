@@ -60,7 +60,7 @@ const tabLabel: Record<(typeof serviceTabs)[number], string> = {
   deployments: "Deployments",
   environment: "Environment",
   shell: "Shell",
-  settings: "Settings",
+  settings: "Configure",
 };
 
 const tabIcon = { overview: LayoutDashboard, monitoring: Activity, deployments: Rocket, environment: SlidersHorizontal, shell: Terminal, domains: Globe, settings: Settings2 };
