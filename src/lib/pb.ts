@@ -64,7 +64,15 @@ export interface Service extends RecordModel {
   release: string;
   env_version: number;
   network: string;
+  edge_configs?: string[];
   expand?: { release?: Release };
+}
+
+/** An operator-owned Caddy handler a web service can turn on. */
+export interface EdgeConfig extends RecordModel {
+  name: string;
+  default_enabled: boolean;
+  config: unknown;
 }
 
 /** Persistent storage a namespace owns, attached to at most one service at a path under /srv. */

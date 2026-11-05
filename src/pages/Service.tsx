@@ -4,13 +4,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Copy, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { pb, serviceHost, type Cell, type Deployment, type EnvVar, type Service } from "@/lib/pb";
+import { pb, serviceHost, type Cell, type Deployment, type EdgeConfig, type EnvVar, type Service } from "@/lib/pb";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
 import { allRuntimes, applyRequired, CellStepper, EnvEditor, envPayload, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -296,6 +297,7 @@ export function ServicePage() {
           <ScaleCard service={s} />
           <VolumesCard ns={ns} service={s} />
           <NetworkCard ns={ns} service={s} />
+          {s.type === "web" && <HttpCard service={s} />}
           <DangerZone ns={ns} service={s} />
         </TabsContent>
       </Tabs>
@@ -820,6 +822,53 @@ function BuildCard({ service }: { service: Service }) {
           Save
         </Button>
       </CardFooter>
+    </Card>
+  );
+}
+
+function HttpCard({ service }: { service: Service }) {
+  const configs = useQuery({
+    queryKey: ["edge-configs"],
+    queryFn: () => pb.collection("edge_configs").getFullList<EdgeConfig>({ sort: "name" }),
+  });
+  const [selected, setSelected] = useState<string[]>(service.edge_configs ?? []);
+  useEffect(() => {
+    setSelected(service.edge_configs ?? []);
+  }, [service.edge_configs]);
+  const qc = useQueryClient();
+  const save = useMutation({
+    mutationFn: (edge_configs: string[]) => pb.collection("services").update(service.id, { edge_configs }),
+    onSuccess: () => {
+      toast.success("HTTP settings saved");
+      qc.invalidateQueries({ queryKey: ["service"] });
+    },
+    onError: (e: any) => {
+      setSelected(service.edge_configs ?? []);
+      toast.error(e?.response?.data?.edge_configs?.message ?? e.message);
+    },
+  });
+  const rows = configs.data ?? [];
+  if (rows.length === 0) return null;
+  const on = new Set(selected);
+  const toggle = (id: string, enabled: boolean) => {
+    const next = enabled ? [...selected, id] : selected.filter((x) => x !== id);
+    setSelected(next);
+    save.mutate(next);
+  };
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>HTTP</CardTitle>
+        <CardDescription>Handlers on this service's public route, before the proxy.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        {rows.map((c) => (
+          <div key={c.id} className="flex items-center justify-between gap-4">
+            <Label htmlFor={`edge-${c.id}`}>{c.name}</Label>
+            <Switch id={`edge-${c.id}`} checked={on.has(c.id)} disabled={save.isPending} onCheckedChange={(enabled) => toggle(c.id, enabled)} />
+          </div>
+        ))}
+      </CardContent>
     </Card>
   );
 }
