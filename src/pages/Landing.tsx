@@ -86,7 +86,7 @@ function zfsSize(mb: number) {
 
 /** The landing's volume price as a slider over the data stored. perMBHour is credits.per_mb_hour, in billionths of a dollar. */
 export function VolumeSlider({ perMBHour }: { perMBHour: number }) {
-  const [stop, setStop] = useState(6);
+  const [stop, setStop] = useState(3);
   const stored = storedStops[stop];
   const quota = quotaStops.find((q) => q >= stored * 1.25) ?? quotaStops[quotaStops.length - 1];
   const filled = Math.max(1, Math.round((stored / quota) * poolBlocks));
