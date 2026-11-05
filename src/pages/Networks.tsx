@@ -48,17 +48,19 @@ export function NetworksPage() {
   return (
     <div className="flex min-w-0 w-full flex-col gap-8 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
+        <div className="min-w-0 flex-1 basis-80">
           <h1 className="text-2xl font-medium">Networks</h1>
           <p className="mt-1 text-sm text-muted-foreground">Connect services privately with internal DNS. Each network is isolated from the others.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {usage.data && <span className="text-xs text-muted-foreground">{networkLimit === undefined ? `${networksUsed} networks used · no limit` : `${networksUsed} of ${networkLimit} networks used`}</span>}
-          <Button size="sm" disabled={!canCreate} onClick={() => setCreating(true)}>
-            <Plus /> Create network
-          </Button>
-          {atNetworkLimit && <p className="w-full text-xs text-muted-foreground sm:text-right">Network limit reached</p>}
-          {usage.isError && <p role="alert" className="w-full text-xs text-destructive">Network limits couldn’t be loaded. <button className="underline" onClick={() => void usage.refetch()}>Retry</button></p>}
+        <div className="flex shrink-0 flex-col gap-2 sm:items-end">
+          <div className="flex flex-wrap items-center gap-3">
+            {usage.data && <span className="text-xs text-muted-foreground">{networkLimit === undefined ? `${networksUsed} networks used · no limit` : `${networksUsed} of ${networkLimit} networks used`}</span>}
+            <Button size="sm" disabled={!canCreate} onClick={() => setCreating(true)}>
+              <Plus /> Create network
+            </Button>
+          </div>
+          {atNetworkLimit && <p className="text-xs text-muted-foreground">Network limit reached</p>}
+          {usage.isError && <p role="alert" className="text-xs text-destructive">Network limits couldn’t be loaded. <button className="underline" onClick={() => void usage.refetch()}>Retry</button></p>}
         </div>
       </div>
 

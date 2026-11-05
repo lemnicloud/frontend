@@ -18,6 +18,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -316,55 +317,36 @@ export function SettingsPage() {
   });
   const canEditPicture = n?.kind === "shared" && (role.data === "owner" || role.data === "admin");
   return (
-    <div className="flex w-full flex-col gap-10 p-6">
+    <div className="flex min-w-0 w-full flex-col gap-8 p-4 sm:p-6">
       <div>
-        <h1 className="text-2xl">Settings</h1>
-        <p className="mt-1 text-muted-foreground">Balance, details and limits for {ns}.</p>
+        <h1 className="text-2xl font-medium">Settings</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Balance, details and limits for {ns}.</p>
       </div>
-      <SettingsSection title="Billing" description="Charge for each running service, by the hour. A stopped service is not charged.">
+      <SettingsSection title="Billing" description="Your balance and estimated costs at current usage.">
         <BillingCard ns={ns} />
       </SettingsSection>
-      <SettingsSection title="General" description="Name, slug, kind, picture, and creation time.">
-        <Card>
-          <CardContent>
-            <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-8 gap-y-4 text-sm">
-              {n && (
-                <>
-                  <dt className="text-muted-foreground">Picture</dt>
-                  <dd>
-                    {n.kind === "personal" ? (
-                      <div className="flex items-center gap-3">
-                        <Mark src={namespacePicture(n, me)} label={n.slug} className="size-10 text-sm" />
-                        <span className="text-muted-foreground">
-                          Account picture.{" "}
-                          <Link to="/account" className="font-medium text-foreground underline-offset-4 hover:underline">
-                            Edit on the profile page
-                          </Link>
-                        </span>
-                      </div>
-                    ) : canEditPicture ? (
-                      <NamespacePicture namespace={n} />
-                    ) : (
-                      <Mark src={namespacePicture(n, me)} label={n.slug} className="size-10 text-sm" />
-                    )}
-                  </dd>
-                </>
-              )}
-              <dt className="text-muted-foreground">Name</dt>
-              <dd>{n?.display_name || n?.slug}</dd>
-              <dt className="text-muted-foreground">Slug</dt>
-              <dd>{n && <CopyText value={n.slug} label="slug" />}</dd>
-              <dt className="text-muted-foreground">Kind</dt>
-              <dd>{n && (n.kind === "personal" ? "Personal" : n.kind === "shared" ? "Shared" : "System")}</dd>
-              <dt className="text-muted-foreground">Created</dt>
-              <dd>{n && timeAgo(n.created)}</dd>
-              <dt className="text-muted-foreground">ID</dt>
-              <dd className="text-xs">{n && <CopyText value={n.id} label="ID" />}</dd>
+      <SettingsSection title="General" description="Your namespace identity and details.">
+        {!n ? (
+          namespace.isError ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Namespace details couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => void namespace.refetch()}>Retry</Button></div> : <Skeleton className="h-44" />
+        ) : (
+          <div className="border bg-card">
+            <div className="flex flex-wrap items-center gap-4 border-b p-5">
+              {canEditPicture ? <NamespacePicture namespace={n} /> : <Mark src={namespacePicture(n, me)} label={n.slug} className="size-12 text-sm" />}
+              <div className="min-w-0">
+                <h3 className="break-words text-base font-medium">{n.display_name || n.slug}</h3>
+                <p className="mt-1 text-xs text-muted-foreground">{n.kind === "personal" ? <>Uses your account picture. <Link to="/account" className="text-foreground hover:underline">Edit profile</Link></> : n.kind === "shared" ? "Shared workspace identity" : "System namespace"}</p>
+              </div>
+            </div>
+            <dl className="grid gap-5 p-5 text-sm sm:grid-cols-2 xl:grid-cols-4">
+              <div className="min-w-0"><dt className="text-xs text-muted-foreground">Slug</dt><dd className="mt-2 break-all"><CopyText value={n.slug} label="slug" /></dd></div>
+              <div><dt className="text-xs text-muted-foreground">Kind</dt><dd className="mt-2">{n.kind === "personal" ? "Personal" : n.kind === "shared" ? "Shared" : "System"}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">Created</dt><dd className="mt-2">{timeAgo(n.created)}</dd></div>
+              <div className="min-w-0"><dt className="text-xs text-muted-foreground">Namespace ID</dt><dd className="mt-2 break-all text-xs"><CopyText value={n.id} label="ID" /></dd></div>
             </dl>
-          </CardContent>
-        </Card>
+          </div>
+        )}
       </SettingsSection>
-      <SettingsSection title="Limits" description="Caps on CPU, memory, storage, repository space, and private networks. Set by an operator.">
+      <SettingsSection title="Resource limits" description="Current usage against the limits set by your operator.">
         <LimitsCard nsId={n?.id} />
       </SettingsSection>
       {n && <DeleteNamespace namespace={n} />}
@@ -419,10 +401,10 @@ function NamespacePicture({ namespace }: { namespace: Namespace }) {
   );
 }
 
-/** A titled row of the settings page: the heading on the left, the card on the right. */
+/** A settings section with its heading above the content. */
 function SettingsSection({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
   return (
-    <section className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
+    <section className="flex min-w-0 flex-col gap-4">
       <div>
         <h2 className="font-medium">{title}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>
@@ -434,52 +416,43 @@ function SettingsSection({ title, description, children }: { title: string; desc
 
 function BillingCard({ ns }: { ns: string }) {
   const c = useCredits(ns);
+  const namespace = useNamespace(ns);
+  const usage = useNamespaceUsage(namespace.data?.id);
+  if (namespace.isError || usage.isError) return <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Billing couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => { void namespace.refetch(); void usage.refetch(); }}>Retry</Button></div>;
+  if (!c.loaded || !usage.data) return <Skeleton className="h-48" />;
+  const runway = c.state === "out" ? "Balance below zero" : c.perHour <= 0 ? "No charges right now" : c.hoursLeft > 24 * 365 ? "Over 1 year at current usage" : `${formatRunway(c.hoursLeft)} at current usage`;
   return (
-    <Card>
-      <CardContent className="flex flex-col gap-6">
-        <div>
-          <div className="text-sm text-muted-foreground">Balance</div>
-          <div className={cn("mt-1 flex items-baseline gap-2 font-mono text-4xl tabular-nums", creditTone[c.state])}>
-            {c.loaded ? <CreditFigure stored={c.balance} /> : "…"}
-          </div>
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-4 md:grid-cols-3">
+        <div className="border bg-card p-5">
+          <p className="text-xs text-muted-foreground">Available balance</p>
+          <p className={cn("mt-3 break-all font-mono text-3xl tracking-tight tabular-nums", creditTone[c.state])}><CreditFigure stored={c.balance} /></p>
+          <p className={cn("mt-3 text-xs text-muted-foreground", creditTone[c.state])}>{runway}</p>
         </div>
-        <dl className="grid gap-4 border-t pt-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <Rate label="Per hour" total={c.perHour} storage={c.storagePerHour} />
-          <Rate label="Per day" total={c.perHour * 24} storage={c.storagePerHour * 24} />
-          <Rate label="Per month" total={c.perHour * 24 * 30} storage={c.storagePerHour * 24 * 30} />
-          <div>
-            <dt className="text-muted-foreground">Lasts</dt>
-            <dd className={cn("mt-1", creditTone[c.state])}>{c.state === "out" ? "Below zero" : c.perHour > 0 ? formatRunway(c.hoursLeft) : "No charges right now"}</dd>
-          </div>
-        </dl>
-        {c.state !== "ok" && (
-          <p className={cn("border p-3 text-sm", c.state === "out" ? "border-destructive/40 text-destructive" : "border-warning/40 text-warning")}>
-            {c.state === "out" ? "The balance is below zero." : `At this rate the balance runs out in ${formatRunway(c.hoursLeft)}.`} Ask your administrator to add to the balance.
-          </p>
-        )}
-      </CardContent>
-      <CardFooter className="border-t text-xs text-muted-foreground">
-        Per hour is the running cells plus storage at its size now. Storage is the bytes used by volumes and repositories, added together and rounded up to the next MB. Per day is 24 hours and per month is 30 days.
-      </CardFooter>
-    </Card>
+        <BillingRate label="Hourly cost" total={c.perHour} storage={c.storagePerHour} />
+        <BillingRate label="Estimated monthly cost" total={c.perHour * 720} storage={c.storagePerHour * 720} />
+      </div>
+      {c.state !== "ok" && <p role="status" className={cn("border p-3 text-sm", c.state === "out" ? "border-destructive/40 text-destructive" : "border-warning/40 text-warning")}>
+        {c.state === "out" ? "The balance is below zero." : `At this rate the balance runs out in ${formatRunway(c.hoursLeft)}.`} Ask your administrator to add to the balance.
+      </p>}
+      <p className="text-xs leading-relaxed text-muted-foreground">Costs include running cells and stored data. Stopped cells incur no compute charges; storage is still billed. Monthly estimates assume 30 days at current usage.</p>
+    </div>
   );
 }
 
-/** "2 services and 1 volume" */
 function money(n: number) {
   return `${n < 0 ? "-$" : "$"}${formatCreditsTrimmed(Math.abs(n))}`;
 }
 
-function Rate({ label, total, storage }: { label: string; total: number; storage: number }) {
+function BillingRate({ label, total, storage }: { label: string; total: number; storage: number }) {
   return (
-    <div>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="mt-1 font-mono tabular-nums">{money(total)}</dd>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Cells {money(total - storage)}
-        <br />
-        Storage {money(storage)}
-      </p>
+    <div className="min-w-0 border bg-card p-5">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-3 break-all font-mono text-2xl tracking-tight tabular-nums">{money(total)}</p>
+      <dl className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t pt-3 text-xs">
+        <div><dt className="text-muted-foreground">Compute</dt><dd className="mt-1 font-mono">{money(total - storage)}</dd></div>
+        <div><dt className="text-muted-foreground">Storage</dt><dd className="mt-1 font-mono">{money(storage)}</dd></div>
+      </dl>
     </div>
   );
 }
@@ -573,16 +546,16 @@ function LimitsCard({ nsId }: { nsId?: string }) {
   const usage = useNamespaceUsage(nsId);
   const l = usage.data?.limits;
   const u = usage.data?.used;
+  if (usage.isError) return <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Resource usage couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => void usage.refetch()}>Retry</Button></div>;
+  if (!u) return <Skeleton className="h-56" />;
   return (
-    <Card>
-      <CardContent className="grid gap-5 sm:grid-cols-2 sm:gap-x-8">
-        <Meter label="CPU" used={u?.cpu ?? 0} limit={l?.cpu} format={formatCpu} />
-        <Meter label="Memory" used={u?.memory_mb ?? 0} limit={l?.memory_mb} format={formatMemory} />
-        <VolumeMeter reservedMB={u?.storage_mb ?? 0} usedBytes={u?.volume_used_bytes ?? 0} limitMB={l?.storage_mb} />
-        <Meter label="Repository" used={u?.repo_mb ?? 0} limit={l?.limit_repo_mb} format={formatMemory} />
-        <Meter label="Networks" used={u?.networks ?? 0} limit={l?.networks} format={(n) => String(n)} />
-      </CardContent>
-    </Card>
+    <div className="grid border bg-card sm:grid-cols-2 xl:grid-cols-3">
+      <div className="min-w-0 border-b p-5 sm:border-r"><Meter label="CPU" used={u.cpu} limit={l?.cpu} format={formatCpu} /></div>
+      <div className="min-w-0 border-b p-5 xl:border-r"><Meter label="Memory" used={u.memory_mb} limit={l?.memory_mb} format={formatMemory} /></div>
+      <div className="min-w-0 border-b p-5 sm:border-r xl:border-r-0"><VolumeMeter reservedMB={u.storage_mb} usedBytes={u.volume_used_bytes} limitMB={l?.storage_mb} /></div>
+      <div className="min-w-0 border-b p-5 sm:border-b-0 xl:border-r"><Meter label="Repository" used={u.repo_mb} limit={l?.limit_repo_mb} format={formatMemory} /></div>
+      <div className="min-w-0 p-5 sm:border-r"><Meter label="Networks" used={u.networks} limit={l?.networks} format={(n) => String(n)} /></div>
+    </div>
   );
 }
 
@@ -601,12 +574,13 @@ function VolumeMeter({ reservedMB, usedBytes, limitMB }: { reservedMB: number; u
   const label = `${formatStored(usedBytes)} used · ${reservedLabel}`;
   return (
     <div className="grid gap-2">
-      <div className="flex items-baseline justify-between gap-4 text-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
         <span className="font-medium">Volumes</span>
         <span className="font-mono text-xs text-muted-foreground">{label}</span>
       </div>
+      {limitMB !== undefined && reservedMB >= limitMB && <p className={cn("text-xs", reservedMB > limitMB ? "text-destructive" : "text-warning")}>{reservedMB > limitMB ? "Over limit" : "Limit reached"}</p>}
       {(limitMB !== undefined || reservedMB > 0) && (
-        <div className="h-1.5 bg-muted" role="meter" aria-label="Volumes" aria-valuenow={reservedMB} aria-valuemax={limitMB ?? reservedMB}>
+        <div className="h-1.5 bg-muted" role="meter" aria-label="Volumes" aria-valuemin={0} aria-valuenow={Math.min(reservedMB, Math.max(1, limitMB ?? reservedMB))} aria-valuemax={Math.max(1, limitMB ?? reservedMB)} aria-valuetext={label}>
           <div className="relative h-full bg-primary/25" style={{ width: `${reserved * 100}%` }}>
             <div className="absolute inset-y-0 left-0 bg-primary" style={{ width: reserved > 0 ? `${(usedOfLimit / reserved) * 100}%` : "0%" }} />
           </div>
@@ -617,17 +591,18 @@ function VolumeMeter({ reservedMB, usedBytes, limitMB }: { reservedMB: number; u
 }
 
 function Meter({ label, used, limit, format }: { label: string; used: number; limit?: number; format: (n: number) => string }) {
-  const share = limit ? Math.min(1, used / limit) : 0;
+  const share = limit ? Math.min(1, used / limit) : used > 0 ? 1 : 0;
   return (
     <div className="grid gap-2">
-      <div className="flex items-baseline justify-between gap-4 text-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
         <span className="font-medium">{label}</span>
         <span className="font-mono text-xs text-muted-foreground">
           {limit === undefined ? `${format(used)} · No limit` : `${format(used)} of ${format(limit)}`}
         </span>
       </div>
+      {limit !== undefined && used >= limit && <p className={cn("text-xs", used > limit ? "text-destructive" : "text-warning")}>{used > limit ? "Over limit" : "Limit reached"}</p>}
       {limit !== undefined && (
-        <div className="h-1.5 bg-muted" role="meter" aria-label={label} aria-valuenow={used} aria-valuemax={limit}>
+        <div className="h-1.5 bg-muted" role="meter" aria-label={label} aria-valuemin={0} aria-valuenow={Math.min(used, Math.max(1, limit))} aria-valuemax={Math.max(1, limit)} aria-valuetext={`${format(used)} of ${format(limit)}`}>
           <div className={cn("h-full", used > limit ? "bg-destructive" : share >= 0.9 ? "bg-warning" : "bg-primary")} style={{ width: `${share * 100}%` }} />
         </div>
       )}
