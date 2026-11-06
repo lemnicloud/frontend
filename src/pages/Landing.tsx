@@ -72,7 +72,7 @@ const storedStops = [128, 256, 512, GB, 2 * GB, 5 * GB, 10 * GB, 25 * GB, 50 * G
 const storedTicks = [0, 3, 6, 9];
 // Volume sizes the example reserves: the smallest that leaves a quarter free.
 const quotaStops = [1, 2, 5, 10, 25, 50, 100, 250].map((n) => n * GB);
-const poolBlocks = 48;
+const poolBlocks = 40;
 
 function formatSize(mb: number) {
   if (mb < GB) return `${mb} MB`;
@@ -152,47 +152,57 @@ export function VolumeSlider({ perMBHour }: { perMBHour: number }) {
         )}
       </div>
 
-      <div className="min-w-0 border border-border bg-background">
-        <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-          <div className="flex items-center gap-1.5" aria-hidden>
-            <span className="size-2 bg-border" />
-            <span className="size-2 bg-border" />
-            <span className="size-2 bg-border" />
+      <div className="min-w-0 border bg-card">
+        <div className="flex items-center justify-between gap-4 border-b px-5 py-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <IconTile icon={HardDrive} />
+            <div className="min-w-0">
+              <p className="truncate font-mono text-sm font-medium">pgdata</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Persistent volume</p>
+            </div>
           </div>
-          <span className="font-mono text-xs text-muted-foreground">angel · zfs list</span>
+          <span className="border px-2 py-1 font-mono text-[11px] text-muted-foreground">ZFS</span>
         </div>
-        <div className="px-4 py-4 font-mono text-xs">
-          <div className="grid grid-cols-[1fr_auto_auto] gap-x-6 text-muted-foreground">
-            <span>NAME</span>
-            <span className="w-12 text-right">USED</span>
-            <span className="w-12 text-right">QUOTA</span>
+
+        <div className="px-5 py-7 sm:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-xs text-muted-foreground">Data stored</p>
+              <p className="mt-2 font-mono text-4xl tracking-tight">{formatSize(stored)}</p>
+            </div>
+            <div className="pb-1 text-right">
+              <p className="font-mono text-sm">{formatSize(quota)} capacity</p>
+              <p className="mt-1 text-xs text-muted-foreground">{Math.round((stored / quota) * 100)}% used</p>
+            </div>
           </div>
-          <div className="mt-1 grid grid-cols-[1fr_auto_auto] gap-x-6">
-            <span className="truncate">volumes/pgdata</span>
-            <span className="w-12 text-right text-primary">{zfsSize(stored)}</span>
-            <span className="w-12 text-right">{zfsSize(quota)}</span>
-          </div>
-          <div className="mt-5 grid grid-cols-12 gap-1" role="img" aria-label={`${formatSize(stored)} used of a ${formatSize(quota)} volume`}>
+
+          <div className="mt-6 flex h-14 gap-1" role="img" aria-label={`${formatSize(stored)} stored, ${formatSize(quota - stored)} available, ${formatSize(quota)} total capacity`}>
             {Array.from({ length: poolBlocks }, (_, i) => (
               <span
                 key={i}
-                className="aspect-square motion-safe:transition-colors motion-safe:duration-300"
-                style={{
-                  background:
-                    i < filled ? `color-mix(in oklch, var(--brand-turquoise) ${(i / (poolBlocks - 1)) * 100}%, var(--primary))` : "var(--muted)",
-                  transitionDelay: `${i * 6}ms`,
-                }}
+                className={`min-w-0 flex-1 motion-safe:transition-colors motion-safe:duration-300 ${i < filled ? "bg-primary" : "bg-primary/10"}`}
+                aria-hidden="true"
               />
             ))}
           </div>
+
+          <dl className="mt-6 grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <dt className="flex items-center gap-2 text-xs text-muted-foreground"><span className="size-2 bg-primary" aria-hidden="true" />Stored</dt>
+              <dd className="mt-2 font-mono">{formatSize(stored)}</dd>
+              <dd className="mt-1 text-xs text-muted-foreground">Billed by the MB</dd>
+            </div>
+            <div className="border-l pl-5">
+              <dt className="flex items-center gap-2 text-xs text-muted-foreground"><span className="size-2 bg-primary/15" aria-hidden="true" />Available</dt>
+              <dd className="mt-2 font-mono">{formatSize(quota - stored)}</dd>
+              <dd className="mt-1 text-xs text-muted-foreground">No charge until used</dd>
+            </div>
+          </dl>
         </div>
-        <div className="flex items-center justify-between gap-4 border-t border-border bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground">
-          <span>
-            Reserved <span className="text-foreground">{formatSize(quota)}</span>
-          </span>
-          <span>
-            Billed for <span className="text-foreground">{formatSize(stored)}</span>
-          </span>
+
+        <div className="flex items-start gap-2.5 border-t bg-muted/30 px-5 py-3.5 text-xs leading-relaxed text-muted-foreground sm:px-6">
+          <HardDrive className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden="true" />
+          <p>Reserve room to grow. Pay only for what you store.</p>
         </div>
       </div>
     </div>
