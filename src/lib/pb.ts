@@ -21,7 +21,8 @@ export interface Account extends RecordModel {
   name: string;
   handle: string;
   avatar: string;
-  verified: boolean;
+  /** Set by an operator. Until then the account can look around but not change anything. */
+  approved: boolean;
 }
 
 export interface CustomDomain extends RecordModel {
@@ -47,7 +48,7 @@ export interface CustomDomain extends RecordModel {
 export interface Service extends RecordModel {
   namespace: string;
   name: string;
-  type: "web" | "private" | "worker" | "cron";
+  type: "web" | "private" | "worker";
   repo_url: string;
   ref: string;
   source_filename: string;
@@ -57,7 +58,6 @@ export interface Service extends RecordModel {
   runtime: string;
   entrypoint: string;
   port: number;
-  health_path: string;
   tier: string;
   cell_count: number;
   desired_state: "running" | "stopped";
@@ -129,18 +129,7 @@ export interface EnvVar extends RecordModel {
   immutable?: boolean;
 }
 
-export interface Tier extends RecordModel {
-  name: string;
-  cpu: number;
-  memory_mb: number;
-  sort_order: number;
-}
-
-export interface Runtime extends RecordModel {
-  name: string;
-}
-
-export interface Release extends RecordModel {
+interface Release extends RecordModel {
   version: number;
   reason: "deploy" | "env";
   ref: string;
@@ -190,7 +179,7 @@ export interface PlatformInfo {
 }
 
 /** A namespace's limits, set by operators. An absent one is no limit. */
-export interface NamespaceLimits {
+interface NamespaceLimits {
   cpu?: number;
   memory_mb?: number;
   storage_mb?: number;
@@ -224,7 +213,6 @@ export function serviceHost(s: Pick<Service, "name" | "type">, slug: string | un
   return s.type === "web" && domain && slug ? `${s.name}.${slug}.${domain}` : "";
 }
 
-/** A runner pool as users see it: a named machine model with its tiers and runtimes. */
 /** A tier group as users see it: its tiers, and the runtimes built for its runner pool. */
 export interface Model {
   id: string;

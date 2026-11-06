@@ -32,7 +32,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function useNamespaces() {
+function useNamespaces() {
   return useQuery({
     queryKey: ["namespaces"],
     queryFn: () => pb.collection("namespaces").getFullList<Namespace>({ sort: "kind,slug" }),

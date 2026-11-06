@@ -39,7 +39,7 @@ export function formatCredits(n: number) {
 }
 
 /** Hour, day, and month rates start from six decimals. Credits are billionths. */
-export function formatCreditsExact(n: number) {
+function formatCreditsExact(n: number) {
   return creditExact.format(n / 1000000000);
 }
 
@@ -63,7 +63,7 @@ export function parseRepo(url: string) {
 }
 
 /** A namespace slug or user handle. At most 24 characters, with no "--". The limit is unchanged. */
-export const slugMax = 24;
+const slugMax = 24;
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** A service name. 3 to 37 characters. The limit is unchanged from the earlier one-label hostname. */
