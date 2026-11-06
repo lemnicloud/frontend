@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HardDrive, Link2, Loader2, MoreHorizontal, Plus, Trash2, Unlink } from "lucide-react";
+import { usePlatformInfo } from "@/components/service-controls";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { pb, currentUser, type MemberInfo, type Model, type Service, type Volume } from "@/lib/pb";
 import { formatMemory, toVolumeName, VOLUME_NAME } from "@/lib/format";
@@ -67,6 +69,7 @@ export function VolumesSection({ ns }: { ns: string }) {
   const members = useQuery({ queryKey: ["members", nsId], enabled: !!nsId, queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${nsId}/members`, {}) });
   const role = members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
   const canBrowse = !!role && role !== "viewer";
+  const info = usePlatformInfo();
   const [creating, setCreating] = useState(false);
 
   return (
@@ -92,7 +95,7 @@ export function VolumesSection({ ns }: { ns: string }) {
       ) : volumes.data?.length ? (
         <div className="divide-y border">
           {volumes.data.map((v) => (
-            <VolumeRow key={v.id} ns={ns} volume={v} models={models.data ?? []} services={services.data ?? []} servicesLoaded={services.isSuccess} canBrowse={canBrowse} />
+            <VolumeRow key={v.id} ns={ns} slug={namespace.data?.slug ?? ""} storageDomain={info.data?.storage_domain ?? ""} volume={v} models={models.data ?? []} services={services.data ?? []} servicesLoaded={services.isSuccess} canBrowse={canBrowse} />
           ))}
         </div>
       ) : (
@@ -117,7 +120,15 @@ export function VolumesSection({ ns }: { ns: string }) {
   );
 }
 
-function VolumeRow({ ns, volume: v, models, services, servicesLoaded, canBrowse }: { ns: string; volume: Volume; models: Model[]; services: Service[]; servicesLoaded: boolean; canBrowse: boolean }) {
+const dnsLabel = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+
+function VolumeRow({ ns, slug, storageDomain, volume: v, models, services, servicesLoaded, canBrowse }: { ns: string; slug: string; storageDomain: string; volume: Volume; models: Model[]; services: Service[]; servicesLoaded: boolean; canBrowse: boolean }) {
+  const qc = useQueryClient();
+  const flags = useMutation({
+    mutationFn: (patch: { s3?: boolean; public?: boolean }) => pb.collection("volumes").update(v.id, patch),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["volumes"] }),
+    onError: (e) => toast.error(errorMessage(e)),
+  });
   const [resizing, setResizing] = useState(false);
   const [attaching, setAttaching] = useState(false);
   const [detaching, setDetaching] = useState(false);
@@ -128,7 +139,18 @@ function VolumeRow({ ns, volume: v, models, services, servicesLoaded, canBrowse 
     <div className={cn("grid items-center gap-4 p-4 transition-colors hover:bg-muted/30 grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_11rem_minmax(0,1fr)_auto]", gone && "opacity-60")}>
       <div className="flex min-w-0 items-center gap-3">
         <div className="flex size-9 shrink-0 items-center justify-center border bg-muted/30"><HardDrive className="size-4 text-muted-foreground" /></div>
-        <div className="min-w-0"><h3 className="truncate font-mono text-sm font-medium" title={v.name}>{v.name}</h3><div className="mt-1"><VolumeState volume={v} /></div></div>
+        <div className="min-w-0">
+          <h3 className="truncate font-mono text-sm font-medium" title={v.name}>{v.name}</h3>
+          <div className="mt-1"><VolumeState volume={v} /></div>
+          {storageDomain && slug && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+              <span>Bucket <span className="font-mono text-foreground">{v.name}</span></span>
+              {dnsLabel.test(v.name) && <span className="font-mono">{v.name}.{slug}.{storageDomain}</span>}
+              <label className="flex items-center gap-2">S3 <Switch checked={!!v.s3} disabled={!canBrowse || gone || flags.isPending} onCheckedChange={(on) => flags.mutate({ s3: on, ...(on ? {} : { public: false }) })} aria-label={`S3 for ${v.name}`} /></label>
+              <label className="flex items-center gap-2">Public <Switch checked={!!v.s3 && !!v.public} disabled={!canBrowse || gone || !v.s3 || flags.isPending} onCheckedChange={(on) => flags.mutate({ public: on })} aria-label={`Public reads for ${v.name}`} /></label>
+            </div>
+          )}
+        </div>
       </div>
       <div className="min-w-0 col-start-1 lg:col-auto">
         <p className="font-mono text-xs">{volumeUsage(v)}</p>

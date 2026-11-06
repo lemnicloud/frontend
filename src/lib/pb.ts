@@ -91,6 +91,10 @@ export interface Volume extends RecordModel {
   status: "pending" | "ready" | "failed";
   used_bytes: number;
   last_error: string;
+  /** S3 bucket access. Off until a writer turns it on. */
+  s3?: boolean;
+  /** Anonymous HeadObject and GetObject, only while s3 is on. */
+  public?: boolean;
 }
 
 /** A private network in a namespace: its services reach each other by name. */
@@ -177,6 +181,8 @@ export interface MemberInfo {
 
 export interface PlatformInfo {
   services_domain: string;
+  /** S3 parent domain, or "" when the endpoint is off. */
+  storage_domain?: string;
   /** Whether users may create shared namespaces. */
   namespace_creation: boolean;
   /** The Grafana host behind the Monitoring tab, or "" when monitoring isn't set up. */
