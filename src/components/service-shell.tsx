@@ -3,18 +3,23 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { ClientResponseError } from "pocketbase";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, Terminal as TerminalIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { pb } from "@/lib/pb";
 
-/** A terminal on one running cell. The service's variables are in the environment. When the
-    shell closes, a cover over the terminal says why and offers to reconnect. */
+/** A terminal on one running cell, opened only after an explicit Connect click. */
 export function ServiceShell({ serviceId }: { serviceId: string }) {
+  // A different service always starts disconnected, even if this component is reused.
+  return <ShellSession key={serviceId} serviceId={serviceId} />;
+}
+
+function ShellSession({ serviceId }: { serviceId: string }) {
   const host = useRef<HTMLDivElement>(null);
   const [attempt, setAttempt] = useState(0);
   const [closed, setClosed] = useState("");
 
   useEffect(() => {
+    if (attempt === 0) return;
     const el = host.current;
     if (!el) return;
     setClosed("");
@@ -96,11 +101,11 @@ export function ServiceShell({ serviceId }: { serviceId: string }) {
     // The padding sits on the frame: the fit addon sizes the terminal to fill its host.
     <div className="pixel-corners relative h-[max(24rem,calc(100dvh-20rem))] border bg-[#141414] p-3">
       <div ref={host} className="h-full overflow-hidden" />
-      {closed && (
+      {(attempt === 0 || closed) && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#141414]/85 p-6 text-center backdrop-blur-[2px]">
-          <p className="text-sm text-[#f2f2f2]">{closed}</p>
+          <p className="text-sm text-[#f2f2f2]">{closed || "Connect to open a shell on a running cell."}</p>
           <Button type="button" onClick={() => setAttempt((n) => n + 1)}>
-            <RotateCcw /> Reconnect
+            {attempt === 0 ? <TerminalIcon /> : <RotateCcw />} {attempt === 0 ? "Connect" : "Reconnect"}
           </Button>
         </div>
       )}
