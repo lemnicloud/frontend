@@ -175,7 +175,7 @@ function VolumeRow({ ns, slug, storageDomain, volume: v, models, services, servi
           {!!v.service && <p className="px-2 py-1 text-xs text-muted-foreground">Detach before deleting.</p>}
         </DropdownMenuContent></DropdownMenu>}
       </div>
-      {v.status === "failed" && v.last_error && <p className="break-words text-xs text-destructive sm:col-span-full">{v.last_error}</p>}
+      {v.last_error && <p className="break-words text-xs text-destructive sm:col-span-full">{v.last_error}</p>}
       <ResizeVolume volume={v} open={resizing} onOpenChange={setResizing} />
       <AttachVolume volume={v} services={services} models={models} open={attaching} onOpenChange={setAttaching} />
       {service && <DetachVolume volume={v} serviceName={service.name} open={detaching} onOpenChange={setDetaching} />}
