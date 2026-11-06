@@ -62,13 +62,13 @@ export function parseRepo(url: string) {
   return { host: u.host, path, name: path.split("/").pop() ?? "", hasCredentials: !!(u.username || u.password) };
 }
 
-/** A namespace slug or user handle. At most 24 characters, and no "--": that joins the service name to the slug in the public hostname. */
+/** A namespace slug or user handle. At most 24 characters, with no "--". The limit is unchanged. */
 export const slugMax = 24;
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** A service name. With a 24-character slug and the "--" separator, it stops at 37. */
+/** A service name. 3 to 37 characters. The limit is unchanged from the earlier one-label hostname. */
 export const serviceNameMax = 37;
-/** 3 to 37 characters: with 2, the "--" would land where DNS reserves it for internationalized names. */
+/** 3 to 37 characters. The minimum is unchanged from the earlier one-label hostname. */
 export const SERVICE_NAME = /^[a-z0-9][a-z0-9-]{1,35}[a-z0-9]$/;
 
 /** A slug or handle. Consecutive hyphens collapse, so "--" cannot be typed. A trailing hyphen is kept until a letter follows. */

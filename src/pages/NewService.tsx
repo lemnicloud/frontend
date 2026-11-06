@@ -3,7 +3,7 @@ import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Box, Check, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
 import { toast } from "sonner";
-import { pb, type Model, type Service, type Volume } from "@/lib/pb";
+import { pb, serviceHost, type Model, type Service, type Volume } from "@/lib/pb";
 import { formatCpu, formatCredits, formatCreditsTrimmed, formatMemory, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { LazyCodeEditor } from "@/components/lazy-code-editor";
@@ -189,7 +189,7 @@ export function NewServicePage() {
   const selectedTier = model?.tiers.find((t) => t.id === tier);
   const computePerHour = selectedTier ? selectedTier.credits_per_hour * cells : undefined;
   const computePerMonth = computePerHour === undefined ? undefined : computePerHour * 24 * 30;
-  const host = isWeb && name && namespace.data && info.data?.services_domain ? `${name}--${namespace.data.slug}.${info.data.services_domain}` : "";
+  const host = isWeb && name && namespace.data ? serviceHost({ name, type: "web" }, namespace.data.slug, info.data?.services_domain) : "";
   const network = networks.data?.find((n) => n.id === networkId);
   const missingRequired = env.find((r) => r.required && !r.stored && !r.value.trim());
 
