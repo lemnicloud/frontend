@@ -100,7 +100,6 @@ export function VolumeSlider({ perMBHour }: { perMBHour: number }) {
           <label htmlFor="volume-stored" className="text-sm text-muted-foreground">
             Data stored
           </label>
-          <span className="font-mono text-2xl font-semibold tracking-tight">{formatSize(stored)}</span>
         </div>
         <input
           id="volume-stored"
