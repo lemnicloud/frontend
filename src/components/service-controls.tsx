@@ -337,7 +337,9 @@ export function applyRequired(rows: EnvRow[], required?: RequiredEnvs): EnvRow[]
     const prev = rows.find((r) => r.key === key);
     head.push({
       key,
-      value: prev?.value ?? "",
+      // A row the user already has keeps its value, including a stored secret's blank.
+      // A new row starts from the runtime's default.
+      value: prev?.value ?? s.default ?? "",
       secret: s.secret || !!prev?.secret,
       stored: prev?.stored ?? false,
       required: true,

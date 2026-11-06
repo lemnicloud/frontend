@@ -104,11 +104,11 @@ export function NewServicePage() {
   const isApp = kind === "application";
   const hasEditorTemplate = !!selectedRuntime?.example_source_filename && !!selectedRuntime?.example_source_code;
   const fixedMount = selectedRuntime?.required_mount_path ?? "";
-  // A runtime can require variables. Those rows stay, and a required secret stays a secret.
+  // Each runtime starts from its own variables. Switching drops whatever was typed for the previous one.
   useEffect(() => {
     if (!selectedRuntime) return;
-    setEnv((rows) => applyRequired(rows, selectedRuntime.required_envs));
-  }, [selectedRuntime]);
+    setEnv(applyRequired([], selectedRuntime.required_envs));
+  }, [selectedRuntime?.id]);
   const offers = (m: { runtimes: { id: string }[] }) => m.runtimes.some((r) => r.id === runtime);
   // A model suits the runtime when it offers it and has a tier at least the runtime's minimum.
   const suits = (m: Model) => offers(m) && m.tiers.some((t) => tierFits(t, selectedRuntime));
@@ -649,7 +649,7 @@ export function NewServicePage() {
             title="Environment variables"
             description={
               missingRequired || env.some((r) => r.required)
-                ? "This runtime needs the variables below before it can start. A required one can't be removed, and a required secret stays a secret."
+                ? "This runtime needs the variables below before it can start. A suggested value is filled in where the runtime has one. A required one can't be removed, and a required secret stays a secret."
                 : "Available to your service at startup. Secrets are write-only."
             }
             optional={!env.some((r) => r.required)}
