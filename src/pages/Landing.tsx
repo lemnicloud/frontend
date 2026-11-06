@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, Copy, GitBranch, Hammer, HardDrive, KeyRound, Network, Package, Rocket, Workflow } from "lucide-react";
+import { ArrowRight, Cloud, Copy, GitBranch, Hammer, HardDrive, KeyRound, Network, Package, Rocket, Workflow } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { formatCredits, formatCreditsTrimmed } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import freebsdLogo from "@/assets/freebsd.svg";
 import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
 
@@ -81,9 +82,26 @@ function zfsSize(mb: number) {
   return formatSize(mb).replace(/ (.)B$/, "$1");
 }
 
-/** The landing's volume price as a slider over the data stored. perMBHour is storage.disk_per_mb_hour, in billionths of a dollar. */
-export function VolumeSlider({ perMBHour }: { perMBHour: number }) {
+const storageKinds = {
+  disk: { label: "Disk", icon: HardDrive, sample: "pgdata", caption: "Persistent volume" },
+  s3: { label: "S3", icon: Cloud, sample: "uploads", caption: "Persistent volume + S3" },
+} as const;
+type StorageKind = keyof typeof storageKinds;
+
+function perGBMonth(perMBHour: number) {
+  return perMBHour > 0 ? `$${formatCreditsTrimmed(GB * perMBHour * 24 * 30)}/GB/month` : "Free";
+}
+
+/** The landing's volume price as a slider over the data stored, with a switch between disk and S3.
+    Rates are storage.disk_per_mb_hour and storage.s3_per_mb_hour, in billionths of a dollar. With
+    one price for both, there's nothing to switch. */
+export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBHour: number; s3PerMBHour: number }) {
   const [stop, setStop] = useState(3);
+  const [chosen, setChosen] = useState<StorageKind>("disk");
+  const priced = diskPerMBHour !== s3PerMBHour;
+  const kind = priced ? chosen : "disk";
+  const shown = storageKinds[kind];
+  const perMBHour = kind === "s3" ? s3PerMBHour : diskPerMBHour;
   const stored = storedStops[stop];
   const hourly = stored * perMBHour;
   const progress = (stop / (storedStops.length - 1)) * 100;
@@ -93,8 +111,38 @@ export function VolumeSlider({ perMBHour }: { perMBHour: number }) {
       <div className="min-w-0">
         <h3 className="text-xl">Volumes</h3>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-          Persistent storage backed by ZFS. Keep your data across deploys and restarts, and pay only for the bytes stored.
+          Persistent volume backed by ZFS. Keep your data across deploys and restarts, and pay only for the bytes stored.
         </p>
+
+        {priced && (
+          <div role="radiogroup" aria-label="Storage type" className="mt-6 inline-grid grid-cols-2 border bg-muted/30">
+            {(Object.keys(storageKinds) as StorageKind[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={kind === k}
+                onClick={() => setChosen(k)}
+                onKeyDown={(e) => {
+                  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+                    e.preventDefault();
+                    const next = k === "disk" ? "s3" : "disk";
+                    setChosen(next);
+                    e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-kind="${next}"]`)?.focus();
+                  }
+                }}
+                tabIndex={kind === k ? 0 : -1}
+                data-kind={k}
+                className={cn(
+                  "flex h-8 min-w-20 items-center justify-center gap-1.5 px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                  kind === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {storageKinds[k].label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="mt-8 flex items-baseline justify-between gap-4">
           <label htmlFor="volume-stored" className="text-sm text-muted-foreground">
@@ -144,18 +192,22 @@ export function VolumeSlider({ perMBHour }: { perMBHour: number }) {
             ${formatCreditsTrimmed(GB * perMBHour * 24 * 30)}/GB/month · ${formatCreditsTrimmed(GB * perMBHour)}/GB/hour, counted by the MB
           </p>
         )}
+        {priced && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            {kind === "s3" ? "Disk" : "S3"}: {perGBMonth(kind === "s3" ? diskPerMBHour : s3PerMBHour)}
+          </p>
+        )}
       </div>
 
       <div className="min-w-0 border bg-card">
         <div className="flex items-center justify-between gap-4 border-b px-5 py-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <IconTile icon={HardDrive} />
+            <IconTile icon={shown.icon} />
             <div className="min-w-0">
-              <p className="truncate font-mono text-sm font-medium">pgdata</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">Persistent volume</p>
+              <p className="truncate font-mono text-sm font-medium">{shown.sample}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{shown.caption}</p>
             </div>
           </div>
-          <span className="border px-2 py-1 font-mono text-[11px] text-muted-foreground">ZFS</span>
         </div>
 
         <div className="grid items-center gap-5 px-5 py-8 sm:grid-cols-[1fr_auto_1fr] sm:px-6 sm:py-10">
