@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { HardDrive, Link2, Loader2, MoreHorizontal, Plus, Trash2, Unlink } from "lucide-react";
+import { HardDrive, KeyRound, Link2, Loader2, MoreHorizontal, Plus, Trash2, Unlink } from "lucide-react";
 import { usePlatformInfo } from "@/components/service-controls";
-import { Switch } from "@/components/ui/switch";
+import { S3AccessDialog, S3Badge, type S3Level } from "@/components/s3-access";
+import { useS3Credentials } from "@/components/s3-credentials";
 import { toast } from "sonner";
 import { pb, currentUser, type MemberInfo, type Model, type Service, type Volume } from "@/lib/pb";
 import { formatMemory, toVolumeName, VOLUME_NAME } from "@/lib/format";
@@ -70,6 +71,7 @@ export function VolumesSection({ ns }: { ns: string }) {
   const role = members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
   const canBrowse = !!role && role !== "viewer";
   const info = usePlatformInfo();
+  const s3 = useS3Credentials(nsId);
   const [creating, setCreating] = useState(false);
 
   return (
@@ -82,9 +84,16 @@ export function VolumesSection({ ns }: { ns: string }) {
           </p>
         </div>
         {nsId && (
-          <Button size="sm" onClick={() => setCreating(true)}>
-            <Plus /> Create volume
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {s3.domain && s3.canManage && (
+              <Button variant="outline" size="sm" asChild>
+                <Link to="/ns/$ns/settings" params={{ ns }} hash="s3-credentials"><KeyRound /> Manage credentials</Link>
+              </Button>
+            )}
+            <Button size="sm" onClick={() => setCreating(true)}>
+              <Plus /> Create volume
+            </Button>
+          </div>
         )}
       </div>
 
@@ -129,27 +138,22 @@ function VolumeRow({ ns, slug, storageDomain, volume: v, models, services, servi
     onSuccess: () => qc.invalidateQueries({ queryKey: ["volumes"] }),
     onError: (e) => toast.error(errorMessage(e)),
   });
+  const [s3Open, setS3Open] = useState(false);
   const [resizing, setResizing] = useState(false);
   const [attaching, setAttaching] = useState(false);
   const [detaching, setDetaching] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const service = services.find((s) => s.id === v.service);
   const gone = v.desired_state === "deleted";
+  const s3Offered = !!storageDomain && !!slug;
+  const s3Level: S3Level = !v.s3 ? "off" : v.public ? "public" : "private";
   return (
     <div className={cn("grid items-center gap-4 p-4 transition-colors hover:bg-muted/30 grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_11rem_minmax(0,1fr)_auto]", gone && "opacity-60")}>
       <div className="flex min-w-0 items-center gap-3">
         <div className="flex size-9 shrink-0 items-center justify-center border bg-muted/30"><HardDrive className="size-4 text-muted-foreground" /></div>
         <div className="min-w-0">
           <h3 className="truncate font-mono text-sm font-medium" title={v.name}>{v.name}</h3>
-          <div className="mt-1"><VolumeState volume={v} /></div>
-          {storageDomain && slug && (
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-              <span>Bucket <span className="font-mono text-foreground">{v.name}</span></span>
-              {dnsLabel.test(v.name) && <span className="font-mono">{v.name}.{slug}.{storageDomain}</span>}
-              <label className="flex items-center gap-2">S3 <Switch checked={!!v.s3} disabled={!canBrowse || gone || flags.isPending} onCheckedChange={(on) => flags.mutate({ s3: on, ...(on ? {} : { public: false }) })} aria-label={`S3 for ${v.name}`} /></label>
-              <label className="flex items-center gap-2">Public <Switch checked={!!v.s3 && !!v.public} disabled={!canBrowse || gone || !v.s3 || flags.isPending} onCheckedChange={(on) => flags.mutate({ public: on })} aria-label={`Public reads for ${v.name}`} /></label>
-            </div>
-          )}
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"><VolumeState volume={v} />{s3Offered && <S3Badge level={s3Level} />}</div>
         </div>
       </div>
       <div className="min-w-0 col-start-1 lg:col-auto">
@@ -164,6 +168,7 @@ function VolumeRow({ ns, slug, storageDomain, volume: v, models, services, servi
         {canBrowse && (v.status !== "ready" || gone) && <Button variant="outline" size="sm" disabled title="Volume must be ready to browse files">Browse files</Button>}
         {!gone && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${v.name}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-44">
           <DropdownMenuItem onSelect={() => setResizing(true)}>Resize volume</DropdownMenuItem>
+          {s3Offered && canBrowse && <DropdownMenuItem onSelect={() => setS3Open(true)}><KeyRound />S3 access</DropdownMenuItem>}
           {v.service ? <DropdownMenuItem disabled={!service} onSelect={() => setDetaching(true)}><Unlink />Detach volume</DropdownMenuItem> : <DropdownMenuItem disabled={!servicesLoaded} onSelect={() => setAttaching(true)}><Link2 />Attach to service</DropdownMenuItem>}
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" disabled={!!v.service} onSelect={() => setDeleting(true)}><Trash2 />Delete volume</DropdownMenuItem>
@@ -175,6 +180,17 @@ function VolumeRow({ ns, slug, storageDomain, volume: v, models, services, servi
       <AttachVolume volume={v} services={services} models={models} open={attaching} onOpenChange={setAttaching} />
       {service && <DetachVolume volume={v} serviceName={service.name} open={detaching} onOpenChange={setDetaching} />}
       <DeleteVolume volume={v} open={deleting} onOpenChange={setDeleting} />
+      {s3Offered && (
+        <S3AccessDialog
+          name={v.name}
+          endpoint={dnsLabel.test(v.name) ? `https://${v.name}.${slug}.${storageDomain}` : ""}
+          level={s3Level}
+          open={s3Open}
+          pending={flags.isPending}
+          onOpenChange={setS3Open}
+          onSave={(level) => flags.mutate({ s3: level !== "off", public: level === "public" }, { onSuccess: () => setS3Open(false) })}
+        />
+      )}
     </div>
   );
 }

@@ -1,18 +1,11 @@
-import { useState } from "react";
 import { useParams } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { GitBranch, HardDrive, KeyRound, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { GitBranch, HardDrive } from "lucide-react";
 import { RepositoriesSection } from "@/pages/Repositories";
 import { VolumesSection } from "@/pages/Volumes";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
-import { usePlatformInfo } from "@/components/service-controls";
 import { formatMemory } from "@/lib/format";
-import { currentUser, pb, type MemberInfo } from "@/lib/pb";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 export function StoragePage() {
@@ -39,93 +32,8 @@ export function StoragePage() {
         </div>
       )}
       <RepositoriesSection ns={ns} />
-      <StorageAccess ns={ns} />
       <VolumesSection ns={ns} />
     </div>
-  );
-}
-
-interface StorageKey {
-  id: string;
-  name: string;
-  access_key_id: string;
-  created: string;
-}
-
-function StorageAccess({ ns }: { ns: string }) {
-  const namespace = useNamespace(ns);
-  const info = usePlatformInfo();
-  const nsId = namespace.data?.id;
-  const slug = namespace.data?.slug;
-  const domain = info.data?.storage_domain ?? "";
-  const members = useQuery({ queryKey: ["members", nsId], enabled: !!nsId, queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${nsId}/members`, {}) });
-  const role = members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
-  const admin = role === "owner" || role === "admin";
-  const keys = useQuery({
-    queryKey: ["storage-keys", nsId],
-    enabled: !!nsId && admin,
-    queryFn: () => pb.send<StorageKey[]>(`/api/namespaces/${nsId}/storage-keys`, {}),
-  });
-  const [name, setName] = useState("");
-  const [secret, setSecret] = useState<{ access: string; secret: string } | null>(null);
-  const qc = useQueryClient();
-  const create = useMutation({
-    mutationFn: () => pb.send<{ access_key_id: string; secret: string }>(`/api/namespaces/${nsId}/storage-keys`, { method: "POST", body: { name } }),
-    onSuccess: (row) => {
-      setName("");
-      setSecret({ access: row.access_key_id, secret: row.secret });
-      void qc.invalidateQueries({ queryKey: ["storage-keys", nsId] });
-    },
-    onError: (e: { message?: string }) => toast.error(e.message || "Could not create the key."),
-  });
-  const revoke = useMutation({
-    mutationFn: (id: string) => pb.send(`/api/namespaces/${nsId}/storage-keys/${id}`, { method: "DELETE" }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["storage-keys", nsId] }),
-    onError: (e: { message?: string }) => toast.error(e.message || "Could not revoke the key."),
-  });
-  const endpoint = domain && slug ? `https://${slug}.${domain}` : "";
-  return (
-    <section className="flex flex-col gap-4">
-      <div>
-        <h2 className="flex items-center gap-2 text-base font-medium"><KeyRound className="size-4 text-muted-foreground" />S3</h2>
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          {endpoint ? <>Endpoint <span className="font-mono text-foreground">{endpoint}</span>. The bucket is the volume name.</> : "The S3 endpoint is not configured."}
-        </p>
-      </div>
-      {admin && (
-        <div className="flex flex-col gap-3 border p-4">
-          <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (name.trim()) create.mutate(); }}>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Key name" aria-label="Key name" className="max-w-xs" />
-            <Button type="submit" size="sm" disabled={!name.trim() || create.isPending}>Create key</Button>
-          </form>
-          {keys.isSuccess && keys.data.length > 0 && (
-            <ul className="divide-y border">
-              {keys.data.map((key) => (
-                <li key={key.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-                  <span className="min-w-0"><span className="font-medium">{key.name}</span> <span className="font-mono text-xs text-muted-foreground">{key.access_key_id}</span></span>
-                  <Button variant="ghost" size="icon" aria-label={`Revoke ${key.name}`} onClick={() => revoke.mutate(key.id)}><Trash2 className="size-4" /></Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-      <Dialog open={!!secret} onOpenChange={(open) => { if (!open) setSecret(null); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Copy the secret</DialogTitle>
-            <DialogDescription>This is the only time the secret is shown.</DialogDescription>
-          </DialogHeader>
-          {secret && (
-            <div className="space-y-2 font-mono text-xs">
-              <p className="break-all">{secret.access}</p>
-              <p className="break-all">{secret.secret}</p>
-            </div>
-          )}
-          <DialogFooter><Button onClick={() => setSecret(null)}>Done</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </section>
   );
 }
 

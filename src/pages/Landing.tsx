@@ -81,7 +81,7 @@ function zfsSize(mb: number) {
   return formatSize(mb).replace(/ (.)B$/, "$1");
 }
 
-/** The landing's volume price as a slider over the data stored. perMBHour is credits.per_mb_hour, in billionths of a dollar. */
+/** The landing's volume price as a slider over the data stored. perMBHour is storage.disk_per_mb_hour, in billionths of a dollar. */
 export function VolumeSlider({ perMBHour }: { perMBHour: number }) {
   const [stop, setStop] = useState(3);
   const stored = storedStops[stop];
