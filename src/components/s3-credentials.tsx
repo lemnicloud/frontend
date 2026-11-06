@@ -42,6 +42,7 @@ export function S3Credentials({ nsId, slug }: { nsId: string; slug: string }) {
     enabled: canManage,
     queryFn: () => pb.send<StorageKey[]>(`/api/namespaces/${nsId}/storage-keys`, {}),
   });
+  const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
   const [created, setCreated] = useState<NewKey | null>(null);
   const [revoking, setRevoking] = useState<StorageKey | null>(null);
@@ -49,6 +50,7 @@ export function S3Credentials({ nsId, slug }: { nsId: string; slug: string }) {
     mutationFn: () => pb.send<NewKey>(`/api/namespaces/${nsId}/storage-keys`, { method: "POST", body: { name: name.trim() } }),
     onSuccess: (row) => {
       setName("");
+      setNaming(false);
       setCreated(row);
       void qc.invalidateQueries({ queryKey: ["storage-keys", nsId] });
     },
@@ -69,9 +71,10 @@ export function S3Credentials({ nsId, slug }: { nsId: string; slug: string }) {
 
   return (
     <div className="border bg-card">
-      <dl className="border-b p-5 text-sm">
-        <div className="min-w-0"><dt className="text-xs text-muted-foreground">Endpoint</dt><dd className="mt-2 break-all text-xs"><CopyText value={endpoint} label="S3 endpoint" /></dd></div>
-      </dl>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b p-5 text-sm">
+        <dl className="min-w-0"><dt className="text-xs text-muted-foreground">Endpoint</dt><dd className="mt-2 break-all text-xs"><CopyText value={endpoint} label="S3 endpoint" /></dd></dl>
+        {canManage && <Button size="sm" onClick={() => setNaming(true)}><Plus />Create key</Button>}
+      </div>
       {!canManage ? (
         <p className="p-5 text-sm text-muted-foreground">Owners and admins of this namespace manage access keys.</p>
       ) : (
@@ -101,12 +104,23 @@ export function S3Credentials({ nsId, slug }: { nsId: string; slug: string }) {
               ))}
             </ul>
           )}
-          <form className="flex flex-wrap items-center gap-2 border-t bg-muted/20 p-4 sm:px-5" onSubmit={submit}>
-            <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={64} placeholder="Key description" aria-label="Key description" className="min-w-52 flex-1 bg-background sm:max-w-sm" />
-            <Button type="submit" size="sm" disabled={!name.trim() || create.isPending}>{create.isPending ? <Loader2 className="animate-spin" /> : <Plus />}Create key</Button>
-          </form>
         </>
       )}
+      <Dialog open={naming} onOpenChange={(open) => { setNaming(open); if (!open) setName(""); }}>
+        <DialogContent>
+          <form className="grid gap-4" onSubmit={submit}>
+            <DialogHeader>
+              <DialogTitle>Create an access key</DialogTitle>
+              <DialogDescription>Name it after what will use it, so you know which one to revoke later.</DialogDescription>
+            </DialogHeader>
+            <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={64} placeholder="Key description" aria-label="Key description" />
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => { setNaming(false); setName(""); }}>Cancel</Button>
+              <Button type="submit" disabled={!name.trim() || create.isPending}>{create.isPending && <Loader2 className="animate-spin" />}Create key</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
       <NewKeyDialog created={created} endpoint={endpoint} onDone={() => setCreated(null)} />
       <Dialog open={!!revoking} onOpenChange={(open) => { if (!open) setRevoking(null); }}>
         <DialogContent>
