@@ -95,7 +95,7 @@ function DefaultAddress({ host, domains, serviceId, canManage, refresh }: { host
           {choices.map((d) => <SelectItem key={d.id} value={d.id}>Redirects to {d.hostname}</SelectItem>)}
         </SelectContent>
       </Select>
-      <p className="text-xs text-muted-foreground">{paused ? `Paused until ${current.hostname} is verified again.` : current ? "Permanent redirect (308). The path is kept." : choices.length ? "You can redirect it to a ready domain." : "A domain must be verified before you can redirect to it."}</p>
+      {(!current || paused) && <p className="text-xs text-muted-foreground">{paused ? `Paused until ${current.hostname} is verified again.` : choices.length ? "You can redirect it to a ready domain." : "A domain must be verified before you can redirect to it."}</p>}
     </div>
   </CardContent></Card>;
 }
