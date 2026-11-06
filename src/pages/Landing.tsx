@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight, Copy, GitBranch, Hammer, HardDrive, KeyRound, Network, Package, Rocket, Workflow } from "lucide-react";
 import { Logo } from "@/components/logo";
-import { formatCpu, formatCredits, formatCreditsTrimmed, formatMemory } from "@/lib/format";
+import { formatCredits, formatCreditsTrimmed } from "@/lib/format";
 import freebsdLogo from "@/assets/freebsd.svg";
 import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
 
@@ -238,38 +238,5 @@ export function LandingRest() {
       </section>
       <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-xs text-muted-foreground"><a href="/" className="flex items-center gap-2 text-sm font-semibold text-foreground"><Logo className="h-5 w-auto" />angelcloud</a><nav className="flex gap-6" aria-label="Footer"><a href="#sizes" className="hover:text-foreground">Pricing</a><a href="/app" className="hover:text-foreground">Console</a><a href="https://www.freebsd.org/" className="hover:text-foreground">FreeBSD</a></nav></footer>
     </>
-  );
-}
-
-export type PricingTier = { name: string; model: string; cpu: number; memoryMB: number; perHour: number };
-
-function price(credits: number) {
-  return `$${credits > 0 && credits < 10000000 ? formatCreditsTrimmed(credits) : formatCredits(credits)}`;
-}
-
-export function ResourceEstimator({ tiers, perMBHour }: { tiers: PricingTier[]; perMBHour: number }) {
-  const [tierIndex, setTierIndex] = useState(0);
-  const [cells, setCells] = useState(1);
-  const [storageGB, setStorageGB] = useState(0);
-  const tier = tiers[tierIndex];
-  const compute = tier.perHour * cells;
-  const storage = storageGB * 1024 * perMBHour;
-  const hourly = compute + storage;
-  return (
-    <div className="grid border bg-background lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-      <div className="flex flex-col gap-6 p-5 sm:p-8">
-        <div><h3 className="text-xl font-medium">Plan your resources</h3><p className="mt-2 text-sm text-muted-foreground">A live estimate using the tiers and prices currently available.</p></div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div><label htmlFor="estimate-tier" className="mb-2 block text-xs font-medium">Compute tier</label><select id="estimate-tier" value={tierIndex} onChange={(e) => setTierIndex(Number(e.target.value))} className="h-10 w-full border bg-background px-3 text-sm">{tiers.map((t, i) => <option key={i} value={i}>{t.model} / {t.name} · {formatCpu(t.cpu)} · {formatMemory(t.memoryMB)}</option>)}</select></div>
-          <div><label htmlFor="estimate-cells" className="mb-2 block text-xs font-medium">Running cells</label><input id="estimate-cells" type="number" min={1} max={20} value={cells} onChange={(e) => setCells(Math.min(20, Math.max(1, Math.round(Number(e.target.value)) || 1)))} className="h-10 w-full border bg-background px-3 font-mono text-sm" /></div>
-        </div>
-        <div><div className="mb-3 flex items-center justify-between gap-3 text-sm"><label htmlFor="estimate-storage">Data stored across repositories & volumes</label><span className="shrink-0 font-mono">{storageGB} GB</span></div><input id="estimate-storage" type="range" min={0} max={100} value={storageGB} onChange={(e) => setStorageGB(Number(e.target.value))} aria-valuetext={`${storageGB} GB stored`} className="w-full accent-primary" /><p className="mt-2 text-xs text-muted-foreground">Storage is billed by data stored, not reserved volume capacity.</p></div>
-      </div>
-      <div className="flex flex-col justify-between gap-6 border-t bg-primary/5 p-5 sm:p-8 lg:border-t-0 lg:border-l" aria-live="polite" aria-atomic="true">
-        <div><p className="text-xs font-medium text-muted-foreground">Estimated monthly total</p><div className="mt-3 flex flex-wrap items-baseline gap-2"><span className="break-all font-mono text-4xl tracking-tight">{price(hourly * 720)}</span><span className="text-sm text-muted-foreground">/ month</span></div><p className="mt-2 font-mono text-sm text-muted-foreground">${formatCreditsTrimmed(hourly)} / hour</p></div>
-        <dl className="grid gap-3 border-t border-primary/15 pt-5 text-sm"><div className="flex justify-between gap-3"><dt className="text-muted-foreground">Compute / month</dt><dd className="font-mono">{price(compute * 720)}</dd></div><div className="flex justify-between gap-3"><dt className="text-muted-foreground">Storage / month</dt><dd className="font-mono">{price(storage * 720)}</dd></div></dl>
-        <p className="text-xs leading-relaxed text-muted-foreground">Assumes 720 hours of continuous running and constant stored data. Actual charges follow usage. Stopping compute does not stop storage charges.</p>
-      </div>
-    </div>
   );
 }
