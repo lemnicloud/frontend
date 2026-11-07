@@ -19,7 +19,7 @@ const steps: { icon: LucideIcon; title: string; body: string }[] = [
 const features: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: KeyRound, title: "Environment variables", body: "Set configuration and secrets in one place. Secret values can't be read back, and saving rolls out a new release." },
   { icon: Copy, title: "Scale out or up", body: "Run more copies of a service, or move it to a bigger size. Traffic is balanced across the copies." },
-  { icon: HardDrive, title: "Volumes", body: "Attach a disk at a path like /srv/data. Your data is encrypted, and outlives deploys, restarts and the service itself." },
+  { icon: HardDrive, title: "Volumes", body: "Attach a disk at a path like /srv/data, or turn on S3 to reach your files from anywhere. Your data is encrypted, and outlives deploys, restarts and the service itself." },
   { icon: Network, title: "Private networks", body: "Connect services by names like api.backend.internal, and keep databases off the public internet." },
   { icon: Workflow, title: "Workers", body: "Leave the port empty and a service runs in the background, with no public URL." },
   { icon: Package, title: "Ready-made apps", body: "Start a database like PostgreSQL without a repository, kept private to its network." },
