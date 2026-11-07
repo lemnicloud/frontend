@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, FileCode2, GitBranch } from "lucide-react";
+import { ChevronRight, ExternalLink, FileCode2, GitBranch } from "lucide-react";
 import { pb, type Deployment, type Service } from "@/lib/pb";
 import { formatMemory, parseRepo, timeAgo } from "@/lib/format";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
@@ -60,7 +60,7 @@ export function RepositoriesSection({ ns }: { ns: string }) {
       ) : rows.length ? (
         <div className={listFrame}>
           {/* Column names for the wide layouts. Each row stacks and labels itself when narrow. */}
-          <div aria-hidden className={cn("hidden items-center gap-4 sm:grid", listHeader, repoColumns)}>
+          <div aria-hidden className={cn("hidden items-center gap-4 sm:grid", listHeader, "pr-12", repoColumns)}>
             <span>Repository</span>
             <span>Source</span>
             <span className="hidden lg:block">Last activity</span>
@@ -93,17 +93,19 @@ const repoColumns = "sm:grid-cols-[minmax(0,1fr)_8rem_6rem] lg:grid-cols-[minmax
 function RepoRow({ ns, service: s, bytes, deployed }: { ns: string; service: Service; bytes?: number; deployed?: Deployment }) {
   const repo = s.repo_url ? parseRepo(s.repo_url) : null;
   return (
-    <div className={cn("grid items-center gap-4 p-4 transition-colors hover:bg-muted/20 sm:px-5", repoColumns)}>
+    // The name's link covers the row, so the whole row opens the service; the repository link sits above it.
+    <div className={cn("group relative grid items-center gap-4 p-4 pr-11 transition-colors hover:bg-muted/20 sm:pr-12 sm:pl-5", repoColumns)}>
       <div className="flex min-w-0 items-center gap-3">
         <div className="flex size-9 shrink-0 items-center justify-center border bg-muted/30">{s.repo_url ? <GitBranch className="size-4 text-muted-foreground" /> : <FileCode2 className="size-4 text-muted-foreground" />}</div>
         <div className="min-w-0">
-          <Link to="/ns/$ns/services/$service" params={{ ns, service: s.name }} className="block truncate font-mono text-sm font-medium hover:underline">{s.name}</Link>
-          {repo ? <a href={`https://${repo.host}/${repo.path}`} target="_blank" rel="noreferrer" className="mt-1 flex w-fit max-w-full items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><span className="truncate">{repo.host}/{repo.path}</span><ExternalLink className="size-3 shrink-0" /></a> : <p className="mt-1 truncate text-xs text-muted-foreground">{s.source_filename || s.repo_url}</p>}
+          <Link to="/ns/$ns/services/$service" params={{ ns, service: s.name }} className="block truncate font-mono text-sm font-medium group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{s.name}</Link>
+          {repo ? <a href={`https://${repo.host}/${repo.path}`} target="_blank" rel="noreferrer" className="relative z-10 mt-1 flex w-fit max-w-full items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><span className="truncate">{repo.host}/{repo.path}</span><ExternalLink className="size-3 shrink-0" /></a> : <p className="mt-1 truncate text-xs text-muted-foreground">{s.source_filename || s.repo_url}</p>}
         </div>
       </div>
       <div className="min-w-0 text-xs text-muted-foreground"><span className="inline-flex max-w-full items-center gap-1.5 border px-2 py-1">{s.repo_url ? <GitBranch className="size-3 shrink-0" /> : <FileCode2 className="size-3 shrink-0" />}<span className="truncate font-mono">{s.repo_url ? s.ref || "master" : "Editor"}</span></span></div>
       <p className="hidden text-xs text-muted-foreground lg:block">{deployed ? timeAgo(deployed.created) : "None recently"}</p>
       <div className="text-sm sm:text-right"><span className="mr-2 text-xs text-muted-foreground sm:hidden">Disk used</span><span className="font-mono">{bytes === undefined ? "—" : formatRepoBytes(bytes)}</span></div>
+      <ChevronRight aria-hidden className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground sm:right-5" />
     </div>
   );
 }

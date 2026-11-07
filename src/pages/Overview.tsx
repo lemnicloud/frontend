@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Boxes, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Package, Plus, Search } from "lucide-react";
+import { Activity, Boxes, ChevronRight, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Package, Plus, Search } from "lucide-react";
 import { pb, serviceHost, type Cell, type Deployment, type Namespace, type NamespaceUsage, type Model, type Service } from "@/lib/pb";
 import { parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { serviceHealth, StatusLabel, type Health } from "@/components/status";
@@ -104,7 +104,7 @@ export function OverviewPage() {
             {filtered && <Button variant="ghost" size="sm" onClick={() => { setQuery(""); setFilter("all"); setType("all"); }}>Clear filters</Button>}
           </div>
           {list.length ? <div className={listFrame}>
-            <div aria-hidden="true" className={cn("hidden grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] gap-5 xl:grid", listHeader)}><span>Service</span><span>Status</span><span>Source / runtime</span><span>Cells / tier</span><span>Latest activity</span></div>
+            <div aria-hidden="true" className={cn("hidden grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] gap-5 xl:grid", listHeader, "pr-12")}><span>Service</span><span>Status</span><span>Source / runtime</span><span>Cells / tier</span><span>Latest activity</span></div>
             <ul className="divide-y">{list.map((row) => <ServiceRow key={row.service.id} ns={ns} {...row} runtime={row.runtime?.name} domain={info.data?.services_domain} healthLoaded={healthLoaded} cellsLoaded={cells.isSuccess} deploymentsLoaded={deployments.isSuccess} />)}</ul>
           </div> : <EmptyState ns={ns} filtered />}
         </>
@@ -153,10 +153,11 @@ function ServiceRow({ ns, service: s, cells, latest, tier, runtime, domain, heal
   const repo = parseRepo(s.repo_url);
   const running = cells.filter((c) => c.desired_state === "running" && c.actual_state === "running").length;
   return (
-    <li className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-4 p-4 transition-colors hover:bg-muted/20 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] xl:px-5 xl:py-5">
+    // The name's link covers the row, so the whole row opens the service; the address link sits above it.
+    <li className="group relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-4 p-4 pr-11 transition-colors hover:bg-muted/20 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] xl:py-5 xl:pr-12 xl:pl-5">
       <div className="flex min-w-0 items-center gap-3 sm:col-span-2 xl:col-span-1">
         <ServiceIcon service={s} className="size-10" />
-        <div className="min-w-0"><Link to="/ns/$ns/services/$service" params={{ ns, service: s.name }} className="block truncate font-mono text-sm font-medium hover:text-primary hover:underline">{s.name}</Link><div className="mt-1">{host ? <HostLink host={host} /> : <p className="text-xs text-muted-foreground">{s.type === "private" ? `Private · port ${s.port}` : s.type === "web" ? "Web service" : "Background worker"}</p>}</div></div>
+        <div className="min-w-0"><Link to="/ns/$ns/services/$service" params={{ ns, service: s.name }} className="block truncate font-mono text-sm font-medium group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{s.name}</Link><div className="mt-1">{host ? <HostLink host={host} /> : <p className="text-xs text-muted-foreground">{s.type === "private" ? `Private · port ${s.port}` : s.type === "web" ? "Web service" : "Background worker"}</p>}</div></div>
       </div>
       <div className="xl:col-auto">{healthLoaded ? <StatusLabel health={health} className="text-xs" /> : <span className="text-xs text-muted-foreground">Status unavailable</span>}</div>
       <div className="col-span-2 min-w-0 sm:col-span-1 xl:col-auto">
@@ -167,6 +168,7 @@ function ServiceRow({ ns, service: s, cells, latest, tier, runtime, domain, heal
       <div className="min-w-0 text-right sm:text-left">
         {latest ? <><p className="flex items-center justify-end gap-1.5 text-xs sm:justify-start">{s.repo_url && latest.expand?.release?.commit_sha ? <><GitCommitHorizontal className="size-3.5 text-muted-foreground" /><span className="font-mono">{shortSha(latest.expand.release.commit_sha)}</span></> : <><Activity className="size-3.5 text-muted-foreground" /><span>{latest.kind === "env_change" ? "Env change" : "Deployment"}</span></>}</p><p className="mt-1 text-xs text-muted-foreground">{timeAgo(latest.created)}</p></> : <p className="text-xs text-muted-foreground">{deploymentsLoaded ? "No recent activity" : "Activity unavailable"}</p>}
       </div>
+      <ChevronRight aria-hidden className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground xl:right-5" />
     </li>
   );
 }
