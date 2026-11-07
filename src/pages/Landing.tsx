@@ -310,7 +310,7 @@ const domainPoints: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: Globe, title: "Custom domains", body: "Serve a service on your own subdomain, with HTTPS set up for you." },
   { icon: Route, title: "Routes", body: "Send paths like /api to another service, on its address and your custom domains. Strip the path if that service doesn't expect it." },
   { icon: FileKey, title: "Bring your own certificate", body: "Upload any certificate that covers your domain, including a Cloudflare Origin Server certificate." },
-  { icon: Cloud, title: "Cloudflare Proxy", body: "Keep Cloudflare in front of your service. Verify your domain with a TXT record, then turn on Cloudflare Proxy." },
+  { icon: Cloud, title: "Cloudflare Proxy", body: "Keep Cloudflare in front of your service, with Cloudflare Proxy turned on." },
 ];
 
 const sampleRoutes: { path: string; service: string; strip?: boolean }[] = [
