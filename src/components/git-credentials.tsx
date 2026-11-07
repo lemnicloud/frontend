@@ -141,7 +141,7 @@ export function GitCredentials({ ns, nsId, transport, value, onChange, id = "git
               <SelectValue placeholder={secrets.data ? "Choose an SSH key" : "Loading…"} />
             </SelectTrigger>
             <SelectContent>
-              {optional && <SelectItem value={NONE}>None, it's a public repository</SelectItem>}
+              {optional && <SelectItem value={NONE}>None</SelectItem>}
               {options.map((s) => (
                 <SelectItem key={s.id} value={s.id}>
                   <KeyRound className="text-muted-foreground" />
