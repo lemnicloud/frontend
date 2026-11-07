@@ -380,7 +380,7 @@ export function NewServicePage() {
             </Section>
             </div>
           </Step>
-          <Step index={1} {...stepProps}>
+          <Step index={1} title={isApp ? "Startup" : undefined} {...stepProps}>
             {!isApp && (
               <Section title="Source" description="Deploy a Git repository, or paste one file directly into the editor.">
                 <Tabs value={sourceMode} onValueChange={(value) => selectSourceMode(value as SourceMode)} className="gap-4">
@@ -785,10 +785,10 @@ export function NewServicePage() {
   );
 }
 
-const stepTitles = ["Service Identity & Runtime Application", "Source & Start Command", "Persistent Storage & Private Network & Environment variables", "Compute scale"];
+const stepTitles = ["Service", "Source", "Resources", "Compute"];
 
 /** One step of the page: its title, then its sections while open, or a summary once filled in. */
-function Step({ index, open, reached, problems, summaries, onOpen, children }: { index: number; open: number; reached: number; problems: string[]; summaries: string[]; onOpen: (index: number) => void; children: React.ReactNode }) {
+function Step({ index, title, open, reached, problems, summaries, onOpen, children }: { index: number; title?: string; open: number; reached: number; problems: string[]; summaries: string[]; onOpen: (index: number) => void; children: React.ReactNode }) {
   const isOpen = open === index;
   const done = index < reached && !problems[index];
   // A step can be opened when it has been reached and every step before it is filled in.
@@ -807,7 +807,7 @@ function Step({ index, open, reached, problems, summaries, onOpen, children }: {
           {done ? <Check className="size-3.5" /> : <span className={cn("size-1.5", isOpen ? "bg-primary" : "bg-muted-foreground/50")} />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-medium">{stepTitles[index]}</span>
+          <span className="block font-medium">{title ?? stepTitles[index]}</span>
           {!isOpen && summaries[index] && index < reached && <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">{summaries[index]}</span>}
         </span>
         {openable && <span className="shrink-0 text-xs text-muted-foreground">Edit</span>}
