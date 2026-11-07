@@ -28,7 +28,7 @@ import { AttachVolume, DetachVolume, useVolumes, VolumeState, volumeUsage } from
 import { ServiceShell } from "@/components/service-shell";
 import { ServiceMonitoring } from "@/components/service-monitoring";
 import { RoutesCard } from "@/components/service-routes";
-import { ServiceIcon, useServiceIcons } from "@/components/service-icon";
+import { ServiceIcon } from "@/components/service-icon";
 import { CustomDomainLinks } from "@/components/service-domains";
 import { LazyCodeEditor } from "@/components/lazy-code-editor";
 import { LazyCodeDiff } from "@/components/lazy-code-diff";
@@ -94,7 +94,6 @@ export function ServicePage() {
   const info = usePlatformInfo();
   const models = useModels();
   const networks = useNetworks(svc.data?.namespace);
-  const icons = useServiceIcons(svc.data?.namespace);
   const requested = tabParam ?? "overview";
 
   useEffect(() => {
@@ -128,7 +127,7 @@ export function ServicePage() {
         <div className="flex min-w-0 shrink-0 flex-col gap-6 px-4 pt-4 pb-4 sm:px-6 sm:pt-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-          <ServiceIcon service={s} src={icons.data?.get(s.id)} variant="brand" className="size-12" />
+          <ServiceIcon service={s} variant="brand" className="size-12" />
           <div className="min-w-0">
             <h1 className="text-2xl">{s.name}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">

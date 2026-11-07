@@ -124,12 +124,6 @@ export interface Cell extends RecordModel {
   expand?: { release?: Release };
 }
 
-/** The icon a web service's site declares. icon is empty when the site has none. */
-export interface ServiceIcon extends RecordModel {
-  service: string;
-  icon: string;
-}
-
 /** A path on a service's addresses, sent to another service in its namespace. */
 export interface ServiceRoute extends RecordModel {
   service: string;
