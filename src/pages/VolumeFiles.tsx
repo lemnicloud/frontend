@@ -8,7 +8,6 @@ import {
 } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowLeft,
   ArrowUp,
   ChevronRight,
   Copy,
@@ -17,7 +16,6 @@ import {
   FilePlus,
   Folder,
   FolderPlus,
-  HardDrive,
   Link2,
   Loader2,
   MoreHorizontal,
@@ -135,7 +133,8 @@ async function operation(
   return data;
 }
 
-export function VolumeFilesPage() {
+/** The volume page's Files tab: browse, upload, edit and manage the volume's files. */
+export function VolumeFiles() {
   const { ns, volume: volumeName } = useParams({
     from: "/shell/ns/$ns/storage/$volume/files",
   });
@@ -553,34 +552,7 @@ export function VolumeFilesPage() {
     !value.includes("\0") &&
     !value.startsWith(".angel-file-");
   return (
-    <div className="flex min-w-0 w-full flex-col gap-5 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link
-            to="/ns/$ns/storage"
-            params={{ ns }}
-            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline"
-          >
-            <ArrowLeft className="size-3" />
-            Storage
-          </Link>
-          <h1 className="mt-2 flex items-center gap-2 text-2xl font-medium">
-            <HardDrive className="size-5 text-primary" />
-            {volumeName}
-          </h1>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={refresh}
-          disabled={!ready || !writer || listing.isFetching}
-        >
-          <RefreshCw
-            className={listing.isFetching ? "size-4 animate-spin" : "size-4"}
-          />
-          Refresh
-        </Button>
-      </div>
+    <div className="flex min-w-0 w-full flex-col gap-5">
       {volume?.service && (
         <p className="border border-warning/30 bg-warning/5 p-3 text-sm">
           This volume is attached to a service. File changes take effect
@@ -614,9 +586,27 @@ export function VolumeFilesPage() {
           This volume is not ready for file access.
         </p>
       ) : !volume.s3 ? (
-        <p role="alert" className="border p-4 text-sm">
-          Turn on S3 to browse this volume's files.
-        </p>
+        <div className="flex flex-col items-center gap-4 border border-dashed px-6 py-16 text-center">
+          <div className="flex size-12 items-center justify-center border bg-muted/30">
+            <Folder className="size-6 text-muted-foreground" />
+          </div>
+          <div>
+            <h2 className="text-lg">Files are browsed over S3</h2>
+            <p className="mt-1 max-w-md text-sm text-muted-foreground">
+              Turn on S3 access for this volume to browse, upload, and edit its
+              files here. Private access keeps it closed to everyone without a
+              key.
+            </p>
+          </div>
+          <Button asChild>
+            <Link
+              to="/ns/$ns/storage/$volume/s3"
+              params={{ ns, volume: volumeName }}
+            >
+              Set up S3 access
+            </Link>
+          </Button>
+        </div>
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -653,6 +643,20 @@ export function VolumeFilesPage() {
                 ))}
             </nav>
             <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={refresh}
+                disabled={listing.isFetching}
+                aria-label="Refresh"
+                title="Refresh"
+              >
+                <RefreshCw
+                  className={
+                    listing.isFetching ? "size-4 animate-spin" : "size-4"
+                  }
+                />
+              </Button>
               <Button
                 size="sm"
                 variant="outline"

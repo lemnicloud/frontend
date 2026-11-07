@@ -56,7 +56,7 @@ export function AppSidebar() {
     { label: "Secrets", icon: KeyRound, to: "/ns/$ns/secrets" as const, match: (p: string) => p.endsWith("/secrets") },
     { label: "Activity", icon: Activity, to: "/ns/$ns/activity" as const, match: (p: string) => p.endsWith("/activity") },
     ...(current && current.kind !== "personal" ? [{ label: "Members", icon: Users, to: "/ns/$ns/members" as const, match: (p: string) => p.endsWith("/members") }] : []),
-    { label: "Settings", icon: Settings, to: "/ns/$ns/settings" as const, match: (p: string) => p.endsWith("/settings") },
+    { label: "Settings", icon: Settings, to: "/ns/$ns/settings" as const, match: (p: string) => p === `/app/ns/${ns}/settings` },
   ];
 
   return (

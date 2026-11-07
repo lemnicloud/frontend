@@ -19,7 +19,7 @@ import { ServicePage } from "@/pages/Service";
 import { ActivityPage, MembersPage, SettingsPage } from "@/pages/Namespace";
 import { AccountPage } from "@/pages/Account";
 import { NetworksPage } from "@/pages/Networks";
-import { VolumeFilesPage } from "@/pages/VolumeFiles";
+import { VolumePage } from "@/pages/Volume";
 import { StoragePage } from "@/pages/Storage";
 import { SecretsPage } from "@/pages/Secrets";
 import type { SecretKind } from "@/lib/pb";
@@ -55,7 +55,16 @@ const indexRoute = createRoute({
 const nsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns", component: OverviewPage });
 const newRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/new", component: NewServicePage });
 const activityRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/activity", component: ActivityPage });
-const volumeFilesRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/storage/$volume/files", component: VolumeFilesPage, validateSearch: (search: Record<string, unknown>) => ({ path: typeof search.path === "string" ? search.path : "" }) });
+const volumeRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: "/ns/$ns/storage/$volume",
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: "/ns/$ns/storage/$volume/files", params, search: { path: "" } });
+  },
+});
+const volumeFilesRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/storage/$volume/files", component: VolumePage, validateSearch: (search: Record<string, unknown>) => ({ path: typeof search.path === "string" ? search.path : "" }) });
+const volumeS3Route = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/storage/$volume/s3", component: VolumePage });
+const volumeSettingsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/storage/$volume/settings", component: VolumePage });
 const storageRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/storage", component: StoragePage });
 const repositoriesRoute = createRoute({
   getParentRoute: () => shellRoute,
@@ -82,7 +91,7 @@ const serviceTabRoute = createRoute({ getParentRoute: () => shellRoute, path: "/
 const router = createRouter({
   routeTree: rootRoute.addChildren([
     loginRoute,
-    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, volumeFilesRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, secretsRoute, membersRoute, settingsRoute, accountRoute, serviceRoute, serviceTabRoute]),
+    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, secretsRoute, membersRoute, settingsRoute, accountRoute, serviceRoute, serviceTabRoute]),
   ]),
   basepath: "/app",
 });

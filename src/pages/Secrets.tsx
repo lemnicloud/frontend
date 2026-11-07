@@ -155,7 +155,7 @@ function SecretRow({ secret, canManage, onReplace, onDelete }: { secret: Secret;
   );
 }
 
-function CopyButton({ value, label }: { value: string; label: string }) {
+export function CopyButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <Button type="button" variant="outline" size="sm" className="h-7 shrink-0" onClick={async () => {

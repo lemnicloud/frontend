@@ -37,7 +37,7 @@ export function SiteHeader() {
   const crumbs: { label: string; to?: string; params?: Record<string, string> }[] = [];
   if (ns) crumbs.push({ label: ns, to: "/ns/$ns", params: { ns } });
   if (service) crumbs.push({ label: service });
-  else if (volume && ns) { crumbs.push({ label: "Storage", to: "/ns/$ns/storage", params: { ns } }); crumbs.push({ label: volume }); crumbs.push({ label: "Files" }); }
+  else if (volume && ns) { crumbs.push({ label: "Storage", to: "/ns/$ns/storage", params: { ns } }); crumbs.push({ label: volume }); }
   else if (path.endsWith("/new")) crumbs.push({ label: "New service" });
   else if (path.endsWith("/storage") || path.endsWith("/repositories") || path.endsWith("/volumes")) crumbs.push({ label: "Storage" });
   else if (path.endsWith("/networks")) crumbs.push({ label: "Networks" });

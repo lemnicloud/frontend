@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { HardDrive, KeyRound, Link2, Loader2, MoreHorizontal, Plus, Trash2, Unlink } from "lucide-react";
+import { Cloud, HardDrive, KeyRound, Link2, Loader2, MoreHorizontal, Plus, Settings, Trash2, Unlink } from "lucide-react";
 import { usePlatformInfo } from "@/components/service-controls";
-import { S3AccessDialog, S3Badge, type S3Level } from "@/components/s3-access";
+import { S3Badge, type S3Level } from "@/components/s3-access";
 import { useS3Credentials } from "@/pages/Secrets";
 import { toast } from "sonner";
 import { pb, currentUser, type MemberInfo, type Model, type Service, type Volume } from "@/lib/pb";
@@ -29,7 +29,7 @@ export function useVolumes(nsId?: string) {
   });
 }
 
-function errorMessage(e: any) {
+export function errorMessage(e: any) {
   const data = e?.response?.data ?? {};
   const field = Object.keys(data)[0];
   return field ? data[field].message : (e?.response?.message ?? e.message);
@@ -129,16 +129,8 @@ export function VolumesSection({ ns }: { ns: string }) {
   );
 }
 
-const dnsLabel = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 
 function VolumeRow({ ns, slug, storageDomain, volume: v, models, services, servicesLoaded, canBrowse }: { ns: string; slug: string; storageDomain: string; volume: Volume; models: Model[]; services: Service[]; servicesLoaded: boolean; canBrowse: boolean }) {
-  const qc = useQueryClient();
-  const flags = useMutation({
-    mutationFn: (patch: { s3?: boolean; public?: boolean }) => pb.collection("volumes").update(v.id, patch),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["volumes"] }),
-    onError: (e) => toast.error(errorMessage(e)),
-  });
-  const [s3Open, setS3Open] = useState(false);
   const [resizing, setResizing] = useState(false);
   const [attaching, setAttaching] = useState(false);
   const [detaching, setDetaching] = useState(false);
@@ -152,7 +144,7 @@ function VolumeRow({ ns, slug, storageDomain, volume: v, models, services, servi
       <div className="flex min-w-0 items-center gap-3">
         <div className="flex size-9 shrink-0 items-center justify-center border bg-muted/30"><HardDrive className="size-4 text-muted-foreground" /></div>
         <div className="min-w-0">
-          <h3 className="truncate font-mono text-sm font-medium" title={v.name}>{v.name}</h3>
+          <h3 className="truncate font-mono text-sm font-medium" title={v.name}><Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }} className="hover:underline">{v.name}</Link></h3>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"><VolumeState volume={v} />{s3Offered && <S3Badge level={s3Level} />}</div>
         </div>
       </div>
@@ -164,11 +156,12 @@ function VolumeRow({ ns, slug, storageDomain, volume: v, models, services, servi
         {service ? <><Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="inline-flex max-w-full items-center gap-1.5 font-mono text-xs hover:underline"><Link2 className="size-3 shrink-0" /><span className="truncate">{service.name}</span></Link><p className="mt-1 truncate font-mono text-xs text-muted-foreground" title={`/srv/${v.mount_path}`}>/srv/{v.mount_path}</p></> : <span className="text-xs text-muted-foreground">{v.service ? servicesLoaded ? "Attached service unavailable" : "Loading attachment…" : "Not attached"}</span>}
       </div>
       <div className="col-start-2 row-start-1 flex flex-wrap items-center gap-1 lg:col-auto lg:row-auto">
-        {canBrowse && v.s3 && v.status === "ready" && !gone && <Button variant="outline" size="sm" asChild><Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }}>Browse files</Link></Button>}
-        {canBrowse && (!v.s3 || v.status !== "ready" || gone) && <Button variant="outline" size="sm" disabled title={v.status === "ready" && !gone && !v.s3 ? "Turn on S3 to browse files" : "Volume must be ready to browse files"}>Browse files</Button>}
+        {canBrowse && v.status === "ready" && !gone && <Button variant="outline" size="sm" asChild><Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }}>Browse files</Link></Button>}
+        {canBrowse && (v.status !== "ready" || gone) && <Button variant="outline" size="sm" disabled title="Volume must be ready to browse files">Browse files</Button>}
         {!gone && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${v.name}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-44">
           <DropdownMenuItem onSelect={() => setResizing(true)}>Resize volume</DropdownMenuItem>
-          {s3Offered && canBrowse && <DropdownMenuItem onSelect={() => setS3Open(true)}><KeyRound />S3 access</DropdownMenuItem>}
+          {s3Offered && <DropdownMenuItem asChild><Link to="/ns/$ns/storage/$volume/s3" params={{ ns, volume: v.name }}><Cloud />S3 access</Link></DropdownMenuItem>}
+          <DropdownMenuItem asChild><Link to="/ns/$ns/storage/$volume/settings" params={{ ns, volume: v.name }}><Settings />Settings</Link></DropdownMenuItem>
           {v.service ? <DropdownMenuItem disabled={!service} onSelect={() => setDetaching(true)}><Unlink />Detach volume</DropdownMenuItem> : <DropdownMenuItem disabled={!servicesLoaded} onSelect={() => setAttaching(true)}><Link2 />Attach to service</DropdownMenuItem>}
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" disabled={!!v.service} onSelect={() => setDeleting(true)}><Trash2 />Delete volume</DropdownMenuItem>
@@ -180,17 +173,6 @@ function VolumeRow({ ns, slug, storageDomain, volume: v, models, services, servi
       <AttachVolume volume={v} services={services} models={models} open={attaching} onOpenChange={setAttaching} />
       {service && <DetachVolume volume={v} serviceName={service.name} open={detaching} onOpenChange={setDetaching} />}
       <DeleteVolume volume={v} open={deleting} onOpenChange={setDeleting} />
-      {s3Offered && (
-        <S3AccessDialog
-          name={v.name}
-          endpoint={dnsLabel.test(v.name) ? `https://${v.name}.${slug}.${storageDomain}` : ""}
-          level={s3Level}
-          open={s3Open}
-          pending={flags.isPending}
-          onOpenChange={setS3Open}
-          onSave={(level) => flags.mutate({ s3: level !== "off", public: level === "public" }, { onSuccess: () => setS3Open(false) })}
-        />
-      )}
     </div>
   );
 }
@@ -285,7 +267,7 @@ function CreateVolume({ nsId, models, open, onOpenChange }: { nsId: string; mode
   );
 }
 
-function ResizeVolume({ volume: v, open, onOpenChange }: { volume: Volume; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function ResizeVolume({ volume: v, open, onOpenChange }: { volume: Volume; open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient();
   const [size, setSize] = useState(String(v.size_mb >= 1024 && v.size_mb % 1024 === 0 ? v.size_mb / 1024 : v.size_mb));
   const [unit, setUnit] = useState<Unit>(v.size_mb >= 1024 && v.size_mb % 1024 === 0 ? "GB" : "MB");
@@ -468,7 +450,7 @@ export function DetachVolume({ volume: v, serviceName, open, onOpenChange }: { v
   );
 }
 
-function DeleteVolume({ volume: v, open, onOpenChange }: { volume: Volume; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function DeleteVolume({ volume: v, open, onOpenChange, onDeleted }: { volume: Volume; open: boolean; onOpenChange: (o: boolean) => void; onDeleted?: () => void }) {
   const qc = useQueryClient();
   const [confirm, setConfirm] = useState("");
   const remove = useMutation({
@@ -477,6 +459,7 @@ function DeleteVolume({ volume: v, open, onOpenChange }: { volume: Volume; open:
       qc.invalidateQueries({ queryKey: ["volumes"] });
       toast.success(`Deleting ${v.name}`);
       onOpenChange(false);
+      onDeleted?.();
     },
     onError: (e: any) => toast.error(errorMessage(e)),
   });

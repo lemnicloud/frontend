@@ -1,8 +1,4 @@
-import { useEffect, useState } from "react";
-import { Globe, KeyRound, Loader2, PowerOff, type LucideIcon } from "lucide-react";
-import { CopyText } from "@/components/service-domains";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Globe, KeyRound, PowerOff, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type S3Level = "off" | "private" | "public";
@@ -25,42 +21,32 @@ export function S3Badge({ level }: { level: S3Level }) {
   );
 }
 
+/** A bucket name that can also be a hostname label, so virtual-hosted URLs work for it. */
+export const dnsLabel = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+
 /** Who can reach a volume over S3, as one choice. Public can't exist without S3, so there are
-    three states. Nothing changes until it's saved, and the button says what saving will do. */
-export function S3AccessDialog({ name, endpoint, level, open, pending, onOpenChange, onSave }: { name: string; endpoint: string; level: S3Level; open: boolean; pending: boolean; onOpenChange: (open: boolean) => void; onSave: (level: S3Level) => void }) {
-  const [choice, setChoice] = useState(level);
-  useEffect(() => {
-    if (open) setChoice(level);
-  }, [open, level]);
+    three states. */
+export function S3LevelPicker({ name, value, onChange, disabled }: { name: string; value: S3Level; onChange: (level: S3Level) => void; disabled?: boolean }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>S3 access</DialogTitle>
-          <DialogDescription>Choose who can reach <span className="font-mono text-foreground">{name}</span> with S3 tools.</DialogDescription>
-        </DialogHeader>
-        <div role="radiogroup" aria-label={`S3 access for ${name}`} className="grid min-w-0 gap-2">
-          {levels.map((l) => (
-            <label key={l.value} className={cn("flex cursor-pointer items-start gap-3 border p-3 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring", choice === l.value ? (l.value === "public" ? "border-warning bg-warning/10" : "border-primary bg-primary/5") : "hover:bg-muted/30")}>
-              <input type="radio" name={`s3-${name}`} value={l.value} checked={choice === l.value} onChange={() => setChoice(l.value)} className="sr-only" />
-              <l.icon className={cn("mt-0.5 size-4 shrink-0", choice === l.value ? (l.value === "public" ? "text-warning" : "text-primary") : "text-muted-foreground")} />
-              <span className="min-w-0">
-                <span className="block text-sm font-medium">{l.label}</span>
-                <span className="mt-0.5 block text-xs text-muted-foreground">{l.explain}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-        {choice !== "off" && (
-          <div className="min-w-0 text-xs text-muted-foreground">
-            {endpoint ? <><p className="mb-1">Address</p><CopyText value={endpoint} label={`address for ${name}`} /></> : <>Bucket <span className="font-mono text-foreground">{name}</span></>}
-          </div>
-        )}
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button disabled={pending || choice === level} onClick={() => onSave(choice)}>{pending && <Loader2 className="animate-spin" />}{choice === level ? "Save" : choice === "public" ? "Make public" : choice === "off" ? "Turn off" : "Save"}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <div role="radiogroup" aria-label={`S3 access for ${name}`} className="grid min-w-0 gap-2 sm:grid-cols-3">
+      {levels.map((l) => (
+        <label key={l.value} className={cn("flex items-start gap-3 border p-3 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring", disabled ? "cursor-default" : "cursor-pointer", value === l.value ? (l.value === "public" ? "border-warning bg-warning/10" : "border-primary bg-primary/5") : !disabled && "hover:bg-muted/30", disabled && value !== l.value && "opacity-60")}>
+          <input type="radio" name={`s3-${name}`} value={l.value} checked={value === l.value} disabled={disabled} onChange={() => onChange(l.value)} className="sr-only" />
+          <l.icon className={cn("mt-0.5 size-4 shrink-0", value === l.value ? (l.value === "public" ? "text-warning" : "text-primary") : "text-muted-foreground")} />
+          <span className="min-w-0">
+            <span className="block text-sm font-medium">{l.label}</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">{l.explain}</span>
+          </span>
+        </label>
+      ))}
+    </div>
   );
+}
+
+/** What saving a change from one level to another does, as a button label. */
+export function s3SaveLabel(from: S3Level, to: S3Level) {
+  if (from === to) return "Save";
+  if (to === "public") return "Make public";
+  if (to === "off") return "Turn off";
+  return from === "off" ? "Turn on" : "Make private";
 }

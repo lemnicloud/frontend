@@ -940,11 +940,11 @@ function VolumesCard({ ns, service }: { ns: string; service: Service }) {
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <VolumeState volume={v} />
-                {canBrowse && (v.s3 && v.status === "ready" && v.desired_state !== "deleted" ? (
+                {canBrowse && (v.status === "ready" && v.desired_state !== "deleted" ? (
                   <Button variant="outline" size="sm" asChild>
                     <Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }}>Browse files</Link>
                   </Button>
-                ) : <Button variant="outline" size="sm" disabled title={v.status === "ready" && v.desired_state !== "deleted" && !v.s3 ? "Turn on S3 to browse files" : "Volume must be ready to browse files"}>Browse files</Button>)}
+                ) : <Button variant="outline" size="sm" disabled title="Volume must be ready to browse files">Browse files</Button>)}
                 <Button variant="ghost" size="sm" onClick={() => setDetaching(v)}>
                   Detach
                 </Button>
