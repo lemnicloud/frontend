@@ -8,16 +8,24 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+/** UTC first, then the zones this browser knows. A saved zone it doesn't know stays selectable. */
+function timezoneOptions(current: string) {
+  const zones = Intl.supportedValuesOf("timeZone").filter((zone) => zone !== "UTC" && zone !== current);
+  return current === "UTC" ? ["UTC", ...zones] : ["UTC", current, ...zones];
+}
 
 export function AccountPage() {
   const user = useAccount();
   const [name, setName] = useState(user?.name ?? "");
   const [file, setFile] = useState<File | null>(null);
   const [removed, setRemoved] = useState(false);
+  const [timezone, setTimezone] = useState(user?.timezone || "UTC");
   const save = useMutation({
     mutationFn: () => {
       const fullName = name.trim();
-      const body: Record<string, unknown> = { name: fullName };
+      const body: Record<string, unknown> = { name: fullName, timezone };
       if (file) body.avatar = file;
       else if (removed) body.avatar = null;
       return pb.collection("users").update<Account>(user!.id, body);
@@ -29,14 +37,14 @@ export function AccountPage() {
       setName(record.name ?? "");
       toast.success("Profile saved");
     },
-    onError: (e: any) => toast.error(e?.response?.data?.name?.message ?? e?.response?.data?.avatar?.message ?? e?.response?.message ?? e.message),
+    onError: (e: any) => toast.error(e?.response?.data?.name?.message ?? e?.response?.data?.avatar?.message ?? e?.response?.data?.timezone?.message ?? e?.response?.message ?? e.message),
   });
   if (!user) return null;
   return (
     <div className="flex w-full flex-col gap-10 p-6">
       <div>
         <h1 className="text-2xl">Profile</h1>
-        <p className="mt-1 text-muted-foreground">Your name and picture. Your handle is your personal namespace.</p>
+        <p className="mt-1 text-muted-foreground">Your name, picture and time zone. Your handle is your personal namespace.</p>
       </div>
       <section className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
         <div>
@@ -73,6 +81,14 @@ export function AccountPage() {
               <div className="grid gap-1.5">
                 <Label htmlFor="account-name">Name</Label>
                 <Input id="account-name" autoComplete="name" required maxLength={255} value={name} onChange={(e) => setName(e.target.value)} />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="account-timezone">Time zone</Label>
+                <Select value={timezone} onValueChange={setTimezone}>
+                  <SelectTrigger id="account-timezone" className="w-full sm:w-80"><SelectValue /></SelectTrigger>
+                  <SelectContent>{timezoneOptions(timezone).map((zone) => <SelectItem key={zone} value={zone}>{zone.replaceAll("_", " ")}</SelectItem>)}</SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">Used for times in Logs & Monitoring.</p>
               </div>
               <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-8 gap-y-3 text-sm">
                 <dt className="text-muted-foreground">Email</dt>

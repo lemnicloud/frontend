@@ -21,6 +21,8 @@ export interface Account extends RecordModel {
   name: string;
   handle: string;
   avatar: string;
+  /** The time zone monitoring opens in. Empty means UTC. */
+  timezone?: string;
   /** Set by an operator. Until then the account can look around but not change anything. */
   approved: boolean;
 }
