@@ -534,7 +534,7 @@ function EnvironmentCard({ service }: { service: Service }) {
   const required = allRuntimes(models.data).find((r) => r.id === service.runtime)?.required_envs;
   const vars = useQuery({
     queryKey: ["env", service.id, service.env_version],
-    queryFn: () => pb.collection("env_vars").getFullList<EnvVar>({ filter: pb.filter("service = {:s}", { s: service.id }), sort: "key" }),
+    queryFn: () => pb.send<{ vars: EnvVar[] }>(`/api/services/${service.id}/env`, {}).then((r) => r.vars),
   });
   const [rows, setRows] = useState<EnvRow[]>([]);
   useEffect(() => {

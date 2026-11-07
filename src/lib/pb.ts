@@ -120,8 +120,7 @@ export interface Cell extends RecordModel {
   expand?: { release?: Release };
 }
 
-export interface EnvVar extends RecordModel {
-  service: string;
+export interface EnvVar {
   key: string;
   value: string; // empty for secrets: their values are never returned
   secret: boolean;
