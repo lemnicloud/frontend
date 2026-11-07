@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, Navigate, useLocation, useNavigate, useParams } from "@tanstack/react-router";
+import { useState } from "react";
+import { Link, Navigate, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GitCommitHorizontal, Loader2, Search, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -8,7 +8,6 @@ import { Mark, namespacePicture, PicturePicker, useAccount } from "@/components/
 import { formatCpu, formatCreditsTrimmed, formatMemory, shortSha, timeAgo } from "@/lib/format";
 import { CreditFigure, creditTone, formatRunway, useCredits } from "@/components/credits";
 import { CopyText } from "@/components/service-domains";
-import { S3Credentials, useS3Credentials } from "@/components/s3-credentials";
 import { cn } from "@/lib/utils";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { useVolumes } from "@/pages/Volumes";
@@ -310,19 +309,12 @@ export function SettingsPage() {
         .then((m) => m.role)
         .catch(() => null),
   });
-  const s3 = useS3Credentials(n?.id);
-  // The section appears only once its data has loaded, after the router has looked for the link's target.
-  const hash = useLocation({ select: (l) => l.hash });
-  const showCredentials = !!n && !!s3.domain;
-  useEffect(() => {
-    if (showCredentials && hash === "s3-credentials") document.getElementById(hash)?.scrollIntoView();
-  }, [showCredentials, hash]);
   const canEditPicture = n?.kind === "shared" && (role.data === "owner" || role.data === "admin");
   return (
     <div className="flex min-w-0 w-full flex-col gap-8 p-4 sm:p-6">
       <div>
         <h1 className="text-2xl font-medium">Settings</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Balance, details, credentials and limits for {ns}.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Balance, details and limits for {ns}.</p>
       </div>
       <SettingsSection title="Billing" description="Your balance and estimated costs at current usage.">
         <BillingCard ns={ns} />
@@ -349,11 +341,6 @@ export function SettingsPage() {
           </div>
         )}
       </SettingsSection>
-      {showCredentials && (
-        <SettingsSection id="s3-credentials" title="S3 credentials" description="Connect apps and tools to your volumes. Turn S3 on for a volume on the Storage page.">
-          <S3Credentials nsId={n.id} slug={n.slug} />
-        </SettingsSection>
-      )}
       <SettingsSection title="Resource limits" description="Current usage against the limits set by your operator.">
         <LimitsCard nsId={n?.id} />
       </SettingsSection>

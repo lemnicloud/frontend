@@ -130,6 +130,22 @@ export interface ServiceRoute extends RecordModel {
   strip_path: boolean;
 }
 
+export type SecretKind = "git_https" | "git_ssh" | "s3";
+
+/** A namespace's secret, as the API shows it: never a value. */
+export interface Secret {
+  id: string;
+  name: string;
+  kind: SecretKind;
+  username: string;
+  public_key: string;
+  fingerprint: string;
+  access_key_id: string;
+  created_by: string;
+  created: string;
+  updated: string;
+}
+
 export interface EnvVar {
   key: string;
   value: string; // empty for secrets: their values are never returned

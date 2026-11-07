@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HardDrive, KeyRound, Link2, Loader2, MoreHorizontal, Plus, Trash2, Unlink } from "lucide-react";
 import { usePlatformInfo } from "@/components/service-controls";
 import { S3AccessDialog, S3Badge, type S3Level } from "@/components/s3-access";
-import { useS3Credentials } from "@/components/s3-credentials";
+import { useS3Credentials } from "@/pages/Secrets";
 import { toast } from "sonner";
 import { pb, currentUser, type MemberInfo, type Model, type Service, type Volume } from "@/lib/pb";
 import { formatMemory, toVolumeName, VOLUME_NAME } from "@/lib/format";
@@ -87,7 +87,7 @@ export function VolumesSection({ ns }: { ns: string }) {
           <div className="flex flex-wrap items-center gap-2">
             {s3.domain && s3.canManage && (
               <Button variant="outline" size="sm" asChild>
-                <Link to="/ns/$ns/settings" params={{ ns }} hash="s3-credentials"><KeyRound /> Manage credentials</Link>
+                <Link to="/ns/$ns/secrets" params={{ ns }} search={{ kind: "s3" }}><KeyRound /> Manage credentials</Link>
               </Button>
             )}
             <Button size="sm" onClick={() => setCreating(true)}>

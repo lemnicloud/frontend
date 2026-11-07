@@ -21,6 +21,8 @@ import { AccountPage } from "@/pages/Account";
 import { NetworksPage } from "@/pages/Networks";
 import { VolumeFilesPage } from "@/pages/VolumeFiles";
 import { StoragePage } from "@/pages/Storage";
+import { SecretsPage } from "@/pages/Secrets";
+import type { SecretKind } from "@/lib/pb";
 
 const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFoundPage });
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/login", component: Login });
@@ -69,6 +71,7 @@ const volumesRoute = createRoute({
     throw redirect({ to: "/ns/$ns/storage", params });
   },
 });
+const secretsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/secrets", component: SecretsPage, validateSearch: (search: Record<string, unknown>): { kind?: SecretKind } => (search.kind === "git_https" || search.kind === "git_ssh" || search.kind === "s3" ? { kind: search.kind } : {}) });
 const networksRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/networks", component: NetworksPage });
 const membersRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/members", component: MembersPage });
 const settingsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/settings", component: SettingsPage });
@@ -79,7 +82,7 @@ const serviceTabRoute = createRoute({ getParentRoute: () => shellRoute, path: "/
 const router = createRouter({
   routeTree: rootRoute.addChildren([
     loginRoute,
-    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, volumeFilesRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, membersRoute, settingsRoute, accountRoute, serviceRoute, serviceTabRoute]),
+    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, volumeFilesRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, secretsRoute, membersRoute, settingsRoute, accountRoute, serviceRoute, serviceTabRoute]),
   ]),
   basepath: "/app",
 });
