@@ -26,6 +26,7 @@ import { useNamespace } from "@/pages/Overview";
 import { AttachVolume, DetachVolume, useVolumes, VolumeState, volumeUsage } from "@/pages/Volumes";
 import { ServiceShell } from "@/components/service-shell";
 import { ServiceMonitoring } from "@/components/service-monitoring";
+import { RoutesCard } from "@/components/service-routes";
 import { LazyCodeEditor } from "@/components/lazy-code-editor";
 import { LazyCodeDiff } from "@/components/lazy-code-diff";
 
@@ -250,6 +251,7 @@ export function ServicePage() {
               <NetworkCard ns={ns} service={s} />
             </div>
           </section>
+          {s.type === "web" && <RoutesCard service={s} namespace={namespace.data} host={host} />}
           {s.type === "web" && <HttpCard service={s} />}
           <DangerZone ns={ns} service={s} />
         </TabsContent>

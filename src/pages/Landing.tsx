@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Activity, ArrowRight, Cloud, Copy, GitBranch, Hammer, HardDrive, KeyRound, Lock, Network, Package, Rocket, ScrollText, Search, Workflow } from "lucide-react";
+import { Activity, ArrowRight, Cloud, Copy, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, Lock, Network, Package, Rocket, Route, ScrollText, Search, Workflow } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { formatCredits, formatCreditsTrimmed } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -306,6 +306,56 @@ const monitoringPoints: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: Activity, title: "Monitoring", body: "Follow CPU, memory, network, volume and disk use for each service, over the time range you choose." },
 ];
 
+const domainPoints: { icon: LucideIcon; title: string; body: string }[] = [
+  { icon: Globe, title: "Custom domains", body: "Serve a service on your own subdomain, with HTTPS set up for you." },
+  { icon: Route, title: "Routes", body: "Send paths like /api to another service, on its address and your custom domains. Strip the path if that service doesn't expect it." },
+  { icon: FileKey, title: "Bring your own certificate", body: "Upload any certificate that covers your domain, including a Cloudflare Origin Server certificate." },
+  { icon: Cloud, title: "Cloudflare Proxy", body: "Keep Cloudflare in front of your service. Verify your domain with a TXT record, then turn on Cloudflare Proxy." },
+];
+
+const sampleRoutes: { path: string; service: string; strip?: boolean }[] = [
+  { path: "/api", service: "backend", strip: true },
+  { path: "/docs", service: "docs" },
+  { path: "/", service: "web" },
+];
+
+/** A service's routes on a custom domain, as the console draws them, with made-up names. */
+function RoutesIllustration() {
+  return (
+    <div ref={(el) => reveal(el)} className="min-w-0 border bg-card p-5 shadow-sm sm:p-6" role="img" aria-label="The domain app.example.com sending /api to a backend service and /docs to a docs service, with everything else going to the web service.">
+      <div aria-hidden="true">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="flex size-6 shrink-0 items-center justify-center bg-primary/10 text-primary"><Globe className="size-3.5" /></span>
+            <span className="truncate font-mono text-sm font-medium">app.example.com</span>
+          </span>
+          <span className="flex flex-wrap gap-1.5 text-xs">
+            <span className="inline-flex items-center gap-1.5 border border-primary/20 bg-primary/5 px-2 py-1 text-primary"><Lock className="size-3" />HTTPS</span>
+            <span className="inline-flex items-center gap-1.5 border px-2 py-1 text-muted-foreground"><Cloud className="size-3" />Cloudflare Proxy</span>
+          </span>
+        </div>
+        <ul className="mt-1">
+          {sampleRoutes.map((route, i) => {
+            const last = i === sampleRoutes.length - 1;
+            return (
+              <li key={route.path} className="relative pl-8 pt-2">
+                <span className={cn("absolute left-3 top-0 w-px bg-primary/30", last ? "h-[calc(50%+0.25rem)]" : "h-full")} />
+                <span className="absolute left-3 top-[calc(50%+0.25rem)] h-px w-5 bg-primary/30" />
+                <div className={cn("flex min-w-0 items-center gap-2.5 px-3 py-2.5 text-sm", !last && "border bg-background")}>
+                  <span className="font-mono font-medium text-primary">{route.path}</span>
+                  <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0 truncate font-medium">{route.service}</span>
+                  {route.strip && <span className="shrink-0 text-xs text-muted-foreground">Strip path</span>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 export function LandingLead() {
   return (
     <>
@@ -336,6 +386,17 @@ export function LandingLead() {
             </div>
           </div>
           <MonitoringIllustration />
+        </div>
+      </section>
+      <section id="domains" className="scroll-mt-14 border-b">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-6 py-16 sm:py-20 lg:grid-cols-2">
+          <div className="min-w-0">
+            <SectionHeading eyebrow="Domains & routes" title="Your domain, your paths.">Put your services behind one address, and decide which one answers each path.</SectionHeading>
+            <div className="mt-8 grid gap-6 sm:grid-cols-2">
+              {domainPoints.map((point) => <div key={point.title}><IconTile icon={point.icon} /><h3 className="mt-4 font-medium">{point.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{point.body}</p></div>)}
+            </div>
+          </div>
+          <RoutesIllustration />
         </div>
       </section>
     </>

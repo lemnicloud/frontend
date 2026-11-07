@@ -120,6 +120,14 @@ export interface Cell extends RecordModel {
   expand?: { release?: Release };
 }
 
+/** A path on a service's addresses, sent to another service in its namespace. */
+export interface ServiceRoute extends RecordModel {
+  service: string;
+  path: string;
+  target: string;
+  strip_path: boolean;
+}
+
 export interface EnvVar {
   key: string;
   value: string; // empty for secrets: their values are never returned
