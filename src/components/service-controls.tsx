@@ -1,6 +1,6 @@
 import { Fragment, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Boxes, Check, ClipboardPaste, Eye, EyeOff, Lock, Minus, Plus, Trash2 } from "lucide-react";
+import { Boxes, Check, ChevronDown, ClipboardPaste, Eye, EyeOff, Lock, Minus, Plus, Trash2 } from "lucide-react";
 import { pb, type EnvVar, type Model, type Network, type PlatformInfo } from "@/lib/pb";
 import { formatCpu, formatMemory, parseDotenv } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -359,38 +359,34 @@ export function applyRequired(rows: EnvRow[], required?: RequiredEnvs): EnvRow[]
 }
 
 /** Edits a set of environment variables, with .env pasting and secrets. */
-export function EnvEditor({ rows, onChange, stages, stage }: { rows: EnvRow[]; onChange: (rows: EnvRow[]) => void; /** Let each row choose when it's used. */ stages?: boolean; /** The stage of every row added here. */ stage?: "run" | "build" }) {
+export function EnvEditor({ rows, onChange, stage }: { rows: EnvRow[]; onChange: (rows: EnvRow[]) => void; /** The stage of every row added here. */ stage?: "run" | "build" }) {
   const [pasting, setPasting] = useState(false);
   const [paste, setPaste] = useState("");
   const [revealed, setRevealed] = useState<Record<number, boolean>>({});
   const update = (i: number, patch: Partial<EnvRow>) => onChange(rows.map((r, n) => (n === i ? { ...r, ...patch } : r)));
-  // With a stage to choose, a row stacks in a narrow card: key, then value, then the controls.
-  const columns = stages ? "grid-cols-[minmax(0,1fr)_auto_auto] @lg:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_5.5rem_auto_auto]" : "grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto_auto]";
-  const wide = stages ? "col-span-3 @lg:col-span-1" : undefined;
 
   return (
-    <div className="@container flex flex-col gap-2">
+    <div className="flex flex-col gap-2">
       {rows.length > 0 && (
-        <div className={cn("grid items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground", columns, stages && "hidden @lg:grid")}>
+        <div className="grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto_auto] items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground">
           <span>Key</span>
           <span>Value</span>
-          {stages && <span>Used at</span>}
           <span>Secret</span>
           <span className="sr-only">Remove</span>
         </div>
       )}
       {rows.map((r, i) => (
         <div key={r.required ? r.key : i} className="flex flex-col gap-1">
-        <div className={cn("grid items-center gap-2", columns)}>
+        <div className="grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto_auto] items-center gap-2">
           <Input
-            className={cn("font-mono", wide)}
+            className="font-mono"
             placeholder="KEY"
             value={r.key}
             disabled={r.stored || r.required || r.locked || r.immutable}
             onChange={(e) => update(i, { key: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "_") })}
             aria-label="Variable name"
           />
-          <div className={cn("relative", wide)}>
+          <div className="relative">
             <Input
               className="pr-9 font-mono"
               type={r.secret && !revealed[i] ? "password" : "text"}
@@ -411,17 +407,6 @@ export function EnvEditor({ rows, onChange, stages, stage }: { rows: EnvRow[]; o
               </button>
             )}
           </div>
-          {stages && (
-            <Select value={r.stage ?? "run"} disabled={r.required || r.locked || r.immutable} onValueChange={(v) => update(i, { stage: v as "run" | "build" })}>
-              <SelectTrigger className="w-full" aria-label={`When ${r.key || "this variable"} is used`}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="run">Run</SelectItem>
-                <SelectItem value="build">Build</SelectItem>
-              </SelectContent>
-            </Select>
-          )}
           <Tooltip>
             <TooltipTrigger asChild>
               <span className="flex items-center gap-1.5 px-1">
@@ -492,6 +477,26 @@ export function EnvEditor({ rows, onChange, stages, stage }: { rows: EnvRow[]; o
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+/** Build variables, hidden until opened. The count says when some are set. */
+export function BuildVariables({ rows, onChange }: { rows: EnvRow[]; onChange: (rows: EnvRow[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const count = rows.filter((r) => r.key.trim()).length;
+  return (
+    <div className="grid gap-1.5">
+      <button type="button" className="flex w-full items-center gap-2 text-left text-sm font-medium" aria-expanded={open} onClick={() => setOpen(!open)}>
+        Build variables <span className="text-xs font-normal text-muted-foreground">{count > 0 ? `${count} set` : "Optional"}</span>
+        <ChevronDown className={cn("ml-auto size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <>
+          <p className="text-xs leading-relaxed text-muted-foreground">Only available while building, never to your running service. Use them for tokens a build needs.</p>
+          <div className="mt-2"><EnvEditor rows={rows} onChange={onChange} stage="build" /></div>
+        </>
+      )}
     </div>
   );
 }

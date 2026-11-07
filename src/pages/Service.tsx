@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { pb, currentUser, serviceHost, type MemberInfo, type Cell, type Deployment, type EdgeConfig, type EnvVar, type Service, type Volume } from "@/lib/pb";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
-import { allRuntimes, applyRequired, CellStepper, EnvEditor, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvEditor, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -759,11 +759,7 @@ function BuildCard({ service }: { service: Service }) {
             <div className="mb-3 flex items-baseline gap-2"><Label htmlFor="build-script">Build</Label><span className="text-xs text-muted-foreground">Optional</span></div>
             <Textarea id="build-script" className="min-h-28 bg-muted/20 font-mono text-sm" placeholder={runtime?.example_build_script} value={buildScript} onChange={(e) => setBuildScript(e.target.value)} spellCheck={false} />
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Runs after checkout with your environment variables and the build variables below. A failing command stops the deploy.</p>
-            <div className="mt-4">
-              <p className="text-sm font-medium">Build variables</p>
-              <p className="mb-3 mt-1 text-xs leading-relaxed text-muted-foreground">Only available while building, never to your running service. Use them for tokens a build needs.</p>
-              <EnvEditor rows={buildVars} onChange={setBuildVars} stage="build" />
-            </div>
+            <div className="mt-4"><BuildVariables rows={buildVars} onChange={setBuildVars} /></div>
           </div>
           <div className="relative ml-3 pl-6">
             <span className="absolute -left-3 top-0 flex size-6 items-center justify-center border bg-card font-mono text-xs text-primary">3</span>

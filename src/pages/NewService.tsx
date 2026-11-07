@@ -10,7 +10,7 @@ import { LazyCodeEditor } from "@/components/lazy-code-editor";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { privateName, useNetworks } from "@/pages/Networks";
 import { SizeInput, toMB, useVolumes, type Unit } from "@/pages/Volumes";
-import { allRuntimes, applyRequired, CellStepper, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, runtimeMinimum, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, runtimeMinimum, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -78,6 +78,7 @@ export function NewServicePage() {
   const [runtime, setRuntime] = useState("");
   const [cells, setCells] = useState(1);
   const [env, setEnv] = useState<EnvRow[]>([]);
+  const [buildEnv, setBuildEnv] = useState<EnvRow[]>([]);
   const [networkId, setNetworkId] = useState("");
   const [kind, setKind] = useState<Kind>("runtime");
   const [buildScript, setBuildScript] = useState("");
@@ -263,8 +264,10 @@ export function NewServicePage() {
           throw e;
         }
       }
-      if (env.some((r) => r.key.trim())) {
-        await pb.send(`/api/services/${svc.id}/env`, { method: "PUT", body: envPayload(env) });
+      // An application has no build, so nothing typed for one before switching to it is sent.
+      const vars = isApp ? env : [...env, ...buildEnv];
+      if (vars.some((r) => r.key.trim())) {
+        await pb.send(`/api/services/${svc.id}/env`, { method: "PUT", body: envPayload(vars) });
       }
       await pb.send(`/api/services/${svc.id}/deploy`, { method: "POST", body: {} });
       return svc;
@@ -423,8 +426,9 @@ export function NewServicePage() {
                   Build script <span className="text-xs font-normal text-muted-foreground">Optional</span>
                 </Label>
                 <Textarea id="build" className="min-h-24 font-mono text-sm" placeholder={selectedRuntime?.example_build_script} value={buildScript} onChange={(e) => setBuildScript(e.target.value)} spellCheck={false} />
-                <p className="text-xs text-muted-foreground">Runs after the source is prepared, with your environment variables. A failing command fails the deploy.</p>
+                <p className="text-xs text-muted-foreground">Runs after the source is prepared, with your environment variables and build variables. A failing command fails the deploy.</p>
               </div>
+              <div className="mt-4"><BuildVariables rows={buildEnv} onChange={setBuildEnv} /></div>
             </Section>
           )}
 
@@ -650,15 +654,13 @@ export function NewServicePage() {
             description={
               missingRequired || env.some((r) => r.required)
                 ? "This runtime needs the variables below before it can start. A suggested value is filled in where the runtime has one. A required one can't be removed, and a required secret stays a secret."
-                : isApp
-                  ? "Available to your service at startup. Secrets are write-only."
-                  : "Run variables reach your service and its builds. Build variables reach builds only. Secrets are write-only."
+                : "Available to your service at startup and to its builds. Secrets are write-only."
             }
             optional={!env.some((r) => r.required)}
             collapsible
             forceOpen={env.some((r) => r.required)}
           >
-            <EnvEditor rows={env} onChange={setEnv} stages={!isApp} />
+            <EnvEditor rows={env} onChange={setEnv} />
           </Section>
         </div>
 
