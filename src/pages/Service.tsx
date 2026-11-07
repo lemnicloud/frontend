@@ -6,6 +6,7 @@ import { DynamicIcon, iconNames, type IconName } from "lucide-react/dynamic";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { pb, currentUser, serviceHost, type MemberInfo, type Cell, type Deployment, type EdgeConfig, type EnvVar, type Service, type Volume } from "@/lib/pb";
+import { RepositorySource } from "@/components/git-credentials";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
 import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
@@ -714,7 +715,10 @@ function BuildCard({ service }: { service: Service }) {
   const qc = useQueryClient();
   const models = useModels();
   const runtime = allRuntimes(models.data).find((r) => r.id === service.runtime);
+  const { ns } = useParams({ strict: false }) as { ns: string };
   const [ref, setRef] = useState(service.ref);
+  const [repoUrl, setRepoUrl] = useState(service.repo_url);
+  const [gitSecret, setGitSecret] = useState(service.git_secret ?? "");
   const [buildScript, setBuildScript] = useState(service.build_script ?? "");
   const [entrypoint, setEntrypoint] = useState(service.entrypoint);
   const vars = useQuery({
@@ -725,14 +729,16 @@ function BuildCard({ service }: { service: Service }) {
   const [buildVars, setBuildVars] = useState<EnvRow[]>([]);
   const reset = () => {
     setRef(service.ref);
+    setRepoUrl(service.repo_url);
+    setGitSecret(service.git_secret ?? "");
     setBuildScript(service.build_script ?? "");
     setEntrypoint(service.entrypoint);
     setBuildVars(storedBuildRows());
   };
-  useEffect(reset, [service.ref, service.build_script, service.entrypoint, vars.data]);
-  const next = { ...(service.repo_url ? { ref: ref.trim() } : {}), build_script: buildScript.trim(), entrypoint: entrypoint.trim() };
+  useEffect(reset, [service.ref, service.repo_url, service.git_secret, service.build_script, service.entrypoint, vars.data]);
+  const next = { ...(service.repo_url ? { repo_url: repoUrl.trim(), ref: ref.trim(), git_secret: gitSecret } : {}), build_script: buildScript.trim(), entrypoint: entrypoint.trim() };
   const varsDirty = JSON.stringify(buildVars.filter((r) => r.key.trim())) !== JSON.stringify(storedBuildRows());
-  const workflowDirty = (service.repo_url ? ref.trim() !== service.ref : false) || next.build_script !== (service.build_script ?? "") || next.entrypoint !== service.entrypoint;
+  const workflowDirty = (service.repo_url ? repoUrl.trim() !== service.repo_url || ref.trim() !== service.ref || gitSecret !== (service.git_secret ?? "") : false) || next.build_script !== (service.build_script ?? "") || next.entrypoint !== service.entrypoint;
   const dirty = workflowDirty || varsDirty;
   const save = useMutation({
     mutationFn: async () => {
@@ -750,7 +756,7 @@ function BuildCard({ service }: { service: Service }) {
       toast.error(field ? data[field].message : (e?.response?.message ?? e.message));
     },
   });
-  const repo = parseRepo(service.repo_url);
+  const repo = parseRepo(repoUrl);
   return (
     <Card className="h-full min-w-0">
       <CardHeader>
@@ -762,10 +768,14 @@ function BuildCard({ service }: { service: Service }) {
           <div className="relative border-l border-primary/25 pb-6 pl-6 ml-3">
             <span className="absolute -left-3 top-0 flex size-6 items-center justify-center border bg-card font-mono text-xs text-primary">1</span>
             <h3 className="mb-3 text-sm font-medium">Source</h3>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-              <div className="min-w-0"><p className="text-xs text-muted-foreground">{service.repo_url ? "Repository" : "Source file"}</p><p className="mt-2 break-all font-mono text-xs">{repo ? `${repo.host}/${repo.path}` : service.source_filename}</p></div>
-              {service.repo_url && <div className="grid gap-1.5"><Label htmlFor="build-ref" className="text-xs">Branch or tag</Label><Input id="build-ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} /></div>}
-            </div>
+            {service.repo_url ? (
+              <div className="flex min-w-0 flex-col gap-4">
+                <RepositorySource ns={ns} nsId={service.namespace} url={repoUrl} onUrlChange={setRepoUrl} secret={gitSecret} onSecretChange={setGitSecret} id="build-repo" />
+                <div className="grid gap-1.5 sm:max-w-xs"><Label htmlFor="build-ref">Branch or tag</Label><Input id="build-ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} /></div>
+              </div>
+            ) : (
+              <div className="min-w-0"><p className="text-xs text-muted-foreground">Source file</p><p className="mt-2 break-all font-mono text-xs">{service.source_filename}</p></div>
+            )}
           </div>
           <div className="relative ml-3 border-l border-primary/25 pb-6 pl-6">
             <span className="absolute -left-3 top-0 flex size-6 items-center justify-center border bg-card font-mono text-xs text-primary">2</span>
@@ -785,7 +795,7 @@ function BuildCard({ service }: { service: Service }) {
       {(dirty || save.isPending) && <CardFooter className="mt-auto flex-wrap justify-end gap-2 border-t">
         <span className="mr-auto text-xs text-muted-foreground">Saved changes apply on the next deploy</span>
         <Button variant="outline" disabled={save.isPending} onClick={reset}>Reset</Button>
-        <Button disabled={(service.repo_url ? !ref.trim() : false) || !next.entrypoint || save.isPending} onClick={() => save.mutate()}>{save.isPending && <Loader2 className="animate-spin" />}Save workflow</Button>
+        <Button disabled={(service.repo_url ? !repo || repo.hasCredentials || !ref.trim() || (repo.transport === "ssh" && !gitSecret) : false) || !next.entrypoint || save.isPending} onClick={() => save.mutate()}>{save.isPending && <Loader2 className="animate-spin" />}Save workflow</Button>
       </CardFooter>}
     </Card>
   );

@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Box, Check, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { pb, serviceHost, type Model, type Service, type Volume } from "@/lib/pb";
+import { RepositorySource } from "@/components/git-credentials";
 import { formatCpu, formatCredits, formatCreditsTrimmed, formatMemory, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { LazyCodeEditor } from "@/components/lazy-code-editor";
@@ -62,6 +63,7 @@ export function NewServicePage() {
   const usage = useNamespaceUsage(namespace.data?.id);
 
   const [repoUrl, setRepoUrl] = useState("");
+  const [gitSecret, setGitSecret] = useState("");
   const [sourceMode, setSourceMode] = useState<SourceMode>("repository");
   const [sourceFilename, setSourceFilename] = useState("");
   const [sourceCode, setSourceCode] = useState("");
@@ -212,6 +214,8 @@ export function NewServicePage() {
     })(),
     (() => {
       if (!isApp && sourceMode === "repository" && !repo) return "Add a repository URL.";
+      if (!isApp && sourceMode === "repository" && repo?.hasCredentials) return "Take the username and password out of the URL.";
+      if (!isApp && sourceMode === "repository" && repo?.transport === "ssh" && !gitSecret) return "Choose an SSH key for the repository.";
       if (!isApp && sourceMode === "editor" && (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(sourceFilename) || [".", "..", ".git"].includes(sourceFilename))) return "Choose a valid source filename.";
       if (!isApp && sourceMode === "editor" && !sourceCode) return "Add some code.";
       if (!isApp && sourceMode === "editor" && new TextEncoder().encode(sourceCode).length > 512000) return "Source code must be 512 KB or smaller.";
@@ -272,7 +276,7 @@ export function NewServicePage() {
           ? {}
           : sourceMode === "editor"
             ? { source_filename: sourceFilename.trim(), source_code: sourceCode, build_script: buildScript.trim(), entrypoint: entrypoint.trim() }
-            : { repo_url: repoUrl.trim(), ref: ref.trim() || "master", root_dir: workDir.trim().replace(/^\/+/, ""), build_script: buildScript.trim(), entrypoint: entrypoint.trim() }),
+            : { repo_url: repoUrl.trim(), git_secret: gitSecret, ref: ref.trim() || "master", root_dir: workDir.trim().replace(/^\/+/, ""), build_script: buildScript.trim(), entrypoint: entrypoint.trim() }),
         port: hasPort ? portNumber : 0,
         tier,
         runtime,
@@ -390,33 +394,7 @@ export function NewServicePage() {
                   </TabsList>
                   <TabsContent value="repository">
                     <div className="flex flex-col gap-4">
-                      <div className="relative">
-                        <GitBranch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input
-                          className="h-11 pl-9 font-mono"
-                          placeholder="https://username:secret@host/repo.git"
-                          value={repoUrl}
-                          onChange={(e) => setRepoUrl(e.target.value)}
-                          aria-label="Repository URL"
-                          aria-invalid={!!repoUrl.trim() && !repo}
-                          spellCheck={false}
-                          autoComplete="off"
-                        />
-                      </div>
-                      {repo ? (
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border bg-muted/40 px-3 py-2 text-sm">
-                          <Check className="size-4 text-success" />
-                          <span className="text-muted-foreground">{repo.host}</span>
-                          <span className="font-mono">{repo.path}</span>
-                          {repo.hasCredentials && (
-                            <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                              <KeyRound className="size-3.5" /> Uses an access token
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        repoUrl.trim() !== "" && <p className="text-sm text-destructive">Enter an https:// URL that points to a repository.</p>
-                      )}
+                      <RepositorySource ns={ns} nsId={namespace.data?.id} url={repoUrl} onUrlChange={setRepoUrl} secret={gitSecret} onSecretChange={setGitSecret} large />
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div className="grid gap-1.5">
                           <Label htmlFor="ref">Branch or tag</Label>

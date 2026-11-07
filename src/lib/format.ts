@@ -48,18 +48,42 @@ export function formatCreditsTrimmed(n: number) {
   return formatCreditsExact(n).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
 }
 
-/** Splits an https git URL into what's safe to show: host and path, never credentials. */
-export function parseRepo(url: string) {
+export interface Repo {
+  host: string;
+  path: string;
+  name: string;
+  transport: "https" | "ssh";
+  /** A username and password in an https URL: they belong in a Git over HTTPS secret instead. */
+  hasCredentials: boolean;
+}
+
+/** An scp-like SSH address: [user@]host:path. */
+const SCP_REPO = /^(?:[A-Za-z0-9._-]+@)?([A-Za-z0-9.-]+):([A-Za-z0-9._~/-]+)$/;
+
+/**
+ * Splits a Git URL into what's safe to show: host and path, never credentials. It takes
+ * https:// URLs, ssh:// URLs and scp-like addresses such as git@github.com:owner/repo.git.
+ */
+export function parseRepo(url: string): Repo | null {
+  const s = url.trim();
+  const cut = (host: string, rawPath: string, transport: Repo["transport"], hasCredentials = false): Repo | null => {
+    const path = rawPath.replace(/^\/+/, "").replace(/\.git$/, "").replace(/\/$/, "");
+    if (!host || !path) return null;
+    return { host, path, name: path.split("/").pop() ?? "", transport, hasCredentials };
+  };
+  const scp = !s.includes("://") ? SCP_REPO.exec(s) : null;
+  if (scp) return scp[2].startsWith("/") ? null : cut(scp[1], scp[2], "ssh");
   let u: URL;
   try {
-    u = new URL(url.trim());
+    u = new URL(s);
   } catch {
     return null;
   }
-  if (u.protocol !== "https:" || !u.host) return null;
-  const path = u.pathname.replace(/^\//, "").replace(/\.git$/, "").replace(/\/$/, "");
-  if (!path || u.search || u.hash) return null;
-  return { host: u.host, path, name: path.split("/").pop() ?? "", hasCredentials: !!(u.username || u.password) };
+  if (u.search || u.hash || !u.host) return null;
+  // The web page is on the host without the SSH port.
+  if (u.protocol === "ssh:") return u.password ? null : cut(u.hostname, u.pathname, "ssh");
+  if (u.protocol !== "https:") return null;
+  return cut(u.host, u.pathname, "https", !!(u.username || u.password));
 }
 
 /** A namespace slug or user handle. At most 24 characters, with no "--". The limit is unchanged. */
@@ -159,4 +183,9 @@ export function suggestRange(taken: string[]) {
     if (!taken.some((t) => rangesOverlap(t, r))) return r;
   }
   return "10.0.0.0/16";
+}
+
+/** The same repository over the other transport: git@host:path.git, or https://host/path.git. */
+export function switchRepoTransport(repo: Repo): string {
+  return repo.transport === "https" ? `git@${repo.host}:${repo.path}.git` : `https://${repo.host}/${repo.path}.git`;
 }

@@ -52,6 +52,8 @@ export interface Service extends RecordModel {
   name: string;
   type: "web" | "private" | "worker";
   repo_url: string;
+  /** The Git secret a checkout signs in with, if any. */
+  git_secret: string;
   ref: string;
   source_filename: string;
   source_code: string;
