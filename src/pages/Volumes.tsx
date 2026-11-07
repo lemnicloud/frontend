@@ -164,8 +164,8 @@ function VolumeRow({ ns, slug, storageDomain, volume: v, models, services, servi
         {service ? <><Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="inline-flex max-w-full items-center gap-1.5 font-mono text-xs hover:underline"><Link2 className="size-3 shrink-0" /><span className="truncate">{service.name}</span></Link><p className="mt-1 truncate font-mono text-xs text-muted-foreground" title={`/srv/${v.mount_path}`}>/srv/{v.mount_path}</p></> : <span className="text-xs text-muted-foreground">{v.service ? servicesLoaded ? "Attached service unavailable" : "Loading attachment…" : "Not attached"}</span>}
       </div>
       <div className="col-start-2 row-start-1 flex flex-wrap items-center gap-1 lg:col-auto lg:row-auto">
-        {canBrowse && v.status === "ready" && !gone && <Button variant="outline" size="sm" asChild><Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }}>Browse files</Link></Button>}
-        {canBrowse && (v.status !== "ready" || gone) && <Button variant="outline" size="sm" disabled title="Volume must be ready to browse files">Browse files</Button>}
+        {canBrowse && v.s3 && v.status === "ready" && !gone && <Button variant="outline" size="sm" asChild><Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }}>Browse files</Link></Button>}
+        {canBrowse && (!v.s3 || v.status !== "ready" || gone) && <Button variant="outline" size="sm" disabled title={v.status === "ready" && !gone && !v.s3 ? "Turn on S3 to browse files" : "Volume must be ready to browse files"}>Browse files</Button>}
         {!gone && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${v.name}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-44">
           <DropdownMenuItem onSelect={() => setResizing(true)}>Resize volume</DropdownMenuItem>
           {s3Offered && canBrowse && <DropdownMenuItem onSelect={() => setS3Open(true)}><KeyRound />S3 access</DropdownMenuItem>}

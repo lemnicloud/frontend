@@ -244,7 +244,7 @@ export function VolumeFilesPage() {
       page,
       cursors[page - 1],
     ],
-    enabled: writer && ready,
+    enabled: writer && ready && !!volume?.s3,
     retry: false,
     refetchOnWindowFocus: false,
     queryFn: ({ signal }) =>
@@ -612,6 +612,10 @@ export function VolumeFilesPage() {
       ) : !ready ? (
         <p role="alert" className="border p-4 text-sm">
           This volume is not ready for file access.
+        </p>
+      ) : !volume.s3 ? (
+        <p role="alert" className="border p-4 text-sm">
+          Turn on S3 to browse this volume's files.
         </p>
       ) : (
         <>
