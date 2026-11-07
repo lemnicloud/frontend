@@ -154,7 +154,7 @@ function VolumeRow({ ns, slug, storageDomain, volume: v, services, servicesLoade
         <div className="flex size-9 shrink-0 items-center justify-center border bg-muted/30"><HardDrive className="size-4 text-muted-foreground" /></div>
         <div className="min-w-0">
           {/* The link covers the row; the service link below sits above it. */}
-          <h3 className="truncate font-mono text-sm font-medium" title={v.name}><Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{v.name}</Link></h3>
+          <h3 className="truncate font-mono text-sm font-medium" title={v.name}><Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }} className="group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{v.name}</Link></h3>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"><VolumeState volume={v} />{s3Offered && <span className="lg:hidden"><S3Badge level={s3Level} /></span>}</div>
         </div>
       </div>
