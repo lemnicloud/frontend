@@ -40,8 +40,8 @@ export function CustomDomainLinks({ serviceId }: { serviceId: string }) {
       {list.map((d) => (
         <li key={d.id}>
           {d.status === "ready"
-            ? <a href={`https://${d.hostname}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 border p-3 hover:bg-muted/40"><StatusDot health="ready" /><span className="min-w-0 flex-1 break-all font-mono text-xs">{d.hostname}</span><ExternalLink className="size-3.5 shrink-0 text-muted-foreground" /></a>
-            : <div className="flex items-center gap-2 border p-3"><StatusDot health={health[d.status]} /><span className="min-w-0 flex-1 break-all font-mono text-xs text-muted-foreground">{d.hostname}</span><span className="shrink-0 text-xs text-muted-foreground">{labels[d.status]}</span></div>}
+            ? <a href={`https://${d.hostname}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 border p-3 hover:bg-muted/40"><span className="min-w-0 flex-1 break-all font-mono text-xs">{d.hostname}</span><ExternalLink className="size-3.5 shrink-0 text-muted-foreground" /></a>
+            : <div className="flex items-center gap-2 border p-3"><span className="min-w-0 flex-1 break-all font-mono text-xs text-muted-foreground">{d.hostname}</span><span className="shrink-0 text-xs text-muted-foreground">{labels[d.status]}</span></div>}
         </li>
       ))}
     </ul>
