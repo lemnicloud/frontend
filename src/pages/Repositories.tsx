@@ -6,6 +6,8 @@ import { formatMemory, parseRepo, timeAgo } from "@/lib/format";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { listFrame, listHeader } from "@/components/list";
 
 /** Repository disk in bytes. Under 1 MB stays in KB so a small checkout is not "0 MB". */
 function formatRepoBytes(n: number) {
@@ -56,10 +58,19 @@ export function RepositoriesSection({ ns }: { ns: string }) {
           ))}
         </div>
       ) : rows.length ? (
-        <div className="divide-y border">
-          {rows.map((s) => (
-            <RepoRow key={s.id} ns={ns} service={s} bytes={usage.isSuccess ? bytes.get(s.id) ?? 0 : undefined} deployed={latest.get(s.id)} />
-          ))}
+        <div className={listFrame}>
+          {/* Column names for the wide layouts. Each row stacks and labels itself when narrow. */}
+          <div aria-hidden className={cn("hidden items-center gap-4 sm:grid", listHeader, repoColumns)}>
+            <span>Repository</span>
+            <span>Source</span>
+            <span className="hidden lg:block">Last activity</span>
+            <span className="text-right">Disk used</span>
+          </div>
+          <div className="divide-y">
+            {rows.map((s) => (
+              <RepoRow key={s.id} ns={ns} service={s} bytes={usage.isSuccess ? bytes.get(s.id) ?? 0 : undefined} deployed={latest.get(s.id)} />
+            ))}
+          </div>
         </div>
       ) : (
         <div className="flex flex-col items-center gap-4 border border-dashed px-6 py-20 text-center">
@@ -76,10 +87,13 @@ export function RepositoriesSection({ ns }: { ns: string }) {
   );
 }
 
+/** The columns, shared by the header and every row. Last activity shows from lg. */
+const repoColumns = "sm:grid-cols-[minmax(0,1fr)_8rem_6rem] lg:grid-cols-[minmax(0,1fr)_10rem_10rem_6rem]";
+
 function RepoRow({ ns, service: s, bytes, deployed }: { ns: string; service: Service; bytes?: number; deployed?: Deployment }) {
   const repo = s.repo_url ? parseRepo(s.repo_url) : null;
   return (
-    <div className="grid items-center gap-4 p-4 transition-colors hover:bg-muted/30 sm:grid-cols-[minmax(0,1fr)_8rem_6rem] lg:grid-cols-[minmax(0,1fr)_10rem_10rem_6rem]">
+    <div className={cn("grid items-center gap-4 p-4 transition-colors hover:bg-muted/20 sm:px-5", repoColumns)}>
       <div className="flex min-w-0 items-center gap-3">
         <div className="flex size-9 shrink-0 items-center justify-center border bg-muted/30">{s.repo_url ? <GitBranch className="size-4 text-muted-foreground" /> : <FileCode2 className="size-4 text-muted-foreground" />}</div>
         <div className="min-w-0">
@@ -88,7 +102,7 @@ function RepoRow({ ns, service: s, bytes, deployed }: { ns: string; service: Ser
         </div>
       </div>
       <div className="min-w-0 text-xs text-muted-foreground"><span className="inline-flex max-w-full items-center gap-1.5 border px-2 py-1">{s.repo_url ? <GitBranch className="size-3 shrink-0" /> : <FileCode2 className="size-3 shrink-0" />}<span className="truncate font-mono">{s.repo_url ? s.ref || "master" : "Editor"}</span></span></div>
-      <p className="hidden text-xs text-muted-foreground lg:block">{deployed ? `Last activity ${timeAgo(deployed.created)}` : "No recent activity"}</p>
+      <p className="hidden text-xs text-muted-foreground lg:block">{deployed ? timeAgo(deployed.created) : "None recently"}</p>
       <div className="text-sm sm:text-right"><span className="mr-2 text-xs text-muted-foreground sm:hidden">Disk used</span><span className="font-mono">{bytes === undefined ? "—" : formatRepoBytes(bytes)}</span></div>
     </div>
   );

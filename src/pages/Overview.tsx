@@ -9,6 +9,7 @@ import { ServiceIcon } from "@/components/service-icon";
 import { allRuntimes, findTier, useModels, usePlatformInfo } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { listFrame, listHeader } from "@/components/list";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -102,8 +103,8 @@ export function OverviewPage() {
             <span className="text-xs text-muted-foreground sm:ml-auto">{list.length} of {rows.length} services</span>
             {filtered && <Button variant="ghost" size="sm" onClick={() => { setQuery(""); setFilter("all"); setType("all"); }}>Clear filters</Button>}
           </div>
-          {list.length ? <div className="min-w-0 border bg-card">
-            <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] gap-5 border-b bg-muted/30 px-5 py-3 text-xs text-muted-foreground xl:grid"><span>Service</span><span>Status</span><span>Source / runtime</span><span>Cells / tier</span><span>Latest activity</span></div>
+          {list.length ? <div className={listFrame}>
+            <div aria-hidden="true" className={cn("hidden grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] gap-5 xl:grid", listHeader)}><span>Service</span><span>Status</span><span>Source / runtime</span><span>Cells / tier</span><span>Latest activity</span></div>
             <ul className="divide-y">{list.map((row) => <ServiceRow key={row.service.id} ns={ns} {...row} runtime={row.runtime?.name} domain={info.data?.services_domain} healthLoaded={healthLoaded} cellsLoaded={cells.isSuccess} deploymentsLoaded={deployments.isSuccess} />)}</ul>
           </div> : <EmptyState ns={ns} filtered />}
         </>

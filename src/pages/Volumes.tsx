@@ -1,18 +1,18 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Cloud, HardDrive, KeyRound, Link2, Loader2, MoreHorizontal, Plus, Settings, Trash2, Unlink } from "lucide-react";
+import { ChevronRight, HardDrive, KeyRound, Link2, Loader2, Plus, Trash2 } from "lucide-react";
 import { usePlatformInfo } from "@/components/service-controls";
 import { S3Badge, type S3Level } from "@/components/s3-access";
 import { useS3Credentials } from "@/pages/Secrets";
 import { toast } from "sonner";
-import { pb, currentUser, type MemberInfo, type Model, type Service, type Volume } from "@/lib/pb";
+import { pb, type Model, type Service, type Volume } from "@/lib/pb";
 import { formatMemory, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { listFrame, listHeader } from "@/components/list";
 import { useNamespace } from "@/pages/Overview";
 import { ModelPicker, useModels } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -67,9 +67,6 @@ export function VolumesSection({ ns }: { ns: string }) {
     enabled: !!nsId,
     queryFn: () => pb.collection("services").getFullList<Service>({ filter: pb.filter("namespace = {:n}", { n: nsId }), sort: "name" }),
   });
-  const members = useQuery({ queryKey: ["members", nsId], enabled: !!nsId, queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${nsId}/members`, {}) });
-  const role = members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
-  const canBrowse = !!role && role !== "viewer";
   const info = usePlatformInfo();
   const s3 = useS3Credentials(nsId);
   const [creating, setCreating] = useState(false);
@@ -102,10 +99,20 @@ export function VolumesSection({ ns }: { ns: string }) {
       ) : !nsId || volumes.isLoading ? (
         <Skeleton className="h-40" />
       ) : volumes.data?.length ? (
-        <div className="divide-y border">
-          {volumes.data.map((v) => (
-            <VolumeRow key={v.id} ns={ns} slug={namespace.data?.slug ?? ""} storageDomain={info.data?.storage_domain ?? ""} volume={v} models={models.data ?? []} services={services.data ?? []} servicesLoaded={services.isSuccess} canBrowse={canBrowse} />
-          ))}
+        <div className={listFrame}>
+          {/* Column names for the wide layout. Each row stacks and labels itself when narrow. */}
+          <div aria-hidden className={cn("hidden items-center gap-4 lg:grid", listHeader, volumeColumns(!!info.data?.storage_domain && !!namespace.data?.slug))}>
+            <span>Volume</span>
+            <span>Usage</span>
+            <span>Attached to</span>
+            {!!info.data?.storage_domain && !!namespace.data?.slug && <span>S3 access</span>}
+            <span className="size-4" />
+          </div>
+          <div className="divide-y">
+            {volumes.data.map((v) => (
+              <VolumeRow key={v.id} ns={ns} slug={namespace.data?.slug ?? ""} storageDomain={info.data?.storage_domain ?? ""} volume={v} services={services.data ?? []} servicesLoaded={services.isSuccess} />
+            ))}
+          </div>
         </div>
       ) : (
         <div className="flex flex-col items-center gap-4 border border-dashed px-6 py-20 text-center">
@@ -130,22 +137,25 @@ export function VolumesSection({ ns }: { ns: string }) {
 }
 
 
-function VolumeRow({ ns, slug, storageDomain, volume: v, models, services, servicesLoaded, canBrowse }: { ns: string; slug: string; storageDomain: string; volume: Volume; models: Model[]; services: Service[]; servicesLoaded: boolean; canBrowse: boolean }) {
-  const [resizing, setResizing] = useState(false);
-  const [attaching, setAttaching] = useState(false);
-  const [detaching, setDetaching] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+/** The wide layout's columns, shared by the header and every row. */
+function volumeColumns(s3: boolean) {
+  return s3 ? "lg:grid-cols-[minmax(0,1fr)_11rem_minmax(0,1fr)_8rem_auto]" : "lg:grid-cols-[minmax(0,1fr)_11rem_minmax(0,1fr)_auto]";
+}
+
+/** One volume in the list. The whole row opens the volume's page. */
+function VolumeRow({ ns, slug, storageDomain, volume: v, services, servicesLoaded }: { ns: string; slug: string; storageDomain: string; volume: Volume; services: Service[]; servicesLoaded: boolean }) {
   const service = services.find((s) => s.id === v.service);
   const gone = v.desired_state === "deleted";
   const s3Offered = !!storageDomain && !!slug;
   const s3Level: S3Level = !v.s3 ? "off" : v.public ? "public" : "private";
   return (
-    <div className={cn("grid items-center gap-4 p-4 transition-colors hover:bg-muted/30 grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_11rem_minmax(0,1fr)_auto]", gone && "opacity-60")}>
+    <div className={cn("group relative grid items-center gap-4 p-4 transition-colors hover:bg-muted/20 sm:px-5 grid-cols-[minmax(0,1fr)_auto]", volumeColumns(s3Offered), gone && "opacity-60")}>
       <div className="flex min-w-0 items-center gap-3">
         <div className="flex size-9 shrink-0 items-center justify-center border bg-muted/30"><HardDrive className="size-4 text-muted-foreground" /></div>
         <div className="min-w-0">
-          <h3 className="truncate font-mono text-sm font-medium" title={v.name}><Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }} className="hover:underline">{v.name}</Link></h3>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"><VolumeState volume={v} />{s3Offered && <S3Badge level={s3Level} />}</div>
+          {/* The link covers the row; the service link below sits above it. */}
+          <h3 className="truncate font-mono text-sm font-medium" title={v.name}><Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{v.name}</Link></h3>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"><VolumeState volume={v} />{s3Offered && <span className="lg:hidden"><S3Badge level={s3Level} /></span>}</div>
         </div>
       </div>
       <div className="min-w-0 col-start-1 lg:col-auto">
@@ -153,26 +163,12 @@ function VolumeRow({ ns, slug, storageDomain, volume: v, models, services, servi
         <div className="mt-2 h-1 max-w-44 bg-muted" role="meter" aria-label={`${v.name} disk usage`} aria-valuemin={0} aria-valuemax={Math.max(1, v.size_mb)} aria-valuenow={Math.min(Math.max(1, v.size_mb), (v.used_bytes ?? 0) / 1048576)} aria-valuetext={volumeUsage(v)}><div className="h-full bg-primary" style={{ width: `${Math.min(100, Math.max(0, (v.used_bytes ?? 0) / (v.size_mb * 1048576 || 1) * 100))}%` }} /></div>
       </div>
       <div className="min-w-0 text-sm col-start-1 lg:col-auto">
-        {service ? <><Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="inline-flex max-w-full items-center gap-1.5 font-mono text-xs hover:underline"><Link2 className="size-3 shrink-0" /><span className="truncate">{service.name}</span></Link><p className="mt-1 truncate font-mono text-xs text-muted-foreground" title={`/srv/${v.mount_path}`}>/srv/{v.mount_path}</p></> : <span className="text-xs text-muted-foreground">{v.service ? servicesLoaded ? "Attached service unavailable" : "Loading attachment…" : "Not attached"}</span>}
+        {service ? <><Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="relative z-10 inline-flex max-w-full items-center gap-1.5 font-mono text-xs hover:underline"><Link2 className="size-3 shrink-0" /><span className="truncate">{service.name}</span></Link><p className="mt-1 truncate font-mono text-xs text-muted-foreground" title={`/srv/${v.mount_path}`}>/srv/{v.mount_path}</p></> : <span className="text-xs text-muted-foreground">{v.service ? servicesLoaded ? "Attached service unavailable" : "Loading attachment…" : "Not attached"}</span>}
       </div>
-      <div className="col-start-2 row-start-1 flex flex-wrap items-center gap-1 lg:col-auto lg:row-auto">
-        {canBrowse && v.status === "ready" && !gone && <Button variant="outline" size="sm" asChild><Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }}>Browse files</Link></Button>}
-        {canBrowse && (v.status !== "ready" || gone) && <Button variant="outline" size="sm" disabled title="Volume must be ready to browse files">Browse files</Button>}
-        {!gone && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${v.name}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuItem onSelect={() => setResizing(true)}>Resize volume</DropdownMenuItem>
-          {s3Offered && <DropdownMenuItem asChild><Link to="/ns/$ns/storage/$volume/s3" params={{ ns, volume: v.name }}><Cloud />S3 access</Link></DropdownMenuItem>}
-          <DropdownMenuItem asChild><Link to="/ns/$ns/storage/$volume/settings" params={{ ns, volume: v.name }}><Settings />Settings</Link></DropdownMenuItem>
-          {v.service ? <DropdownMenuItem disabled={!service} onSelect={() => setDetaching(true)}><Unlink />Detach volume</DropdownMenuItem> : <DropdownMenuItem disabled={!servicesLoaded} onSelect={() => setAttaching(true)}><Link2 />Attach to service</DropdownMenuItem>}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" disabled={!!v.service} onSelect={() => setDeleting(true)}><Trash2 />Delete volume</DropdownMenuItem>
-          {!!v.service && <p className="px-2 py-1 text-xs text-muted-foreground">Detach before deleting.</p>}
-        </DropdownMenuContent></DropdownMenu>}
-      </div>
+      {/* Wide screens give S3 its own column, off included, so it can be read down the list. */}
+      {s3Offered && <div className="hidden min-w-0 lg:block"><S3Badge level={s3Level} showOff bare /></div>}
+      <ChevronRight aria-hidden className="col-start-2 row-start-1 size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground lg:col-auto lg:row-auto" />
       {v.last_error && <p className="break-words text-xs text-destructive sm:col-span-full">{v.last_error}</p>}
-      <ResizeVolume volume={v} open={resizing} onOpenChange={setResizing} />
-      <AttachVolume volume={v} services={services} models={models} open={attaching} onOpenChange={setAttaching} />
-      {service && <DetachVolume volume={v} serviceName={service.name} open={detaching} onOpenChange={setDetaching} />}
-      <DeleteVolume volume={v} open={deleting} onOpenChange={setDeleting} />
     </div>
   );
 }

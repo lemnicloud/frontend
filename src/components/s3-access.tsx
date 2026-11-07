@@ -9,14 +9,17 @@ const levels: { value: S3Level; label: string; icon: LucideIcon; explain: string
   { value: "public", label: "Public", icon: Globe, explain: "Anyone with the link can download." },
 ];
 
-/** A volume's S3 state in its row, so a public one stands out. Nothing shows while it's off. */
-export function S3Badge({ level }: { level: S3Level }) {
-  if (level === "off") return null;
-  const Icon = level === "public" ? Globe : KeyRound;
+const levelLabel: Record<S3Level, string> = { off: "Off", private: "Private", public: "Public" };
+
+/** A volume's S3 state, so a public one stands out. Off shows nothing unless showOff is set.
+    bare drops the "S3" prefix, for a column already headed S3. */
+export function S3Badge({ level, showOff, bare }: { level: S3Level; showOff?: boolean; bare?: boolean }) {
+  if (level === "off" && !showOff) return null;
+  const Icon = level === "public" ? Globe : level === "private" ? KeyRound : PowerOff;
   return (
     <span className={cn("inline-flex items-center gap-1 text-xs", level === "public" ? "font-medium text-foreground" : "text-muted-foreground")}>
       <Icon className={cn("size-3", level === "public" && "text-warning")} />
-      S3 {level}
+      {bare ? levelLabel[level] : `S3 ${level}`}
     </span>
   );
 }

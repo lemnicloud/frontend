@@ -8,6 +8,7 @@ import { Mark, namespacePicture, PicturePicker, useAccount } from "@/components/
 import { formatCpu, formatCreditsTrimmed, formatMemory, shortSha, timeAgo } from "@/lib/format";
 import { CreditFigure, creditTone, formatRunway, useCredits } from "@/components/credits";
 import { CopyText } from "@/components/service-domains";
+import { listFrame, listHeader } from "@/components/list";
 import { cn } from "@/lib/utils";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { useVolumes } from "@/pages/Volumes";
@@ -44,21 +45,22 @@ export function ActivityPage() {
         <h1 className="text-2xl">Activity</h1>
         <p className="mt-1 text-muted-foreground">Deploys and environment changes across every service in {ns}.</p>
       </div>
-      <Card className="gap-0 py-0">
+      <div className={listFrame}>
         {deployments.data?.items.length ? (
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead className="pl-6">Service</TableHead>
+              {/* The shared list bar: its padding and type live on the cells of a table. */}
+              <TableRow className={cn(listHeader, "hover:bg-muted/30 [&>th]:h-auto [&>th]:py-3 [&>th]:font-normal [&>th]:text-muted-foreground")}>
+                <TableHead className="pl-5">Service</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Change</TableHead>
-                <TableHead className="pr-6 text-right">When</TableHead>
+                <TableHead className="pr-5 text-right">When</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {deployments.data.items.map((d) => (
-                <TableRow key={d.id}>
-                  <TableCell className="pl-6 font-mono">
+                <TableRow key={d.id} className="hover:bg-muted/20">
+                  <TableCell className="py-3 pl-5 font-mono">
                     {d.expand?.service ? (
                       <Link to="/ns/$ns/services/$service" params={{ ns, service: d.expand.service.name }} className="hover:underline">
                         {d.expand.service.name}
@@ -77,15 +79,15 @@ export function ActivityPage() {
                       <span className="text-muted-foreground">{d.kind === "env_change" ? "environment" : d.expand?.release?.ref}</span>
                     </span>
                   </TableCell>
-                  <TableCell className="pr-6 text-right text-sm text-muted-foreground">{timeAgo(d.created)}</TableCell>
+                  <TableCell className="pr-5 text-right text-sm text-muted-foreground">{timeAgo(d.created)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         ) : (
-          <CardContent className="py-10 text-center text-muted-foreground">Nothing has happened here yet.</CardContent>
+          <p className="py-10 text-center text-muted-foreground">Nothing has happened here yet.</p>
         )}
-      </Card>
+      </div>
     </div>
   );
 }
