@@ -10,7 +10,7 @@ import { LazyCodeEditor } from "@/components/lazy-code-editor";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { privateName, useNetworks } from "@/pages/Networks";
 import { SizeInput, toMB, useVolumes, type Unit } from "@/pages/Volumes";
-import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, runtimeMinimum, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, runtimeMinimum, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -325,7 +325,7 @@ export function NewServicePage() {
         </p>
       </div>
 
-      <div className={cn("grid items-start gap-6", step === lastStep && "lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]")}>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex min-w-0 flex-col gap-5">
           <Step index={0} {...stepProps}>
             <div className="grid items-stretch gap-5 xl:grid-cols-2">
@@ -639,7 +639,10 @@ export function NewServicePage() {
               }
               optional={!env.some((r) => r.required)}
             >
-              <EnvEditor rows={env} onChange={setEnv} />
+              <div className="flex flex-col gap-4">
+                <EnvReference href={selectedRuntime?.env_reference} />
+                <EnvEditor rows={env} onChange={setEnv} />
+              </div>
             </Section>
           </Step>
           <Step index={3} {...stepProps}>
@@ -698,7 +701,8 @@ export function NewServicePage() {
           </Step>
         </div>
 
-        {step === lastStep && (
+        {/* The cost and launch column keeps its space on every step, and fills in on the last. */}
+        {step === lastStep ? (
           <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
             <div className="border border-primary/30 bg-primary/5 p-5" aria-live="polite" aria-atomic="true">
               <p className="text-sm font-medium">Estimated compute cost</p>
@@ -779,7 +783,7 @@ export function NewServicePage() {
               </CardContent>
             </Card>
           </aside>
-        )}
+        ) : <div className="hidden lg:block" aria-hidden="true" />}
       </div>
     </div>
   );

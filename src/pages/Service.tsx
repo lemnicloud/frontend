@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { pb, currentUser, serviceHost, type MemberInfo, type Cell, type Deployment, type EdgeConfig, type EnvVar, type Service, type Volume } from "@/lib/pb";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
-import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvEditor, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -583,7 +583,8 @@ function EnvironmentCard({ service }: { service: Service }) {
               : "Saving makes a new release of the running code and rolls the cells onto it, without downtime."}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-4">
+          <EnvReference href={allRuntimes(models.data).find((r) => r.id === service.runtime)?.env_reference} />
           <EnvEditor rows={rows} onChange={setRows} />
         </CardContent>
         <CardFooter className="justify-end border-t">

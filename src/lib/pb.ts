@@ -269,5 +269,7 @@ export interface Model {
     shell?: string;
     /** Where an application keeps its data, under /srv. Absent means the path can be chosen. */
     required_mount_path?: string;
+    /** A link to the runtime's documentation of its environment variables. */
+    env_reference?: string;
   }[];
 }

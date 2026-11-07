@@ -1,6 +1,6 @@
 import { Fragment, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Boxes, Check, ChevronDown, ClipboardPaste, Eye, EyeOff, Lock, Minus, Plus, Trash2 } from "lucide-react";
+import { Boxes, Check, ChevronDown, ClipboardPaste, ExternalLink, Eye, EyeOff, Lock, Minus, Plus, Trash2 } from "lucide-react";
 import { pb, type EnvVar, type Model, type Network, type PlatformInfo } from "@/lib/pb";
 import { formatCpu, formatMemory, parseDotenv } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -498,6 +498,16 @@ export function BuildVariables({ rows, onChange }: { rows: EnvRow[]; onChange: (
         </>
       )}
     </div>
+  );
+}
+
+/** A link to a runtime's own documentation of its variables, when it has one. */
+export function EnvReference({ href }: { href?: string }) {
+  if (!href || !/^https?:\/\//.test(href)) return null;
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline">
+      Variable reference <ExternalLink className="size-3.5" aria-hidden="true" />
+    </a>
   );
 }
 
