@@ -66,6 +66,8 @@
           <nav class="hidden items-center gap-6 text-sm text-muted-foreground md:flex" aria-label="Page">
             <a class="transition-colors hover:text-foreground" href="#deploy">How it works</a>
             <a class="transition-colors hover:text-foreground" href="#features">Features</a>
+            <a class="transition-colors hover:text-foreground" href="#monitoring">Monitoring</a>
+            <a class="transition-colors hover:text-foreground" href="#runtimes">Runtimes</a>
             <a class="transition-colors hover:text-foreground" href="#freebsd">FreeBSD</a>
             <a class="transition-colors hover:text-foreground" href="#sizes">Pricing</a>
           </nav>
@@ -102,6 +104,8 @@
 
         <div id="landing-before"></div>
 
+        <!-- angel-runtimes -->
+
         <section id="sizes" class="scroll-mt-14 border-b border-border bg-muted/20">
           <div class="mx-auto max-w-7xl px-6 py-20">
             <p class="font-mono text-xs uppercase tracking-widest text-primary">Resource pricing</p>
@@ -118,6 +122,13 @@
     </div>
     <!-- Class names the backend writes into the sizes block (see backend/internal/platform/sizes.go), kept here so the stylesheet includes them. -->
     <template>
+      <section class="scroll-mt-14 border-b border-border"><div class="mx-auto max-w-7xl px-6 py-16 sm:py-20"><p class="text-sm font-medium text-primary"></p><h2 class="mt-2 text-3xl"></h2><p class="mt-3 max-w-2xl text-muted-foreground"></p>
+        <div class="mt-10"><h3 class="text-sm font-medium"></h3>
+          <ul class="mt-3 -mx-6 flex snap-x gap-3 overflow-x-auto px-6 pb-3 scroll-px-6">
+            <li class="flex w-64 shrink-0 snap-start flex-col border bg-card p-5"><img class="size-10 object-contain" alt=""><span class="inline-flex size-10 items-center justify-center bg-primary/10 font-mono text-sm font-medium text-primary"></span><span class="mt-4 font-medium"></span><span class="mt-2 text-sm leading-relaxed text-muted-foreground"></span></li>
+          </ul>
+        </div>
+      </div></section>
       <div class="mt-12">
         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h3 class="text-xl"></h3><p class="text-sm text-muted-foreground"></p></div>
         <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">

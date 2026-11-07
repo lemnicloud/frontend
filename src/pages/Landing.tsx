@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, Cloud, Copy, GitBranch, Hammer, HardDrive, KeyRound, Network, Package, Rocket, Workflow } from "lucide-react";
+import { Activity, ArrowRight, Cloud, Copy, GitBranch, Hammer, HardDrive, KeyRound, Lock, Network, Package, Rocket, ScrollText, Search, Workflow } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { formatCredits, formatCreditsTrimmed } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ const steps: { icon: LucideIcon; title: string; body: string }[] = [
 const features: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: KeyRound, title: "Environment variables", body: "Set configuration and secrets in one place. Secret values can't be read back, and saving rolls out a new release." },
   { icon: Copy, title: "Scale out or up", body: "Run more copies of a service, or move it to a bigger size. Traffic is balanced across the copies." },
-  { icon: HardDrive, title: "Volumes", body: "Attach a disk at a path like /srv/data. Its data outlives deploys, restarts and the service itself." },
+  { icon: HardDrive, title: "Volumes", body: "Attach a disk at a path like /srv/data. Your data is encrypted, and outlives deploys, restarts and the service itself." },
   { icon: Network, title: "Private networks", body: "Connect services by names like api.backend.internal, and keep databases off the public internet." },
   { icon: Workflow, title: "Workers", body: "Leave the port empty and a service runs in the background, with no public URL." },
   { icon: Package, title: "Ready-made apps", body: "Start a database like PostgreSQL without a repository, kept private to its network." },
@@ -111,7 +111,7 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
       <div className="min-w-0">
         <h3 className="text-xl">Volumes</h3>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-          Persistent volume backed by ZFS. Keep your data across deploys and restarts, and pay only for the bytes stored.
+          Persistent volume backed by ZFS and encrypted at rest. Keep your data across deploys and restarts, and pay only for the bytes stored.
         </p>
 
         {priced && (
@@ -208,6 +208,7 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
               <p className="mt-0.5 text-xs text-muted-foreground">{shown.caption}</p>
             </div>
           </div>
+          <span className="inline-flex shrink-0 items-center gap-1.5 border border-primary/20 bg-primary/5 px-2 py-1 text-xs text-primary"><Lock className="size-3" aria-hidden="true" />Encrypted</span>
         </div>
 
         <div className="grid items-center gap-5 px-5 py-8 sm:grid-cols-[1fr_auto_1fr] sm:px-6 sm:py-10">
@@ -232,6 +233,79 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
   );
 }
 
+// Made-up sample data for the illustration. Points are percentages of each chart's height.
+const sampleCharts: { label: string; value: string; points: number[] }[] = [
+  { label: "CPU usage", value: "12%", points: [18, 22, 16, 28, 24, 38, 30, 26, 44, 34, 28, 22, 30, 24, 20, 26] },
+  { label: "Memory usage", value: "184 MB", points: [62, 64, 64, 66, 66, 66, 58, 58, 60, 60, 61, 61, 62, 40, 40, 41] },
+  { label: "Network in", value: "384 B/s", points: [24, 78, 66, 60, 34, 30, 26, 20, 18, 18, 22, 28, 24, 20, 22, 20] },
+  { label: "Network out", value: "512 B/s", points: [20, 30, 84, 66, 52, 28, 22, 18, 16, 34, 34, 18, 16, 32, 32, 16] },
+  { label: "Volume usage", value: "128 MB", points: [70, 70, 70, 71, 71, 71, 72, 72, 72, 72, 73, 73, 73, 74, 74, 74] },
+  { label: "Disk read", value: "64 B/s", points: [6, 6, 22, 8, 6, 6, 30, 10, 6, 6, 6, 18, 6, 6, 12, 6] },
+];
+
+const sampleLogs: { time: string; source: string; text: string }[] = [
+  { time: "11:44:01", source: "Build", text: "Build finished in 18 s" },
+  { time: "11:44:09", source: "Application", text: "Server listening on port 3000" },
+  { time: "11:45:34", source: "HTTP", text: '"GET / HTTP/2.0" 200 8052 37ms' },
+  { time: "11:45:35", source: "HTTP", text: '"GET /api/orders HTTP/2.0" 200 591 6ms' },
+  { time: "11:45:37", source: "HTTP", text: '"POST /api/checkout HTTP/2.0" 201 262 62ms' },
+  { time: "11:45:37", source: "Application", text: "Payment confirmed for order 8841" },
+];
+
+function SampleChart({ label, value, points }: (typeof sampleCharts)[number]) {
+  const line = points.map((y, i) => `${(i / (points.length - 1)) * 100},${100 - y}`).join(" ");
+  return (
+    <div className="min-w-0 border bg-background p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="truncate text-xs font-medium">{label}</span>
+        <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{value}</span>
+      </div>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="mt-3 h-20 w-full border-b">
+        {[25, 50, 75].map((y) => <line key={y} x1="0" x2="100" y1={y} y2={y} stroke="var(--border)" vectorEffect="non-scaling-stroke" />)}
+        <polygon points={`0,100 ${line} 100,100`} fill="var(--primary)" opacity="0.14" />
+        <polyline points={line} fill="none" stroke="var(--primary)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground"><span>11:45</span><span>12:15</span><span>12:45</span></div>
+    </div>
+  );
+}
+
+/** A service's Logs & Monitoring tab, redrawn with made-up data. */
+function MonitoringIllustration() {
+  return (
+    <div ref={(el) => reveal(el)} className="mt-10 min-w-0 border bg-card shadow-sm" role="img" aria-label="A service's logs, filtered by source and searchable, above charts for CPU, memory, network, volume and disk.">
+      <div aria-hidden="true">
+        <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3 text-xs">
+          <span className="text-muted-foreground">Source</span>
+          {["Application", "HTTP", "Build"].map((source) => <span key={source} className="border bg-muted/40 px-2 py-0.5">{source}</span>)}
+          <span className="ml-1 hidden items-center gap-1.5 border px-2 py-0.5 text-muted-foreground sm:inline-flex"><Search className="size-3" />Search logs</span>
+          <span className="ml-auto border px-2 py-0.5 text-muted-foreground">Last 1 hour</span>
+        </div>
+        <div className="border-b px-4 py-3">
+          <p className="mb-2 text-xs font-medium">Logs</p>
+          <div className="grid gap-1 font-mono text-[11px] leading-relaxed">
+            {sampleLogs.map((log, i) => (
+              <p key={i} className="flex min-w-0 gap-3">
+                <span className="shrink-0 text-muted-foreground">{log.time}</span>
+                <span className="hidden w-20 shrink-0 text-primary sm:block">{log.source}</span>
+                <span className="truncate">{log.text}</span>
+              </p>
+            ))}
+          </div>
+        </div>
+        <div className="grid gap-3 bg-muted/20 p-4 sm:grid-cols-2 lg:grid-cols-3">
+          {sampleCharts.map((chart) => <SampleChart key={chart.label} {...chart} />)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const monitoringPoints: { icon: LucideIcon; title: string; body: string }[] = [
+  { icon: ScrollText, title: "Logs", body: "Read your application's output, its requests and its builds in one place. Filter by source, or search for what you need." },
+  { icon: Activity, title: "Monitoring", body: "Follow CPU, memory, network, volume and disk use for each service, over the time range you choose." },
+];
+
 export function LandingLead() {
   return (
     <>
@@ -251,6 +325,17 @@ export function LandingLead() {
           <div className="mt-8 grid border bg-card sm:grid-cols-2 lg:grid-cols-3">
             {features.map((feature) => <article key={feature.title} className="border-b border-r p-6"><IconTile icon={feature.icon} /><h3 className="mt-5 font-medium">{feature.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.body}</p></article>)}
           </div>
+        </div>
+      </section>
+      <section id="monitoring" className="scroll-mt-14 border-b">
+        <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
+          <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
+            <SectionHeading eyebrow="Logs & Monitoring" title="See what your services are doing.">Ready from the first deploy, with nothing to install or set up.</SectionHeading>
+            <div className="grid gap-6 sm:grid-cols-2">
+              {monitoringPoints.map((point) => <div key={point.title}><IconTile icon={point.icon} /><h3 className="mt-4 font-medium">{point.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{point.body}</p></div>)}
+            </div>
+          </div>
+          <MonitoringIllustration />
         </div>
       </section>
     </>
