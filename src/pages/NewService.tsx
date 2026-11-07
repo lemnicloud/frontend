@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Box, Check, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
+import { Box, Check, ChevronDown, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { pb, serviceHost, type Model, type Service, type Volume } from "@/lib/pb";
 import { formatCpu, formatCredits, formatCreditsTrimmed, formatMemory, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
@@ -650,11 +650,15 @@ export function NewServicePage() {
             description={
               missingRequired || env.some((r) => r.required)
                 ? "This runtime needs the variables below before it can start. A suggested value is filled in where the runtime has one. A required one can't be removed, and a required secret stays a secret."
-                : "Available to your service at startup. Secrets are write-only."
+                : isApp
+                  ? "Available to your service at startup. Secrets are write-only."
+                  : "Run variables reach your service and its builds. Build variables reach builds only. Secrets are write-only."
             }
             optional={!env.some((r) => r.required)}
+            collapsible
+            forceOpen={env.some((r) => r.required)}
           >
-            <EnvEditor rows={env} onChange={setEnv} />
+            <EnvEditor rows={env} onChange={setEnv} stages={!isApp} />
           </Section>
         </div>
 
@@ -743,7 +747,9 @@ export function NewServicePage() {
   );
 }
 
-function Section({ title, description, optional, children }: { title: string; description: string; optional?: boolean; children: React.ReactNode }) {
+function Section({ title, description, optional, collapsible, forceOpen, children }: { title: string; description: string; optional?: boolean; collapsible?: boolean; forceOpen?: boolean; children: React.ReactNode }) {
+  const [opened, setOpened] = useState(false);
+  const open = !collapsible || forceOpen || opened;
   const Icon = title === "Name" ? Settings2 : title === "Runtime / Application" ? Package : title === "Source" ? GitBranch : title === "Entrypoint" ? Workflow : title === "Tier" ? Box : title === "Volume" ? HardDrive : title === "Private network" ? NetworkIcon : KeyRound;
   const heading = title === "Runtime / Application" ? "Runtime or application" : title === "Tier" ? "Compute & scale" : title === "Entrypoint" ? "Start command" : title === "Volume" ? "Persistent storage" : title === "Name" ? "Service identity" : title;
   return (
@@ -752,10 +758,15 @@ function Section({ title, description, optional, children }: { title: string; de
         <CardTitle className="flex flex-wrap items-center gap-2">
           <Icon className="size-4 text-primary" />{heading}
           {optional && <span className="text-xs font-normal text-muted-foreground">Optional</span>}
+          {collapsible && !forceOpen && (
+            <Button type="button" variant="ghost" size="icon" className="ml-auto size-7" aria-expanded={open} aria-label={`${open ? "Collapse" : "Expand"} ${heading}`} onClick={() => setOpened(!opened)}>
+              <ChevronDown className={cn("transition-transform", open && "rotate-180")} />
+            </Button>
+          )}
         </CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      {open && <CardContent>{children}</CardContent>}
     </Card>
   );
 }

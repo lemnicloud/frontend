@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { pb, currentUser, serviceHost, type MemberInfo, type Cell, type Deployment, type EdgeConfig, type EnvVar, type Service, type Volume } from "@/lib/pb";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
-import { allRuntimes, applyRequired, CellStepper, EnvEditor, envPayload, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, CellStepper, EnvEditor, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -539,11 +539,11 @@ function EnvironmentCard({ service }: { service: Service }) {
   const [rows, setRows] = useState<EnvRow[]>([]);
   useEffect(() => {
     if (vars.data) {
-      setRows(applyRequired(vars.data.map((v) => ({ key: v.key, value: v.secret ? "" : v.value, secret: v.secret, stored: v.secret, immutable: v.immutable || !!required?.[v.key]?.immutable, locked: !!(v.immutable || required?.[v.key]?.immutable) })), required));
+      setRows(applyRequired(vars.data.filter((v) => v.stage !== "build").map((v) => ({ key: v.key, value: v.secret ? "" : v.value, secret: v.secret, stored: v.secret, immutable: v.immutable || !!required?.[v.key]?.immutable, locked: !!(v.immutable || required?.[v.key]?.immutable) })), required));
     }
   }, [vars.data, required]);
   const save = useMutation({
-    mutationFn: () => pb.send<{ changed: boolean }>(`/api/services/${service.id}/env`, { method: "PUT", body: envPayload(rows) }),
+    mutationFn: () => pb.send<{ changed: boolean }>(`/api/services/${service.id}/env`, { method: "PUT", body: envPayloadKeeping(rows, (vars.data ?? []).filter((v) => v.stage === "build")) }),
     onSuccess: (r) => {
       toast.success(r.changed ? "Saved. Rolling the cells onto the new variables." : "Nothing changed");
       qc.invalidateQueries({ queryKey: ["env", service.id] });
@@ -704,19 +704,32 @@ function BuildCard({ service }: { service: Service }) {
   const [ref, setRef] = useState(service.ref);
   const [buildScript, setBuildScript] = useState(service.build_script ?? "");
   const [entrypoint, setEntrypoint] = useState(service.entrypoint);
+  const vars = useQuery({
+    queryKey: ["env", service.id, service.env_version],
+    queryFn: () => pb.send<{ vars: EnvVar[] }>(`/api/services/${service.id}/env`, {}).then((r) => r.vars),
+  });
+  const storedBuildRows = (): EnvRow[] => (vars.data ?? []).filter((v) => v.stage === "build").map((v) => ({ key: v.key, value: v.secret ? "" : v.value, secret: v.secret, stored: v.secret, stage: "build" }));
+  const [buildVars, setBuildVars] = useState<EnvRow[]>([]);
   const reset = () => {
     setRef(service.ref);
     setBuildScript(service.build_script ?? "");
     setEntrypoint(service.entrypoint);
+    setBuildVars(storedBuildRows());
   };
-  useEffect(reset, [service.ref, service.build_script, service.entrypoint]);
+  useEffect(reset, [service.ref, service.build_script, service.entrypoint, vars.data]);
   const next = { ...(service.repo_url ? { ref: ref.trim() } : {}), build_script: buildScript.trim(), entrypoint: entrypoint.trim() };
-  const dirty = (service.repo_url ? ref.trim() !== service.ref : false) || next.build_script !== (service.build_script ?? "") || next.entrypoint !== service.entrypoint;
+  const varsDirty = JSON.stringify(buildVars.filter((r) => r.key.trim())) !== JSON.stringify(storedBuildRows());
+  const workflowDirty = (service.repo_url ? ref.trim() !== service.ref : false) || next.build_script !== (service.build_script ?? "") || next.entrypoint !== service.entrypoint;
+  const dirty = workflowDirty || varsDirty;
   const save = useMutation({
-    mutationFn: () => pb.collection("services").update(service.id, next),
+    mutationFn: async () => {
+      if (workflowDirty) await pb.collection("services").update(service.id, next);
+      if (varsDirty) await pb.send(`/api/services/${service.id}/env`, { method: "PUT", body: envPayloadKeeping(buildVars, (vars.data ?? []).filter((v) => v.stage !== "build")) });
+    },
     onSuccess: () => {
       toast.success("Saved. The next deploy uses it.");
       qc.invalidateQueries({ queryKey: ["service"] });
+      qc.invalidateQueries({ queryKey: ["env", service.id] });
     },
     onError: (e: any) => {
       const data = e?.response?.data ?? {};
@@ -745,7 +758,12 @@ function BuildCard({ service }: { service: Service }) {
             <span className="absolute -left-3 top-0 flex size-6 items-center justify-center border bg-card font-mono text-xs text-primary">2</span>
             <div className="mb-3 flex items-baseline gap-2"><Label htmlFor="build-script">Build</Label><span className="text-xs text-muted-foreground">Optional</span></div>
             <Textarea id="build-script" className="min-h-28 bg-muted/20 font-mono text-sm" placeholder={runtime?.example_build_script} value={buildScript} onChange={(e) => setBuildScript(e.target.value)} spellCheck={false} />
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Runs after checkout with your environment variables. A failing command stops the deploy.</p>
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Runs after checkout with your environment variables and the build variables below. A failing command stops the deploy.</p>
+            <div className="mt-4">
+              <p className="text-sm font-medium">Build variables</p>
+              <p className="mb-3 mt-1 text-xs leading-relaxed text-muted-foreground">Only available while building, never to your running service. Use them for tokens a build needs.</p>
+              <EnvEditor rows={buildVars} onChange={setBuildVars} stage="build" />
+            </div>
           </div>
           <div className="relative ml-3 pl-6">
             <span className="absolute -left-3 top-0 flex size-6 items-center justify-center border bg-card font-mono text-xs text-primary">3</span>

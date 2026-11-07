@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Boxes, Check, ClipboardPaste, Eye, EyeOff, Lock, Minus, Plus, Trash2 } from "lucide-react";
-import { pb, type Model, type Network, type PlatformInfo } from "@/lib/pb";
+import { pb, type EnvVar, type Model, type Network, type PlatformInfo } from "@/lib/pb";
 import { formatCpu, formatMemory, parseDotenv } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
@@ -323,6 +323,8 @@ export interface EnvRow {
   immutable?: boolean;
   /** The stored variable is already immutable, so the value cannot be edited. */
   locked?: boolean;
+  /** When the variable is used. Empty means run. */
+  stage?: "run" | "build";
 }
 
 export type RequiredEnvs = NonNullable<Model["runtimes"][number]["required_envs"]>;
@@ -357,34 +359,38 @@ export function applyRequired(rows: EnvRow[], required?: RequiredEnvs): EnvRow[]
 }
 
 /** Edits a set of environment variables, with .env pasting and secrets. */
-export function EnvEditor({ rows, onChange }: { rows: EnvRow[]; onChange: (rows: EnvRow[]) => void }) {
+export function EnvEditor({ rows, onChange, stages, stage }: { rows: EnvRow[]; onChange: (rows: EnvRow[]) => void; /** Let each row choose when it's used. */ stages?: boolean; /** The stage of every row added here. */ stage?: "run" | "build" }) {
   const [pasting, setPasting] = useState(false);
   const [paste, setPaste] = useState("");
   const [revealed, setRevealed] = useState<Record<number, boolean>>({});
   const update = (i: number, patch: Partial<EnvRow>) => onChange(rows.map((r, n) => (n === i ? { ...r, ...patch } : r)));
+  // With a stage to choose, a row stacks in a narrow card: key, then value, then the controls.
+  const columns = stages ? "grid-cols-[minmax(0,1fr)_auto_auto] @lg:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_5.5rem_auto_auto]" : "grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto_auto]";
+  const wide = stages ? "col-span-3 @lg:col-span-1" : undefined;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="@container flex flex-col gap-2">
       {rows.length > 0 && (
-        <div className="grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto_auto] items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground">
+        <div className={cn("grid items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground", columns, stages && "hidden @lg:grid")}>
           <span>Key</span>
           <span>Value</span>
+          {stages && <span>Used at</span>}
           <span>Secret</span>
           <span className="sr-only">Remove</span>
         </div>
       )}
       {rows.map((r, i) => (
         <div key={r.required ? r.key : i} className="flex flex-col gap-1">
-        <div className="grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto_auto] items-center gap-2">
+        <div className={cn("grid items-center gap-2", columns)}>
           <Input
-            className="font-mono"
+            className={cn("font-mono", wide)}
             placeholder="KEY"
             value={r.key}
             disabled={r.stored || r.required || r.locked || r.immutable}
             onChange={(e) => update(i, { key: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "_") })}
             aria-label="Variable name"
           />
-          <div className="relative">
+          <div className={cn("relative", wide)}>
             <Input
               className="pr-9 font-mono"
               type={r.secret && !revealed[i] ? "password" : "text"}
@@ -405,6 +411,17 @@ export function EnvEditor({ rows, onChange }: { rows: EnvRow[]; onChange: (rows:
               </button>
             )}
           </div>
+          {stages && (
+            <Select value={r.stage ?? "run"} disabled={r.required || r.locked || r.immutable} onValueChange={(v) => update(i, { stage: v as "run" | "build" })}>
+              <SelectTrigger className="w-full" aria-label={`When ${r.key || "this variable"} is used`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="run">Run</SelectItem>
+                <SelectItem value="build">Build</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
           <Tooltip>
             <TooltipTrigger asChild>
               <span className="flex items-center gap-1.5 px-1">
@@ -430,7 +447,7 @@ export function EnvEditor({ rows, onChange }: { rows: EnvRow[]; onChange: (rows:
         </div>
       ))}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={() => onChange([...rows, { key: "", value: "", secret: false, stored: false }])}>
+        <Button type="button" variant="outline" size="sm" onClick={() => onChange([...rows, { key: "", value: "", secret: false, stored: false, stage }])}>
           <Plus /> Add variable
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => setPasting(true)}>
@@ -462,6 +479,7 @@ export function EnvEditor({ rows, onChange }: { rows: EnvRow[]; onChange: (rows:
                     lockSecret: prev?.lockSecret,
                     immutable: prev?.immutable,
                     locked: prev?.locked,
+                    stage: prev?.stage ?? stage,
                   });
                 }
                 onChange([...byKey.values()].filter((r) => r.key));
@@ -483,6 +501,16 @@ export function envPayload(rows: EnvRow[]) {
   return {
     vars: rows
       .filter((r) => r.key.trim())
-      .map((r) => ({ key: r.key.trim(), secret: r.secret, value: r.stored && r.value === "" ? null : r.value })),
+      .map((r) => ({ key: r.key.trim(), secret: r.secret, value: r.stored && r.value === "" ? null : r.value, stage: r.stage ?? "run" })),
+  };
+}
+
+/** The request body when one card edits some variables: the rest are sent back unchanged. */
+export function envPayloadKeeping(rows: EnvRow[], others: EnvVar[]) {
+  return {
+    vars: [
+      ...envPayload(rows).vars,
+      ...others.map((v) => ({ key: v.key, secret: v.secret, value: null, stage: v.stage })),
+    ],
   };
 }

@@ -126,6 +126,8 @@ export interface EnvVar {
   secret: boolean;
   /** Set when the service was created. The value cannot be changed. */
   immutable?: boolean;
+  /** Run variables reach the service and its builds. Build variables reach builds only. */
+  stage: "run" | "build";
 }
 
 interface Release extends RecordModel {
