@@ -358,7 +358,7 @@ html {
 .freebsd-wordmark::after {
   content: "";
   position: absolute;
-  top: -0.13em;
+  top: -0.17em;
   width: 0.38em;
   height: 0.4em;
   background: currentColor;
