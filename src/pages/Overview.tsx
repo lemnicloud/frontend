@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Boxes, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Lock, Package, Plus, Search, Workflow } from "lucide-react";
+import { Activity, Boxes, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Package, Plus, Search } from "lucide-react";
 import { pb, serviceHost, type Cell, type Deployment, type Namespace, type NamespaceUsage, type Model, type Service } from "@/lib/pb";
 import { parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { serviceHealth, StatusLabel, type Health } from "@/components/status";
+import { ServiceIcon, useServiceIcons } from "@/components/service-icon";
 import { allRuntimes, findTier, useModels, usePlatformInfo } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,7 @@ export function OverviewPage() {
   });
   const models = useModels();
   const info = usePlatformInfo();
+  const icons = useServiceIcons(nsId);
 
   const healthLoaded = cells.isSuccess && deployments.isSuccess && models.isSuccess;
   const rows = (services.data ?? []).map((s) => {
@@ -103,7 +105,7 @@ export function OverviewPage() {
           </div>
           {list.length ? <div className="min-w-0 border bg-card">
             <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] gap-5 border-b bg-muted/30 px-5 py-3 text-xs text-muted-foreground xl:grid"><span>Service</span><span>Status</span><span>Source / runtime</span><span>Cells / tier</span><span>Latest activity</span></div>
-            <ul className="divide-y">{list.map((row) => <ServiceRow key={row.service.id} ns={ns} {...row} runtime={row.runtime?.name} domain={info.data?.services_domain} healthLoaded={healthLoaded} cellsLoaded={cells.isSuccess} deploymentsLoaded={deployments.isSuccess} />)}</ul>
+            <ul className="divide-y">{list.map((row) => <ServiceRow key={row.service.id} ns={ns} {...row} icon={icons.data?.get(row.service.id)} runtime={row.runtime?.name} domain={info.data?.services_domain} healthLoaded={healthLoaded} cellsLoaded={cells.isSuccess} deploymentsLoaded={deployments.isSuccess} />)}</ul>
           </div> : <EmptyState ns={ns} filtered />}
         </>
       ) : <EmptyState ns={ns} filtered={false} />}
@@ -146,14 +148,14 @@ function HostLink({ host }: { host: string }) {
   );
 }
 
-function ServiceRow({ ns, service: s, cells, latest, tier, runtime, domain, health, healthLoaded, cellsLoaded, deploymentsLoaded }: { ns: string; service: Service; cells: Cell[]; latest?: Deployment; tier?: Model["tiers"][number]; runtime?: string; domain?: string; health: Health; healthLoaded: boolean; cellsLoaded: boolean; deploymentsLoaded: boolean }) {
+function ServiceRow({ ns, service: s, icon, cells, latest, tier, runtime, domain, health, healthLoaded, cellsLoaded, deploymentsLoaded }: { ns: string; service: Service; icon?: string; cells: Cell[]; latest?: Deployment; tier?: Model["tiers"][number]; runtime?: string; domain?: string; health: Health; healthLoaded: boolean; cellsLoaded: boolean; deploymentsLoaded: boolean }) {
   const host = serviceHost(s, ns, domain);
   const repo = parseRepo(s.repo_url);
   const running = cells.filter((c) => c.desired_state === "running" && c.actual_state === "running").length;
   return (
     <li className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-4 p-4 transition-colors hover:bg-muted/20 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] xl:px-5 xl:py-5">
       <div className="flex min-w-0 items-center gap-3 sm:col-span-2 xl:col-span-1">
-        <div className="flex size-10 shrink-0 items-center justify-center border bg-muted/30 text-muted-foreground">{s.type === "web" ? <Boxes className="size-4" /> : s.type === "private" ? <Lock className="size-4" /> : <Workflow className="size-4" />}</div>
+        <ServiceIcon service={s} src={icon} className="size-10" />
         <div className="min-w-0"><Link to="/ns/$ns/services/$service" params={{ ns, service: s.name }} className="block truncate font-mono text-sm font-medium hover:text-primary hover:underline">{s.name}</Link><div className="mt-1">{host ? <HostLink host={host} /> : <p className="text-xs text-muted-foreground">{s.type === "private" ? `Private · port ${s.port}` : s.type === "web" ? "Web service" : "Background worker"}</p>}</div></div>
       </div>
       <div className="xl:col-auto">{healthLoaded ? <StatusLabel health={health} className="text-xs" /> : <span className="text-xs text-muted-foreground">Status unavailable</span>}</div>
