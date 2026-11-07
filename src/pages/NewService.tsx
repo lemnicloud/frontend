@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Box, Check, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
+import { ArrowLeft, ArrowRight, Box, Check, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { pb, serviceHost, type Model, type Service, type Volume } from "@/lib/pb";
 import { formatCpu, formatCredits, formatCreditsTrimmed, formatMemory, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
@@ -203,33 +203,63 @@ export function NewServicePage() {
   const memoryLeft = limits?.memory_mb !== undefined && used ? Math.max(0, limits.memory_mb - used.memory_mb) : undefined;
   const storageLeft = limits?.storage_mb !== undefined && used ? Math.max(0, limits.storage_mb - used.storage_mb) : undefined;
 
-  // The first thing still missing, in the page's order, shown under the Deploy button.
-  const missing = (() => {
-    if (!nameValid) return name.length > 0 && name.length < 3 ? "Use at least 3 characters for the name." : "Choose a valid name.";
-    if (!selectedRuntime) return isApp ? "No applications are available yet." : "Pick a runtime.";
-    if (!isApp && sourceMode === "repository" && !repo) return "Add a repository URL.";
-    if (!isApp && sourceMode === "editor" && (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(sourceFilename) || [".", "..", ".git"].includes(sourceFilename))) return "Choose a valid source filename.";
-    if (!isApp && sourceMode === "editor" && !sourceCode) return "Add some code.";
-    if (!isApp && sourceMode === "editor" && new TextEncoder().encode(sourceCode).length > 512000) return "Source code must be 512 KB or smaller.";
-    if (!isApp && !entrypoint.trim()) return "Set an entrypoint.";
-    if (!portValid) return "Use a port between 1 and 65535.";
-    if (!selectedTier) {
-      const min = runtimeMinimum(selectedRuntime);
-      return min ? `No tier has the ${min} this runtime needs.` : "Pick a tier.";
-    }
-    if (!tierFits(selectedTier, selectedRuntime)) return `This runtime needs at least ${runtimeMinimum(selectedRuntime)}.`;
-    if (cpuLeft !== undefined && needCpu > cpuLeft + 1e-9) return `This namespace has ${formatCpu(cpuLeft)} left, and this needs ${formatCpu(needCpu)}.`;
-    if (memoryLeft !== undefined && needMemory > memoryLeft) return `This namespace has ${formatMemory(memoryLeft)} of memory left, and this needs ${formatMemory(needMemory)}.`;
-    if (volumeMode === "new" && !VOLUME_NAME.test(volumeName)) return "Choose a valid volume name.";
-    if (volumeMode === "new" && volumeNameTaken) return `A volume named ${volumeName} already exists.`;
-    if (volumeMode === "new" && !volumeSizeMB) return "Set the volume's size.";
-    if (volumeMode === "new" && storageLeft !== undefined && volumeSizeMB > storageLeft) return `This namespace has ${formatMemory(storageLeft)} of volume space left.`;
-    if (volumeMode === "existing" && !existingVolume) return "Choose a volume to attach.";
-    if (hasVolume && !mountPath.trim()) return "Choose where to mount the volume.";
-    if (missingRequired) return `Set ${missingRequired.key}.`;
-    return "";
-  })();
+  // What each step still needs, shown by its Next button. The first one is shown under Deploy.
+  const stepProblems = [
+    (() => {
+      if (!nameValid) return name.length > 0 && name.length < 3 ? "Use at least 3 characters for the name." : "Choose a valid name.";
+      if (!selectedRuntime) return isApp ? "No applications are available yet." : "Pick a runtime.";
+      return "";
+    })(),
+    (() => {
+      if (!isApp && sourceMode === "repository" && !repo) return "Add a repository URL.";
+      if (!isApp && sourceMode === "editor" && (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(sourceFilename) || [".", "..", ".git"].includes(sourceFilename))) return "Choose a valid source filename.";
+      if (!isApp && sourceMode === "editor" && !sourceCode) return "Add some code.";
+      if (!isApp && sourceMode === "editor" && new TextEncoder().encode(sourceCode).length > 512000) return "Source code must be 512 KB or smaller.";
+      if (!isApp && !entrypoint.trim()) return "Set an entrypoint.";
+      if (!portValid) return "Use a port between 1 and 65535.";
+      return "";
+    })(),
+    (() => {
+      if (volumeMode === "new" && !VOLUME_NAME.test(volumeName)) return "Choose a valid volume name.";
+      if (volumeMode === "new" && volumeNameTaken) return `A volume named ${volumeName} already exists.`;
+      if (volumeMode === "new" && !volumeSizeMB) return "Set the volume's size.";
+      if (volumeMode === "new" && storageLeft !== undefined && volumeSizeMB > storageLeft) return `This namespace has ${formatMemory(storageLeft)} of volume space left.`;
+      if (volumeMode === "existing" && !existingVolume) return "Choose a volume to attach.";
+      if (hasVolume && !mountPath.trim()) return "Choose where to mount the volume.";
+      if (missingRequired) return `Set ${missingRequired.key}.`;
+      return "";
+    })(),
+    (() => {
+      if (!selectedTier) {
+        const min = runtimeMinimum(selectedRuntime);
+        return min ? `No tier has the ${min} this runtime needs.` : "Pick a tier.";
+      }
+      if (!tierFits(selectedTier, selectedRuntime)) return `This runtime needs at least ${runtimeMinimum(selectedRuntime)}.`;
+      if (cpuLeft !== undefined && needCpu > cpuLeft + 1e-9) return `This namespace has ${formatCpu(cpuLeft)} left, and this needs ${formatCpu(needCpu)}.`;
+      if (memoryLeft !== undefined && needMemory > memoryLeft) return `This namespace has ${formatMemory(memoryLeft)} of memory left, and this needs ${formatMemory(needMemory)}.`;
+      return "";
+    })(),
+  ];
+  const missing = stepProblems.find((problem) => problem) ?? "";
   const ready = !missing && !!namespace.data;
+
+  // The page opens one step at a time. A step can be opened again once every step before it is filled in.
+  const lastStep = stepTitles.length - 1;
+  const [step, setStep] = useState(0);
+  const [reached, setReached] = useState(0);
+  const goTo = (next: number) => {
+    setStep(next);
+    setReached((r) => Math.max(r, next));
+    requestAnimationFrame(() => document.getElementById(`step-${next}`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
+  };
+  const variableCount = env.filter((r) => r.key.trim()).length;
+  const summaries = [
+    [name, selectedRuntime?.name].filter(Boolean).join(" · "),
+    isApp ? (hasPort ? `Port ${port}` : "No port") : [sourceMode === "editor" ? sourceFilename : repo ? `${repo.host}/${repo.path}` : "", entrypoint.trim()].filter(Boolean).join(" · "),
+    [volumeMode === "new" ? `Volume ${volumeName}` : volumeMode === "existing" && existingVolume ? `Volume ${existingVolume.name}` : "No volume", network ? `Network ${network.name}` : "", variableCount ? `${variableCount} ${variableCount === 1 ? "variable" : "variables"}` : ""].filter(Boolean).join(" · "),
+    "",
+  ];
+  const stepProps = { open: step, reached, problems: stepProblems, summaries, onOpen: goTo };
 
   const create = useMutation({
     mutationFn: async () => {
@@ -295,455 +325,504 @@ export function NewServicePage() {
         </p>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className={cn("grid items-start gap-6", step === lastStep && "lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]")}>
         <div className="flex min-w-0 flex-col gap-5">
-          <div className="grid items-stretch gap-5 xl:grid-cols-2">
-          <Section title="Name" description="Give this service a name. Use 3–37 lowercase letters, digits, or dashes.">
-            <div className="flex flex-col gap-2">
-              <Input
-                className="font-mono"
-                value={name}
-                onChange={(e) => {
-                  setNameTouched(true);
-                  setName(toServiceName(e.target.value, serviceNameMax));
-                }}
-                placeholder="my-app"
-                autoFocus
-                aria-label="Service name"
-                aria-invalid={!!name && !nameValid}
-              />
-              {host && (
-                <p className="text-sm text-muted-foreground">
-                  <span className="break-all font-mono text-xs text-foreground">https://{host}</span>
-                </p>
-              )}
-            </div>
-          </Section>
+          <Step index={0} {...stepProps}>
+            <div className="grid items-stretch gap-5 xl:grid-cols-2">
+            <Section title="Name" description="Give this service a name. Use 3–37 lowercase letters, digits, or dashes.">
+              <div className="flex flex-col gap-2">
+                <Input
+                  className="font-mono"
+                  value={name}
+                  onChange={(e) => {
+                    setNameTouched(true);
+                    setName(toServiceName(e.target.value, serviceNameMax));
+                  }}
+                  placeholder="my-app"
+                  autoFocus
+                  aria-label="Service name"
+                  aria-invalid={!!name && !nameValid}
+                />
+                {host && (
+                  <p className="text-sm text-muted-foreground">
+                    <span className="break-all font-mono text-xs text-foreground">https://{host}</span>
+                  </p>
+                )}
+              </div>
+            </Section>
 
-          <Section title="Runtime / Application" description="What your service runs: your own code on a runtime, or a ready-to-use application.">
-            <Tabs value={kind} onValueChange={(v) => setKind(v as Kind)} className="gap-4">
-              <TabsList>
-                <TabsTrigger value="runtime">Runtime</TabsTrigger>
-                <TabsTrigger value="application">Application</TabsTrigger>
-              </TabsList>
-              <TabsContent value="runtime">
-                {models.isLoading ? (
-                  <Skeleton className="h-28" />
-                ) : runtimes.length ? (
-                  <RuntimePicker runtimes={runtimes} value={runtime} onChange={setRuntime} />
-                ) : (
-                  <p className="text-sm text-muted-foreground">No runtimes are available yet. Contact your administrator.</p>
-                )}
-              </TabsContent>
-              <TabsContent value="application">
-                {applications.length ? (
-                  <RuntimePicker runtimes={applications} value={runtime} onChange={setRuntime} />
-                ) : (
-                  <div className="flex flex-col items-center gap-2 border border-dashed px-6 py-10 text-center">
-                    <Package className="size-6 text-muted-foreground" />
-                    <p className="text-sm text-muted-foreground">No ready-to-use applications are available yet.</p>
-                  </div>
-                )}
-              </TabsContent>
-            </Tabs>
-          </Section>
-          </div>
-          {!isApp && (
-            <Section title="Source" description="Deploy a Git repository, or paste one file directly into the editor.">
-              <Tabs value={sourceMode} onValueChange={(value) => selectSourceMode(value as SourceMode)} className="gap-4">
+            <Section title="Runtime / Application" description="What your service runs: your own code on a runtime, or a ready-to-use application.">
+              <Tabs value={kind} onValueChange={(v) => setKind(v as Kind)} className="gap-4">
                 <TabsList>
-                  <TabsTrigger value="repository"><GitBranch /> Repository</TabsTrigger>
-                  <TabsTrigger value="editor" disabled={!hasEditorTemplate} title={hasEditorTemplate ? undefined : "This runtime has no editor template"}><FileCode2 /> Code editor</TabsTrigger>
+                  <TabsTrigger value="runtime">Runtime</TabsTrigger>
+                  <TabsTrigger value="application">Application</TabsTrigger>
                 </TabsList>
-                <TabsContent value="repository">
-                  <div className="flex flex-col gap-4">
-                    <div className="relative">
-                      <GitBranch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                      <Input
-                        className="h-11 pl-9 font-mono"
-                        placeholder="https://username:secret@host/repo.git"
-                        value={repoUrl}
-                        onChange={(e) => setRepoUrl(e.target.value)}
-                        aria-label="Repository URL"
-                        aria-invalid={!!repoUrl.trim() && !repo}
-                        spellCheck={false}
-                        autoComplete="off"
-                      />
-                    </div>
-                    {repo ? (
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border bg-muted/40 px-3 py-2 text-sm">
-                        <Check className="size-4 text-success" />
-                        <span className="text-muted-foreground">{repo.host}</span>
-                        <span className="font-mono">{repo.path}</span>
-                        {repo.hasCredentials && (
-                          <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                            <KeyRound className="size-3.5" /> Uses an access token
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      repoUrl.trim() !== "" && <p className="text-sm text-destructive">Enter an https:// URL that points to a repository.</p>
-                    )}
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="grid gap-1.5">
-                        <Label htmlFor="ref">Branch or tag</Label>
-                        <Input id="ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} />
-                      </div>
-                      <div className="grid gap-1.5">
-                        <Label htmlFor="workdir">Working directory</Label>
-                        <Input id="workdir" className="font-mono" placeholder="/" value={workDir} onChange={(e) => setWorkDir(e.target.value)} spellCheck={false} />
-                      </div>
-                    </div>
-                  </div>
+                <TabsContent value="runtime">
+                  {models.isLoading ? (
+                    <Skeleton className="h-28" />
+                  ) : runtimes.length ? (
+                    <RuntimePicker runtimes={runtimes} value={runtime} onChange={setRuntime} />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No runtimes are available yet. Contact your administrator.</p>
+                  )}
                 </TabsContent>
-                <TabsContent value="editor">
-                  <div className="flex flex-col gap-3">
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="source-filename">Filename</Label>
-                      <Input id="source-filename" className="font-mono" value={sourceFilename} onChange={(e) => { editorTouched.current = true; setSourceFilename(e.target.value); }} spellCheck={false} />
+                <TabsContent value="application">
+                  {applications.length ? (
+                    <RuntimePicker runtimes={applications} value={runtime} onChange={setRuntime} />
+                  ) : (
+                    <div className="flex flex-col items-center gap-2 border border-dashed px-6 py-10 text-center">
+                      <Package className="size-6 text-muted-foreground" />
+                      <p className="text-sm text-muted-foreground">No ready-to-use applications are available yet.</p>
                     </div>
-                    <div className="grid gap-1.5">
-                      <Label htmlFor="source-code">Code</Label>
-                      <LazyCodeEditor
-                        id="source-code"
-                        label="Code"
-                        filename={sourceFilename}
-                        value={sourceCode}
-                        onChange={(value) => { editorTouched.current = true; setSourceCode(value); }}
-                        height="20rem"
-                        dirty
-                        valid={ready}
-                        saving={create.isPending}
-                        onDeploy={() => create.mutate()}
-                      />
-                      <p className="text-xs text-muted-foreground">The file is snapshotted on each deploy and mounted read-only in the running service.</p>
-                    </div>
-                  </div>
+                  )}
                 </TabsContent>
               </Tabs>
-              <div className="mt-4 grid gap-1.5">
-                <Label htmlFor="build" className="flex items-baseline gap-2">
-                  Build script <span className="text-xs font-normal text-muted-foreground">Optional</span>
-                </Label>
-                <Textarea id="build" className="min-h-24 font-mono text-sm" placeholder={selectedRuntime?.example_build_script} value={buildScript} onChange={(e) => setBuildScript(e.target.value)} spellCheck={false} />
-                <p className="text-xs text-muted-foreground">Runs after the source is prepared, with your environment variables and build variables. A failing command fails the deploy.</p>
-              </div>
-              <div className="mt-4"><BuildVariables rows={buildEnv} onChange={setBuildEnv} /></div>
             </Section>
-          )}
-
-          <Section
-            title="Entrypoint"
-            description={isApp ? "The application's own command; you choose its port." : "The command that starts your service, run from the working directory."}
-          >
-            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
-              <div className="grid gap-1.5">
-                <Label htmlFor="entry">Command</Label>
-                <Input
-                  id="entry"
-                  className="font-mono"
-                  placeholder={isApp ? "Set by the application" : selectedRuntime?.example_entrypoint || "./start.sh"}
-                  value={isApp ? (selectedRuntime?.entrypoint ?? "") : entrypoint}
-                  onChange={(e) => setEntrypoint(e.target.value)}
-                  disabled={isApp}
-                  spellCheck={false}
-                />
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="port">Port</Label>
-                <Input
-                  id="port"
-                  className="font-mono"
-                  inputMode="numeric"
-                  placeholder="None"
-                  value={port}
-                  onChange={(e) => setPort(e.target.value.replace(/\D/g, "").slice(0, 5))}
-                  aria-invalid={!portValid}
-                />
-              </div>
             </div>
-            <div className={cn("mt-4 flex items-start gap-3 border p-3 text-sm transition-colors", isWeb ? "border-primary/40 bg-primary/5" : "bg-muted/40")}>
-              {isWeb ? <Globe className="mt-0.5 size-4 shrink-0 text-primary" /> : isPrivate ? <Lock className="mt-0.5 size-4 shrink-0" /> : <Workflow className="mt-0.5 size-4 shrink-0" />}
-              <div>
-                <div className="font-medium">{isWeb ? "Web service" : isPrivate ? "Private service" : "Worker"}</div>
-                <div className="text-muted-foreground">
-                  {isWeb ? (
-                    <>
-                      Receives HTTPS traffic on <span className="font-mono text-foreground">$PORT</span>. Leave the port empty for a background worker.
-                    </>
-                  ) : isPrivate ? (
-                    network ? (
-                      <>
-                        Reachable only inside its network, at <span className="font-mono text-foreground">{privateName(name || "my-app", network.name)}:{port}</span>. No public URL.
-                      </>
-                    ) : (
-                      "Reachable only inside its network, with no public URL. Pick a private network below so your other services can reach it."
-                    )
-                  ) : (
-                    "Runs in the background with no public URL, for queue consumers, bots and scheduled work."
-                  )}
+          </Step>
+          <Step index={1} {...stepProps}>
+            {!isApp && (
+              <Section title="Source" description="Deploy a Git repository, or paste one file directly into the editor.">
+                <Tabs value={sourceMode} onValueChange={(value) => selectSourceMode(value as SourceMode)} className="gap-4">
+                  <TabsList>
+                    <TabsTrigger value="repository"><GitBranch /> Repository</TabsTrigger>
+                    <TabsTrigger value="editor" disabled={!hasEditorTemplate} title={hasEditorTemplate ? undefined : "This runtime has no editor template"}><FileCode2 /> Code editor</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="repository">
+                    <div className="flex flex-col gap-4">
+                      <div className="relative">
+                        <GitBranch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          className="h-11 pl-9 font-mono"
+                          placeholder="https://username:secret@host/repo.git"
+                          value={repoUrl}
+                          onChange={(e) => setRepoUrl(e.target.value)}
+                          aria-label="Repository URL"
+                          aria-invalid={!!repoUrl.trim() && !repo}
+                          spellCheck={false}
+                          autoComplete="off"
+                        />
+                      </div>
+                      {repo ? (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border bg-muted/40 px-3 py-2 text-sm">
+                          <Check className="size-4 text-success" />
+                          <span className="text-muted-foreground">{repo.host}</span>
+                          <span className="font-mono">{repo.path}</span>
+                          {repo.hasCredentials && (
+                            <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                              <KeyRound className="size-3.5" /> Uses an access token
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        repoUrl.trim() !== "" && <p className="text-sm text-destructive">Enter an https:// URL that points to a repository.</p>
+                      )}
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="grid gap-1.5">
+                          <Label htmlFor="ref">Branch or tag</Label>
+                          <Input id="ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} />
+                        </div>
+                        <div className="grid gap-1.5">
+                          <Label htmlFor="workdir">Working directory</Label>
+                          <Input id="workdir" className="font-mono" placeholder="/" value={workDir} onChange={(e) => setWorkDir(e.target.value)} spellCheck={false} />
+                        </div>
+                      </div>
+                    </div>
+                  </TabsContent>
+                  <TabsContent value="editor">
+                    <div className="flex flex-col gap-3">
+                      <div className="grid gap-1.5">
+                        <Label htmlFor="source-filename">Filename</Label>
+                        <Input id="source-filename" className="font-mono" value={sourceFilename} onChange={(e) => { editorTouched.current = true; setSourceFilename(e.target.value); }} spellCheck={false} />
+                      </div>
+                      <div className="grid gap-1.5">
+                        <Label htmlFor="source-code">Code</Label>
+                        <LazyCodeEditor
+                          id="source-code"
+                          label="Code"
+                          filename={sourceFilename}
+                          value={sourceCode}
+                          onChange={(value) => { editorTouched.current = true; setSourceCode(value); }}
+                          height="20rem"
+                          dirty
+                          valid={ready}
+                          saving={create.isPending}
+                          onDeploy={() => create.mutate()}
+                        />
+                        <p className="text-xs text-muted-foreground">The file is snapshotted on each deploy and mounted read-only in the running service.</p>
+                      </div>
+                    </div>
+                  </TabsContent>
+                </Tabs>
+                <div className="mt-4 grid gap-1.5">
+                  <Label htmlFor="build" className="flex items-baseline gap-2">
+                    Build script <span className="text-xs font-normal text-muted-foreground">Optional</span>
+                  </Label>
+                  <Textarea id="build" className="min-h-24 font-mono text-sm" placeholder={selectedRuntime?.example_build_script} value={buildScript} onChange={(e) => setBuildScript(e.target.value)} spellCheck={false} />
+                  <p className="text-xs text-muted-foreground">Runs after the source is prepared, with your environment variables and build variables. A failing command fails the deploy.</p>
                 </div>
-              </div>
-            </div>
-          </Section>
+                <div className="mt-4"><BuildVariables rows={buildEnv} onChange={setBuildEnv} /></div>
+              </Section>
+            )}
 
-          <Section title="Tier" description="The resources each cell gets. Scale out by adding cells.">
-            {models.isLoading ? (
-              <Skeleton className="h-40" />
-            ) : !models.data?.length ? (
-              <p className="text-sm text-muted-foreground">No capacity is available yet. Contact your administrator.</p>
-            ) : (
-              <div className="flex flex-col gap-6">
-                <div className="grid gap-2">
-                  <div className="font-medium">Model</div>
-                  <ModelPicker
-                    models={models.data}
-                    value={modelId}
-                    onChange={setModelId}
-                    unavailable={(m) =>
-                      !runtime
-                        ? undefined
-                        : !offers(m)
-                          ? `Not available for ${selectedRuntime?.name ?? "this runtime"}`
-                          : !suits(m)
-                            ? `No tier with the ${runtimeMinimum(selectedRuntime)} ${selectedRuntime?.name ?? "this runtime"} needs`
-                            : undefined
-                    }
+            <Section
+              title="Entrypoint"
+              description={isApp ? "The application's own command; you choose its port." : "The command that starts your service, run from the working directory."}
+            >
+              <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="entry">Command</Label>
+                  <Input
+                    id="entry"
+                    className="font-mono"
+                    placeholder={isApp ? "Set by the application" : selectedRuntime?.example_entrypoint || "./start.sh"}
+                    value={isApp ? (selectedRuntime?.entrypoint ?? "") : entrypoint}
+                    onChange={(e) => setEntrypoint(e.target.value)}
+                    disabled={isApp}
+                    spellCheck={false}
                   />
                 </div>
-                <Separator />
-                <TierSlider
-                  tiers={model?.tiers ?? []}
-                  value={tier}
-                  onChange={setTier}
-                  minCpu={selectedRuntime?.min_cpu}
-                  minMemoryMB={selectedRuntime?.min_memory_mb}
-                />
-                <Separator />
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <div className="font-medium">Cells</div>
-                    <div className="text-sm text-muted-foreground">
-                      {hasVolume ? "A service with a volume runs one cell." : `Identical copies of your service${isWeb ? ", with traffic balanced across them" : ""}.`}
+                <div className="grid gap-1.5">
+                  <Label htmlFor="port">Port</Label>
+                  <Input
+                    id="port"
+                    className="font-mono"
+                    inputMode="numeric"
+                    placeholder="None"
+                    value={port}
+                    onChange={(e) => setPort(e.target.value.replace(/\D/g, "").slice(0, 5))}
+                    aria-invalid={!portValid}
+                  />
+                </div>
+              </div>
+              <div className={cn("mt-4 flex items-start gap-3 border p-3 text-sm transition-colors", isWeb ? "border-primary/40 bg-primary/5" : "bg-muted/40")}>
+                {isWeb ? <Globe className="mt-0.5 size-4 shrink-0 text-primary" /> : isPrivate ? <Lock className="mt-0.5 size-4 shrink-0" /> : <Workflow className="mt-0.5 size-4 shrink-0" />}
+                <div>
+                  <div className="font-medium">{isWeb ? "Web service" : isPrivate ? "Private service" : "Worker"}</div>
+                  <div className="text-muted-foreground">
+                    {isWeb ? (
+                      <>
+                        Receives HTTPS traffic on <span className="font-mono text-foreground">$PORT</span>. Leave the port empty for a background worker.
+                      </>
+                    ) : isPrivate ? (
+                      network ? (
+                        <>
+                          Reachable only inside its network, at <span className="font-mono text-foreground">{privateName(name || "my-app", network.name)}:{port}</span>. No public URL.
+                        </>
+                      ) : (
+                        "Reachable only inside its network, with no public URL. Pick a private network below so your other services can reach it."
+                      )
+                    ) : (
+                      "Runs in the background with no public URL, for queue consumers, bots and scheduled work."
+                    )}
+                  </div>
+                </div>
+              </div>
+            </Section>
+          </Step>
+          <Step index={2} {...stepProps}>
+            <div className="grid items-stretch gap-5 xl:grid-cols-2">
+            <Section title="Volume" description="Persistent storage that keeps its data across deploys and restarts." optional>
+              <Tabs value={volumeMode} onValueChange={(v) => setVolumeMode(v as VolumeMode)} className="gap-4">
+                <TabsList>
+                  <TabsTrigger value="none">None</TabsTrigger>
+                  <TabsTrigger value="new">New volume</TabsTrigger>
+                  <TabsTrigger value="existing">Existing volume</TabsTrigger>
+                </TabsList>
+                <TabsContent value="none">
+                  <p className="text-sm text-muted-foreground">Files written by the service are lost when it restarts or deploys. You can attach a volume later.</p>
+                </TabsContent>
+                <TabsContent value="new">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="vol-name">Name</Label>
+                      <Input
+                        id="vol-name"
+                        className="font-mono"
+                        placeholder="my-app-data"
+                        value={volumeName}
+                        onChange={(e) => {
+                          setVolumeNameTouched(true);
+                          setVolumeName(toVolumeName(e.target.value));
+                        }}
+                        aria-invalid={volumeNameTaken}
+                        spellCheck={false}
+                      />
+                    </div>
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="vol-size">Size</Label>
+                      <SizeInput id="vol-size" value={volumeSize} unit={volumeUnit} onValue={setVolumeSize} onUnit={setVolumeUnit} />
                     </div>
                   </div>
-                  {!hasVolume && <CellStepper value={cells} onChange={setCells} />}
-                </div>
-                {(cpuLeft !== undefined || memoryLeft !== undefined) && (
-                  <p className="text-sm text-muted-foreground">
-                    This namespace has{" "}
-                    {[cpuLeft !== undefined && formatCpu(cpuLeft), memoryLeft !== undefined && `${formatMemory(memoryLeft)} of memory`].filter(Boolean).join(" and ")} left for
-                    running services.
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Space is used as data is written, up to the size. Volumes can grow later, never shrink.
+                    {storageLeft !== undefined && ` This namespace has ${formatMemory(storageLeft)} of volume space left.`}
                   </p>
-                )}
-              </div>
-            )}
-          </Section>
-
-          <div className="grid items-stretch gap-5 xl:grid-cols-2">
-          <Section title="Volume" description="Persistent storage that keeps its data across deploys and restarts." optional>
-            <Tabs value={volumeMode} onValueChange={(v) => setVolumeMode(v as VolumeMode)} className="gap-4">
-              <TabsList>
-                <TabsTrigger value="none">None</TabsTrigger>
-                <TabsTrigger value="new">New volume</TabsTrigger>
-                <TabsTrigger value="existing">Existing volume</TabsTrigger>
-              </TabsList>
-              <TabsContent value="none">
-                <p className="text-sm text-muted-foreground">Files written by the service are lost when it restarts or deploys. You can attach a volume later.</p>
-              </TabsContent>
-              <TabsContent value="new">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="vol-name">Name</Label>
+                </TabsContent>
+                <TabsContent value="existing">
+                  {freeVolumes.length ? (
+                    <Select value={volumeId} onValueChange={setVolumeId}>
+                      <SelectTrigger aria-label="Volume" className="w-full sm:w-80">
+                        <SelectValue placeholder="Choose a volume" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {freeVolumes.map((v) => (
+                          <SelectItem key={v.id} value={v.id}>
+                            <span className="font-mono">{v.name}</span>
+                            <span className="text-muted-foreground">{formatMemory(v.size_mb)}</span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      No unattached volumes for {model?.name ?? "this tier"}.{" "}
+                      <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">
+                        Manage volumes
+                      </Link>
+                    </p>
+                  )}
+                </TabsContent>
+              </Tabs>
+              {hasVolume && (
+                <div className="mt-4 grid gap-1.5">
+                  <Label htmlFor="vol-path">Mount path</Label>
+                  <div className="flex items-center gap-1 font-mono text-sm">
+                    <span className="text-muted-foreground">/srv/</span>
                     <Input
-                      id="vol-name"
+                      id="vol-path"
                       className="font-mono"
-                      placeholder="my-app-data"
-                      value={volumeName}
-                      onChange={(e) => {
-                        setVolumeNameTouched(true);
-                        setVolumeName(toVolumeName(e.target.value));
-                      }}
-                      aria-invalid={volumeNameTaken}
+                      value={fixedMount || mountPath}
+                      onChange={(e) => setMountPath(e.target.value)}
+                      placeholder="data"
                       spellCheck={false}
+                      disabled={!!fixedMount}
                     />
                   </div>
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="vol-size">Size</Label>
-                    <SizeInput id="vol-size" value={volumeSize} unit={volumeUnit} onValue={setVolumeSize} onUnit={setVolumeUnit} />
+                  <p className="text-xs text-muted-foreground">
+                    {isApp
+                      ? "Where the application keeps its data."
+                      : "A directory in your repository. Anything the repository has there is hidden while the volume is mounted."}
+                  </p>
+                </div>
+              )}
+            </Section>
+
+            <Section title="Private network" description="Lets this service reach other services in the network by name." optional>
+              {networks.data?.length ? (
+                <div className="flex flex-col gap-2">
+                  <NetworkSelect networks={networks.data} value={networkId} onChange={setNetworkId} />
+                  {network && (
+                    <p className="text-sm text-muted-foreground">
+                      Reachable at <span className="font-mono text-foreground">{privateName(name || "my-app", network.name)}</span> from the network's other services.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  This namespace has no networks.{" "}
+                  <Link to="/ns/$ns/networks" params={{ ns }} className="text-foreground underline underline-offset-4">
+                    Create one
+                  </Link>{" "}
+                  to connect services privately.
+                </p>
+              )}
+            </Section>
+
+            </div>
+            <Section
+              title="Environment variables"
+              description={
+                missingRequired || env.some((r) => r.required)
+                  ? "This runtime needs the variables below before it can start. A suggested value is filled in where the runtime has one. A required one can't be removed, and a required secret stays a secret."
+                  : "Add environment variables to your service."
+              }
+              optional={!env.some((r) => r.required)}
+            >
+              <EnvEditor rows={env} onChange={setEnv} />
+            </Section>
+          </Step>
+          <Step index={3} {...stepProps}>
+            <Section title="Tier" description="The resources each cell gets. Scale out by adding cells.">
+              {models.isLoading ? (
+                <Skeleton className="h-40" />
+              ) : !models.data?.length ? (
+                <p className="text-sm text-muted-foreground">No capacity is available yet. Contact your administrator.</p>
+              ) : (
+                <div className="flex flex-col gap-6">
+                  <div className="grid gap-2">
+                    <div className="font-medium">Model</div>
+                    <ModelPicker
+                      models={models.data}
+                      value={modelId}
+                      onChange={setModelId}
+                      unavailable={(m) =>
+                        !runtime
+                          ? undefined
+                          : !offers(m)
+                            ? `Not available for ${selectedRuntime?.name ?? "this runtime"}`
+                            : !suits(m)
+                              ? `No tier with the ${runtimeMinimum(selectedRuntime)} ${selectedRuntime?.name ?? "this runtime"} needs`
+                              : undefined
+                      }
+                    />
                   </div>
-                </div>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  Space is used as data is written, up to the size. Volumes can grow later, never shrink.
-                  {storageLeft !== undefined && ` This namespace has ${formatMemory(storageLeft)} of volume space left.`}
-                </p>
-              </TabsContent>
-              <TabsContent value="existing">
-                {freeVolumes.length ? (
-                  <Select value={volumeId} onValueChange={setVolumeId}>
-                    <SelectTrigger aria-label="Volume" className="w-full sm:w-80">
-                      <SelectValue placeholder="Choose a volume" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {freeVolumes.map((v) => (
-                        <SelectItem key={v.id} value={v.id}>
-                          <span className="font-mono">{v.name}</span>
-                          <span className="text-muted-foreground">{formatMemory(v.size_mb)}</span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No unattached volumes for {model?.name ?? "this tier"}.{" "}
-                    <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">
-                      Manage volumes
-                    </Link>
-                  </p>
-                )}
-              </TabsContent>
-            </Tabs>
-            {hasVolume && (
-              <div className="mt-4 grid gap-1.5">
-                <Label htmlFor="vol-path">Mount path</Label>
-                <div className="flex items-center gap-1 font-mono text-sm">
-                  <span className="text-muted-foreground">/srv/</span>
-                  <Input
-                    id="vol-path"
-                    className="font-mono"
-                    value={fixedMount || mountPath}
-                    onChange={(e) => setMountPath(e.target.value)}
-                    placeholder="data"
-                    spellCheck={false}
-                    disabled={!!fixedMount}
+                  <Separator />
+                  <TierSlider
+                    tiers={model?.tiers ?? []}
+                    value={tier}
+                    onChange={setTier}
+                    minCpu={selectedRuntime?.min_cpu}
+                    minMemoryMB={selectedRuntime?.min_memory_mb}
                   />
+                  <Separator />
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <div className="font-medium">Cells</div>
+                      <div className="text-sm text-muted-foreground">
+                        {hasVolume ? "A service with a volume runs one cell." : `Identical copies of your service${isWeb ? ", with traffic balanced across them" : ""}.`}
+                      </div>
+                    </div>
+                    {!hasVolume && <CellStepper value={cells} onChange={setCells} />}
+                  </div>
+                  {(cpuLeft !== undefined || memoryLeft !== undefined) && (
+                    <p className="text-sm text-muted-foreground">
+                      This namespace has{" "}
+                      {[cpuLeft !== undefined && formatCpu(cpuLeft), memoryLeft !== undefined && `${formatMemory(memoryLeft)} of memory`].filter(Boolean).join(" and ")} left for
+                      running services.
+                    </p>
+                  )}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {isApp
-                    ? "Where the application keeps its data."
-                    : "A directory in your repository. Anything the repository has there is hidden while the volume is mounted."}
-                </p>
-              </div>
-            )}
-          </Section>
-
-          <Section title="Private network" description="Lets this service reach other services in the network by name." optional>
-            {networks.data?.length ? (
-              <div className="flex flex-col gap-2">
-                <NetworkSelect networks={networks.data} value={networkId} onChange={setNetworkId} />
-                {network && (
-                  <p className="text-sm text-muted-foreground">
-                    Reachable at <span className="font-mono text-foreground">{privateName(name || "my-app", network.name)}</span> from the network's other services.
-                  </p>
-                )}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                This namespace has no networks.{" "}
-                <Link to="/ns/$ns/networks" params={{ ns }} className="text-foreground underline underline-offset-4">
-                  Create one
-                </Link>{" "}
-                to connect services privately.
-              </p>
-            )}
-          </Section>
-
-          </div>
-          <Section
-            title="Environment variables"
-            description={
-              missingRequired || env.some((r) => r.required)
-                ? "This runtime needs the variables below before it can start. A suggested value is filled in where the runtime has one. A required one can't be removed, and a required secret stays a secret."
-                : "Available to your service at startup and to its builds. Secrets are write-only."
-            }
-            optional={!env.some((r) => r.required)}
-          >
-            <EnvEditor rows={env} onChange={setEnv} />
-          </Section>
+              )}
+            </Section>
+          </Step>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
-          <div className="border border-primary/30 bg-primary/5 p-5" aria-live="polite" aria-atomic="true">
-            <p className="text-sm font-medium">Estimated compute cost</p>
-            <div className="mt-4 flex flex-wrap items-baseline gap-2"><span className="break-all font-mono text-4xl tracking-tight">{computePerMonth === undefined ? "—" : `$${computePerMonth > 0 && computePerMonth < 10000000 ? formatCreditsTrimmed(computePerMonth) : formatCredits(computePerMonth)}`}</span><span className="text-sm text-muted-foreground">/ month</span></div>
-            <p className="mt-2 font-mono text-sm text-muted-foreground">{computePerHour === undefined ? "Select a tier to see pricing" : `$${formatCreditsTrimmed(computePerHour)} / hour`}</p>
-            <dl className="mt-5 grid gap-2 border-t border-primary/15 pt-4 text-xs">
-              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Per cell / month</dt><dd className="font-mono">{selectedTier ? `$${formatCreditsTrimmed(selectedTier.credits_per_hour * 720)}` : "—"}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Running cells</dt><dd className="font-mono">{cells}</dd></div>
-            </dl>
-            <p className="mt-4 text-xs leading-relaxed text-muted-foreground">Based on 720 hours (30 days) of continuous running. Compute charges stop when cells stop. Repository and volume storage are billed separately by data stored, including while stopped.</p>
-            {hasVolume && <p className="mt-3 border-t border-primary/15 pt-3 text-xs leading-relaxed text-muted-foreground">{volumeMode === "new" ? "Your new volume’s capacity is not a fixed storage charge. Billing grows with the data written." : "Attaching an existing volume does not duplicate its storage charge."}</p>}
-          </div>
-          <Card className="gap-4">
-            <CardHeader>
-              <p className="mb-1 text-xs text-muted-foreground">Ready to launch</p>
-              <CardTitle className="break-all font-mono">{name || "my-app"}</CardTitle>
-              <CardDescription>{isWeb ? "Web service" : isPrivate ? "Private service" : "Worker"}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4 text-sm">
-              <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2">
-                {!isApp && (
-                  <>
-                    <Row label="Source">{sourceMode === "editor" ? <span className="font-mono">{sourceFilename || "—"}</span> : repo ? <span className="font-mono">{repo.path}</span> : "—"}</Row>
-                    {sourceMode === "repository" && <Row label="Branch"><span className="font-mono">{ref || "master"}</span></Row>}
-                  </>
-                )}
-                {host && (
-                  <Row label="URL">
-                    <span className="font-mono text-xs leading-5">{host}</span>
-                  </Row>
-                )}
-                {network && (
-                  <Row label="Network">
-                    <span className="font-mono">{network.name}</span>
-                  </Row>
-                )}
-                <Row label={kind === "application" ? "Application" : "Runtime"}>
-                  {selectedRuntime ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <RuntimeIcon runtime={selectedRuntime} className="size-4" />
-                      {selectedRuntime.name}
-                    </span>
-                  ) : (
-                    "—"
-                  )}
-                </Row>
-                <Row label="Model">{model?.name ?? "—"}</Row>
-                <Row label="Tier">
-                  <span className="font-mono">
-                    {cells} × {selectedTier?.name ?? "—"}
-                  </span>
-                </Row>
-                {hasVolume && (
-                  <Row label="Volume">
-                    <span className="font-mono text-xs leading-5">
-                      {volumeMode === "new"
-                        ? `${volumeName || "—"} · ${volumeSizeMB ? formatMemory(volumeSizeMB) : "—"}`
-                        : existingVolume
-                          ? `${existingVolume.name} · ${formatMemory(existingVolume.size_mb)}`
-                          : "—"}
-                    </span>
-                  </Row>
-                )}
-                {selectedTier && (
-                  <Row label="Total">
-                    <span className="font-mono text-xs leading-5">
-                      {formatCpu(selectedTier.cpu * cells)} · {formatMemory(selectedTier.memory_mb * cells)}
-                    </span>
-                  </Row>
-                )}
+        {step === lastStep && (
+          <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
+            <div className="border border-primary/30 bg-primary/5 p-5" aria-live="polite" aria-atomic="true">
+              <p className="text-sm font-medium">Estimated compute cost</p>
+              <div className="mt-4 flex flex-wrap items-baseline gap-2"><span className="break-all font-mono text-4xl tracking-tight">{computePerMonth === undefined ? "—" : `$${computePerMonth > 0 && computePerMonth < 10000000 ? formatCreditsTrimmed(computePerMonth) : formatCredits(computePerMonth)}`}</span><span className="text-sm text-muted-foreground">/ month</span></div>
+              <p className="mt-2 font-mono text-sm text-muted-foreground">{computePerHour === undefined ? "Select a tier to see pricing" : `$${formatCreditsTrimmed(computePerHour)} / hour`}</p>
+              <dl className="mt-5 grid gap-2 border-t border-primary/15 pt-4 text-xs">
+                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Per cell / month</dt><dd className="font-mono">{selectedTier ? `$${formatCreditsTrimmed(selectedTier.credits_per_hour * 720)}` : "—"}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Running cells</dt><dd className="font-mono">{cells}</dd></div>
               </dl>
-              <Separator />
-              <Button size="lg" className="w-full" disabled={!ready || create.isPending} onClick={() => create.mutate()}>
-                {create.isPending ? <Loader2 className="animate-spin" /> : <Rocket />}
-                Create & deploy
-              </Button>
-              <p className="text-xs text-muted-foreground">{missing || "Your service goes live as each cell becomes healthy."}</p>
-            </CardContent>
-          </Card>
-        </aside>
+              <p className="mt-4 text-xs leading-relaxed text-muted-foreground">Based on 720 hours (30 days) of continuous running. Compute charges stop when cells stop. Repository and volume storage are billed separately by data stored, including while stopped.</p>
+              {hasVolume && <p className="mt-3 border-t border-primary/15 pt-3 text-xs leading-relaxed text-muted-foreground">{volumeMode === "new" ? "Your new volume’s capacity is not a fixed storage charge. Billing grows with the data written." : "Attaching an existing volume does not duplicate its storage charge."}</p>}
+            </div>
+            <Card className="gap-4">
+              <CardHeader>
+                <p className="mb-1 text-xs text-muted-foreground">Ready to launch</p>
+                <CardTitle className="break-all font-mono">{name || "my-app"}</CardTitle>
+                <CardDescription>{isWeb ? "Web service" : isPrivate ? "Private service" : "Worker"}</CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4 text-sm">
+                <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2">
+                  {!isApp && (
+                    <>
+                      <Row label="Source">{sourceMode === "editor" ? <span className="font-mono">{sourceFilename || "—"}</span> : repo ? <span className="font-mono">{repo.path}</span> : "—"}</Row>
+                      {sourceMode === "repository" && <Row label="Branch"><span className="font-mono">{ref || "master"}</span></Row>}
+                    </>
+                  )}
+                  {host && (
+                    <Row label="URL">
+                      <span className="font-mono text-xs leading-5">{host}</span>
+                    </Row>
+                  )}
+                  {network && (
+                    <Row label="Network">
+                      <span className="font-mono">{network.name}</span>
+                    </Row>
+                  )}
+                  <Row label={kind === "application" ? "Application" : "Runtime"}>
+                    {selectedRuntime ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <RuntimeIcon runtime={selectedRuntime} className="size-4" />
+                        {selectedRuntime.name}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                  </Row>
+                  <Row label="Model">{model?.name ?? "—"}</Row>
+                  <Row label="Tier">
+                    <span className="font-mono">
+                      {cells} × {selectedTier?.name ?? "—"}
+                    </span>
+                  </Row>
+                  {hasVolume && (
+                    <Row label="Volume">
+                      <span className="font-mono text-xs leading-5">
+                        {volumeMode === "new"
+                          ? `${volumeName || "—"} · ${volumeSizeMB ? formatMemory(volumeSizeMB) : "—"}`
+                          : existingVolume
+                            ? `${existingVolume.name} · ${formatMemory(existingVolume.size_mb)}`
+                            : "—"}
+                      </span>
+                    </Row>
+                  )}
+                  {selectedTier && (
+                    <Row label="Total">
+                      <span className="font-mono text-xs leading-5">
+                        {formatCpu(selectedTier.cpu * cells)} · {formatMemory(selectedTier.memory_mb * cells)}
+                      </span>
+                    </Row>
+                  )}
+                </dl>
+                <Separator />
+                <Button size="lg" className="w-full" disabled={!ready || create.isPending} onClick={() => create.mutate()}>
+                  {create.isPending ? <Loader2 className="animate-spin" /> : <Rocket />}
+                  Create & deploy
+                </Button>
+                <p className="text-xs text-muted-foreground">{missing || "Your service goes live as each cell becomes healthy."}</p>
+              </CardContent>
+            </Card>
+          </aside>
+        )}
       </div>
     </div>
+  );
+}
+
+const stepTitles = ["Service Identity & Runtime Application", "Source & Start Command", "Persistent Storage & Private Network & Environment variables", "Compute scale"];
+
+/** One step of the page: its title, then its sections while open, or a summary once filled in. */
+function Step({ index, open, reached, problems, summaries, onOpen, children }: { index: number; open: number; reached: number; problems: string[]; summaries: string[]; onOpen: (index: number) => void; children: React.ReactNode }) {
+  const isOpen = open === index;
+  const done = index < reached && !problems[index];
+  // A step can be opened when it has been reached and every step before it is filled in.
+  const openable = !isOpen && index <= reached && problems.slice(0, index).every((p) => !p);
+  const last = index === stepTitles.length - 1;
+  return (
+    <section id={`step-${index}`} className="flex min-w-0 scroll-mt-20 flex-col gap-5">
+      <button
+        type="button"
+        disabled={!openable}
+        aria-expanded={isOpen}
+        onClick={() => onOpen(index)}
+        className={cn("flex w-full min-w-0 items-center gap-3 border px-5 py-4 text-left transition-colors", isOpen ? "border-primary/40 bg-primary/5" : "bg-card", openable && "hover:bg-muted/40", !openable && !isOpen && "opacity-60")}
+      >
+        <span className={cn("flex size-6 shrink-0 items-center justify-center border", done ? "border-primary bg-primary text-primary-foreground" : isOpen ? "border-primary text-primary" : "text-muted-foreground")} aria-hidden="true">
+          {done ? <Check className="size-3.5" /> : <span className={cn("size-1.5", isOpen ? "bg-primary" : "bg-muted-foreground/50")} />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">{stepTitles[index]}</span>
+          {!isOpen && summaries[index] && index < reached && <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">{summaries[index]}</span>}
+        </span>
+        {openable && <span className="shrink-0 text-xs text-muted-foreground">Edit</span>}
+      </button>
+      {isOpen && (
+        <>
+          {children}
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            {!last && problems[index] && <span className="mr-auto text-sm text-muted-foreground">{problems[index]}</span>}
+            {index > 0 && <Button type="button" variant="outline" onClick={() => onOpen(index - 1)}><ArrowLeft /> Back</Button>}
+            {!last && <Button type="button" disabled={!!problems[index]} onClick={() => onOpen(index + 1)}>Next <ArrowRight /></Button>}
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 

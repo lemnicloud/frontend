@@ -27,6 +27,27 @@ const health: Record<CustomDomain["status"], Health> = {
 
 const live = (d: CustomDomain) => !!d.verified_at && !d.dns_failed_since;
 
+/** A service's custom domains as links, for its overview. One not ready yet says why instead. */
+export function CustomDomainLinks({ serviceId }: { serviceId: string }) {
+  const domains = useQuery({
+    queryKey: ["domains", serviceId],
+    queryFn: () => pb.collection("domains").getFullList<CustomDomain>({ filter: pb.filter("service = {:id}", { id: serviceId }), sort: "created" }),
+  });
+  const list = domains.data ?? [];
+  if (list.length === 0) return null;
+  return (
+    <ul className="grid gap-2">
+      {list.map((d) => (
+        <li key={d.id}>
+          {d.status === "ready"
+            ? <a href={`https://${d.hostname}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 border p-3 hover:bg-muted/40"><StatusDot health="ready" /><span className="min-w-0 flex-1 break-all font-mono text-xs">{d.hostname}</span><ExternalLink className="size-3.5 shrink-0 text-muted-foreground" /></a>
+            : <div className="flex items-center gap-2 border p-3"><StatusDot health={health[d.status]} /><span className="min-w-0 flex-1 break-all font-mono text-xs text-muted-foreground">{d.hostname}</span><span className="shrink-0 text-xs text-muted-foreground">{labels[d.status]}</span></div>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function ServiceDomains({ service, namespace, host }: { service: Service; namespace: Namespace; host: string }) {
   const cache = useQueryClient();
   const me = currentUser();

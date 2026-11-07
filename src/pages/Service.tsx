@@ -27,6 +27,7 @@ import { AttachVolume, DetachVolume, useVolumes, VolumeState, volumeUsage } from
 import { ServiceShell } from "@/components/service-shell";
 import { ServiceMonitoring } from "@/components/service-monitoring";
 import { RoutesCard } from "@/components/service-routes";
+import { CustomDomainLinks } from "@/components/service-domains";
 import { LazyCodeEditor } from "@/components/lazy-code-editor";
 import { LazyCodeDiff } from "@/components/lazy-code-diff";
 
@@ -185,9 +186,10 @@ export function ServicePage() {
         <TabsContent value="overview" className="flex min-w-0 flex-col gap-6 px-4 pb-4 sm:px-6 sm:pb-6">
           <div className="grid items-stretch gap-4 xl:grid-cols-3">
             <Card className="h-full min-w-0">
-              <CardHeader><CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />Connectivity</CardTitle><CardDescription>{host ? "Your service’s public address" : "How other services reach this application"}</CardDescription></CardHeader>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />Connectivity</CardTitle><CardDescription>{host ? "Your service’s public addresses" : "How other services reach this application"}</CardDescription></CardHeader>
               <CardContent className="flex flex-1 flex-col gap-4">
                 {host ? <a href={`https://${host}`} target="_blank" rel="noreferrer" className="flex items-start gap-2 border bg-muted/20 p-3 hover:bg-muted/40"><span className="min-w-0 flex-1 break-all font-mono text-xs leading-relaxed">{host}</span><ExternalLink className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" /></a> : <p className="border bg-muted/20 p-3 text-sm text-muted-foreground">{s.type === "private" ? network ? "Available inside its private network" : "Join a private network to connect to this service" : s.type === "web" ? "Public address is not available yet" : "This service runs without a public address"}</p>}
+                {s.type === "web" && <CustomDomainLinks serviceId={s.id} />}
                 {network && <Field label="Private hostname"><span className="break-all font-mono text-xs">{privateName(s.name, network.name)}{s.type === "private" ? `:${s.port}` : ""}</span></Field>}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs"><span className="capitalize text-muted-foreground">{s.type} service</span><Link to="/ns/$ns/services/$service/$tab" params={{ ns, service: s.name, tab: s.type === "web" ? "domains" : "settings" }} className="font-medium hover:underline">{s.type === "web" ? "Manage domains" : "Connection settings"} →</Link></div>
               </CardContent>
@@ -245,14 +247,22 @@ export function ServicePage() {
             <ScaleCard service={s} />
           </div>
           <section className="flex min-w-0 flex-col gap-4">
-            <div><h2 className="text-base font-medium">Connections</h2><p className="mt-1 text-sm text-muted-foreground">The data and private services your application depends on.</p></div>
+            <div><h2 className="text-base font-medium">Attached resources</h2><p className="mt-1 text-sm text-muted-foreground">Volumes and networks attached to this service.</p></div>
             <div className="grid items-stretch gap-5 xl:grid-cols-2">
               <VolumesCard ns={ns} service={s} />
               <NetworkCard ns={ns} service={s} />
             </div>
           </section>
-          {s.type === "web" && <RoutesCard service={s} namespace={namespace.data} host={host} />}
-          {s.type === "web" && <HttpCard service={s} />}
+          {s.type === "web" && (
+            <section className="flex min-w-0 flex-col gap-4">
+              <div><h2 className="text-base font-medium">Traffic</h2><p className="mt-1 text-sm text-muted-foreground">How requests reach your service.</p></div>
+              {/* Side by side when wide. With no edge configs, Public traffic renders nothing and Routes takes the row. */}
+              <div className="grid items-stretch gap-5 xl:grid-cols-2 [&>*:only-child]:col-span-full">
+                <RoutesCard service={s} namespace={namespace.data} host={host} />
+                <HttpCard service={s} />
+              </div>
+            </section>
+          )}
           <DangerZone ns={ns} service={s} />
         </TabsContent>
       </Tabs>
@@ -807,12 +817,12 @@ function HttpCard({ service }: { service: Service }) {
     save.mutate({ id, next });
   };
   return (
-    <Card className="min-w-0">
+    <Card className="h-full min-w-0">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />Public traffic</CardTitle><span className="text-xs text-muted-foreground">Changes save automatically</span></div>
         <CardDescription>Control how HTTP requests are handled before they reach your service.</CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-3 lg:grid-cols-3">
+      <CardContent className="grid gap-3 sm:grid-cols-2">
         {rows.map((c) => {
           const enabled = on.has(c.id);
           const pending = save.isPending && save.variables?.id === c.id;
@@ -935,8 +945,7 @@ function VolumesCard({ ns, service }: { ns: string; service: Service }) {
           <p className="text-sm text-muted-foreground">No volumes attached.</p>
         )}
       </CardContent>
-      <CardFooter className="mt-auto flex-wrap justify-between gap-3 border-t">
-        <span className="text-xs text-muted-foreground">{attached.length} {attached.length === 1 ? "volume" : "volumes"} attached</span>
+      <CardFooter className="mt-auto flex-wrap justify-end gap-3 border-t">
         <Tooltip>
           <TooltipTrigger asChild>
             <span>

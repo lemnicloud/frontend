@@ -493,7 +493,7 @@ export function BuildVariables({ rows, onChange }: { rows: EnvRow[]; onChange: (
       </button>
       {open && (
         <>
-          <p className="text-xs leading-relaxed text-muted-foreground">Only available while building, never to your running service. Use them for tokens a build needs.</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">Environment variables during the build phase.</p>
           <div className="mt-2"><EnvEditor rows={rows} onChange={onChange} stage="build" /></div>
         </>
       )}

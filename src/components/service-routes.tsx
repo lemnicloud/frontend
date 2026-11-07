@@ -67,7 +67,7 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
   // Longest first, the order they're matched in.
   const list = [...(routes.data ?? [])].sort((a, b) => b.path.length - a.path.length || a.path.localeCompare(b.path));
   return (
-    <Card className="min-w-0">
+    <Card className="h-full min-w-0">
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><Route className="size-4 text-primary" />Routes</CardTitle>
         <CardDescription>Send part of this service's traffic to another service in this namespace.</CardDescription>
