@@ -321,12 +321,15 @@ function DeployFlow() {
       frame = 0;
       const box = ref.current?.getBoundingClientRect();
       if (!box) return;
-      // The walk spans the next 75% of a screen of scrolling, a quarter of a screen per card, from
-      // where the cards come into view (their top at 85% of the screen), or from the top of the
-      // page when they already show there, so it always starts at Check out.
-      const top = box.top + window.scrollY;
-      const start = Math.max(0, top - window.innerHeight * 0.85);
-      const progress = (window.scrollY - start) / (window.innerHeight * 0.75);
+      // The walk runs while the cards move up the screen: from where they first show (85% down
+      // the screen, or wherever they sit at the top of the page if that's higher) to 20% down,
+      // so all three steps happen while they're in view, on a short screen or a tall one. At
+      // least 80px of scrolling per card, so a step is never skipped in one flick.
+      const h = window.innerHeight;
+      const pageTop = box.top + window.scrollY;
+      const from = Math.min(h * 0.85, pageTop);
+      const span = Math.max(steps.length * 80, from - h * 0.2);
+      const progress = (from - box.top) / span;
       setAt(Math.max(0, Math.min(steps.length - 1, Math.floor(progress * steps.length))));
     };
     const onScroll = () => {
