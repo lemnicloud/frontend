@@ -3,8 +3,21 @@ import ReactDOM from "react-dom/client";
 import { ThemeProvider } from "next-themes";
 import "@/styles/theme.css";
 import { LandingLead, LandingRest, VolumeSlider, reveal } from "@/pages/Landing";
+import { PixelScene } from "@/components/pixel-scene";
 
 const options = { attribute: "class", defaultTheme: "system", enableSystem: true, disableTransitionOnChange: true } as const;
+
+// The hero's pixel scene. The backend writes the sample hostname into data-host.
+const scene = document.getElementById("hero-scene");
+if (scene) {
+  ReactDOM.createRoot(scene).render(
+    <React.StrictMode>
+      <ThemeProvider {...options}>
+        <PixelScene cells={["web", "api", "worker", "postgres", "cron"]} caption={scene.dataset.host?.replace("<!-- angel-domain -->", "")} />
+      </ThemeProvider>
+    </React.StrictMode>,
+  );
+}
 
 const before = document.getElementById("landing-before");
 if (before) {

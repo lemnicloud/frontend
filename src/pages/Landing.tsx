@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Activity, ArrowRight, Cloud, Copy, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, Lock, Network, Package, Rocket, Route, ScrollText, Search, Workflow } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { PeekingHouse, PixelMascot, PixelPuff, poseHeight, type Pose } from "@/components/pixel-scene";
 import { formatCredits, formatCreditsTrimmed } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import freebsdLogo from "@/assets/freebsd.svg";
@@ -10,19 +11,19 @@ import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
 // The landing page around landing.html's header, hero and sizes: LandingLead renders between
 // the hero and the sizes, LandingRest after them.
 
-const steps: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: GitBranch, title: "Check out", body: "angelcloud fetches your repository and checks out the branch or tag you choose." },
-  { icon: Hammer, title: "Build", body: "Your build script runs if you have one. If it fails, the release that's running keeps serving." },
-  { icon: Rocket, title: "Roll out", body: "New copies start on the new release, and each old one stops once its replacement is healthy." },
+const steps: { icon: LucideIcon; title: string; body: string; pose: Pose }[] = [
+  { icon: GitBranch, pose: "branch", title: "Check out", body: "angelcloud fetches your repository and checks out the branch or tag you choose." },
+  { icon: Hammer, pose: "hardhat", title: "Build", body: "Your build script runs if you have one. If it fails, the release that's running keeps serving." },
+  { icon: Rocket, pose: "rain", title: "Roll out", body: "New copies start on the new release, and each old one stops once its replacement is healthy." },
 ];
 
-const features: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: KeyRound, title: "Environment variables", body: "Set configuration and secrets in one place. Secret values can't be read back, and saving rolls out a new release." },
-  { icon: Copy, title: "Scale out or up", body: "Run more copies of a service, or move it to a bigger size. Traffic is balanced across the copies." },
-  { icon: HardDrive, title: "Volumes", body: "Attach a disk at a path like /srv/data, or turn on S3 to reach your files from anywhere. Your data is encrypted, and outlives deploys, restarts and the service itself." },
-  { icon: Network, title: "Private networks", body: "Connect services by names like api.backend.internal, and keep databases off the public internet." },
-  { icon: Workflow, title: "Workers", body: "Leave the port empty and a service runs in the background, with no public URL." },
-  { icon: Package, title: "Ready-made apps", body: "Start a database like PostgreSQL without a repository, kept private to its network." },
+const features: { icon: LucideIcon; title: string; body: string; pose: Pose }[] = [
+  { icon: KeyRound, pose: "lock", title: "Environment variables", body: "Set configuration and secrets in one place. Secret values can't be read back, and saving rolls out a new release." },
+  { icon: Copy, pose: "scale", title: "Scale out or up", body: "Run more copies of a service, or move it to a bigger size. Traffic is balanced across the copies." },
+  { icon: HardDrive, pose: "drive", title: "Volumes", body: "Attach a disk at a path like /srv/data, or turn on S3 to reach your files from anywhere. Your data is encrypted, and outlives deploys, restarts and the service itself." },
+  { icon: Network, pose: "network", title: "Private networks", body: "Connect services by names like api.backend.internal, and keep databases off the public internet." },
+  { icon: Workflow, pose: "sleep", title: "Workers", body: "Leave the port empty and a service runs in the background, with no public URL." },
+  { icon: Package, pose: "database", title: "Ready-made apps", body: "Start a database like PostgreSQL without a repository, kept private to its network." },
 ];
 
 // Sections below the hero rise as they scroll into view (see theme.css). Only script marks
@@ -52,7 +53,7 @@ export function reveal(el: Element | null, delay = 0) {
 function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: string; children?: React.ReactNode }) {
   return (
     <div ref={(el) => reveal(el)} className="max-w-2xl">
-      <p className="text-sm font-medium text-primary">{eyebrow}</p>
+      <p className="flex items-center gap-2 text-sm font-medium text-primary"><PixelPuff className="h-1.5 w-auto shrink-0 opacity-70" />{eyebrow}</p>
       <h2 className="mt-2 text-3xl">{title}</h2>
       {children && <p className="mt-3 text-muted-foreground">{children}</p>}
     </div>
@@ -90,6 +91,20 @@ type StorageKind = keyof typeof storageKinds;
 
 function perGBMonth(perMBHour: number) {
   return perMBHour > 0 ? `$${formatCreditsTrimmed(GB * perMBHour * 24 * 30)}/GB/month` : "Free";
+}
+
+/**
+ * The mascot grows with the data stored: twice its size at 512 MB, three times at 10 GB, and at
+ * 100 GB a storm cloud, raining. Sizes are whole multiples of a pixel, so it stays crisp.
+ */
+function VolumeMascot({ stop }: { stop: number }) {
+  const scale = stop < 3 ? 1 : stop < 7 ? 2 : 3;
+  const pose: Pose = stop === storedStops.length - 1 ? "rain" : "plain";
+  return (
+    <div className="flex h-44 items-end justify-center overflow-hidden border-b bg-muted/10 pb-4" aria-hidden>
+      <PixelMascot key={scale} pose={pose} className="pixel-grow w-auto" style={{ height: poseHeight(pose) * 3 * scale }} />
+    </div>
+  );
 }
 
 /** The landing's volume price as a slider over the data stored, with a switch between disk and S3.
@@ -210,6 +225,8 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
           </div>
           <span className="inline-flex shrink-0 items-center gap-1.5 border border-primary/20 bg-primary/5 px-2 py-1 text-xs text-primary"><Lock className="size-3" aria-hidden="true" />Encrypted</span>
         </div>
+
+        <VolumeMascot stop={stop} />
 
         <div className="grid items-center gap-5 px-5 py-8 sm:grid-cols-[1fr_auto_1fr] sm:px-6 sm:py-10">
           <div className="min-w-0 border bg-muted/20 p-5">
@@ -356,6 +373,57 @@ function RoutesIllustration() {
   );
 }
 
+/**
+ * The three deploy steps, with the mascot walking across them as the section scrolls by: it holds
+ * a branch over Check out, wears a hard hat over Build and rains over Roll out. On a narrow screen
+ * the cards stack, and each shows its pose in its own corner instead.
+ */
+function DeployFlow() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const box = ref.current?.getBoundingClientRect();
+      if (!box) return;
+      // How far the cards have moved up the screen, from 85% of its height to 30%.
+      const progress = (window.innerHeight * 0.85 - box.top) / (window.innerHeight * 0.55);
+      setAt(Math.max(0, Math.min(steps.length - 1, Math.floor(progress * steps.length))));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return (
+    <div ref={ref} className="min-w-0">
+      <div className="relative hidden h-20 sm:block" aria-hidden>
+        <div className="pixel-glide absolute bottom-0 -translate-x-1/2" style={{ left: `${((at + 0.5) / steps.length) * 100}%`, transitionProperty: "left" }}>
+          <PixelMascot pose={steps[at].pose} className="w-auto" style={{ height: poseHeight(steps[at].pose) * 3 }} />
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {steps.map((step, i) => (
+          <article key={step.title} className={cn("relative border bg-card p-5 transition-colors", i === at && "sm:border-primary/50")}>
+            <div className="flex items-center justify-between"><IconTile icon={step.icon} /><span className="font-mono text-xs text-muted-foreground">0{i + 1}</span></div>
+            <PixelMascot pose={step.pose} className="absolute top-3 right-12 w-auto sm:hidden" style={{ height: poseHeight(step.pose) * 2 }} />
+            <h3 className="mt-5 font-medium">{step.title}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function LandingLead() {
   return (
     <>
@@ -363,9 +431,7 @@ export function LandingLead() {
         <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
           <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
             <SectionHeading eyebrow="The deployment flow" title="From commit to serving traffic.">Keep your workflow. We handle the build and rollout.</SectionHeading>
-            <div className="grid gap-4 sm:grid-cols-3">
-              {steps.map((step, i) => <article key={step.title} className="border bg-card p-5"><div className="flex items-center justify-between"><IconTile icon={step.icon} /><span className="font-mono text-xs text-muted-foreground">0{i + 1}</span></div><h3 className="mt-5 font-medium">{step.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.body}</p></article>)}
-            </div>
+            <DeployFlow />
           </div>
         </div>
       </section>
@@ -373,7 +439,7 @@ export function LandingLead() {
         <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
           <SectionHeading eyebrow="One platform" title="Build the whole application.">The web service is just the beginning. Connect the rest without leaving your project.</SectionHeading>
           <div className="mt-8 grid border bg-card sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((feature) => <article key={feature.title} className="border-b border-r p-6"><IconTile icon={feature.icon} /><h3 className="mt-5 font-medium">{feature.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.body}</p></article>)}
+            {features.map((feature) => <article key={feature.title} className="group relative border-b border-r p-6"><PixelMascot pose={feature.pose} hop className="absolute top-3 right-5 w-auto" style={{ height: poseHeight(feature.pose, true) * 3 }} /><IconTile icon={feature.icon} /><h3 className="mt-5 font-medium">{feature.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.body}</p></article>)}
           </div>
         </div>
       </section>
@@ -409,11 +475,11 @@ export function LandingRest() {
       <section id="freebsd" className="scroll-mt-14 border-b">
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-6 py-16 md:grid-cols-2">
           <div><SectionHeading eyebrow="FreeBSD underneath" title="A separate space for every service.">Each service runs in its own jail, with its own files and network address. Source code is mounted read-only; persistent data belongs on attached ZFS volumes.</SectionHeading><a href="https://www.freebsd.org/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Meet FreeBSD <ArrowRight className="size-4" /></a></div>
-          <div className="flex flex-col gap-6 border bg-muted/20 p-8"><img src={freebsdLogo} alt="FreeBSD" className="h-14 w-auto self-start dark:hidden" /><img src={freebsdLogoOnDark} alt="FreeBSD" className="hidden h-14 w-auto self-start dark:block" /><div className="grid grid-cols-3 gap-3">{["web", "worker", "database"].map((name) => <div key={name} className="min-w-0 border bg-background p-3"><Package className="size-4 text-primary" /><p className="mt-3 truncate font-mono text-xs">{name}</p><p className="mt-1 text-xs text-muted-foreground">Own jail</p></div>)}</div><p className="text-xs text-muted-foreground">Isolated services. Explicit connections. Persistent volumes.</p></div>
+          <div className="flex flex-col gap-6 border bg-muted/20 p-8"><img src={freebsdLogo} alt="FreeBSD" className="h-14 w-auto self-start dark:hidden" /><img src={freebsdLogoOnDark} alt="FreeBSD" className="hidden h-14 w-auto self-start dark:block" /><div className="grid grid-cols-3 gap-3">{["web", "worker", "database"].map((name) => <div key={name} className="min-w-0 border bg-background p-3"><PeekingHouse delay={["web", "worker", "database"].indexOf(name) * 1.6} className="w-auto" style={{ height: 17 * 3 }} /><p className="mt-3 truncate font-mono text-xs">{name}</p><p className="mt-1 text-xs text-muted-foreground">Own jail</p></div>)}</div><p className="text-xs text-muted-foreground">Isolated services. Explicit connections. Persistent volumes.</p></div>
         </div>
       </section>
-      <section className="border-b bg-primary/5">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-8 px-6 py-16"><div><h2 className="text-3xl font-medium tracking-tight sm:text-4xl">Your next project starts here.</h2><p className="mt-3 text-muted-foreground">Bring a repository, a source file, or a database to run.</p></div><a href="/app/login#signup" className="pixel-corners inline-flex h-11 items-center gap-3 bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/85">Start building <ArrowRight className="size-4" /></a></div>
+      <section className="hop-on-link border-b bg-primary/5">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-8 px-6 py-16"><div className="flex items-center gap-6"><PixelMascot pose="wave" hop className="hidden h-24 w-auto shrink-0 sm:block" /><div><h2 className="text-3xl font-medium tracking-tight sm:text-4xl">Your next project starts here.</h2><p className="mt-3 text-muted-foreground">Bring a repository, a source file, or a database to run.</p></div></div><a href="/app/login#signup" className="pixel-corners inline-flex h-11 items-center gap-3 bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/85">Start building <ArrowRight className="size-4" /></a></div>
       </section>
       <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-xs text-muted-foreground"><a href="/" className="flex items-center gap-2 text-sm font-semibold text-foreground"><Logo className="h-5 w-auto" />angelcloud</a><nav className="flex gap-6" aria-label="Footer"><a href="#sizes" className="hover:text-foreground">Pricing</a><a href="/app" className="hover:text-foreground">Console</a><a href="https://www.freebsd.org/" className="hover:text-foreground">FreeBSD</a></nav></footer>
     </>

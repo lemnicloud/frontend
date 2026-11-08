@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff, GitBranch, KeyRound, Loader2, Shiel
 import { pb } from "@/lib/pb";
 import { toSlug } from "@/lib/format";
 import { Logo } from "@/components/logo";
+import { PixelScene } from "@/components/pixel-scene";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +23,12 @@ export function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [passwordFocused, setPasswordFocused] = useState(false);
+  // The mascot shuts its eyes while a password is typed (and peeks if it's shown), shakes its head
+  // when signing in fails, and squints happily for a moment when it works.
+  const [shakes, setShakes] = useState(0);
+  const [welcomed, setWelcomed] = useState(false);
+  const eyes = welcomed ? "happy" : passwordFocused && !showPassword ? "shut" : undefined;
   const [handle, setHandle] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -40,11 +47,14 @@ export function Login() {
         await pb.collection("users").create({ email, password, passwordConfirm: password, handle, name: fullName });
       }
       await pb.collection("users").authWithPassword(email, password);
+      setWelcomed(true);
+      await new Promise((done) => setTimeout(done, 450));
       navigate({ to: "/" });
     } catch (err: any) {
       const data = err?.response?.data ?? {};
       const field = Object.keys(data)[0];
       setError(field ? `${field}: ${data[field].message}` : err?.message ?? "Something went wrong.");
+      setShakes((n) => n + 1);
     } finally {
       setBusy(false);
     }
@@ -68,9 +78,8 @@ export function Login() {
           <div className="my-auto flex w-full max-w-xl flex-col gap-10 self-center">
             <div><h1 className="text-5xl font-medium leading-[1.06] tracking-tight xl:text-6xl"><span className="freebsd-wordmark">FreeBSD</span> platform<br /><span className="text-primary">for your apps.</span></h1><p className="mt-5 max-w-md text-lg leading-relaxed text-muted-foreground">Apps, workers, and databases. One console to deploy your code and keep it running.</p></div>
             <div className="border bg-background p-5">
-              <div className="flex items-center justify-between gap-3 border-b pb-3"><span className="font-mono text-xs">your-project</span><span className="text-xs text-muted-foreground">Deployment example</span></div>
-              <div className="mt-5 flex items-center gap-3"><span className="flex size-9 shrink-0 items-center justify-center border bg-primary/5 text-primary"><GitBranch className="size-4" /></span><div className="min-w-0"><p className="font-mono text-sm">main → production</p><p className="mt-1 text-xs text-muted-foreground">Source. Build. Release.</p></div><ArrowRight className="ml-auto size-4 text-primary" /></div>
-              <div className="mt-5 grid grid-cols-3 divide-x border bg-muted/20">{["Web app", "Worker", "Database"].map((label) => <div key={label} className="min-w-0 px-2 py-3 text-center text-xs"><span className="mr-1.5 inline-block size-1.5 bg-primary" aria-hidden />{label}</div>)}</div>
+              <div className="mb-4 flex items-center justify-between gap-3 border-b pb-3"><span className="font-mono text-xs">your-project</span><span className="text-xs text-muted-foreground">Deployment example</span></div>
+              <PixelScene cells={["web", "api", "worker", "db"]} caption="main → production" eyes={eyes} shake={shakes} />
             </div>
             <ul className="grid gap-4">{points.map(({ icon: Icon, text }) => <li key={text} className="flex items-center gap-3 text-sm text-muted-foreground"><Icon className="size-4 shrink-0 text-primary" />{text}</li>)}</ul>
           </div>
@@ -88,7 +97,7 @@ export function Login() {
                 {mode === "signup" && <div className="grid gap-2"><Label htmlFor="name">Full name</Label><Input id="name" className="h-11" autoComplete="name" placeholder="Your name" required maxLength={255} value={name} onChange={(e) => setName(e.target.value)} /></div>}
                 <div className="grid gap-2"><Label htmlFor="email">Email address</Label><Input id="email" type="email" className="h-11" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
                 {mode === "signup" && <div className="grid gap-2"><Label htmlFor="handle">Handle</Label><div className="relative"><span className="pointer-events-none absolute inset-y-0 left-3 flex items-center font-mono text-sm text-muted-foreground">@</span><Input id="handle" className="h-11 pl-8 font-mono" required maxLength={24} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={handle} onChange={(e) => setHandle(toSlug(e.target.value))} placeholder="your-handle" aria-describedby="handle-help" /></div><p id="handle-help" className="text-xs leading-relaxed text-muted-foreground">Your personal namespace. Up to 24 lowercase letters, digits, and dashes.</p></div>}
-                <div className="grid gap-2"><Label htmlFor="password">Password</Label><div className="relative"><Input id="password" type={showPassword ? "text" : "password"} className="h-11 pr-12" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby={mode === "signup" ? "password-help" : undefined} /><Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1.5 size-8" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</Button></div>{mode === "signup" && <p id="password-help" className="text-xs text-muted-foreground">Use at least 8 characters.</p>}</div>
+                <div className="grid gap-2"><Label htmlFor="password">Password</Label><div className="relative"><Input id="password" type={showPassword ? "text" : "password"} className="h-11 pr-12" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} onFocus={() => setPasswordFocused(true)} onBlur={() => setPasswordFocused(false)} aria-describedby={mode === "signup" ? "password-help" : undefined} /><Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1.5 size-8" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</Button></div>{mode === "signup" && <p id="password-help" className="text-xs text-muted-foreground">Use at least 8 characters.</p>}</div>
                 {error && <p role="alert" className="border border-destructive/30 bg-destructive/5 px-3 py-3 text-sm text-destructive">{error}</p>}
                 <Button type="submit" size="lg" className="mt-1 h-11 w-full" disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : null}{mode === "login" ? "Sign in to console" : "Create account"}{!busy && <ArrowRight className="size-4" />}</Button>
               </fieldset>
