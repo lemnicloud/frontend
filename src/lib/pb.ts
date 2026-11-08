@@ -205,6 +205,8 @@ export interface PlatformInfo {
   namespace_creation: boolean;
   /** The Grafana host behind the Monitoring tab, or "" when monitoring isn't set up. */
   monitoring_url: string;
+  /** Upload files larger than this in parts of this many MB; 0 sends each file in one request. */
+  file_upload_chunk_mb?: number;
 }
 
 /** A namespace's limits, set by operators. An absent one is no limit. */

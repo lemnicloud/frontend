@@ -24,12 +24,13 @@ import {
   Save,
   Trash2,
   Upload,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { pb, currentUser, type MemberInfo } from "@/lib/pb";
+import { measure, UploadTray, type Transfer } from "@/components/upload-tray";
 import { useNamespace } from "@/pages/Overview";
 import { useVolumes } from "@/pages/Volumes";
+import { usePlatformInfo } from "@/components/service-controls";
 import { LazyCodeEditor } from "@/components/lazy-code-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,13 +85,6 @@ type Request = {
   desc?: boolean;
   page?: number;
 };
-type Transfer = {
-  id: number;
-  name: string;
-  progress: number;
-  state: string;
-  xhr?: XMLHttpRequest;
-};
 type Action = "create" | "mkdir" | "rename" | "copy" | "move" | "delete";
 const join = (directory: string, name: string) =>
   directory ? `${directory}/${name}` : name;
@@ -144,6 +138,8 @@ export function VolumeFiles() {
   const namespace = useNamespace(ns);
   const volumes = useVolumes(namespace.data?.id);
   const volume = volumes.data?.find((v) => v.name === volumeName);
+  const info = usePlatformInfo();
+  const chunkBytes = (info.data?.file_upload_chunk_mb ?? 0) * 1024 * 1024;
   const members = useQuery({
     queryKey: ["members", namespace.data?.id],
     enabled: !!namespace.data?.id,
@@ -451,7 +447,136 @@ export function VolumeFiles() {
       }
     }
   }
+  /** Uploads one file, in parts when the platform sets a chunk size and the file is larger. */
   function uploadOne(
+    file: globalThis.File,
+    replace: boolean,
+    id: number,
+    targetDirectory: string,
+  ): Promise<number> {
+    return chunkBytes > 0 && file.size > chunkBytes
+      ? uploadChunked(file, replace, id, targetDirectory)
+      : uploadWhole(file, replace, id, targetDirectory);
+  }
+  /**
+   * Sends a file in parts of chunkBytes, each its own request, so a proxy that caps the size of
+   * one request lets it through. Starts an upload, sends the parts in order (a part that fails
+   * on the network or with a server error is tried twice more), then completes it. Cancelling or
+   * failing drops the upload and its parts. Resolves with the status that ended it, as
+   * uploadWhole does: 409 when the name is taken and replace wasn't asked for.
+   */
+  async function uploadChunked(
+    file: globalThis.File,
+    replace: boolean,
+    id: number,
+    targetDirectory: string,
+  ): Promise<number> {
+    const path = join(targetDirectory, file.name);
+    const base = `/api/volumes/${volume!.id}/files/uploads`;
+    const headers = { Authorization: pb.authStore.token, "Content-Type": "application/json" };
+    const update = (patch: Partial<Transfer>) =>
+      setTransfers((rows) => rows.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+    const finish = (state: string) => update({ state, xhr: undefined, finishedAt: performance.now() });
+    const message = async (res: Response, fallback: string) => {
+      try {
+        return (await res.json()).message || fallback;
+      } catch {
+        return fallback;
+      }
+    };
+    update({ state: "Uploading", loaded: 0, speed: 0, samples: [], startedAt: performance.now(), measuredAt: undefined, measuredLoaded: undefined, finishedAt: undefined });
+
+    let start: Response;
+    try {
+      start = await fetch(base, { method: "POST", headers, body: JSON.stringify({ path, replace }) });
+    } catch {
+      finish("Connection lost. Refresh before retrying.");
+      return 0;
+    }
+    if (start.status === 409) return 409;
+    if (!start.ok) {
+      finish(await message(start, "Upload failed; refresh before retrying."));
+      return start.status;
+    }
+    const { upload_id: upload } = await start.json();
+    const drop = () => fetch(`${base}/${upload}?path=${encodeURIComponent(path)}`, { method: "DELETE", headers }).catch(() => undefined);
+
+    // One part over XHR, for its progress. aborted means the user cancelled.
+    const sendPart = (blob: Blob, number: number, before: number) =>
+      new Promise<{ status: number; etag?: string; error?: string; aborted?: boolean }>((resolve) => {
+        const xhr = new XMLHttpRequest();
+        activeUploads.current.add(xhr);
+        xhr.open("PUT", `${base}/${upload}/parts/${number}?path=${encodeURIComponent(path)}`);
+        xhr.setRequestHeader("Authorization", pb.authStore.token);
+        xhr.setRequestHeader("Content-Type", "application/octet-stream");
+        update({ xhr });
+        xhr.upload.onprogress = (e) =>
+          setTransfers((rows) => rows.map((t) => (t.id === id ? { ...t, ...measure(t, before + e.loaded) } : t)));
+        const done = (result: { status: number; etag?: string; error?: string; aborted?: boolean }) => {
+          activeUploads.current.delete(xhr);
+          resolve(result);
+        };
+        xhr.onload = () => {
+          let body: { etag?: string; message?: string } = {};
+          try {
+            body = JSON.parse(xhr.responseText);
+          } catch {}
+          done({ status: xhr.status, etag: body.etag, error: body.message });
+        };
+        xhr.onerror = () => done({ status: 0 });
+        xhr.onabort = () => done({ status: 0, aborted: true });
+        xhr.send(blob);
+      });
+
+    const parts: { number: number; etag: string }[] = [];
+    for (let offset = 0, number = 1; offset < file.size; offset += chunkBytes, number++) {
+      if (stopUploads.current) {
+        await drop();
+        finish("Cancelled");
+        return 0;
+      }
+      const blob = file.slice(offset, offset + chunkBytes);
+      for (let attempt = 0; ; attempt++) {
+        const res = await sendPart(blob, number, offset);
+        if (res.aborted) {
+          await drop();
+          finish("Cancelled");
+          return 0;
+        }
+        if (res.status >= 200 && res.status < 300 && res.etag) {
+          parts.push({ number, etag: res.etag });
+          break;
+        }
+        const retry = res.status === 0 || res.status === 429 || res.status >= 500;
+        if (retry && attempt < 2) {
+          await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+          continue;
+        }
+        await drop();
+        finish(res.error || (res.status === 0 ? "Connection lost. Refresh before retrying." : "Upload failed; refresh before retrying."));
+        return res.status;
+      }
+    }
+
+    // Every byte is there; the runner joins the parts.
+    update({ loaded: file.size, xhr: undefined });
+    let complete: Response;
+    try {
+      complete = await fetch(`${base}/${upload}/complete`, { method: "POST", headers, body: JSON.stringify({ path, replace, parts }) });
+    } catch {
+      finish("Connection lost. Refresh before retrying.");
+      return 0;
+    }
+    if (!complete.ok) {
+      await drop();
+      if (complete.status === 409) return 409;
+      finish(await message(complete, "Upload failed; refresh before retrying."));
+      return complete.status;
+    }
+    finish("Completed");
+    return 200;
+  }
+  function uploadWhole(
     file: globalThis.File,
     replace: boolean,
     id: number,
@@ -470,23 +595,22 @@ export function VolumeFiles() {
         setTransfers((rows) =>
           rows.map((t) => (t.id === id ? { ...t, ...patch } : t)),
         );
-      update({ xhr, state: "Uploading" });
+      // A replace after a conflict starts the measurements over.
+      update({ xhr, state: "Uploading", loaded: 0, speed: 0, samples: [], startedAt: performance.now(), measuredAt: undefined, measuredLoaded: undefined, finishedAt: undefined });
       xhr.upload.onprogress = (e) =>
-        update({
-          progress: e.lengthComputable
-            ? Math.round((e.loaded / e.total) * 100)
-            : 0,
-        });
+        setTransfers((rows) =>
+          rows.map((t) => (t.id === id ? { ...t, ...measure(t, e.loaded) } : t)),
+        );
       xhr.onload = () => {
         activeUploads.current.delete(xhr);
         if (xhr.status >= 200 && xhr.status < 300)
-          update({ progress: 100, state: "Completed", xhr: undefined });
+          update({ loaded: file.size, state: "Completed", xhr: undefined, finishedAt: performance.now() });
         else if (xhr.status !== 409) {
           let message = "Upload failed; refresh before retrying.";
           try {
             message = JSON.parse(xhr.responseText).message || message;
           } catch {}
-          update({ state: message, xhr: undefined });
+          update({ state: message, xhr: undefined, finishedAt: performance.now() });
         }
         resolve(xhr.status);
       };
@@ -511,13 +635,17 @@ export function VolumeFiles() {
     const targetDirectory = directory;
     stopUploads.current = false;
     setBusy(true);
-    for (const file of Array.from(files)) {
-      if (stopUploads.current) break;
-      const id = ++transferID.current;
-      setTransfers((rows) => [
-        ...rows,
-        { id, name: file.name, progress: 0, state: "Uploading" },
-      ]);
+    // Every chosen file shows at once, queued, and they upload one after another.
+    const queue = Array.from(files).map((file) => ({ file, id: ++transferID.current }));
+    setTransfers((rows) => [
+      ...rows,
+      ...queue.map(({ file, id }): Transfer => ({ id, name: file.name, size: file.size, loaded: 0, state: "Queued", speed: 0, samples: [] })),
+    ]);
+    for (const { file, id } of queue) {
+      if (stopUploads.current) {
+        setTransfers((rows) => rows.map((t) => (t.id === id && t.state === "Queued" ? { ...t, state: "Cancelled" } : t)));
+        continue;
+      }
       const status = await uploadOne(file, false, id, targetDirectory);
       if (status === 409) {
         if (
@@ -1011,49 +1139,14 @@ export function VolumeFiles() {
         </div>
       )}
       {!!transfers.length && (
-        <section className="border p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-medium">Uploads</h2>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() =>
-                setTransfers((rows) =>
-                  rows.filter((t) => t.state === "Uploading"),
-                )
-              }
-            >
-              Clear finished
-            </Button>
-          </div>
-          {transfers.map((transfer) => (
-            <div
-              key={transfer.id}
-              className="flex flex-wrap items-center gap-3 border-t py-3 text-xs"
-            >
-              <span className="min-w-0 flex-1 break-all font-mono">
-                {transfer.name}
-              </span>
-              <span>
-                {transfer.state === "Uploading"
-                  ? transfer.progress === 100
-                    ? "Finishing…"
-                    : `${transfer.progress}%`
-                  : transfer.state}
-              </span>
-              {transfer.state === "Uploading" && (
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Cancel ${transfer.name}`}
-                  onClick={() => transfer.xhr?.abort()}
-                >
-                  <X className="size-3" />
-                </Button>
-              )}
-            </div>
-          ))}
-        </section>
+        <UploadTray
+          transfers={transfers}
+          onClearFinished={() =>
+            setTransfers((rows) =>
+              rows.filter((t) => t.state === "Uploading" || t.state === "Queued"),
+            )
+          }
+        />
       )}
       <Dialog
         open={!!action}
