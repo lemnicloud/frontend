@@ -90,10 +90,6 @@ const storageKinds = {
 } as const;
 type StorageKind = keyof typeof storageKinds;
 
-function perGBMonth(perMBHour: number) {
-  return perMBHour > 0 ? `$${formatCreditsTrimmed(GB * perMBHour * 24 * 30)}/GB/month` : "Free";
-}
-
 /**
  * The mascot grows with the data stored: twice its size at 512 MB, three times at 10 GB, and at
  * 100 GB a storm cloud, raining. Sizes are whole multiples of a pixel, so it stays crisp.
@@ -206,11 +202,6 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
         {perMBHour > 0 && (
           <p className="mt-1 text-xs text-muted-foreground">
             ${formatCreditsTrimmed(GB * perMBHour * 24 * 30)}/GB/month · ${formatCreditsTrimmed(GB * perMBHour)}/GB/hour, counted by the MB
-          </p>
-        )}
-        {priced && (
-          <p className="mt-1 text-xs text-muted-foreground">
-            {kind === "s3" ? "Disk" : "S3"}: {perGBMonth(kind === "s3" ? diskPerMBHour : s3PerMBHour)}
           </p>
         )}
       </div>
