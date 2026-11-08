@@ -161,7 +161,7 @@ function Deliveries({ serviceId, webhookId }: { serviceId: string; webhookId: st
 }
 
 /** The form that adds a webhook: a provider, and a name to tell it apart from the others. */
-function AddWebhook({ pending, onAdd, onCancel }: { pending: boolean; onAdd: (kind: WebhookKind, name: string) => void; onCancel?: () => void }) {
+function AddWebhook({ pending, onAdd, onCancel }: { pending: boolean; onAdd: (kind: WebhookKind, name: string) => void; onCancel: () => void }) {
   const [kind, setKind] = useState<WebhookKind>("github");
   const [name, setName] = useState("");
   return (
@@ -172,7 +172,7 @@ function AddWebhook({ pending, onAdd, onCancel }: { pending: boolean; onAdd: (ki
         <Input id="webhook-name" className="bg-background sm:max-w-sm" value={name} maxLength={64} onChange={(e) => setName(e.target.value)} placeholder={`${kindLabel(kind)} mirror`} />
       </div>
       <div className="flex flex-wrap justify-end gap-2">
-        {onCancel && <Button type="button" variant="ghost" size="sm" onClick={onCancel}><X /> Cancel</Button>}
+        <Button type="button" variant="ghost" size="sm" onClick={onCancel}><X /> Cancel</Button>
         <Button type="submit" size="sm" disabled={pending}>{pending && <Loader2 className="animate-spin" />} Create webhook</Button>
       </div>
     </form>
@@ -303,7 +303,7 @@ export function WebhookCard({ service }: { service: Service }) {
           <CardTitle className="flex items-center gap-2"><Webhook className="size-4 text-primary" />Deploy webhooks</CardTitle>
           <CardDescription className="mt-1.5">Deploy this service automatically when <span className="font-mono">{service.ref}</span> is pushed.</CardDescription>
         </div>
-        {canManage && list.length > 0 && !adding && <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Plus /> Add webhook</Button>}
+        {canManage && webhooks.isSuccess && !adding && <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Plus /> Add webhook</Button>}
       </CardHeader>
       <CardContent className="grid min-w-0 gap-3">
         {webhooks.isError ? (
@@ -315,10 +315,10 @@ export function WebhookCard({ service }: { service: Service }) {
                 {list.map((w) => <WebhookItem key={w.id} service={service} webhook={w} canManage={canManage} onRevealed={reveal} />)}
               </ul>
             )}
-            {canManage && (list.length === 0 || adding) && (
-              <AddWebhook pending={create.isPending} onAdd={(kind, name) => create.mutate({ kind, name })} onCancel={list.length > 0 ? () => setAdding(false) : undefined} />
+            {canManage && adding && (
+              <AddWebhook pending={create.isPending} onAdd={(kind, name) => create.mutate({ kind, name })} onCancel={() => setAdding(false)} />
             )}
-            {!canManage && list.length === 0 && <p className="text-sm text-muted-foreground">No webhooks are set up. Members who edit services can add them.</p>}
+            {list.length === 0 && !adding && <p className="text-sm text-muted-foreground">{canManage ? "No webhooks yet." : "No webhooks are set up. Members who edit services can add them."}</p>}
           </>
         )}
       </CardContent>
