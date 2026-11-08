@@ -42,7 +42,7 @@ interface WebhookDelivery {
 const kinds: { value: WebhookKind; label: string; explain: string }[] = [
   { value: "github", label: "GitHub", explain: "Deploys the exact commit pushed." },
   { value: "gitlab", label: "GitLab", explain: "Deploys the exact commit pushed." },
-  { value: "gitea", label: "Gitea", explain: "Also Forgejo. Deploys the exact commit pushed." },
+  { value: "gitea", label: "Gitea", explain: "Also its forks. Deploys the exact commit pushed." },
   { value: "generic", label: "Generic", explain: "Any tool. Deploys the latest commit on the branch." },
 ];
 const kindLabel = (kind: WebhookKind) => kinds.find((k) => k.value === kind)?.label ?? kind;
