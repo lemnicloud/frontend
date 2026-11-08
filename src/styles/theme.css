@@ -191,6 +191,8 @@
   }
 }
 
+/* Buttons are found by .group/button, a class every Button has: a wrapper such as a tooltip
+   trigger replaces its data-slot, but keeps its classes and data-variant. */
 /* Pixel corners, after the logo: a 4px square cut from each corner of a button, a picture
    (namespace and account pictures) or an icon tile (service icons, list and empty-state
    tiles); .pixel-corners-sm cuts 2px, for a picture too small for 4px. Everything else keeps
@@ -225,12 +227,12 @@ html {
   );
 }
 
-[data-slot="button"]:not([data-variant="link"]),
+.group\/button:not([data-variant="link"]),
 .pixel-corners,
 .pixel-join {
   clip-path: var(--pixel-clip);
 }
-.pixel-join [data-slot="button"] {
+.pixel-join .group\/button {
   clip-path: none;
 }
 .pixel-corners.pixel-corners-sm,
@@ -241,19 +243,19 @@ html {
 /* The stroke is positioned against its box. In a layer, so a box that is already placed keeps
    its own position. */
 @layer components {
-  :is([data-slot="button"][data-variant="outline"], .pixel-corners.border, .pixel-join.border) {
+  :is(.group\/button[data-variant="outline"], .pixel-corners.border, .pixel-join.border) {
     position: relative;
   }
 }
 
-[data-slot="button"][data-variant="outline"],
+.group\/button[data-variant="outline"],
 .pixel-corners.border,
 .pixel-join.border {
   border-color: transparent;
   --pixel-stroke: var(--border);
 }
 
-[data-slot="button"][data-variant="outline"]::after,
+.group\/button[data-variant="outline"]::after,
 .pixel-corners.border::after,
 .pixel-join.border::after {
   content: "";
@@ -267,13 +269,13 @@ html {
   transition: background-color 120ms;
 }
 
-:is([data-slot="button"][data-variant="outline"], .pixel-corners.border, .pixel-join.border):hover,
-[data-slot="button"][data-variant="outline"][aria-expanded="true"] {
+:is(.group\/button[data-variant="outline"], .pixel-corners.border, .pixel-join.border):hover,
+.group\/button[data-variant="outline"][aria-expanded="true"] {
   --pixel-stroke: color-mix(in oklch, var(--foreground) 22%, transparent);
 }
 
 /* The clip would cut off a focus ring drawn outside a button, so keyboard focus is an inset outline. */
-:is([data-slot="button"], .pixel-corners):focus-visible {
+:is(.group\/button, .pixel-corners):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
   box-shadow: none;
