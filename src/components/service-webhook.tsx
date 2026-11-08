@@ -1,12 +1,15 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, RefreshCw, ShieldAlert, Trash2, Webhook } from "lucide-react";
+import { ChevronRight, Loader2, MoreHorizontal, Pencil, Plus, RefreshCw, ShieldAlert, Trash2, Webhook, X } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Service } from "@/lib/pb";
 import { shortSha, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -17,6 +20,7 @@ type WebhookKind = "github" | "gitlab" | "gitea" | "generic";
 
 interface ServiceWebhook {
   id: string;
+  name: string;
   kind: WebhookKind;
   url: string;
   created: string;
@@ -42,6 +46,7 @@ const kinds: { value: WebhookKind; label: string; explain: string }[] = [
   { value: "generic", label: "Generic", explain: "Any tool. Deploys the latest commit on the branch." },
 ];
 const kindLabel = (kind: WebhookKind) => kinds.find((k) => k.value === kind)?.label ?? kind;
+const webhookTitle = (w: ServiceWebhook) => w.name || kindLabel(w.kind);
 
 /** How to add the webhook on its provider. */
 function SetupHint({ kind, branch, url }: { kind: WebhookKind; branch: string; url: string }) {
@@ -69,7 +74,7 @@ function WebhookReveal({ webhook, rotated, branch, onDone }: { webhook: ServiceW
     <Dialog open={!!webhook} onOpenChange={(open) => { if (!open) onDone(); }}>
       <DialogContent className="sm:max-w-2xl" onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
-          <DialogTitle>{rotated ? "Your new secret" : `Your ${webhook ? kindLabel(webhook.kind) : ""} webhook is ready`}</DialogTitle>
+          <DialogTitle>{rotated ? `New secret for ${webhook ? webhookTitle(webhook) : ""}` : `Your ${webhook ? kindLabel(webhook.kind) : ""} webhook is ready`}</DialogTitle>
           <DialogDescription>{rotated ? "Replace the secret in your repository's webhook settings. The old one no longer works." : "Add it to your repository to deploy on every push."}</DialogDescription>
         </DialogHeader>
         <div className="flex items-start gap-2 border border-warning/50 bg-warning/10 p-3 text-xs">
@@ -128,7 +133,7 @@ const outcomeLabel: Record<WebhookDelivery["outcome"], string> = { deployed: "De
 function Deliveries({ serviceId, webhookId }: { serviceId: string; webhookId: string }) {
   const deliveries = useQuery({
     queryKey: ["webhook-deliveries", serviceId, webhookId],
-    queryFn: () => pb.send<WebhookDelivery[]>(`/api/services/${serviceId}/webhook/deliveries`, {}),
+    queryFn: () => pb.send<WebhookDelivery[]>(`/api/services/${serviceId}/webhooks/${webhookId}/deliveries`, {}),
     refetchInterval: 15000,
   });
   if (deliveries.isError) return <p className="text-sm text-muted-foreground">Couldn't load recent deliveries.</p>;
@@ -155,91 +160,169 @@ function Deliveries({ serviceId, webhookId }: { serviceId: string; webhookId: st
   );
 }
 
-/** A webhook that redeploys the service when its branch is pushed. */
-export function WebhookCard({ service }: { service: Service }) {
-  const { canManage } = useS3Credentials(service.namespace);
-  const cache = useQueryClient();
-  const key = ["webhook", service.id];
-  const webhook = useQuery({
-    queryKey: key,
-    // No webhook is a 404, which reads as none.
-    queryFn: () => pb.send<ServiceWebhook>(`/api/services/${service.id}/webhook`, {}).catch((e) => { if (e?.status === 404) return null; throw e; }),
-  });
+/** The form that adds a webhook: a provider, and a name to tell it apart from the others. */
+function AddWebhook({ pending, onAdd, onCancel }: { pending: boolean; onAdd: (kind: WebhookKind, name: string) => void; onCancel?: () => void }) {
   const [kind, setKind] = useState<WebhookKind>("github");
-  const [revealed, setRevealed] = useState<ServiceWebhook | null>(null);
-  const [rotated, setRotated] = useState(false);
+  const [name, setName] = useState("");
+  return (
+    <form className="grid min-w-0 gap-3 border border-dashed border-primary/50 bg-primary/5 p-3" onSubmit={(e) => { e.preventDefault(); onAdd(kind, name.trim()); }}>
+      <KindPicker value={kind} onChange={setKind} />
+      <div className="grid min-w-0 gap-1.5">
+        <Label htmlFor="webhook-name" className="text-xs">Name <span className="font-normal text-muted-foreground">Optional</span></Label>
+        <Input id="webhook-name" className="bg-background sm:max-w-sm" value={name} maxLength={64} onChange={(e) => setName(e.target.value)} placeholder={`${kindLabel(kind)} mirror`} />
+      </div>
+      <div className="flex flex-wrap justify-end gap-2">
+        {onCancel && <Button type="button" variant="ghost" size="sm" onClick={onCancel}><X /> Cancel</Button>}
+        <Button type="submit" size="sm" disabled={pending}>{pending && <Loader2 className="animate-spin" />} Create webhook</Button>
+      </div>
+    </form>
+  );
+}
+
+/** One webhook: its URL, and when opened, how to set it up and what it delivered. */
+function WebhookItem({ service, webhook: w, canManage, onRevealed }: { service: Service; webhook: ServiceWebhook; canManage: boolean; onRevealed: (w: ServiceWebhook, rotated: boolean) => void }) {
+  const cache = useQueryClient();
+  const key = ["webhooks", service.id];
+  const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState<"rotate" | "delete" | null>(null);
-  const done = (w: ServiceWebhook, isRotation = false) => { cache.setQueryData(key, { ...w, secret: undefined }); if (w.secret) { setRotated(isRotation); setRevealed(w); } };
-  const save = useMutation({
-    mutationFn: (k: WebhookKind) => pb.send<ServiceWebhook>(`/api/services/${service.id}/webhook`, { method: "PUT", body: { kind: k } }),
-    onSuccess: (w) => { done(w); if (!w.secret) toast.success(`Now set up for ${kindLabel(w.kind)}.`); },
+  const [renaming, setRenaming] = useState(false);
+  // Set as Rename is chosen, so the closing menu leaves focus in the name field.
+  const keepFocus = useRef(false);
+  const nameInput = useRef<HTMLInputElement>(null);
+  // After the menu has closed: focusing while it's open loses the focus as it closes.
+  useEffect(() => {
+    if (!renaming) return;
+    const frame = requestAnimationFrame(() => { nameInput.current?.focus(); nameInput.current?.select(); });
+    return () => cancelAnimationFrame(frame);
+  }, [renaming]);
+  const [name, setName] = useState(w.name);
+  const replace = (next: ServiceWebhook) => cache.setQueryData<ServiceWebhook[]>(key, (list) => list?.map((x) => (x.id === next.id ? { ...next, secret: undefined } : x)));
+  const update = useMutation({
+    mutationFn: (body: { kind?: WebhookKind; name?: string }) => pb.send<ServiceWebhook>(`/api/services/${service.id}/webhooks/${w.id}`, { method: "PATCH", body }),
+    onSuccess: (next) => { replace(next); setRenaming(false); toast.success("Webhook updated."); },
     onError: (e: Error) => toast.error(e.message),
   });
   const rotate = useMutation({
-    mutationFn: () => pb.send<ServiceWebhook>(`/api/services/${service.id}/webhook/rotate`, { method: "POST" }),
-    onSuccess: (w) => { setConfirming(null); done(w, true); },
+    mutationFn: () => pb.send<ServiceWebhook>(`/api/services/${service.id}/webhooks/${w.id}/rotate`, { method: "POST" }),
+    onSuccess: (next) => { setConfirming(null); replace(next); onRevealed(next, true); },
     onError: (e: Error) => toast.error(e.message),
   });
   const remove = useMutation({
-    mutationFn: () => pb.send(`/api/services/${service.id}/webhook`, { method: "DELETE" }),
-    onSuccess: () => { setConfirming(null); cache.setQueryData(key, null); toast.success("Webhook deleted."); },
+    mutationFn: () => pb.send(`/api/services/${service.id}/webhooks/${w.id}`, { method: "DELETE" }),
+    onSuccess: () => { setConfirming(null); cache.setQueryData<ServiceWebhook[]>(key, (list) => list?.filter((x) => x.id !== w.id)); toast.success("Webhook deleted."); },
     onError: (e: Error) => toast.error(e.message),
   });
-  const w = webhook.data;
+  const title = webhookTitle(w);
+  return (
+    <li className="min-w-0 border bg-card">
+      <div className="flex min-w-0 items-start gap-2 p-3">
+        <button type="button" aria-expanded={open} aria-controls={`webhook-${w.id}`} onClick={() => setOpen(!open)} className="mt-0.5 shrink-0 text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" aria-label={`${open ? "Hide" : "Show"} details for ${title}`}>
+          <ChevronRight className={cn("size-4 transition-transform", open && "rotate-90")} />
+        </button>
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            {renaming ? (
+              <form className="flex min-w-0 flex-1 flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); update.mutate({ name: name.trim() }); }}>
+                <Input className="h-8 min-w-0 flex-1 sm:max-w-xs" value={name} maxLength={64} onChange={(e) => setName(e.target.value)} placeholder={kindLabel(w.kind)} aria-label="Name" ref={nameInput} />
+                <Button type="submit" size="sm" disabled={update.isPending}>Save</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => { setRenaming(false); setName(w.name); }}>Cancel</Button>
+              </form>
+            ) : (
+              <>
+                <button type="button" onClick={() => setOpen(!open)} className="min-w-0 truncate text-left text-sm font-medium">{title}</button>
+                {w.name && <span className="shrink-0 text-xs text-muted-foreground">{kindLabel(w.kind)}</span>}
+              </>
+            )}
+          </div>
+          <div className="mt-1 min-w-0 text-xs text-muted-foreground"><CopyText value={w.url} label={`URL of ${title}`} /></div>
+          <p className="mt-1 text-xs text-muted-foreground">{w.last_delivery_at ? `Last delivery ${timeAgo(w.last_delivery_at)}` : "No deliveries yet"}</p>
+        </div>
+        {canManage && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8 shrink-0" aria-label={`Actions for ${title}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end" onCloseAutoFocus={(e) => { if (keepFocus.current) { e.preventDefault(); keepFocus.current = false; } }}>
+              <DropdownMenuItem onSelect={() => { keepFocus.current = true; setName(w.name); setRenaming(true); }}><Pencil /> Rename</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setConfirming("rotate")}><RefreshCw /> Rotate secret</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={() => setConfirming("delete")}><Trash2 /> Delete</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+      {open && (
+        <div id={`webhook-${w.id}`} className="grid min-w-0 gap-4 border-t p-3 sm:pl-9">
+          {canManage && (
+            <div className="grid min-w-0 gap-1.5 sm:max-w-48">
+              <p className="text-xs text-muted-foreground">Provider</p>
+              <Select value={w.kind} onValueChange={(k) => update.mutate({ kind: k as WebhookKind })} disabled={update.isPending}>
+                <SelectTrigger size="sm" className="w-full" aria-label={`Provider of ${title}`}><SelectValue /></SelectTrigger>
+                <SelectContent>{kinds.map((k) => <SelectItem key={k.value} value={k.value}>{k.label}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          )}
+          <div className="text-xs text-muted-foreground"><SetupHint kind={w.kind} branch={service.ref} url={w.url} /></div>
+          <section className="grid min-w-0 gap-2">
+            <h3 className="text-sm font-medium">Recent deliveries</h3>
+            <Deliveries serviceId={service.id} webhookId={w.id} />
+          </section>
+        </div>
+      )}
+      <Confirm open={confirming === "rotate"} onClose={() => setConfirming(null)} title={`Rotate the secret of ${title}?`} action="Rotate secret" pending={rotate.isPending} onConfirm={() => rotate.mutate()}>
+        The current secret stops working right away. Pushes through this webhook won't deploy until you update it in your repository with the new one.
+      </Confirm>
+      <Confirm open={confirming === "delete"} onClose={() => setConfirming(null)} title={`Delete ${title}?`} action="Delete webhook" destructive pending={remove.isPending} onConfirm={() => remove.mutate()}>
+        Pushes through this webhook will no longer deploy this service. Remove it from your repository too.
+      </Confirm>
+    </li>
+  );
+}
+
+/** Webhooks that redeploy the service when its branch is pushed, as many as it needs. */
+export function WebhookCard({ service }: { service: Service }) {
+  const { canManage } = useS3Credentials(service.namespace);
+  const cache = useQueryClient();
+  const key = ["webhooks", service.id];
+  const webhooks = useQuery({
+    queryKey: key,
+    queryFn: () => pb.send<ServiceWebhook[]>(`/api/services/${service.id}/webhooks`, {}),
+  });
+  const [adding, setAdding] = useState(false);
+  const [revealed, setRevealed] = useState<ServiceWebhook | null>(null);
+  const [rotated, setRotated] = useState(false);
+  const reveal = (w: ServiceWebhook, isRotation: boolean) => { setRotated(isRotation); setRevealed(w); };
+  const create = useMutation({
+    mutationFn: ({ kind, name }: { kind: WebhookKind; name: string }) => pb.send<ServiceWebhook>(`/api/services/${service.id}/webhooks`, { method: "POST", body: { kind, name } }),
+    onSuccess: (w) => { cache.setQueryData<ServiceWebhook[]>(key, (list) => [...(list ?? []), { ...w, secret: undefined }]); setAdding(false); reveal(w, false); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const list = webhooks.data ?? [];
   return (
     <Card className="min-w-0">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2"><Webhook className="size-4 text-primary" />Deploy webhook</CardTitle>
-        <CardDescription>Deploy this service automatically when <span className="font-mono">{service.ref}</span> is pushed.</CardDescription>
+      <CardHeader className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <CardTitle className="flex items-center gap-2"><Webhook className="size-4 text-primary" />Deploy webhooks</CardTitle>
+          <CardDescription className="mt-1.5">Deploy this service automatically when <span className="font-mono">{service.ref}</span> is pushed.</CardDescription>
+        </div>
+        {canManage && list.length > 0 && !adding && <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Plus /> Add webhook</Button>}
       </CardHeader>
-      <CardContent className="grid min-w-0 gap-5">
-        {webhook.isError ? (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">The webhook couldn't be loaded.<Button variant="outline" size="sm" onClick={() => void webhook.refetch()}>Retry</Button></div>
-        ) : webhook.isPending ? null : !w ? (
-          canManage ? (
-            <form className="grid min-w-0 gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(kind); }}>
-              <KindPicker value={kind} onChange={setKind} />
-              <div className="flex justify-end"><Button type="submit" disabled={save.isPending}>{save.isPending && <Loader2 className="animate-spin" />} Create webhook</Button></div>
-            </form>
-          ) : <p className="text-sm text-muted-foreground">No webhook is set up. Members who edit services can add one.</p>
-        ) : (
+      <CardContent className="grid min-w-0 gap-3">
+        {webhooks.isError ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Webhooks couldn't be loaded.<Button variant="outline" size="sm" onClick={() => void webhooks.refetch()}>Retry</Button></div>
+        ) : webhooks.isPending ? null : (
           <>
-            <div className="grid min-w-0 gap-4 text-sm sm:grid-cols-[12rem_minmax(0,1fr)]">
-              <div className="min-w-0">
-                <p className="mb-1 text-xs text-muted-foreground">Provider</p>
-                {canManage ? (
-                  <Select value={w.kind} onValueChange={(k) => save.mutate(k as WebhookKind)} disabled={save.isPending}>
-                    <SelectTrigger size="sm" className="w-full" aria-label="Provider"><SelectValue /></SelectTrigger>
-                    <SelectContent>{kinds.map((k) => <SelectItem key={k.value} value={k.value}>{k.label}</SelectItem>)}</SelectContent>
-                  </Select>
-                ) : <p className="font-medium">{kindLabel(w.kind)}</p>}
-              </div>
-              <div className="min-w-0"><p className="mb-1 text-xs text-muted-foreground">Payload URL</p><div className="pt-1"><CopyText value={w.url} label="payload URL" /></div></div>
-            </div>
-            <div className="text-xs text-muted-foreground"><SetupHint kind={w.kind} branch={service.ref} url={w.url} /></div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
-              <p className="text-xs text-muted-foreground">{w.last_delivery_at ? `Last delivery ${timeAgo(w.last_delivery_at)}` : "No deliveries yet"}</p>
-              {canManage && (
-                <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" size="sm" onClick={() => setConfirming("rotate")}><RefreshCw /> Rotate secret</Button>
-                  <Button variant="outline" size="sm" className="text-destructive" onClick={() => setConfirming("delete")}><Trash2 /> Delete</Button>
-                </div>
-              )}
-            </div>
-            <section className="grid min-w-0 gap-2">
-              <h3 className="text-sm font-medium">Recent deliveries</h3>
-              <Deliveries serviceId={service.id} webhookId={w.id} />
-            </section>
+            {list.length > 0 && (
+              <ul className="grid min-w-0 gap-2">
+                {list.map((w) => <WebhookItem key={w.id} service={service} webhook={w} canManage={canManage} onRevealed={reveal} />)}
+              </ul>
+            )}
+            {canManage && (list.length === 0 || adding) && (
+              <AddWebhook pending={create.isPending} onAdd={(kind, name) => create.mutate({ kind, name })} onCancel={list.length > 0 ? () => setAdding(false) : undefined} />
+            )}
+            {!canManage && list.length === 0 && <p className="text-sm text-muted-foreground">No webhooks are set up. Members who edit services can add them.</p>}
           </>
         )}
       </CardContent>
       <WebhookReveal webhook={revealed} rotated={rotated} branch={service.ref} onDone={() => setRevealed(null)} />
-      <Confirm open={confirming === "rotate"} onClose={() => setConfirming(null)} title="Rotate the secret?" action="Rotate secret" pending={rotate.isPending} onConfirm={() => rotate.mutate()}>
-        The current secret stops working right away. Pushes won't deploy until you update the webhook in your repository with the new one.
-      </Confirm>
-      <Confirm open={confirming === "delete"} onClose={() => setConfirming(null)} title="Delete the webhook?" action="Delete webhook" destructive pending={remove.isPending} onConfirm={() => remove.mutate()}>
-        Pushes will no longer deploy this service. Remove the webhook from your repository too.
-      </Confirm>
     </Card>
   );
 }
