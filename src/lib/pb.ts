@@ -130,6 +130,8 @@ export interface ServiceRoute extends RecordModel {
   path: string;
   target: string;
   strip_path: boolean;
+  /** Matches the path alone, not the paths under it. */
+  exact: boolean;
 }
 
 export type SecretKind = "git_https" | "git_ssh" | "s3";

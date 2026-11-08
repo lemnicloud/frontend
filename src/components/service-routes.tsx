@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Globe, Loader2, Plus, Route, Trash2, X } from "lucide-react";
+import { ArrowRight, ChevronRight, Globe, Loader2, Plus, Route, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { currentUser, pb, type Namespace, type Service, type ServiceRoute } from "@/lib/pb";
 import { cn } from "@/lib/utils";
@@ -22,12 +22,26 @@ function Branch({ last, active, children }: { last?: boolean; active?: boolean; 
 }
 
 /** A path, opening on the service's address when it has one. */
-function PathLink({ host, path }: { host?: string; path: string }) {
+function PathLink({ host, path, exact }: { host?: string; path: string; exact?: boolean }) {
   const style = "font-mono font-medium text-primary";
   if (!host) return <span className={style}>{path}</span>;
-  // With its slash, so the link doesn't go through the path's redirect.
-  const href = `https://${host}${path === "/" ? "/" : `${path}/`}`;
+  // With its slash, so the link doesn't go through the path's redirect. An exact path has none.
+  const href = `https://${host}${path === "/" || exact ? path : `${path}/`}`;
   return <a href={href} target="_blank" rel="noreferrer" className={cn(style, "underline-offset-4 hover:underline")}>{path}</a>;
+}
+
+/** Two options side by side, the chosen one filled. */
+function Toggle({ label, value, options, onChange }: { label: string; value: boolean; options: [string, string]; onChange: (value: boolean) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-grid grid-cols-2 border bg-background text-xs max-sm:w-full">
+      {options.map((text, i) => {
+        const option = i === 1;
+        return (
+          <button key={text} type="button" role="radio" aria-checked={value === option} onClick={() => onChange(option)} className={cn("h-8 px-3 font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset", value === option ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{text}</button>
+        );
+      })}
+    </div>
+  );
 }
 
 /** Paths on this service's addresses that go to another web service in its namespace, drawn as
@@ -52,10 +66,15 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
   const [path, setPath] = useState("");
   const [target, setTarget] = useState("");
   const [strip, setStrip] = useState(false);
+  const [exact, setExact] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
+  // The path as it will be saved, for the form's hint.
+  const trimmed = path.trim().replace(/^\/+|\/+$/g, "");
+  const shown = `/${trimmed || "api"}`;
   const refresh = () => cache.invalidateQueries({ queryKey: key });
-  const close = () => { setAdding(false); setPath(""); setTarget(""); setStrip(false); };
+  const close = () => { setAdding(false); setPath(""); setTarget(""); setStrip(false); setExact(false); setShowOptions(false); };
   const add = useMutation({
-    mutationFn: () => pb.send<ServiceRoute>(`/api/services/${service.id}/routes`, { method: "POST", body: { path, target, strip_path: strip } }),
+    mutationFn: () => pb.send<ServiceRoute>(`/api/services/${service.id}/routes`, { method: "POST", body: { path, target, strip_path: strip, exact } }),
     onSuccess: () => { close(); refresh(); toast.success("Route added."); },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -64,8 +83,8 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
     onSuccess: () => { refresh(); toast.success("Route removed."); },
     onError: (error: Error) => toast.error(error.message),
   });
-  // Longest first, the order they're matched in.
-  const list = [...(routes.data ?? [])].sort((a, b) => b.path.length - a.path.length || a.path.localeCompare(b.path));
+  // Longest first, the order they're matched in, and an exact path before the rest of it.
+  const list = [...(routes.data ?? [])].sort((a, b) => b.path.length - a.path.length || Number(b.exact) - Number(a.exact) || a.path.localeCompare(b.path));
   return (
     <Card className="h-full min-w-0">
       <CardHeader>
@@ -85,10 +104,10 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
                   <div className="group flex min-w-0 items-center gap-3 border bg-card px-3 py-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                        <PathLink host={host} path={route.path} />
+                        <PathLink host={host} path={route.path} exact={route.exact} />
                         <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                         <span className="min-w-0 truncate font-medium">{nameOf(route.target)}</span>
-                        {route.strip_path && <span className="shrink-0 text-xs text-muted-foreground">Strip path</span>}
+                        {(route.exact || route.strip_path) && <span className="shrink-0 text-xs text-muted-foreground">{[route.exact && "Exact", route.strip_path && "Strip path"].filter(Boolean).join(" · ")}</span>}
                       </div>
                     </div>
                     {canManage && <Button variant="ghost" size="icon" className="shrink-0 text-muted-foreground" disabled={remove.isPending} onClick={() => remove.mutate(route.id)} aria-label={`Remove the route for ${route.path}`}><Trash2 /></Button>}
@@ -105,13 +124,22 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
                         <SelectTrigger size="sm" className="w-full bg-background sm:w-48" aria-label="Service"><SelectValue placeholder="Choose a service" /></SelectTrigger>
                         <SelectContent>{targets.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
                       </Select>
-                      <div role="radiogroup" aria-label="Path sent to the service" className="inline-grid grid-cols-2 border bg-background text-xs max-sm:w-full">
-                        {[{ value: false, label: "Keep path" }, { value: true, label: "Strip path" }].map((option) => (
-                          <button key={option.label} type="button" role="radio" aria-checked={strip === option.value} onClick={() => setStrip(option.value)} className={cn("h-8 px-3 font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset", strip === option.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{option.label}</button>
-                        ))}
-                      </div>
                     </div>
-                    <div className="flex justify-end gap-2">
+                    <div className="min-w-0">
+                      <button type="button" aria-expanded={showOptions} aria-controls="route-options" onClick={() => setShowOptions(!showOptions)} className="group/options flex max-w-full items-center gap-1.5 text-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                        <ChevronRight className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", showOptions && "rotate-90")} aria-hidden="true" />
+                        <span className="font-medium text-muted-foreground group-hover/options:text-foreground">Options</span>
+                        {!showOptions && <span className="truncate text-muted-foreground">{exact ? "Exact" : "Prefix"} · {strip ? "Strip path" : "Keep path"}</span>}
+                      </button>
+                      {showOptions && (
+                        <div id="route-options" role="group" aria-label="Options" className="mt-2 flex flex-wrap gap-2">
+                          <Toggle label="Paths matched" value={exact} options={["Prefix", "Exact"]} onChange={setExact} />
+                          <Toggle label="Path sent to the service" value={strip} options={["Keep path", "Strip path"]} onChange={setStrip} />
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      <p className="mr-auto min-w-0 text-xs text-muted-foreground">{exact ? <>Matches <span className="font-mono">{shown}</span> only.</> : <>Matches <span className="font-mono">{shown}</span> and everything under it.</>}</p>
                       <Button type="button" variant="ghost" size="sm" onClick={close}><X /> Cancel</Button>
                       <Button type="submit" size="sm" disabled={!path.trim() || !target || add.isPending}>{add.isPending && <Loader2 className="animate-spin" />} Add route</Button>
                     </div>
