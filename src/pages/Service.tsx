@@ -28,6 +28,7 @@ import { AttachVolume, DetachVolume, useVolumes, VolumeState, volumeUsage } from
 import { ServiceShell } from "@/components/service-shell";
 import { ServiceMonitoring } from "@/components/service-monitoring";
 import { RoutesCard } from "@/components/service-routes";
+import { WebhookCard } from "@/components/service-webhook";
 import { ServiceIcon } from "@/components/service-icon";
 import { CustomDomainLinks } from "@/components/service-domains";
 import { LazyCodeEditor } from "@/components/lazy-code-editor";
@@ -246,6 +247,12 @@ export function ServicePage() {
             {!runtime?.application && <BuildCard service={s} />}
             <ScaleCard service={s} />
           </div>
+          {s.repo_url && !s.source_filename && !runtime?.application && (
+            <section className="flex min-w-0 flex-col gap-4">
+              <div><h2 className="text-base font-medium">Automatic deploys</h2><p className="mt-1 text-sm text-muted-foreground">Deploy when you push to your repository.</p></div>
+              <WebhookCard service={s} />
+            </section>
+          )}
           <section className="flex min-w-0 flex-col gap-4">
             <div><h2 className="text-base font-medium">Attached resources</h2><p className="mt-1 text-sm text-muted-foreground">Volumes and networks attached to this service.</p></div>
             <div className="grid items-stretch gap-5 xl:grid-cols-2">
