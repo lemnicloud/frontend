@@ -199,11 +199,6 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
             <span className="text-4xl font-semibold tracking-tight">Free</span>
           )}
         </div>
-        {perMBHour > 0 && (
-          <p className="mt-1 text-xs text-muted-foreground">
-            ${formatCreditsTrimmed(GB * perMBHour * 24 * 30)}/GB/month · ${formatCreditsTrimmed(GB * perMBHour)}/GB/hour, counted by the MB
-          </p>
-        )}
       </div>
 
       <div className="min-w-0 border bg-card">
