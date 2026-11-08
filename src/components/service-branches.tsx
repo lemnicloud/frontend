@@ -203,10 +203,14 @@ function NewBranchDialog({ ns, parent, open, onOpenChange }: { ns: string; paren
             <div className="grid gap-1.5">
               <Label htmlFor="branch-name">Name</Label>
               <div className="flex min-w-0 items-stretch">
-                <span className="flex items-center border border-r-0 bg-muted/40 px-3 font-mono text-sm text-muted-foreground">{prefix}</span>
-                <Input id="branch-name" className="min-w-0 font-mono" placeholder="staging" value={suffix} onChange={(e) => setSuffix(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))} spellCheck={false} autoComplete="off" autoFocus aria-invalid={left < 0} />
+                {/* One line however long the parent's name: a long prefix is cut, and the full name shows below. */}
+                <span title={prefix} className="flex max-w-[60%] shrink-0 items-center border border-r-0 bg-muted/40 px-3 font-mono text-sm text-muted-foreground"><span className="truncate whitespace-nowrap">{prefix}</span></span>
+                <Input id="branch-name" className="min-w-0 flex-1 font-mono" placeholder="staging" value={suffix} onChange={(e) => setSuffix(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))} spellCheck={false} autoComplete="off" autoFocus aria-invalid={left < 0} />
               </div>
-              <p className={left < 0 ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>{left < 0 ? `${-left} ${-left === 1 ? "character" : "characters"} too long.` : `${left} ${left === 1 ? "character" : "characters"} left.`}</p>
+              <p className={left < 0 ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>
+                {suffix.trim() && <><span className="break-all font-mono text-foreground">{name}</span> · </>}
+                {left < 0 ? `${-left} ${-left === 1 ? "character" : "characters"} too long.` : `${left} ${left === 1 ? "character" : "characters"} left.`}
+              </p>
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="branch-ref">Git branch</Label>
