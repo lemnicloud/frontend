@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { currentUser, pb, type Deployment, type Member, type MemberInfo, type Namespace, type Service } from "@/lib/pb";
 import { Mark, namespacePicture, PicturePicker, useAccount } from "@/components/mark";
 import { formatCpu, formatCreditsTrimmed, formatMemory, shortSha, timeAgo } from "@/lib/format";
-import { CreditFigure, creditTone, formatRunway, useCredits } from "@/components/credits";
+import { CreditFigure, creditTone, formatRunway, runwayLabel, useCredits } from "@/components/credits";
 import { CopyText } from "@/components/service-domains";
 import { listFrame, listHeader } from "@/components/list";
 import { cn } from "@/lib/utils";
@@ -432,7 +432,7 @@ function BillingCard({ ns }: { ns: string }) {
   const usage = useNamespaceUsage(namespace.data?.id);
   if (namespace.isError || usage.isError) return <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Billing couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => { void namespace.refetch(); void usage.refetch(); }}>Retry</Button></div>;
   if (!c.loaded || !usage.data) return <Skeleton className="h-48" />;
-  const runway = c.state === "out" ? "Balance below zero" : c.perHour <= 0 ? "No charges right now" : c.hoursLeft > 24 * 365 ? "Over 1 year at current usage" : `${formatRunway(c.hoursLeft)} at current usage`;
+  const runway = runwayLabel(c);
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 md:grid-cols-3">

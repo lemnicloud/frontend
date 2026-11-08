@@ -18,6 +18,16 @@ export function useCredits(ns: string) {
   return { loaded: namespace.isSuccess, balance, perHour, storagePerHour, hoursLeft, state };
 }
 
+/** How long the balance lasts, as billing and the balance's tooltip say it: "About 3 days at
+    current usage", "Over 1 year at current usage", "No charges right now", "Balance below zero". */
+export function runwayLabel(c: Pick<ReturnType<typeof useCredits>, "state" | "perHour" | "hoursLeft">) {
+  if (c.state === "out") return "Balance below zero";
+  if (c.perHour <= 0) return "No charges right now";
+  if (c.hoursLeft > 24 * 365) return "Over 1 year at current usage";
+  const runway = formatRunway(c.hoursLeft);
+  return `${runway[0].toUpperCase()}${runway.slice(1)} at current usage`;
+}
+
 /** "about 3 days" */
 export function formatRunway(hours: number) {
   if (hours < 1) return "under an hour";
@@ -51,11 +61,8 @@ export function CreditBalance({ ns }: { ns: string }) {
         </Button>
       </TooltipTrigger>
       <TooltipContent>
-        {c.state === "out"
-          ? "Balance is below zero."
-          : c.perHour > 0
-            ? `${dollars(c.perHour)} an hour. Lasts ${formatRunway(c.hoursLeft)}.`
-            : "Nothing running is charged right now."}
+        {c.perHour > 0 && c.state !== "out" ? `${dollars(c.perHour)} an hour. ` : ""}
+        {runwayLabel(c)}.
       </TooltipContent>
     </Tooltip>
   );
