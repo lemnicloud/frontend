@@ -81,7 +81,7 @@ export function VolumePage() {
       <Tabs value={tab} className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex min-w-0 shrink-0 flex-col gap-6 px-4 pt-4 pb-4 sm:px-6 sm:pt-6">
           <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-            <div className="flex size-12 shrink-0 items-center justify-center border bg-muted/30"><HardDrive className="size-5 text-primary" /></div>
+            <div className="pixel-corners flex size-12 shrink-0 items-center justify-center border bg-muted/30"><HardDrive className="size-5 text-primary" /></div>
             <div className="min-w-0">
               <h1 className="truncate font-mono text-2xl" title={v.name}>{v.name}</h1>
               <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">

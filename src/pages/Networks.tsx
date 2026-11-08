@@ -79,7 +79,7 @@ export function NetworksPage() {
         </div>
       ) : (
         <div className="flex flex-col items-center gap-4 border border-dashed px-6 py-16 text-center">
-          <div className="flex size-12 items-center justify-center border bg-muted/30">
+          <div className="pixel-corners flex size-12 items-center justify-center border bg-muted/30">
             <NetworkIcon className="size-5 text-muted-foreground" />
           </div>
           <div>
@@ -119,7 +119,7 @@ function NetworkPanel({ ns, network, services, servicesLoaded, servicesError, on
     <section className="min-w-0 border bg-card" aria-labelledby={`network-${network.id}`}>
       <div className="flex items-start justify-between gap-4 border-b p-4 sm:p-5">
         <div className="flex min-w-0 items-start gap-3">
-          <div className="flex size-9 shrink-0 items-center justify-center border bg-muted/30"><NetworkIcon className="size-4 text-muted-foreground" /></div>
+          <div className="pixel-corners flex size-9 shrink-0 items-center justify-center border bg-muted/30"><NetworkIcon className="size-4 text-muted-foreground" /></div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 id={`network-${network.id}`} className="break-all font-mono text-sm font-medium">{network.name}</h2>

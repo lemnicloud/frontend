@@ -116,7 +116,7 @@ export function VolumesSection({ ns }: { ns: string }) {
         </div>
       ) : (
         <div className="flex flex-col items-center gap-4 border border-dashed px-6 py-20 text-center">
-          <div className="brand-gradient flex size-12 items-center justify-center text-white">
+          <div className="pixel-corners brand-gradient flex size-12 items-center justify-center text-white">
             <HardDrive className="size-6" />
           </div>
           <div>
@@ -151,7 +151,7 @@ function VolumeRow({ ns, slug, storageDomain, volume: v, services, servicesLoade
   return (
     <div className={cn("group relative grid items-center gap-4 p-4 transition-colors hover:bg-muted/20 sm:px-5 grid-cols-[minmax(0,1fr)_auto]", volumeColumns(s3Offered), gone && "opacity-60")}>
       <div className="flex min-w-0 items-center gap-3">
-        <div className="flex size-9 shrink-0 items-center justify-center border bg-muted/30"><HardDrive className="size-4 text-muted-foreground" /></div>
+        <div className="pixel-corners flex size-9 shrink-0 items-center justify-center border bg-muted/30"><HardDrive className="size-4 text-muted-foreground" /></div>
         <div className="min-w-0">
           {/* The link covers the row; the service link below sits above it. */}
           <h3 className="truncate font-mono text-sm font-medium" title={v.name}><Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }} className="group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{v.name}</Link></h3>

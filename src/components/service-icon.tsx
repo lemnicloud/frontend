@@ -36,13 +36,13 @@ export function ServiceIcon({ service, variant = "tile", className }: { service:
   const Fallback = service.type === "private" ? Lock : service.type === "worker" ? Workflow : variant === "brand" ? Globe : Boxes;
   if (src && broken !== src) {
     return (
-      <div className={cn("flex shrink-0 items-center justify-center border bg-card", className)}>
+      <div className={cn("pixel-corners flex shrink-0 items-center justify-center border bg-card", className)}>
         <img ref={img} src={src} alt="" onLoad={onLoad} className={cn("size-3/5 object-contain", invert && "grayscale invert")} onError={() => setBroken(src)} />
       </div>
     );
   }
   return (
-    <div className={cn("flex shrink-0 items-center justify-center", variant === "brand" ? "brand-gradient text-white" : "border bg-muted/30 text-muted-foreground", className)}>
+    <div className={cn("pixel-corners flex shrink-0 items-center justify-center", variant === "brand" ? "brand-gradient text-white" : "border bg-muted/30 text-muted-foreground", className)}>
       <Fallback className={variant === "brand" ? "size-5" : "size-4"} />
     </div>
   );

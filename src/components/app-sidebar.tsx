@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, ArrowLeft, Boxes, Check, ChevronsUpDown, HardDrive, KeyRound, Network, Plus, Settings, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Namespace } from "@/lib/pb";
 import { fileURL, Mark, namespacePicture, useAccount } from "@/components/mark";
+import { Logo } from "@/components/logo";
 import { SLUG, toSlug } from "@/lib/format";
 import { usePlatformInfo } from "@/components/service-controls";
 import {
@@ -18,6 +19,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import {
   DropdownMenu,
@@ -48,6 +50,15 @@ export function AppSidebar() {
   const namespaces = useNamespaces();
   const current = namespaces.data?.find((n) => n.slug === ns);
   if (ns) lastNamespace = ns;
+  // On a phone the sidebar is a sheet over the page: it closes once something in it is picked,
+  // whether a link (even to the page already open) or a namespace from the switcher.
+  const { isMobile, setOpenMobile } = useSidebar();
+  useEffect(() => {
+    if (isMobile) setOpenMobile(false);
+  }, [path, isMobile, setOpenMobile]);
+  const closeOnLink = (e: React.MouseEvent) => {
+    if (isMobile && (e.target as HTMLElement).closest("a")) setOpenMobile(false);
+  };
 
   const nav = [
     { label: "Services", icon: Boxes, to: "/ns/$ns" as const, match: (p: string) => p === `/app/ns/${ns}` || p.includes("/services/") || p.endsWith("/new") },
@@ -61,10 +72,15 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
+      <SidebarHeader onClickCapture={closeOnLink}>
+        {/* The mark and name. Collapsed, the mark alone. Opens the personal namespace. */}
+        <Link to="/" className="flex h-9 min-w-0 items-center gap-2 px-2 text-[15px] font-semibold tracking-tight group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0" aria-label="angelcloud home">
+          <Logo className="h-[18px] w-auto shrink-0" />
+          <span className="truncate group-data-[collapsible=icon]:hidden">angelcloud</span>
+        </Link>
         {ns ? <NamespaceSwitcher namespaces={namespaces.data ?? []} current={current} /> : <ProfileBack namespaces={namespaces.data ?? []} />}
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent onClickCapture={closeOnLink}>
         <SidebarGroup>
           <SidebarGroupLabel>{ns ? "Namespace" : "Account"}</SidebarGroupLabel>
           <SidebarGroupContent>
@@ -107,9 +123,10 @@ function ProfileBack({ namespaces }: { namespaces: Namespace[] }) {
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <SidebarMenuButton size="lg" tooltip="Back" disabled={!slug} onClick={() => navigate({ to: "/ns/$ns", params: { ns: slug } })}>
+        <SidebarMenuButton size="lg" tooltip="Back" disabled={!slug} className="group-data-[collapsible=icon]:justify-center" onClick={() => navigate({ to: "/ns/$ns", params: { ns: slug } })}>
           <ArrowLeft />
-          <div className="grid flex-1 text-left leading-tight">
+          {/* Collapsed, the button is just the arrow: its tooltip says Back. */}
+          <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
             <span className="truncate text-sm font-semibold">Back</span>
             {slug && <span className="truncate font-mono text-xs text-muted-foreground">{slug}</span>}
           </div>
@@ -152,7 +169,7 @@ function NamespaceSwitcher({ namespaces, current }: { namespaces: Namespace[]; c
               <DropdownMenuLabel className="text-xs text-muted-foreground">Namespaces</DropdownMenuLabel>
               {namespaces.map((n) => (
                 <DropdownMenuItem key={n.id} onClick={() => navigate({ to: "/ns/$ns", params: { ns: n.slug } })} className="gap-2">
-                  <Mark src={namespacePicture(n, user)} label={n.slug} className="size-5 text-[10px]" />
+                  <Mark src={namespacePicture(n, user)} label={n.slug} className="pixel-corners-sm size-5 text-[10px]" />
                   <span className="font-mono">{n.slug}</span>
                   {n.id === current?.id && <Check className="ml-auto size-4" />}
                 </DropdownMenuItem>

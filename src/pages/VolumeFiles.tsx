@@ -587,7 +587,7 @@ export function VolumeFiles() {
         </p>
       ) : !volume.s3 ? (
         <div className="flex flex-col items-center gap-4 border border-dashed px-6 py-16 text-center">
-          <div className="flex size-12 items-center justify-center border bg-muted/30">
+          <div className="pixel-corners flex size-12 items-center justify-center border bg-muted/30">
             <Folder className="size-6 text-muted-foreground" />
           </div>
           <div>

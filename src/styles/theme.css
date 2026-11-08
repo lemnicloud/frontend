@@ -191,8 +191,10 @@
   }
 }
 
-/* Pixel corners, after the logo: a 4px square cut from each corner of a button. Everything
-   else keeps shadcn's square box. The button is clipped to that shape and keeps its own
+/* Pixel corners, after the logo: a 4px square cut from each corner of a button, a picture
+   (namespace and account pictures) or an icon tile (service icons, list and empty-state
+   tiles); .pixel-corners-sm cuts 2px, for a picture too small for 4px. Everything else keeps
+   shadcn's square box. The button is clipped to that shape and keeps its own
    background, so bg-* and hover classes work as usual. A bordered button (the outline variant,
    or a box marked .pixel-corners or .pixel-join with a border) hides its rectangular border
    (keeping its width, so nothing moves) and gets a 1px stroke along the cut instead, in
@@ -204,6 +206,12 @@ html {
     4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
     100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%,
     4px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 4px 4px
+  );
+  /* The same with a 2px cut, for things too small for 4px (a 20px picture). */
+  --pixel-clip-sm: polygon(
+    2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px,
+    100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%,
+    2px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 2px 2px
   );
   /* The outline above minus the same shape 1px in: a ring that follows the steps. */
   --pixel-ring: polygon(
@@ -224,6 +232,10 @@ html {
 }
 .pixel-join [data-slot="button"] {
   clip-path: none;
+}
+.pixel-corners.pixel-corners-sm,
+.pixel-corners-sm {
+  clip-path: var(--pixel-clip-sm);
 }
 
 /* The stroke is positioned against its box. In a layer, so a box that is already placed keeps
@@ -426,6 +438,19 @@ html {
   .pixel-pop { animation: pixel-pop 700ms steps(6, end) forwards; }
   .pixel-glide { transition: transform 700ms steps(10, end); }
   .pixel-fade { transition: fill 360ms steps(3, end); }
+}
+
+/* The live logs and charts (components/live-monitoring.tsx): a new log line types in from the
+   left, and the charts draw in from left to right the first time they're seen. */
+@keyframes log-in {
+  from { clip-path: inset(0 100% 0 0); }
+}
+@keyframes chart-draw {
+  from { clip-path: inset(0 100% 0 0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .log-in { animation: log-in 420ms steps(14, end); }
+  .chart-draw { animation: chart-draw 1.4s cubic-bezier(0.3, 0.6, 0.2, 1) both; }
 }
 
 /* Landing resource catalog: monthly prices lead, throughput details stay secondary. */

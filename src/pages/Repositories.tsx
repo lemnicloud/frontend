@@ -74,7 +74,7 @@ export function RepositoriesSection({ ns }: { ns: string }) {
         </div>
       ) : (
         <div className="flex flex-col items-center gap-4 border border-dashed px-6 py-20 text-center">
-          <div className="brand-gradient flex size-12 items-center justify-center text-white">
+          <div className="pixel-corners brand-gradient flex size-12 items-center justify-center text-white">
             <GitBranch className="size-6" />
           </div>
           <div>
@@ -96,7 +96,7 @@ function RepoRow({ ns, service: s, bytes, deployed }: { ns: string; service: Ser
     // The name's link covers the row, so the whole row opens the service; the repository link sits above it.
     <div className={cn("group relative grid items-center gap-4 p-4 pr-11 transition-colors hover:bg-muted/20 sm:pr-12 sm:pl-5", repoColumns)}>
       <div className="flex min-w-0 items-center gap-3">
-        <div className="flex size-9 shrink-0 items-center justify-center border bg-muted/30">{s.repo_url ? <GitBranch className="size-4 text-muted-foreground" /> : <FileCode2 className="size-4 text-muted-foreground" />}</div>
+        <div className="pixel-corners flex size-9 shrink-0 items-center justify-center border bg-muted/30">{s.repo_url ? <GitBranch className="size-4 text-muted-foreground" /> : <FileCode2 className="size-4 text-muted-foreground" />}</div>
         <div className="min-w-0">
           <Link to="/ns/$ns/services/$service" params={{ ns, service: s.name }} className="block truncate font-mono text-sm font-medium group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{s.name}</Link>
           {repo ? <a href={`https://${repo.host}/${repo.path}`} target="_blank" rel="noreferrer" className="relative z-10 mt-1 flex w-fit max-w-full items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><span className="truncate">{repo.host}/{repo.path}</span><ExternalLink className="size-3 shrink-0" /></a> : <p className="mt-1 truncate text-xs text-muted-foreground">{s.source_filename || s.repo_url}</p>}

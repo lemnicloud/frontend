@@ -176,7 +176,7 @@ function ServiceRow({ ns, service: s, cells, latest, tier, runtime, domain, heal
 function EmptyState({ ns, filtered }: { ns: string; filtered: boolean }) {
   return (
     <div className="flex flex-col items-center gap-4 border border-dashed px-6 py-20 text-center">
-      <div className="brand-gradient flex size-12 items-center justify-center text-white">
+      <div className="pixel-corners brand-gradient flex size-12 items-center justify-center text-white">
         <Boxes className="size-6" />
       </div>
       <div>
