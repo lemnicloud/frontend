@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type RefObject } from "react";
 import { useTheme } from "next-themes";
 
-// Some uploaded or fetched icons are a single dark color, and vanish on a dark background (or a
-// white one on a light background). This measures an icon against what is actually behind it,
-// and says when showing it greyscaled and inverted would make it readable.
+// Some uploaded or fetched icons are a single dark color, and vanish on a dark background. In dark
+// mode this measures an icon against what is actually behind it, and says when showing it
+// greyscaled and inverted would make it readable. Light mode shows every icon as it is: logos are
+// made for light backgrounds, and a pale one (Bun's cream bun) would turn black.
 //
 // Only visible pixels count, weighted by opacity, so a thin logo on a transparent canvas is judged
 // by its strokes. A pixel is hard to see when its contrast with the background is under
@@ -92,7 +93,7 @@ export function useIconInvert(ref: RefObject<HTMLImageElement | null>, src?: str
     const img = ref.current;
     // A cached image can finish before its load listener is attached, so a complete one counts too.
     const ready = !!img && (loaded === src || (img.complete && img.naturalWidth > 0));
-    if (!img || !src || !ready) {
+    if (!img || !src || !ready || resolvedTheme !== "dark") {
       setInvert(false);
       return;
     }
