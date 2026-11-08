@@ -169,7 +169,7 @@ function AddWebhook({ pending, onAdd, onCancel }: { pending: boolean; onAdd: (ki
       <KindPicker value={kind} onChange={setKind} />
       <div className="grid min-w-0 gap-1.5">
         <Label htmlFor="webhook-name" className="text-xs">Name <span className="font-normal text-muted-foreground">Optional</span></Label>
-        <Input id="webhook-name" className="bg-background sm:max-w-sm" value={name} maxLength={64} onChange={(e) => setName(e.target.value)} placeholder={`${kindLabel(kind)} mirror`} />
+        <Input id="webhook-name" className="bg-background sm:max-w-sm" value={name} maxLength={64} onChange={(e) => setName(e.target.value)} placeholder={kindLabel(kind)} />
       </div>
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}><X /> Cancel</Button>
