@@ -90,10 +90,12 @@ export function parseRepo(url: string): Repo | null {
 const slugMax = 24;
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** A service name. 3 to 37 characters. The limit is unchanged from the earlier one-label hostname. */
-export const serviceNameMax = 37;
-/** 3 to 37 characters. The minimum is unchanged from the earlier one-label hostname. */
-export const SERVICE_NAME = /^[a-z0-9][a-z0-9-]{1,35}[a-z0-9]$/;
+/** A service name: 3 to 50 characters, which leaves room for its branches' names. */
+export const serviceNameMax = 50;
+/** A branch's name, its parent's and a suffix, can be a whole DNS label. */
+export const branchNameMax = 63;
+/** 3 to 50 characters. */
+export const SERVICE_NAME = /^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/;
 
 /** A slug or handle. Consecutive hyphens collapse, so "--" cannot be typed. A trailing hyphen is kept until a letter follows. */
 export function toSlug(s: string) {

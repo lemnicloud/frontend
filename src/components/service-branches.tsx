@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, GitBranch, GitFork, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type EnvVar, type Service, type Volume } from "@/lib/pb";
-import { formatMemory } from "@/lib/format";
+import { branchNameMax, formatMemory } from "@/lib/format";
 import { allRuntimes, applyRequired, BuildVariables, EnvEditor, envPayload, useModels, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,9 +15,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { SizeInput, toMB, useVolumes, type Unit } from "@/pages/Volumes";
 import { useNetworks } from "@/pages/Networks";
-
-/** Service names are DNS labels of at most 37 characters. */
-const maxServiceName = 37;
 
 /** A service's branches: the services that deploy other branches of its repository. */
 export function useBranches(service?: Service) {
@@ -150,7 +147,7 @@ function NewBranchDialog({ ns, parent, open, onOpenChange }: { ns: string; paren
   const network = networks.data?.find((n) => n.id === parent.network);
 
   const name = prefix + suffix.trim();
-  const left = maxServiceName - name.length;
+  const left = branchNameMax - name.length;
   const volumeName = (v: Volume, plan?: VolumePlan) => (plan?.nameEdited ? plan.name : `${v.name}-${suffix.trim() || "branch"}`);
   const problems = parentVolumes.flatMap((v) => {
     const plan = plans[v.id];

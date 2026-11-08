@@ -333,7 +333,7 @@ export function NewServicePage() {
         <div className="flex min-w-0 flex-col gap-5">
           <Step index={0} {...stepProps}>
             <div className="grid items-stretch gap-5 xl:grid-cols-2">
-            <Section title="Name" description="Give this service a name. Use 3–37 lowercase letters, digits, or dashes.">
+            <Section title="Name" description="Give this service a name. Use 3–50 lowercase letters, digits, or dashes.">
               <div className="flex flex-col gap-2">
                 <Input
                   className="font-mono"
