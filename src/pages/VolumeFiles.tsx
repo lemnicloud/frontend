@@ -6,7 +6,7 @@ import {
   useParams,
   useSearch,
 } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowUp,
   ChevronRight,
@@ -188,15 +188,23 @@ export function VolumeFiles() {
   const transferID = useRef(0);
   const stopUploads = useRef(false);
   const activeUploads = useRef(new Set<XMLHttpRequest>());
+  const queryClient = useQueryClient();
+  // Uploads run on their own: they keep going while you browse other folders, and only
+  // leaving the file browser (or closing the tab) cancels them.
+  const [uploading, setUploading] = useState(false);
   const dirty = !!editor && editor.code !== editor.original;
   useBlocker({
-    shouldBlockFn: () =>
-      (dirty || busy || activeUploads.current.size > 0) &&
-      !window.confirm(
-        "Leave this page? Unsaved edits and active operations will be cancelled.",
-      ),
-    enableBeforeUnload:
-      dirty || busy || transfers.some((t) => t.state === "Uploading"),
+    shouldBlockFn: ({ current, next }) => {
+      const leaving = current.pathname !== next.pathname;
+      const uploadsAtStake = leaving && (uploading || activeUploads.current.size > 0);
+      if (!dirty && !busy && !uploadsAtStake) return false;
+      return !window.confirm(
+        dirty || busy
+          ? "Leave this page? Unsaved edits and active operations will be cancelled."
+          : "Leave the file browser? Uploads in progress will be cancelled.",
+      );
+    },
+    enableBeforeUnload: dirty || busy || uploading,
   });
   useEffect(
     () => () => {
@@ -217,16 +225,15 @@ export function VolumeFiles() {
     setDestinationPage(1);
     setDestinationCursors([""]);
   }, [destination]);
+  // A folder change ends what belongs to the folder (an open file, a running operation),
+  // but not uploads: each knows its own destination folder.
   useEffect(() => {
     setEditor(null);
     setEditorError("");
     setAction(null);
     return () => {
-      stopUploads.current = true;
       controller.current?.abort();
       editorController.current?.abort();
-      activeUploads.current.forEach((xhr) => xhr.abort());
-      resolveConflict.current?.(false);
     };
   }, [directory]);
   const listing = useQuery({
@@ -633,8 +640,13 @@ export function VolumeFiles() {
   async function upload(files: FileList | null) {
     if (!files || !volume) return;
     const targetDirectory = directory;
+    const volumeID = volume.id;
     stopUploads.current = false;
-    setBusy(true);
+    setUploading(true);
+    // The listing of the folder a file went to, whichever folder is open by then.
+    const showArrival = () => {
+      void queryClient.invalidateQueries({ queryKey: ["volume-files", volumeID, targetDirectory] });
+    };
     // Every chosen file shows at once, queued, and they upload one after another.
     const queue = Array.from(files).map((file) => ({ file, id: ++transferID.current }));
     setTransfers((rows) => [
@@ -646,13 +658,13 @@ export function VolumeFiles() {
         setTransfers((rows) => rows.map((t) => (t.id === id && t.state === "Queued" ? { ...t, state: "Cancelled" } : t)));
         continue;
       }
-      const status = await uploadOne(file, false, id, targetDirectory);
+      let status = await uploadOne(file, false, id, targetDirectory);
       if (status === 409) {
         if (
           (await askReplace(join(targetDirectory, file.name))) &&
           !stopUploads.current
         )
-          await uploadOne(file, true, id, targetDirectory);
+          status = await uploadOne(file, true, id, targetDirectory);
         else
           setTransfers((rows) =>
             rows.map((t) =>
@@ -660,9 +672,14 @@ export function VolumeFiles() {
             ),
           );
       }
+      if (status >= 200 && status < 300) showArrival();
     }
-    setBusy(false);
-    refresh();
+    setUploading(false);
+  }
+  /** Stops every upload: the one running and those still waiting. */
+  function cancelUploads() {
+    stopUploads.current = true;
+    activeUploads.current.forEach((xhr) => xhr.abort());
   }
   const entries = listing.data?.entries || [];
   const selectableCount = entries.filter((e) => e.type !== "special").length;
@@ -807,7 +824,7 @@ export function VolumeFiles() {
                 size="sm"
                 onClick={() => uploadInput.current?.click()}
                 disabled={
-                  busy || transfers.some((t) => t.state === "Uploading")
+                  busy || uploading
                 }
               >
                 <Upload className="size-4" />
@@ -1117,8 +1134,6 @@ export function VolumeFiles() {
             variant="outline"
             onClick={() => {
               controller.current?.abort();
-              stopUploads.current = true;
-              activeUploads.current.forEach((xhr) => xhr.abort());
               answerConflict(false);
             }}
           >
@@ -1141,6 +1156,7 @@ export function VolumeFiles() {
       {!!transfers.length && (
         <UploadTray
           transfers={transfers}
+          onCancelAll={uploading ? cancelUploads : undefined}
           onClearFinished={() =>
             setTransfers((rows) =>
               rows.filter((t) => t.state === "Uploading" || t.state === "Queued"),

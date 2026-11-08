@@ -67,8 +67,9 @@ function phaseOf(t: Transfer): Phase {
 
 const percentOf = (t: Transfer) => (t.size > 0 ? Math.min(100, (t.loaded / t.size) * 100) : phaseOf(t) === "done" ? 100 : 0);
 
-/** The uploads started from the file browser, newest last, with a summary across them. */
-export function UploadTray({ transfers, onClearFinished }: { transfers: Transfer[]; onClearFinished: () => void }) {
+/** The uploads started from the file browser, newest last, with a summary across them. They
+    keep going while other folders are browsed; onCancelAll, when given, stops them all. */
+export function UploadTray({ transfers, onClearFinished, onCancelAll }: { transfers: Transfer[]; onClearFinished: () => void; onCancelAll?: () => void }) {
   const active = transfers.filter((t) => t.state === "Uploading");
   const queued = transfers.filter((t) => t.state === "Queued");
   const finished = transfers.filter((t) => t.state !== "Uploading" && t.state !== "Queued");
@@ -90,7 +91,10 @@ export function UploadTray({ transfers, onClearFinished }: { transfers: Transfer
             <>{finished.filter((t) => phaseOf(t) === "done").length} of {transfers.length} uploaded</>
           )}
         </p>
-        {!!finished.length && <Button variant="ghost" size="sm" className="ml-auto sm:ml-0" onClick={onClearFinished}>Clear finished</Button>}
+        <div className="ml-auto flex items-center gap-1 sm:ml-0">
+          {!!finished.length && <Button variant="ghost" size="sm" onClick={onClearFinished}>Clear finished</Button>}
+          {onCancelAll && (active.length > 0 || queued.length > 0) && <Button variant="ghost" size="sm" onClick={onCancelAll}>Cancel all</Button>}
+        </div>
       </div>
       <ul className="divide-y">
         {transfers.map((t) => <UploadRow key={t.id} transfer={t} />)}
