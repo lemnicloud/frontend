@@ -1,9 +1,10 @@
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Boxes, Check, ChevronDown, ClipboardPaste, ExternalLink, Eye, EyeOff, Lock, Minus, Plus, Trash2 } from "lucide-react";
 import { pb, type EnvVar, type Model, type Network, type PlatformInfo } from "@/lib/pb";
 import { formatCpu, formatMemory, parseDotenv } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useIconInvert } from "@/lib/icon-contrast";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,7 +40,9 @@ export function allRuntimes(models: Model[] | undefined) {
 
 /** A runtime's icon as uploaded by the operator, or a neutral fallback. */
 export function RuntimeIcon({ runtime, className }: { runtime?: RuntimeOption; className?: string }) {
-  if (runtime?.icon) return <img src={runtime.icon} alt="" className={cn("object-contain", className)} />;
+  const img = useRef<HTMLImageElement>(null);
+  const { invert, onLoad } = useIconInvert(img, runtime?.icon);
+  if (runtime?.icon) return <img ref={img} src={runtime.icon} alt="" onLoad={onLoad} className={cn("object-contain", invert && "grayscale invert", className)} />;
   return <Boxes className={cn("text-muted-foreground", className)} aria-hidden />;
 }
 
