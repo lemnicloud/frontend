@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Boxes, ChevronRight, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Package, Plus, Search } from "lucide-react";
+import { Activity, Boxes, ChevronDown, ChevronRight, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Package, Plus, Search } from "lucide-react";
+import { MissingRefNotice } from "@/components/service-branches";
 import { pb, serviceHost, type Cell, type Deployment, type Namespace, type NamespaceUsage, type Model, type Service } from "@/lib/pb";
 import { parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { serviceHealth, StatusLabel, type Health } from "@/components/status";
@@ -39,6 +40,8 @@ export function OverviewPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ServiceFilter>("all");
   const [type, setType] = useState("all");
+  // Parents whose branches are folded away. Branches show by default.
+  const [folded, setFolded] = useState<Set<string>>(new Set());
   const nsId = namespace.data?.id;
   const live = { enabled: !!nsId, refetchInterval: 3000 };
   const services = useQuery({
@@ -69,12 +72,36 @@ export function OverviewPage() {
     return { service: s, cells: serviceCells, latest, tier, runtime, health };
   });
   const search = query.trim().toLowerCase();
-  const list = rows.filter((r) =>
-    [r.service.name, r.service.repo_url, r.service.source_filename, r.runtime?.name].some((value) => value?.toLowerCase().includes(search)) &&
+  const matches = (r: (typeof rows)[number]) =>
+    [r.service.name, r.service.repo_url, r.service.source_filename, r.service.ref, r.runtime?.name].some((value) => value?.toLowerCase().includes(search)) &&
     (type === "all" || r.service.type === type) &&
-    matchesFilter(r.health, filter),
-  );
+    matchesFilter(r.health, filter);
+  const list = rows.filter(matches);
   const filtered = !!search || filter !== "all" || type !== "all";
+  // A tree: each parent, then its branches under it. A branch whose parent isn't listed (it
+  // doesn't match the filters) still shows under it, so it's never cut off from its family.
+  const byId = new Map(rows.map((r) => [r.service.id, r]));
+  const branchesOf = new Map<string, typeof rows>();
+  for (const r of rows) {
+    const parent = r.service.parent;
+    if (parent && byId.has(parent)) branchesOf.set(parent, [...(branchesOf.get(parent) ?? []), r]);
+  }
+  for (const kids of branchesOf.values()) kids.sort((a, b) => a.service.name.localeCompare(b.service.name));
+  const tree: { row: (typeof rows)[number]; branch: boolean; hasBranches: number; last?: boolean }[] = [];
+  for (const r of rows) {
+    if (r.service.parent && byId.has(r.service.parent)) continue;
+    const kids = (branchesOf.get(r.service.id) ?? []).filter(matches);
+    if (!matches(r) && !kids.length) continue;
+    tree.push({ row: r, branch: false, hasBranches: branchesOf.get(r.service.id)?.length ?? 0 });
+    if (folded.has(r.service.id) && !filtered) continue;
+    kids.forEach((k, i) => tree.push({ row: k, branch: true, hasBranches: 0, last: i === kids.length - 1 }));
+  }
+  const toggle = (id: string) => setFolded((f) => {
+    const next = new Set(f);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
 
   return (
     <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6">
@@ -105,7 +132,7 @@ export function OverviewPage() {
           </div>
           {list.length ? <div className={listFrame}>
             <div aria-hidden="true" className={cn("hidden grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] gap-5 xl:grid", listHeader, "pr-12")}><span>Service</span><span>Status</span><span>Source / runtime</span><span>Cells / tier</span><span>Latest activity</span></div>
-            <ul className="divide-y">{list.map((row) => <ServiceRow key={row.service.id} ns={ns} {...row} runtime={row.runtime?.name} domain={info.data?.services_domain} healthLoaded={healthLoaded} cellsLoaded={cells.isSuccess} deploymentsLoaded={deployments.isSuccess} />)}</ul>
+            <ul className="divide-y">{tree.map(({ row, branch, hasBranches, last }) => <ServiceRow key={row.service.id} ns={ns} {...row} runtime={row.runtime?.name} domain={info.data?.services_domain} healthLoaded={healthLoaded} cellsLoaded={cells.isSuccess} deploymentsLoaded={deployments.isSuccess} branch={branch} last={last} branches={hasBranches} folded={folded.has(row.service.id) && !filtered} onToggle={() => toggle(row.service.id)} />)}</ul>
           </div> : <EmptyState ns={ns} filtered />}
         </>
       ) : <EmptyState ns={ns} filtered={false} />}
@@ -148,21 +175,30 @@ function HostLink({ host }: { host: string }) {
   );
 }
 
-function ServiceRow({ ns, service: s, cells, latest, tier, runtime, domain, health, healthLoaded, cellsLoaded, deploymentsLoaded }: { ns: string; service: Service; cells: Cell[]; latest?: Deployment; tier?: Model["tiers"][number]; runtime?: string; domain?: string; health: Health; healthLoaded: boolean; cellsLoaded: boolean; deploymentsLoaded: boolean }) {
+function ServiceRow({ ns, service: s, cells, latest, tier, runtime, domain, health, healthLoaded, cellsLoaded, deploymentsLoaded, branch, last, branches, folded, onToggle }: { ns: string; service: Service; cells: Cell[]; latest?: Deployment; tier?: Model["tiers"][number]; runtime?: string; domain?: string; health: Health; healthLoaded: boolean; cellsLoaded: boolean; deploymentsLoaded: boolean; /** Listed under its parent. */ branch?: boolean; last?: boolean; /** How many branches it has. */ branches?: number; folded?: boolean; onToggle?: () => void }) {
   const host = serviceHost(s, ns, domain);
   const repo = parseRepo(s.repo_url);
   const running = cells.filter((c) => c.desired_state === "running" && c.actual_state === "running").length;
   return (
     // The name's link covers the row, so the whole row opens the service; the address link sits above it.
-    <li className="group relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-4 p-4 pr-11 transition-colors hover:bg-muted/20 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] xl:py-5 xl:pr-12 xl:pl-5">
-      <div className="flex min-w-0 items-center gap-3 sm:col-span-2 xl:col-span-1">
-        <ServiceIcon service={s} className="size-10" />
+    <li className={cn("group relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-4 p-4 pr-11 transition-colors hover:bg-muted/20 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] xl:py-5 xl:pr-12 xl:pl-5", branch && "border-t-0 bg-muted/10")}>
+      <div className={cn("flex min-w-0 items-center gap-3 sm:col-span-2 xl:col-span-1", branch && "pl-7")}>
+        {branch && <span aria-hidden className={cn("absolute left-7 top-0 w-px bg-border xl:left-8", last ? "h-1/2" : "h-full")} />}
+        {branch && <span aria-hidden className="absolute left-7 top-1/2 h-px w-4 bg-border xl:left-8" />}
+        {!!branches && (
+          <button type="button" onClick={onToggle} aria-expanded={!folded} aria-label={folded ? `Show ${s.name}'s branches` : `Hide ${s.name}'s branches`} className="relative z-10 -ml-1 flex size-6 shrink-0 items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+            {folded ? <ChevronRight className="size-4" /> : <ChevronDown className="size-4" />}
+          </button>
+        )}
+        <ServiceIcon service={s} className={branch ? "size-8" : "size-10"} />
         <div className="min-w-0"><Link to="/ns/$ns/services/$service" params={{ ns, service: s.name }} className="block truncate font-mono text-sm font-medium group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{s.name}</Link><div className="mt-1">{host ? <HostLink host={host} /> : <p className="text-xs text-muted-foreground">{s.type === "private" ? `Private · port ${s.port}` : s.type === "web" ? "Web service" : "Background worker"}</p>}</div></div>
       </div>
       <div className="xl:col-auto">{healthLoaded ? <StatusLabel health={health} className="text-xs" /> : <span className="text-xs text-muted-foreground">Status unavailable</span>}</div>
       <div className="col-span-2 min-w-0 sm:col-span-1 xl:col-auto">
         <div className="flex min-w-0 items-center gap-1.5 text-xs">{s.repo_url ? <GitBranch className="size-3.5 shrink-0 text-muted-foreground" /> : s.source_filename ? <FileCode2 className="size-3.5 shrink-0 text-muted-foreground" /> : <Package className="size-3.5 shrink-0 text-muted-foreground" />}<span className="truncate font-mono" title={s.repo_url || s.source_filename || runtime}>{s.repo_url ? repo?.path || s.repo_url : s.source_filename || runtime || "Application"}</span></div>
         <p className="mt-1 truncate text-xs text-muted-foreground">{s.repo_url ? `${s.ref || "Default branch"} · ${runtime || "Runtime unavailable"}` : runtime || "Runtime unavailable"}</p>
+        {s.repo_url && <MissingRefNotice service={s} className="mt-1 flex items-center gap-1.5 text-xs text-warning" />}
+        {!!branches && folded && <p className="mt-1 text-xs text-muted-foreground">{branches} {branches === 1 ? "branch" : "branches"} hidden</p>}
       </div>
       <div className="min-w-0"><p className="font-mono text-xs">{cellsLoaded ? running : "—"}<span className="text-muted-foreground">/{s.cell_count} cells</span></p><p className="mt-1 text-xs text-muted-foreground">{tier?.name || "Tier unavailable"}</p></div>
       <div className="min-w-0 text-right sm:text-left">

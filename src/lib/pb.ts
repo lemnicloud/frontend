@@ -71,6 +71,10 @@ export interface Service extends RecordModel {
   env_version: number;
   network: string;
   edge_configs?: string[];
+  /** Set on a branch: the service whose repository it deploys another branch of. */
+  parent?: string;
+  /** When the service's Git branch was found gone from its repository, if it is. */
+  ref_missing_since?: string;
   expand?: { release?: Release };
 }
 
@@ -101,6 +105,8 @@ export interface Volume extends RecordModel {
   s3?: boolean;
   /** Anonymous HeadObject and GetObject, only while s3 is on. */
   public?: boolean;
+  /** A branch's volume made as a copy of this volume's files. */
+  copy_from?: string;
 }
 
 /** A private network in a namespace: its services reach each other by name. */

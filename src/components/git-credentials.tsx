@@ -30,7 +30,7 @@ const placeholders: Record<Transport, string> = {
  * A repository URL and the secret its checkouts sign in with. The HTTPS and SSH switch
  * rewrites a URL to the other form, and the credentials follow whichever is chosen.
  */
-export function RepositorySource({ ns, nsId, url, onUrlChange, secret, onSecretChange, large, id = "repo-url" }: {
+export function RepositorySource({ ns, nsId, url, onUrlChange, secret, onSecretChange, large, id = "repo-url", urlLocked }: {
   ns: string;
   nsId?: string;
   url: string;
@@ -39,6 +39,8 @@ export function RepositorySource({ ns, nsId, url, onUrlChange, secret, onSecretC
   onSecretChange: (secret: string) => void;
   large?: boolean;
   id?: string;
+  /** Why the repository can't change, shown under it. Its credentials still can. */
+  urlLocked?: string;
 }) {
   const repo = parseRepo(url);
   const [mode, setMode] = useState<Transport>(repo?.transport ?? "https");
@@ -66,6 +68,7 @@ export function RepositorySource({ ns, nsId, url, onUrlChange, secret, onSecretC
                 role="radio"
                 aria-checked={mode === t}
                 onClick={() => switchTo(t)}
+                disabled={!!urlLocked}
                 className={cn("px-2.5 font-mono text-[11px] transition-colors", mode === t ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
               >
                 {t === "https" ? "HTTPS" : "SSH"}
@@ -81,12 +84,15 @@ export function RepositorySource({ ns, nsId, url, onUrlChange, secret, onSecretC
             placeholder={placeholders[mode]}
             value={url}
             onChange={(e) => onUrlChange(e.target.value)}
+            readOnly={!!urlLocked}
             aria-invalid={typed && (!repo || repo.hasCredentials)}
             spellCheck={false}
             autoComplete="off"
           />
         </div>
-        {repo?.hasCredentials ? (
+        {urlLocked ? (
+          <p className="text-xs text-muted-foreground">{urlLocked}</p>
+        ) : repo?.hasCredentials ? (
           <p className="text-sm text-destructive">Take the username and password out of the URL, and choose them under Credentials instead.</p>
         ) : repo ? (
           <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"><Check className="size-3.5 shrink-0 text-success" /><span className="truncate">{repo.host}</span><span className="truncate font-mono text-foreground">{repo.path}</span></p>

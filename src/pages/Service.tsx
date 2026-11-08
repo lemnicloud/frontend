@@ -35,6 +35,7 @@ import { LazyCodeEditor } from "@/components/lazy-code-editor";
 import { LazyCodeDiff } from "@/components/lazy-code-diff";
 
 import { ServiceDomains } from "@/components/service-domains";
+import { BranchesCard, BranchOf, MissingRefNotice, useBranches } from "@/components/service-branches";
 
 const live = { refetchInterval: 2000 };
 type SourceDraft = { filename: string; code: string; savedAt: string };
@@ -150,6 +151,8 @@ export function ServicePage() {
                 </span>
               )}
               <span>{s.type === "web" ? "Web service" : s.type === "private" ? "Private service" : "Worker"}</span>
+              <BranchOf ns={ns} service={s} />
+              <MissingRefNotice service={s} />
             </div>
           </div>
         </div>
@@ -201,7 +204,7 @@ export function ServicePage() {
                 {repo ? <a href={`https://${repo.host}/${repo.path}`} target="_blank" rel="noreferrer" className="flex items-start gap-2 font-mono text-sm hover:underline"><span className="min-w-0 flex-1 break-all">{repo.host}/{repo.path}</span><ExternalLink className="mt-1 size-3 shrink-0 text-muted-foreground" /></a> : <p className="break-all font-mono text-sm">{s.source_filename || runtime?.name || "Managed application"}</p>}
                 <div className="grid min-w-0 grid-cols-2 gap-4">
                   <Field label="Runtime"><span className="inline-flex items-center gap-1.5 text-sm"><RuntimeIcon runtime={runtime} className="size-4 shrink-0" />{runtime?.name ?? "—"}</span></Field>
-                  <Field label={s.repo_url ? "Branch or tag" : "Current release"}><span className="break-all font-mono text-xs">{s.repo_url ? s.ref || "Default branch" : s.expand?.release ? `v${s.expand.release.version} · ${shortSha(s.expand.release.commit_sha)}` : "Not deployed"}</span></Field>
+                  <Field label={s.repo_url ? "Branch or tag" : "Current release"}><span className="break-all font-mono text-xs">{s.repo_url ? s.ref || "Default branch" : s.expand?.release ? `v${s.expand.release.version} · ${shortSha(s.expand.release.commit_sha)}` : "Not deployed"}</span>{s.repo_url && <MissingRefNotice service={s} className="mt-1 flex items-center gap-1.5 text-xs text-warning" />}</Field>
                 </div>
                 <div className="min-w-0 border-t pt-3"><p className="mb-1.5 text-xs text-muted-foreground">Start command</p><p className="break-all font-mono text-xs">{s.entrypoint || "Provided by runtime"}</p></div>
                 {s.repo_url && <div className="min-w-0"><p className="mb-1.5 text-xs text-muted-foreground">Build command</p><p className="truncate font-mono text-xs" title={s.build_script}>{s.build_script || "No build step"}</p></div>}
@@ -217,6 +220,7 @@ export function ServicePage() {
             </Card>
           </div>
           {s.source_filename && !s.repo_url && <EditorCard service={s} />}
+          {s.repo_url && !s.parent && !runtime?.application && <BranchesCard ns={ns} service={s} />}
           {cells.isError ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Cells couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => void cells.refetch()}>Retry</Button></div> : cells.isLoading ? <Skeleton className="h-36" /> : <CellsCard service={s} cells={cells.data ?? []} />}
           <section className="flex min-w-0 flex-col gap-3">
             <div className="flex items-center justify-between gap-3"><h2 className="text-base font-medium">Latest activity</h2><Link to="/ns/$ns/services/$service/$tab" params={{ ns, service: s.name, tab: "deployments" }} className="text-xs font-medium hover:underline">All deployments →</Link></div>
@@ -727,6 +731,7 @@ function BuildCard({ service }: { service: Service }) {
   const [gitSecret, setGitSecret] = useState(service.git_secret ?? "");
   const [buildScript, setBuildScript] = useState(service.build_script ?? "");
   const [entrypoint, setEntrypoint] = useState(service.entrypoint);
+  const branches = useBranches(service);
   const vars = useQuery({
     queryKey: ["env", service.id, service.env_version],
     queryFn: () => pb.send<{ vars: EnvVar[] }>(`/api/services/${service.id}/env`, {}).then((r) => r.vars),
@@ -742,7 +747,10 @@ function BuildCard({ service }: { service: Service }) {
     setBuildVars(storedBuildRows());
   };
   useEffect(reset, [service.ref, service.repo_url, service.git_secret, service.build_script, service.entrypoint, vars.data]);
-  const next = { ...(service.repo_url ? { repo_url: repoUrl.trim(), ref: ref.trim(), git_secret: gitSecret } : {}), build_script: buildScript.trim(), entrypoint: entrypoint.trim() };
+  // A branch builds from its parent's repository with its parent's credentials. A parent with
+  // branches keeps its repository, though its credentials can change.
+  const isBranch = !!service.parent;
+  const next = { ...(service.repo_url ? { ...(isBranch ? {} : { repo_url: repoUrl.trim(), git_secret: gitSecret }), ref: ref.trim() } : {}), build_script: buildScript.trim(), entrypoint: entrypoint.trim() };
   const varsDirty = JSON.stringify(buildVars.filter((r) => r.key.trim())) !== JSON.stringify(storedBuildRows());
   const workflowDirty = (service.repo_url ? repoUrl.trim() !== service.repo_url || ref.trim() !== service.ref || gitSecret !== (service.git_secret ?? "") : false) || next.build_script !== (service.build_script ?? "") || next.entrypoint !== service.entrypoint;
   const dirty = workflowDirty || varsDirty;
@@ -776,7 +784,15 @@ function BuildCard({ service }: { service: Service }) {
             <h3 className="mb-3 text-sm font-medium">Source</h3>
             {service.repo_url ? (
               <div className="flex min-w-0 flex-col gap-4">
-                <RepositorySource ns={ns} nsId={service.namespace} url={repoUrl} onUrlChange={setRepoUrl} secret={gitSecret} onSecretChange={setGitSecret} id="build-repo" />
+                {isBranch ? (
+                  <div className="grid gap-1.5">
+                    <Label>Repository</Label>
+                    <div className="flex min-w-0 items-center gap-2 border bg-muted/20 px-3 py-2"><GitBranch className="size-4 shrink-0 text-muted-foreground" /><span className="truncate font-mono text-sm">{repo ? `${repo.host}/${repo.path}` : service.repo_url}</span></div>
+                    <p className="text-xs text-muted-foreground">A branch builds from its parent’s repository, with its parent’s credentials.</p>
+                  </div>
+                ) : (
+                  <RepositorySource ns={ns} nsId={service.namespace} url={repoUrl} onUrlChange={setRepoUrl} secret={gitSecret} onSecretChange={setGitSecret} id="build-repo" urlLocked={branches.data?.length ? "This service has branches, so its repository stays the same. Its credentials can still change, and its branches use them too." : undefined} />
+                )}
                 <div className="grid gap-1.5 sm:max-w-xs"><Label htmlFor="build-ref">Branch or tag</Label><Input id="build-ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} /></div>
               </div>
             ) : (
@@ -986,6 +1002,8 @@ function DangerZone({ ns, service }: { ns: string; service: Service }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [confirm, setConfirm] = useState("");
+  const branches = useBranches(service);
+  const hasBranches = !!branches.data?.length;
   const remove = useMutation({
     mutationFn: () => pb.collection("services").delete(service.id),
     onSuccess: () => {
@@ -999,12 +1017,12 @@ function DangerZone({ ns, service }: { ns: string; service: Service }) {
     <Card className="min-w-0 gap-4 border-destructive/30 bg-destructive/3 ring-destructive/20 sm:flex-row sm:items-center sm:justify-between">
       <CardHeader className="min-w-0 flex-1">
         <CardTitle className="text-sm">Danger zone</CardTitle>
-        <CardDescription>Stops every cell and removes the service, its releases, deployments and environment variables. This can't be undone.</CardDescription>
+        <CardDescription>{hasBranches ? "Delete this service’s branches first. A service can’t be deleted while it has branches." : "Stops every cell and removes the service, its releases, deployments and environment variables. This can't be undone."}</CardDescription>
       </CardHeader>
       <div className="shrink-0 px-4">
         <Dialog>
           <DialogTrigger asChild>
-            <Button variant="destructive">
+            <Button variant="destructive" disabled={hasBranches}>
               <Trash2 /> Delete service
             </Button>
           </DialogTrigger>
