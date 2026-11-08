@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Activity, ArrowRight, Cloud, Copy, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, Lock, Network, Package, Rocket, Route, ScrollText, Search, Workflow } from "lucide-react";
+import { Activity, ArrowRight, Cloud, Copy, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, Lock, Network, Package, Rocket, Route, ScrollText, Workflow } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { PeekingHouse, PixelMascot, PixelPuff, poseHeight, type Pose } from "@/components/pixel-scene";
+import { LiveMonitoring } from "@/components/live-monitoring";
 import { formatCredits, formatCreditsTrimmed } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import freebsdLogo from "@/assets/freebsd.svg";
@@ -62,7 +63,7 @@ function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: 
 
 function IconTile({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <span className="inline-flex size-9 items-center justify-center bg-primary/10 text-primary" aria-hidden>
+    <span className="pixel-corners inline-flex size-9 items-center justify-center bg-primary/10 text-primary" aria-hidden>
       <Icon className="size-4.5" />
     </span>
   );
@@ -251,73 +252,6 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
 }
 
 // Made-up sample data for the illustration. Points are percentages of each chart's height.
-const sampleCharts: { label: string; value: string; points: number[] }[] = [
-  { label: "CPU usage", value: "12%", points: [18, 22, 16, 28, 24, 38, 30, 26, 44, 34, 28, 22, 30, 24, 20, 26] },
-  { label: "Memory usage", value: "184 MB", points: [62, 64, 64, 66, 66, 66, 58, 58, 60, 60, 61, 61, 62, 40, 40, 41] },
-  { label: "Network in", value: "384 B/s", points: [24, 78, 66, 60, 34, 30, 26, 20, 18, 18, 22, 28, 24, 20, 22, 20] },
-  { label: "Network out", value: "512 B/s", points: [20, 30, 84, 66, 52, 28, 22, 18, 16, 34, 34, 18, 16, 32, 32, 16] },
-  { label: "Volume usage", value: "128 MB", points: [70, 70, 70, 71, 71, 71, 72, 72, 72, 72, 73, 73, 73, 74, 74, 74] },
-  { label: "Disk read", value: "64 B/s", points: [6, 6, 22, 8, 6, 6, 30, 10, 6, 6, 6, 18, 6, 6, 12, 6] },
-];
-
-const sampleLogs: { time: string; source: string; text: string }[] = [
-  { time: "11:44:01", source: "Build", text: "Build finished in 18 s" },
-  { time: "11:44:09", source: "Application", text: "Server listening on port 3000" },
-  { time: "11:45:34", source: "HTTP", text: '"GET / HTTP/2.0" 200 8052 37ms' },
-  { time: "11:45:35", source: "HTTP", text: '"GET /api/orders HTTP/2.0" 200 591 6ms' },
-  { time: "11:45:37", source: "HTTP", text: '"POST /api/checkout HTTP/2.0" 201 262 62ms' },
-  { time: "11:45:37", source: "Application", text: "Payment confirmed for order 8841" },
-];
-
-function SampleChart({ label, value, points }: (typeof sampleCharts)[number]) {
-  const line = points.map((y, i) => `${(i / (points.length - 1)) * 100},${100 - y}`).join(" ");
-  return (
-    <div className="min-w-0 border bg-background p-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="truncate text-xs font-medium">{label}</span>
-        <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{value}</span>
-      </div>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="mt-3 h-20 w-full border-b">
-        {[25, 50, 75].map((y) => <line key={y} x1="0" x2="100" y1={y} y2={y} stroke="var(--border)" vectorEffect="non-scaling-stroke" />)}
-        <polygon points={`0,100 ${line} 100,100`} fill="var(--primary)" opacity="0.14" />
-        <polyline points={line} fill="none" stroke="var(--primary)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-      </svg>
-      <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground"><span>11:45</span><span>12:15</span><span>12:45</span></div>
-    </div>
-  );
-}
-
-/** A service's Logs & Monitoring tab, redrawn with made-up data. */
-function MonitoringIllustration() {
-  return (
-    <div ref={(el) => reveal(el)} className="mt-10 min-w-0 border bg-card shadow-sm" role="img" aria-label="A service's logs, filtered by source and searchable, above charts for CPU, memory, network, volume and disk.">
-      <div aria-hidden="true">
-        <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3 text-xs">
-          <span className="text-muted-foreground">Source</span>
-          {["Application", "HTTP", "Build"].map((source) => <span key={source} className="border bg-muted/40 px-2 py-0.5">{source}</span>)}
-          <span className="ml-1 hidden items-center gap-1.5 border px-2 py-0.5 text-muted-foreground sm:inline-flex"><Search className="size-3" />Search logs</span>
-          <span className="ml-auto border px-2 py-0.5 text-muted-foreground">Last 1 hour</span>
-        </div>
-        <div className="border-b px-4 py-3">
-          <p className="mb-2 text-xs font-medium">Logs</p>
-          <div className="grid gap-1 font-mono text-[11px] leading-relaxed">
-            {sampleLogs.map((log, i) => (
-              <p key={i} className="flex min-w-0 gap-3">
-                <span className="shrink-0 text-muted-foreground">{log.time}</span>
-                <span className="hidden w-20 shrink-0 text-primary sm:block">{log.source}</span>
-                <span className="truncate">{log.text}</span>
-              </p>
-            ))}
-          </div>
-        </div>
-        <div className="grid gap-3 bg-muted/20 p-4 sm:grid-cols-2 lg:grid-cols-3">
-          {sampleCharts.map((chart) => <SampleChart key={chart.label} {...chart} />)}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 const monitoringPoints: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: ScrollText, title: "Logs", body: "Read your application's output, its requests and its builds in one place. Filter by source, or search for what you need." },
   { icon: Activity, title: "Monitoring", body: "Follow CPU, memory, network, volume and disk use for each service, over the time range you choose." },
@@ -387,8 +321,12 @@ function DeployFlow() {
       frame = 0;
       const box = ref.current?.getBoundingClientRect();
       if (!box) return;
-      // How far the cards have moved up the screen, from 85% of its height to 30%.
-      const progress = (window.innerHeight * 0.85 - box.top) / (window.innerHeight * 0.55);
+      // The walk spans the next 75% of a screen of scrolling, a quarter of a screen per card, from
+      // where the cards come into view (their top at 85% of the screen), or from the top of the
+      // page when they already show there, so it always starts at Check out.
+      const top = box.top + window.scrollY;
+      const start = Math.max(0, top - window.innerHeight * 0.85);
+      const progress = (window.scrollY - start) / (window.innerHeight * 0.75);
       setAt(Math.max(0, Math.min(steps.length - 1, Math.floor(progress * steps.length))));
     };
     const onScroll = () => {
@@ -451,7 +389,7 @@ export function LandingLead() {
               {monitoringPoints.map((point) => <div key={point.title}><IconTile icon={point.icon} /><h3 className="mt-4 font-medium">{point.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{point.body}</p></div>)}
             </div>
           </div>
-          <MonitoringIllustration />
+          <div ref={(el) => reveal(el)}><LiveMonitoring /></div>
         </div>
       </section>
       <section id="domains" className="scroll-mt-14 border-b">
