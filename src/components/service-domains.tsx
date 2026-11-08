@@ -61,13 +61,13 @@ export function ServiceDomains({ service, namespace, host }: { service: Service;
   const list = domains.data ?? [];
   return <div className="flex min-w-0 flex-col gap-6">
     <div className="flex flex-wrap items-start justify-between gap-4">
-      <div><h2 className="text-lg font-medium">Custom Domains</h2><p className="mt-1 text-sm text-muted-foreground">Serve this service on your own subdomains, with HTTPS.</p></div>
+      <div><h2 className="text-lg font-medium">Custom Domains</h2><p className="mt-1 text-sm text-muted-foreground">Serve this service on your own domains, with HTTPS.</p></div>
       {canManage && <AddDomain serviceId={service.id} host={host} refresh={refresh} />}
     </div>
     {!canManage && <p className="text-sm text-muted-foreground">Only verified namespace administrators can change domains.</p>}
     {domains.isLoading ? <Skeleton className="h-40" />
       : domains.isError ? <Card><CardContent className="flex items-center gap-3 py-6"><p>Couldn't load custom domains.</p><Button variant="outline" onClick={() => domains.refetch()}>Retry</Button></CardContent></Card>
-      : list.length === 0 ? <Card><CardContent className="flex flex-col items-center gap-3 py-10 text-center"><Globe className="size-7 text-muted-foreground" /><p>No custom domains yet.</p><p className="max-w-md text-sm text-muted-foreground">Add a subdomain such as app.example.com, then add one DNS record. Your default address keeps working.</p></CardContent></Card>
+      : list.length === 0 ? <Card><CardContent className="flex flex-col items-center gap-3 py-10 text-center"><Globe className="size-7 text-muted-foreground" /><p>No custom domains yet.</p><p className="max-w-md text-sm text-muted-foreground">Add a domain such as app.example.com or example.com, then add its DNS records. Your default address keeps working.</p></CardContent></Card>
       : <>
         {host && <DefaultAddress host={host} domains={list} serviceId={service.id} canManage={canManage} refresh={refresh} />}
         <Card className="min-w-0 gap-0 py-0"><ul className="divide-y">{list.map((domain) => <DomainRow key={domain.id} domain={domain} host={host} serviceId={service.id} canManage={canManage} refresh={refresh} />)}</ul></Card>
@@ -80,14 +80,14 @@ function AddDomain({ serviceId, host, refresh }: { serviceId: string; host: stri
   const [hostname, setHostname] = useState("");
   const add = useMutation({
     mutationFn: () => pb.send<CustomDomain>(`/api/services/${serviceId}/domains`, { method: "POST", body: { hostname } }),
-    onSuccess: () => { setOpen(false); setHostname(""); refresh(); toast.success("Domain added. Now add its DNS record."); },
+    onSuccess: (domain) => { setOpen(false); setHostname(""); refresh(); toast.success(domain.apex ? "Domain added. Now add its DNS records." : "Domain added. Now add its DNS record."); },
     onError: (error: Error) => toast.error(error.message),
   });
   return <Dialog open={open} onOpenChange={setOpen}>
     <DialogTrigger asChild><Button disabled={!host}><Plus /> Add domain</Button></DialogTrigger>
     <DialogContent>
       <form onSubmit={(event) => { event.preventDefault(); add.mutate(); }} className="grid gap-4">
-        <DialogHeader><DialogTitle>Add a domain</DialogTitle><DialogDescription>Enter a subdomain you control. Root domains (example.com) and wildcards aren't supported.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Add a domain</DialogTitle><DialogDescription>Enter a domain you control, such as app.example.com or example.com. Wildcards aren't supported.</DialogDescription></DialogHeader>
         <div className="grid gap-2"><Label htmlFor="custom-domain">Domain</Label><Input id="custom-domain" value={hostname} onChange={(event) => setHostname(event.target.value)} placeholder="app.example.com" autoCapitalize="none" autoCorrect="off" spellCheck={false} required maxLength={253} /></div>
         <DialogFooter><Button type="submit" disabled={add.isPending || !hostname.trim()}>{add.isPending && <Loader2 className="animate-spin" />} Add domain</Button></DialogFooter>
       </form>
@@ -173,7 +173,7 @@ function DomainRow({ domain, host, serviceId, canManage, refresh }: { domain: Cu
           {ready && <DropdownMenuItem disabled={coolingDown} onSelect={() => check.mutate()}>Check DNS now</DropdownMenuItem>}
           <DropdownMenuItem onSelect={() => setDialog("certificate")}>{uploaded ? "Replace certificate" : "Use your own certificate"}</DropdownMenuItem>
           {uploaded && <DropdownMenuItem onSelect={() => setDialog("automatic")}>Use automatic HTTPS</DropdownMenuItem>}
-          <DropdownMenuItem onSelect={() => live(domain) ? setDialog("method") : method.mutate(otherMethod)}>{otherMethod === "txt" ? "Verify with a TXT record instead" : "Verify with a CNAME instead"}</DropdownMenuItem>
+          {!domain.apex && <DropdownMenuItem onSelect={() => live(domain) ? setDialog("method") : method.mutate(otherMethod)}>{otherMethod === "txt" ? "Verify with a TXT record instead" : "Verify with a CNAME instead"}</DropdownMenuItem>}
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onSelect={() => setDialog("remove")}><Trash2 /> Remove</DropdownMenuItem>
         </DropdownMenuContent>
@@ -185,13 +185,16 @@ function DomainRow({ domain, host, serviceId, canManage, refresh }: { domain: Cu
 
     {(!ready || showDNS) && <div className="grid min-w-0 gap-3 sm:pl-5">
       {!ready && <p className="text-sm font-medium">1. Add {domain.verification_method === "txt" ? "these DNS records" : "this DNS record"} at your DNS provider</p>}
-      {!live(domain) && canManage && <Tabs value={domain.verification_method || "cname"} onValueChange={(value) => method.mutate(value as CustomDomain["verification_method"])}>
+      {!live(domain) && canManage && !domain.apex && <Tabs value={domain.verification_method || "cname"} onValueChange={(value) => method.mutate(value as CustomDomain["verification_method"])}>
         <TabsList><TabsTrigger value="cname" disabled={method.isPending}>CNAME</TabsTrigger><TabsTrigger value="txt" disabled={method.isPending}>CNAME + TXT (for proxies)</TabsTrigger></TabsList>
       </Tabs>}
       <DNSRecords domain={domain} host={host} />
-      <p className="text-xs text-muted-foreground">{domain.verification_method === "txt"
+      {domain.apex ? <div className="grid gap-1 text-xs text-muted-foreground">
+        <p>A root domain can't hold a regular CNAME. Your DNS provider needs to support CNAME flattening, which Cloudflare applies automatically at the root, or an ALIAS or ANAME record. Add the CNAME above as one of those.</p>
+        <p>Flattening hides the CNAME, so the TXT record proves you own the domain. Keep it: it's checked regularly.</p>
+      </div> : <p className="text-xs text-muted-foreground">{domain.verification_method === "txt"
         ? "The TXT record proves you own the domain, so you can turn on Cloudflare Proxy once it's verified. Keep the TXT record: it's checked regularly."
-        : "Keep the record DNS-only (proxy off). Using Cloudflare's proxy? Switch to CNAME + TXT."}</p>
+        : "Keep the record DNS-only (proxy off). Using Cloudflare's proxy? Switch to CNAME + TXT."}</p>}
       {!ready && <div className="flex flex-wrap items-center gap-3">
         <p className="text-sm font-medium">2.</p>
         {canManage && checkButton}
@@ -213,7 +216,8 @@ function DomainRow({ domain, host, serviceId, canManage, refresh }: { domain: Cu
 }
 
 function DNSRecords({ domain, host }: { domain: CustomDomain; host: string }) {
-  const rows: [string, string, string][] = [["CNAME", domain.hostname, host]];
+  // At a root domain, the CNAME is flattened, or added as an ALIAS or ANAME record.
+  const rows: [string, string, string][] = [[domain.apex ? "CNAME / ALIAS" : "CNAME", domain.hostname, host]];
   if (domain.verification_method === "txt") rows.push(["TXT", `_angelcloud.${domain.hostname}`, domain.verification_token]);
   return <div className="min-w-0 overflow-x-auto rounded-md border">
     <table className="w-full text-left text-sm">

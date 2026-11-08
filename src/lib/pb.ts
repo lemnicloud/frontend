@@ -31,6 +31,8 @@ export interface CustomDomain extends RecordModel {
   namespace: string;
   service: string;
   hostname: string;
+  /** A root domain, like example.com: pointed here with a flattened CNAME and verified with TXT. */
+  apex: boolean;
   verified_target: string;
   verified_at: string;
   last_checked_at: string;
