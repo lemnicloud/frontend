@@ -182,15 +182,17 @@ function ServiceRow({ ns, service: s, cells, latest, tier, runtime, domain, heal
   return (
     // The name's link covers the row, so the whole row opens the service; the address link sits above it.
     <li className={cn("group relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-4 p-4 pr-11 transition-colors hover:bg-muted/20 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] xl:py-5 xl:pr-12 xl:pl-5", branch && "border-t-0 bg-muted/10")}>
-      <div className={cn("flex min-w-0 items-center gap-3 sm:col-span-2 xl:col-span-1", branch && "pl-7")}>
-        {branch && <span aria-hidden className={cn("absolute left-7 top-0 w-px bg-border xl:left-8", last ? "h-1/2" : "h-full")} />}
-        {branch && <span aria-hidden className="absolute left-7 top-1/2 h-px w-4 bg-border xl:left-8" />}
-        {!!branches && (
+      <div className="flex min-w-0 items-center gap-3 sm:col-span-2 xl:col-span-1">
+        {branch && <span aria-hidden className={cn("absolute left-6 top-0 w-px bg-border xl:left-7", last ? "h-1/2" : "h-full")} />}
+        {branch && <span aria-hidden className="absolute left-6 top-1/2 h-px w-6 bg-border xl:left-7" />}
+        {branch ? (
+          <span aria-hidden className="-ml-1 size-6 shrink-0" />
+        ) : !!branches && (
           <button type="button" onClick={onToggle} aria-expanded={!folded} aria-label={folded ? `Show ${s.name}'s branches` : `Hide ${s.name}'s branches`} className="relative z-10 -ml-1 flex size-6 shrink-0 items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
             {folded ? <ChevronRight className="size-4" /> : <ChevronDown className="size-4" />}
           </button>
         )}
-        <ServiceIcon service={s} className={branch ? "size-8" : "size-10"} />
+        <ServiceIcon service={s} className="size-10" />
         <div className="min-w-0"><Link to="/ns/$ns/services/$service" params={{ ns, service: s.name }} className="block truncate font-mono text-sm font-medium group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{s.name}</Link><div className="mt-1">{host ? <HostLink host={host} /> : <p className="text-xs text-muted-foreground">{s.type === "private" ? `Private · port ${s.port}` : s.type === "web" ? "Web service" : "Background worker"}</p>}</div></div>
       </div>
       <div className="xl:col-auto">{healthLoaded ? <StatusLabel health={health} className="text-xs" /> : <span className="text-xs text-muted-foreground">Status unavailable</span>}</div>
