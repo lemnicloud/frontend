@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, LayoutDashboard, Settings2, SlidersHorizontal, Box, ChevronDown, HardDrive, MoreHorizontal, Network as NetworkIcon, Terminal, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
+import { Activity, AlertTriangle, LayoutDashboard, Settings2, SlidersHorizontal, Box, ChevronDown, HardDrive, MoreHorizontal, Network as NetworkIcon, Terminal, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
 import { DynamicIcon, iconNames, type IconName } from "lucide-react/dynamic";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -741,6 +741,13 @@ function BuildCard({ service }: { service: Service }) {
   const storedBuildRows = (): EnvRow[] => (vars.data ?? []).filter((v) => v.stage === "build").map((v) => ({ key: v.key, value: v.secret ? "" : v.value, secret: v.secret, stored: v.secret, stage: "build" }));
   const [buildVars, setBuildVars] = useState<EnvRow[]>([]);
   const [ask, setAsk] = useState<null | "cache" | "repo">(null);
+  const storeRecord = useQuery({
+    queryKey: ["service", "store", service.parent],
+    enabled: !!service.parent,
+    ...live,
+    queryFn: () => pb.collection("services").getOne<Service>(service.parent!),
+  });
+  const resetError = service.parent ? (storeRecord.data?.git_reset_error ?? "") : (service.git_reset_error ?? "");
   const reset = () => {
     setRef(service.ref);
     setRepoUrl(service.repo_url);
@@ -816,6 +823,7 @@ function BuildCard({ service }: { service: Service }) {
         </CardAction>}
       </CardHeader>
       <CardContent>
+        {resetError && <p className="mb-4 flex items-start gap-2 text-sm text-warning"><AlertTriangle className="mt-0.5 size-3.5 shrink-0" />{resetError}</p>}
         <div className="flex flex-col">
           <div className="relative border-l border-primary/25 pb-6 pl-6 ml-3">
             <span className="absolute -left-3 top-0 flex size-6 items-center justify-center border bg-card font-mono text-xs text-primary">1</span>

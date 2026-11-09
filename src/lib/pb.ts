@@ -75,6 +75,8 @@ export interface Service extends RecordModel {
   parent?: string;
   /** When the service's Git branch was found gone from its repository, if it is. */
   ref_missing_since?: string;
+  /** The last reason a runner could not reset this family's Git store. */
+  git_reset_error?: string;
   expand?: { release?: Release };
 }
 
