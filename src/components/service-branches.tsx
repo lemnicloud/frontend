@@ -5,7 +5,7 @@ import { AlertTriangle, GitBranch, GitFork, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type EnvVar, type Service, type Volume } from "@/lib/pb";
 import { branchNameMax, formatMemory } from "@/lib/format";
-import { allRuntimes, applyRequired, BuildVariables, EnvEditor, envPayload, useModels, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, BuildVariables, EnvEditor, envPayload, findTier, ModelPicker, tierFits, TierSlider, useModels, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -113,10 +113,14 @@ function NewBranchDialog({ ns, parent, open, onOpenChange }: { ns: string; paren
   const qc = useQueryClient();
   const navigate = useNavigate();
   const models = useModels();
-  const required = allRuntimes(models.data).find((r) => r.id === parent.runtime)?.required_envs;
+  const runtime = allRuntimes(models.data).find((r) => r.id === parent.runtime);
+  const required = runtime?.required_envs;
+  const placed = findTier(models.data, parent.tier);
   const prefix = `${parent.name}-`;
   const [suffix, setSuffix] = useState("");
   const [ref, setRef] = useState("");
+  const [tier, setTier] = useState(parent.tier);
+  const [groupId, setGroupId] = useState("");
   const [joinNetwork, setJoinNetwork] = useState(false);
   const vars = useQuery({
     queryKey: ["env", parent.id, parent.env_version],
@@ -148,6 +152,20 @@ function NewBranchDialog({ ns, parent, open, onOpenChange }: { ns: string; paren
 
   const name = prefix + suffix.trim();
   const left = branchNameMax - name.length;
+  const hasVolumes = parentVolumes.length > 0;
+  const groups = (models.data ?? []).filter((m) => m.runtimes.some((r) => r.id === parent.runtime) && (!hasVolumes || !placed || m.pool === placed.model.pool));
+  const model = groups.find((m) => m.id === groupId) ?? groups.find((m) => m.tiers.some((t) => t.id === tier)) ?? placed?.model;
+  const selected = model?.tiers.find((t) => t.id === tier);
+  const pickGroup = (id: string) => {
+    setGroupId(id);
+    const next = groups.find((m) => m.id === id);
+    if (next && !next.tiers.some((t) => t.id === tier)) setTier(next.tiers.find((t) => tierFits(t, runtime))?.id ?? "");
+  };
+  useEffect(() => {
+    if (!models.data || groups.some((m) => m.tiers.some((t) => t.id === tier))) return;
+    setTier(parent.tier);
+    setGroupId("");
+  }, [models.data, groups, tier, parent.tier]);
   const volumeName = (v: Volume, plan?: VolumePlan) => (plan?.nameEdited ? plan.name : `${v.name}-${suffix.trim() || "branch"}`);
   const problems = parentVolumes.flatMap((v) => {
     const plan = plans[v.id];
@@ -158,7 +176,7 @@ function NewBranchDialog({ ns, parent, open, onOpenChange }: { ns: string; paren
     if (plan.data === "copy" && v.status !== "ready") return [`The volume ${v.name} isn't ready, so its data can't be copied yet.`];
     return [];
   });
-  const valid = !!suffix.trim() && left >= 0 && !!ref.trim() && envReady && problems.length === 0;
+  const valid = !!suffix.trim() && left >= 0 && !!ref.trim() && !!selected && tierFits(selected, runtime) && envReady && problems.length === 0;
 
   const create = useMutation({
     mutationFn: () =>
@@ -167,6 +185,7 @@ function NewBranchDialog({ ns, parent, open, onOpenChange }: { ns: string; paren
         body: {
           name,
           ref: ref.trim(),
+          tier,
           env: envPayload([...runRows, ...buildRows.map((r) => ({ ...r, stage: "build" as const }))]).vars,
           volumes: Object.fromEntries(parentVolumes.map((v) => {
             const plan = plans[v.id] ?? initialPlan(v);
@@ -215,6 +234,22 @@ function NewBranchDialog({ ns, parent, open, onOpenChange }: { ns: string; paren
               <p className="text-xs text-muted-foreground">A branch or tag in the repository, other than {parent.ref}.</p>
             </div>
           </div>
+
+          <section className="flex flex-col gap-3">
+            <div>
+              <h3 className="text-sm font-medium">Compute</h3>
+              <p className="mt-1 text-xs text-muted-foreground">Starts with one cell.{hasVolumes ? ` Volumes are created on the same machines as ${parent.name}’s.` : ""}</p>
+            </div>
+            {groups.length > 1 ? (
+              <ModelPicker models={groups} value={model?.id ?? ""} onChange={pickGroup} />
+            ) : model && (
+              <div className="flex items-baseline justify-between gap-4 border bg-muted/40 px-3 py-2 text-sm">
+                <span className="text-muted-foreground">Model</span>
+                <span className="font-mono font-semibold">{model.name}</span>
+              </div>
+            )}
+            {model ? <TierSlider tiers={model.tiers} value={tier} onChange={setTier} minCpu={runtime?.min_cpu} minMemoryMB={runtime?.min_memory_mb} /> : <p className="text-sm text-muted-foreground">Loading tiers…</p>}
+          </section>
 
           <section className="flex flex-col gap-3">
             <div><h3 className="text-sm font-medium">Environment variables</h3><p className="mt-1 text-xs text-muted-foreground">Copied from {parent.name}. Change what this branch needs, like its database. A secret left empty keeps {parent.name}’s value.</p></div>
