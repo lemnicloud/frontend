@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { ChevronRight, ExternalLink, FileCode2, GitBranch, HardDrive, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Deployment, type Service } from "@/lib/pb";
@@ -7,6 +8,7 @@ import { ServiceIcon } from "@/components/service-icon";
 import { formatMemory, parseRepo, timeAgo } from "@/lib/format";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { listFrame, listHeader } from "@/components/list";
@@ -184,9 +186,11 @@ export function BuildCachesSection({ ns }: { ns: string }) {
 
 function CacheRow({ ns, nsId, service, bytes, branchCount }: { ns: string; nsId: string; service: Service; bytes: number; branchCount: number }) {
   const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
   const clear = useMutation({
     mutationFn: () => pb.send(`/api/services/${service.id}/build-cache/clear`, { method: "POST" }),
     onSuccess: () => {
+      setOpen(false);
       toast.success("Build cache cleared. The next build starts fresh.");
       void qc.invalidateQueries({ queryKey: ["usage", nsId] });
     },
@@ -194,6 +198,7 @@ function CacheRow({ ns, nsId, service, bytes, branchCount }: { ns: string; nsId:
   });
   const shared = branchCount > 0;
   return (
+    <>
     <div className={cn("grid items-center gap-4 p-4 sm:px-5", cacheColumns)}>
       <div className="flex min-w-0 items-center gap-3">
         <ServiceIcon service={service} />
@@ -202,11 +207,21 @@ function CacheRow({ ns, nsId, service, bytes, branchCount }: { ns: string; nsId:
       <p className="text-sm text-muted-foreground"><span className="mr-2 text-xs sm:hidden">Used by</span>{cacheUsers(service, branchCount)}</p>
       <div className="flex items-center justify-between gap-3 sm:justify-end">
         <span className="font-mono text-sm">{formatRepoBytes(bytes)}</span>
-        <Button variant="outline" size="sm" disabled={clear.isPending} onClick={() => {
-          if (!window.confirm(clearCacheConfirm(service.name, shared))) return;
-          clear.mutate();
-        }}>{clear.isPending && <Loader2 className="animate-spin" />}Clear</Button>
+        <Button variant="outline" size="sm" onClick={() => setOpen(true)}>Clear</Button>
       </div>
     </div>
+    <Dialog open={open} onOpenChange={(next) => !clear.isPending && setOpen(next)}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Clear build cache?</DialogTitle>
+          <DialogDescription>{clearCacheConfirm(service.name, shared)}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" disabled={clear.isPending} onClick={() => setOpen(false)}>Cancel</Button>
+          <Button disabled={clear.isPending} onClick={() => clear.mutate()}>{clear.isPending && <Loader2 className="animate-spin" />}Clear cache</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }

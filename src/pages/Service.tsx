@@ -740,6 +740,7 @@ function BuildCard({ service }: { service: Service }) {
   });
   const storedBuildRows = (): EnvRow[] => (vars.data ?? []).filter((v) => v.stage === "build").map((v) => ({ key: v.key, value: v.secret ? "" : v.value, secret: v.secret, stored: v.secret, stage: "build" }));
   const [buildVars, setBuildVars] = useState<EnvRow[]>([]);
+  const [ask, setAsk] = useState<null | "cache" | "repo">(null);
   const reset = () => {
     setRef(service.ref);
     setRepoUrl(service.repo_url);
@@ -765,6 +766,7 @@ function BuildCard({ service }: { service: Service }) {
   const clearCache = useMutation({
     mutationFn: () => pb.send(`/api/services/${service.id}/build-cache/clear`, { method: "POST" }),
     onSuccess: () => {
+      setAsk(null);
       toast.success("Build cache cleared. The next build starts fresh.");
       void qc.invalidateQueries({ queryKey: ["usage", service.namespace] });
     },
@@ -772,7 +774,10 @@ function BuildCard({ service }: { service: Service }) {
   });
   const resetRepo = useMutation({
     mutationFn: () => pb.send(`/api/services/${service.id}/repo/reset`, { method: "POST" }),
-    onSuccess: () => toast.success("Repository reset. The current branch is downloading again."),
+    onSuccess: () => {
+      setAsk(null);
+      toast.success("Repository reset. The current branch is downloading again.");
+    },
     onError: (e: any) => toast.error(e?.response?.message ?? e.message),
   });
   const next = { ...(service.repo_url ? { ...(isBranch ? {} : { repo_url: repoUrl.trim(), git_secret: gitSecret }), ref: ref.trim() } : {}), build_script: buildScript.trim(), entrypoint: entrypoint.trim() };
@@ -805,13 +810,7 @@ function BuildCard({ service }: { service: Service }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8" aria-label="Workflow actions"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuItem disabled={resetRepo.isPending} onSelect={() => {
-                const message = sharedCache
-                  ? "This deletes the Git repository stored for this service and its branches, and downloads their current branches again. Running cells keep the files they are serving."
-                  : "This deletes the stored Git repository and downloads the current branch again. Running cells keep the files they are serving.";
-                if (!window.confirm(message)) return;
-                resetRepo.mutate();
-              }}>Reset repository</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setAsk("repo")}>Reset repository</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </CardAction>}
@@ -848,13 +847,7 @@ function BuildCard({ service }: { service: Service }) {
                 <p className="text-sm">Build cache</p>
                 <p className="text-xs text-muted-foreground">{cacheBytes > 0 ? formatRepoBytes(cacheBytes) : "Empty"}{sharedCache ? ". Shared by this service and its branches." : ""}</p>
               </div>
-              <Button variant="outline" size="sm" disabled={clearCache.isPending} onClick={() => {
-                const message = sharedCache
-                  ? `This clears the build cache for ${familyName} and its branches. Their next builds download and compile everything again.`
-                  : `This clears the build cache for ${familyName}. Its next build downloads and compiles everything again.`;
-                if (!window.confirm(message)) return;
-                clearCache.mutate();
-              }}>{clearCache.isPending && <Loader2 className="animate-spin" />}Clear</Button>
+              <Button variant="outline" size="sm" onClick={() => setAsk("cache")}>Clear</Button>
             </div>
             <div className="mt-4"><BuildVariables rows={buildVars} onChange={setBuildVars} /></div>
           </div>
@@ -866,6 +859,29 @@ function BuildCard({ service }: { service: Service }) {
           </div>
         </div>
       </CardContent>
+      <Dialog open={ask !== null} onOpenChange={(open) => !open && !clearCache.isPending && !resetRepo.isPending && setAsk(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{ask === "repo" ? "Reset repository?" : "Clear build cache?"}</DialogTitle>
+            <DialogDescription>
+              {ask === "repo"
+                ? (sharedCache
+                  ? `This deletes the Git repository stored for ${familyName} and its branches, and downloads their current branches again. Running cells keep the files they are serving.`
+                  : `This deletes the stored Git repository for ${familyName} and downloads the current branch again. Running cells keep the files they are serving.`)
+                : (sharedCache
+                  ? `This clears the build cache for ${familyName} and its branches. Their next builds download and compile everything again.`
+                  : `This clears the build cache for ${familyName}. Its next build downloads and compiles everything again.`)}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" disabled={clearCache.isPending || resetRepo.isPending} onClick={() => setAsk(null)}>Cancel</Button>
+            <Button disabled={clearCache.isPending || resetRepo.isPending} onClick={() => (ask === "repo" ? resetRepo : clearCache).mutate()}>
+              {(clearCache.isPending || resetRepo.isPending) && <Loader2 className="animate-spin" />}
+              {ask === "repo" ? "Reset repository" : "Clear cache"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {(dirty || save.isPending) && <CardFooter className="mt-auto flex-wrap justify-end gap-2 border-t">
         <span className="mr-auto text-xs text-muted-foreground">Saved changes apply on the next deploy</span>
         <Button variant="outline" disabled={save.isPending} onClick={reset}>Reset</Button>
