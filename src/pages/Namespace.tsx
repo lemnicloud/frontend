@@ -565,7 +565,7 @@ function LimitsCard({ nsId }: { nsId?: string }) {
       <div className="min-w-0 border-b p-5 sm:border-r"><Meter label="CPU" used={u.cpu} limit={l?.cpu} format={formatCpu} /></div>
       <div className="min-w-0 border-b p-5 xl:border-r"><Meter label="Memory" used={u.memory_mb} limit={l?.memory_mb} format={formatMemory} /></div>
       <div className="min-w-0 border-b p-5 sm:border-r xl:border-r-0"><VolumeMeter reservedMB={u.storage_mb} usedBytes={u.volume_used_bytes} limitMB={l?.storage_mb} /></div>
-      <div className="min-w-0 border-b p-5 sm:border-b-0 xl:border-r"><Meter label="Repository" used={u.repo_mb} limit={l?.limit_repo_mb} format={formatMemory} /></div>
+      <div className="min-w-0 border-b p-5 sm:border-b-0 xl:border-r"><Meter label="Repository & build cache" used={u.repo_mb} limit={l?.limit_repo_mb} format={formatMemory} /></div>
       <div className="min-w-0 p-5 sm:border-r"><Meter label="Networks" used={u.networks} limit={l?.networks} format={(n) => String(n)} /></div>
     </div>
   );

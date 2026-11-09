@@ -1,6 +1,6 @@
 import { useParams } from "@tanstack/react-router";
 import { GitBranch, HardDrive } from "lucide-react";
-import { RepositoriesSection } from "@/pages/Repositories";
+import { BuildCachesSection, RepositoriesSection } from "@/pages/Repositories";
 import { VolumesSection } from "@/pages/Volumes";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { formatMemory } from "@/lib/format";
@@ -27,11 +27,12 @@ export function StoragePage() {
         <div className="grid gap-4 sm:grid-cols-2"><Skeleton className="h-40" /><Skeleton className="h-40" /></div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          <StorageUsage label="Repository storage" icon={GitBranch} used={usage.data.used.repo_mb} limit={usage.data.limits.limit_repo_mb} description="Source files and Git checkouts" />
+          <StorageUsage label="Repository & build cache storage" icon={GitBranch} used={usage.data.used.repo_mb} limit={usage.data.limits.limit_repo_mb} description="Source files, Git checkouts and build caches" />
           <StorageUsage label="Volume capacity" icon={HardDrive} used={usage.data.used.storage_mb} limit={usage.data.limits.storage_mb} description={`${formatMemory(Math.ceil(usage.data.used.volume_used_bytes / 1048576))} of data stored · capacity reserved by volumes`} />
         </div>
       )}
       <RepositoriesSection ns={ns} />
+      <BuildCachesSection ns={ns} />
       <VolumesSection ns={ns} />
     </div>
   );

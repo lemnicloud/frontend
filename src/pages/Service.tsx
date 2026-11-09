@@ -23,7 +23,8 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { privateName, useNetworks } from "@/pages/Networks";
-import { useNamespace } from "@/pages/Overview";
+import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
+import { formatRepoBytes } from "@/pages/Repositories";
 import { AttachVolume, DetachVolume, useVolumes, VolumeState, volumeUsage } from "@/pages/Volumes";
 import { ServiceShell } from "@/components/service-shell";
 import { ServiceMonitoring } from "@/components/service-monitoring";
@@ -750,6 +751,24 @@ function BuildCard({ service }: { service: Service }) {
   // A branch builds from its parent's repository with its parent's credentials. A parent with
   // branches keeps its repository, though its credentials can change.
   const isBranch = !!service.parent;
+  const usage = useNamespaceUsage(service.namespace);
+  const parent = useQuery({
+    queryKey: ["service-by-id", service.parent],
+    enabled: !!service.parent,
+    queryFn: () => pb.collection("services").getOne<Service>(service.parent!),
+  });
+  const familyId = service.parent || service.id;
+  const familyName = service.parent ? (parent.data?.name ?? service.name) : service.name;
+  const cacheBytes = usage.data?.used.build_caches?.find((c) => c.service_id === familyId)?.bytes ?? 0;
+  const sharedCache = isBranch || (branches.data?.length ?? 0) > 0;
+  const clearCache = useMutation({
+    mutationFn: () => pb.send(`/api/services/${service.id}/build-cache/clear`, { method: "POST" }),
+    onSuccess: () => {
+      toast.success("Build cache cleared. The next build starts fresh.");
+      void qc.invalidateQueries({ queryKey: ["usage", service.namespace] });
+    },
+    onError: (e: any) => toast.error(e?.response?.message ?? e.message),
+  });
   const next = { ...(service.repo_url ? { ...(isBranch ? {} : { repo_url: repoUrl.trim(), git_secret: gitSecret }), ref: ref.trim() } : {}), build_script: buildScript.trim(), entrypoint: entrypoint.trim() };
   const varsDirty = JSON.stringify(buildVars.filter((r) => r.key.trim())) !== JSON.stringify(storedBuildRows());
   const workflowDirty = (service.repo_url ? repoUrl.trim() !== service.repo_url || ref.trim() !== service.ref || gitSecret !== (service.git_secret ?? "") : false) || next.build_script !== (service.build_script ?? "") || next.entrypoint !== service.entrypoint;
@@ -803,7 +822,20 @@ function BuildCard({ service }: { service: Service }) {
             <span className="absolute -left-3 top-0 flex size-6 items-center justify-center border bg-card font-mono text-xs text-primary">2</span>
             <div className="mb-3 flex items-baseline gap-2"><Label htmlFor="build-script">Build</Label><span className="text-xs text-muted-foreground">Optional</span></div>
             <Textarea id="build-script" className="min-h-28 bg-muted/20 font-mono text-sm" placeholder={runtime?.example_build_script} value={buildScript} onChange={(e) => setBuildScript(e.target.value)} spellCheck={false} />
-            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Runs after checkout with your environment variables and the build variables below. A failing command stops the deploy.</p>
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Runs after checkout with your environment variables and the build variables below. $ANGEL_BUILD_CACHE is the build cache. A failing command stops the deploy.</p>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border px-3 py-2">
+              <div>
+                <p className="text-sm">Build cache</p>
+                <p className="text-xs text-muted-foreground">{cacheBytes > 0 ? formatRepoBytes(cacheBytes) : "Empty"}{sharedCache ? ". Shared by this service and its branches." : ""}</p>
+              </div>
+              <Button variant="outline" size="sm" disabled={clearCache.isPending} onClick={() => {
+                const message = sharedCache
+                  ? `This clears the build cache for ${familyName} and its branches. Their next builds download and compile everything again.`
+                  : `This clears the build cache for ${familyName}. Its next build downloads and compiles everything again.`;
+                if (!window.confirm(message)) return;
+                clearCache.mutate();
+              }}>{clearCache.isPending && <Loader2 className="animate-spin" />}Clear</Button>
+            </div>
             <div className="mt-4"><BuildVariables rows={buildVars} onChange={setBuildVars} /></div>
           </div>
           <div className="relative ml-3 pl-6">
