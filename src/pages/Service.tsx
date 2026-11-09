@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, LayoutDashboard, Settings2, SlidersHorizontal, Box, ChevronDown, HardDrive, Network as NetworkIcon, Terminal, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
+import { Activity, LayoutDashboard, Settings2, SlidersHorizontal, Box, ChevronDown, HardDrive, MoreHorizontal, Network as NetworkIcon, Terminal, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
 import { DynamicIcon, iconNames, type IconName } from "lucide-react/dynamic";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -11,7 +11,8 @@ import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/for
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
 import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -769,6 +770,11 @@ function BuildCard({ service }: { service: Service }) {
     },
     onError: (e: any) => toast.error(e?.response?.message ?? e.message),
   });
+  const resetRepo = useMutation({
+    mutationFn: () => pb.send(`/api/services/${service.id}/repo/reset`, { method: "POST" }),
+    onSuccess: () => toast.success("Repository reset. The current branch is downloading again."),
+    onError: (e: any) => toast.error(e?.response?.message ?? e.message),
+  });
   const next = { ...(service.repo_url ? { ...(isBranch ? {} : { repo_url: repoUrl.trim(), git_secret: gitSecret }), ref: ref.trim() } : {}), build_script: buildScript.trim(), entrypoint: entrypoint.trim() };
   const varsDirty = JSON.stringify(buildVars.filter((r) => r.key.trim())) !== JSON.stringify(storedBuildRows());
   const workflowDirty = (service.repo_url ? repoUrl.trim() !== service.repo_url || ref.trim() !== service.ref || gitSecret !== (service.git_secret ?? "") : false) || next.build_script !== (service.build_script ?? "") || next.entrypoint !== service.entrypoint;
@@ -795,6 +801,20 @@ function BuildCard({ service }: { service: Service }) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><Workflow className="size-4 text-primary" />Deployment workflow</CardTitle>
         <CardDescription>From source code to a running service. Changes apply on your next deploy.</CardDescription>
+        {service.repo_url && <CardAction>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8" aria-label="Workflow actions"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuItem disabled={resetRepo.isPending} onSelect={() => {
+                const message = sharedCache
+                  ? "This deletes the Git repository stored for this service and its branches, and downloads their current branches again. Running cells keep the files they are serving."
+                  : "This deletes the stored Git repository and downloads the current branch again. Running cells keep the files they are serving.";
+                if (!window.confirm(message)) return;
+                resetRepo.mutate();
+              }}>Reset repository</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </CardAction>}
       </CardHeader>
       <CardContent>
         <div className="flex flex-col">
