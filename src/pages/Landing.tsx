@@ -168,8 +168,8 @@ const BUCKET = [
   ".....OiiiiiiiiO.....",
   ".....OOOOOOOOOO.....",
 ];
-// Screen pixels per art pixel, the mascot's too.
-const VOLUME_PX = 4;
+// Screen pixels per art pixel, the mascot's too: 3, like the jails' houses and the deploy steps' mascot.
+const VOLUME_PX = 3;
 
 function VolumeIllustration({ kind, stop }: { kind: StorageKind; stop: number }) {
   const clip = `volume-inside-${useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
@@ -201,24 +201,21 @@ function VolumeIllustration({ kind, stop }: { kind: StorageKind; stop: number })
   );
 }
 
-/** The volume being priced: its name, that it's encrypted, and the drive (or bucket) filling up,
-    with the mascot beside it. */
+/** The volume being priced, as a card like the FreeBSD section's jails: its icon and that it's
+    encrypted, the drive (or bucket) filling up with the mascot beside it, then its name. */
 function VolumePreview({ kind, stop }: { kind: StorageKind; stop: number }) {
   return (
-    <div className="min-w-0 border bg-card">
-      <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
-        <p className="min-w-0 text-xs text-muted-foreground">
-          <span className="font-mono text-sm font-medium text-foreground">pgdata</span> · Persistent volume{kind === "s3" ? " + S3" : ""}
-        </p>
-        <span className="inline-flex shrink-0 items-center gap-1 border border-brand-turquoise/35 px-1.5 py-0.5 font-mono text-[11px] text-brand-turquoise">
-          <Lock className="size-3" aria-hidden="true" />
-          Encrypted
-        </span>
+    <article className="forge-card relative flex h-full flex-col border bg-card p-5">
+      <div className="flex items-center justify-between">
+        <IconTile icon={kind === "s3" ? Cloud : HardDrive} />
+        <span className="inline-flex items-center gap-1.5 font-mono text-xs text-brand-turquoise"><Lock className="size-3" aria-hidden="true" />Encrypted</span>
       </div>
-      <div className="flex h-52 items-end justify-center pb-8">
+      <div className="mt-5 flex flex-1 items-center">
         <VolumeIllustration kind={kind} stop={stop} />
       </div>
-    </div>
+      <h3 className="mt-4 font-mono font-medium">pgdata</h3>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Persistent volume{kind === "s3" ? " + S3" : ""}</p>
+    </article>
   );
 }
 
@@ -236,7 +233,7 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
   const progress = (stop / (storedStops.length - 1)) * 100;
 
   return (
-    <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-16">
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
       <div className="min-w-0 max-w-2xl">
         <h3 className="text-xl">Volumes</h3>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
