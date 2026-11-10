@@ -374,6 +374,7 @@ function EditorCard({ service }: { service: Service }) {
             filename={filename}
             value={code}
             onChange={setCode}
+            height="36rem"
             dirty={dirty}
             valid={valid}
             saving={save.isPending}

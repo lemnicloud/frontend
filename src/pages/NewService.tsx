@@ -440,7 +440,7 @@ export function NewServicePage() {
                           filename={sourceFilename}
                           value={sourceCode}
                           onChange={(value) => { editorTouched.current = true; setSourceCode(value); }}
-                          height="20rem"
+                          height="36rem"
                           dirty
                           valid={ready}
                           saving={create.isPending}
