@@ -556,7 +556,7 @@ export function LandingClose() {
             <AscendBeam />
           </div>
         </div>
-        <CloudBank className="absolute inset-x-0 bottom-0 h-28 w-full sm:h-36" />
+        <CloudBank className="absolute inset-x-0 bottom-0 h-[clamp(112px,8.333vw,160px)] w-full" />
       </section>
       <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-xs text-muted-foreground"><a href="/" className="flex items-center gap-2 text-sm font-semibold text-foreground"><Logo className="h-5 w-auto" />angelcloud</a><nav className="flex gap-6" aria-label="Footer"><a href="#sizes" className="hover:text-foreground">Pricing</a><a href="/app" className="hover:text-foreground">Console</a><a href="https://www.freebsd.org/" className="hover:text-foreground">FreeBSD</a></nav></footer>
     </>

@@ -28,9 +28,15 @@ const rects = (runs: Run[], key: string) => runs.map((r, i) => <rect key={`${key
 
 // --- Horizon -------------------------------------------------------------------------------
 
-// The drawing is 240 by 64 pixels: banded sunset sky, a striped setting sun between two mountain
+// The drawing is 640 by 64 pixels: banded sunset sky, a striped setting sun between two mountain
 // ridges, the horizon line, strata of earth, and the roof of a cave with stalactites hanging down.
-const HW = 240;
+//
+// The pixel bands (Horizon, LavaFloor, CloudBank) are drawn much wider than they are shown and
+// sized by height: the band's height grows with the viewport width up to a cap (8 screen pixels
+// per art pixel), and the SVG scales to that height and crops the sides around the centre. So on
+// any screen, from a phone to a 5K monitor, the art keeps its proportions and is never squashed
+// or cropped from the top. Widths up to 640 art pixels times 8 (5120px) are covered.
+const HW = 640;
 const HH = 64;
 const HORIZON_Y = 30;
 
@@ -45,7 +51,7 @@ function horizonArt() {
     for (let x = (y0 * 3) % 4; x < HW; x += 4) out.push({ x, y: y0, w: 1, fill: `var(--dusk-${bands.findIndex((b) => b[0] === y0)})` });
   }
   // The sun, setting: a circle cut by the horizon, its lower half striped.
-  const cx = 120;
+  const cx = HW / 2;
   const r = 17;
   for (let y = HORIZON_Y - r; y < HORIZON_Y; y++) {
     const dy = HORIZON_Y - y - 0.5;
@@ -55,10 +61,15 @@ function horizonArt() {
     out.push({ x: cx - half, y, w: half * 2, fill: t < 0.35 ? "var(--sun-1)" : t < 0.7 ? "var(--sun-2)" : "var(--sun-3)" });
   }
   // Thin clouds across the sun.
-  out.push({ x: 92, y: 18, w: 22, fill: "var(--dusk-cloud)" }, { x: 98, y: 17, w: 8, fill: "var(--dusk-cloud)" });
-  out.push({ x: 128, y: 21, w: 30, fill: "var(--dusk-cloud)" }, { x: 136, y: 20, w: 12, fill: "var(--dusk-cloud)" });
-  out.push({ x: 30, y: 11, w: 26, fill: "var(--dusk-cloud)" }, { x: 36, y: 10, w: 10, fill: "var(--dusk-cloud)" });
-  out.push({ x: 186, y: 13, w: 24, fill: "var(--dusk-cloud)" }, { x: 194, y: 12, w: 9, fill: "var(--dusk-cloud)" });
+  // Thin clouds, placed from the centre outward: [offset from the sun, y, width].
+  const clouds: [number, number, number][] = [
+    [-28, 18, 22], [8, 21, 30], [-90, 11, 26], [66, 13, 24],
+    [-150, 15, 20], [128, 9, 28], [-205, 8, 30], [190, 17, 22], [-262, 19, 24], [250, 12, 26], [-300, 10, 18], [292, 20, 20],
+  ];
+  for (const [dx, y, w] of clouds) {
+    const x = cx + dx;
+    out.push({ x, y, w, fill: "var(--dusk-cloud)" }, { x: x + Math.round(w / 4), y: y - 1, w: Math.round(w * 0.4), fill: "var(--dusk-cloud)" });
+  }
   // Mountain ridges on both sides, leaving the sun clear.
   let h = 4;
   for (let x = 0; x < HW; x++) {
@@ -99,12 +110,12 @@ const HORIZON = horizonArt();
 /** Where the sky meets the underworld, at the bottom of the heaven sections. */
 export function Horizon() {
   return (
-    <div className="relative h-[300px] sm:h-[340px] lg:h-[400px]" aria-hidden="true">
+    <div className="relative h-[clamp(280px,26.667vw,512px)] w-full" aria-hidden="true">
       <svg viewBox={`0 0 ${HW} ${HH}`} preserveAspectRatio="xMidYMax slice" className="absolute inset-0 size-full" shapeRendering="crispEdges">
         {rects(HORIZON, "h")}
         <rect id="horizon-line" x="0" y={HORIZON_Y} width={HW} height="1" fill="var(--horizon-glow)" />
       </svg>
-      <div className="horizon-glow absolute inset-x-0 top-[45%] h-1/4" />
+      <div className="horizon-glow absolute inset-x-0 h-1/4" style={{ top: `${(HORIZON_Y / HH) * 100}%` }} />
     </div>
   );
 }
@@ -215,9 +226,9 @@ export function Embers() {
   return <canvas ref={ref} className="block size-full" aria-hidden="true" />;
 }
 
-// The lava floor: 240 by 16 pixels. A glowing surface line over bands of molten rock, hottest at
+// The lava floor: 640 by 16 pixels, shown like the horizon (sized by height, sides cropped). A glowing surface line over bands of molten rock, hottest at
 // the top, with bright seams, dark crust rafts floating on it, and bubbles.
-const LW = 240;
+const LW = 640;
 const LH = 16;
 function lavaArt() {
   const rand = seeded(5);
@@ -244,12 +255,12 @@ function lavaArt() {
   return out;
 }
 const LAVA = lavaArt();
-const BUBBLES = [14, 52, 87, 121, 160, 199, 228].map((x, i) => ({ x, delay: i * 0.7 }));
+const BUBBLES = Array.from({ length: 18 }, (_, i) => ({ x: 14 + i * 36 + ((i * 7) % 11), delay: (i % 7) * 0.7 }));
 
 /** The bottom of the underworld. Bubbles pop on its surface. */
 export function LavaFloor({ className }: { className?: string }) {
   return (
-    <div className={cn("relative h-20 sm:h-24", className)} aria-hidden="true">
+    <div className={cn("relative h-[clamp(80px,6.667vw,128px)] w-full", className)} aria-hidden="true">
       <div className="lava-glow absolute inset-x-0 -top-40 h-48" />
       <svg viewBox={`0 0 ${LW} ${LH}`} preserveAspectRatio="xMidYMax slice" className="absolute inset-0 size-full" shapeRendering="crispEdges">
         {rects(LAVA, "l")}
@@ -290,7 +301,8 @@ export function AscendBeam() {
 
 /** A bank of pixel clouds, for the bottom of the closing card, filled with the page background. */
 export function CloudBank({ className }: { className?: string }) {
-  const W = 240;
+  // 640 by 20 pixels, shown like the horizon (sized by height, sides cropped).
+  const W = 640;
   const H = 20;
   const cols = (seed: number, base: number, amp: number) => {
     const rand = seeded(seed);
