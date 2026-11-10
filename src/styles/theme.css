@@ -551,6 +551,58 @@ html {
 .freebsd-wordmark::before { left: 0.06em; }
 .freebsd-wordmark::after { right: 0.12em; transform: scaleX(-1); }
 
+/* The landing headline (landing.html). One ink for the words, and one accent: FreeBSD runs
+   from heaven's purple to the underworld's ember along the word, and wears the mascot's pixel
+   halo over its F. The halo bobs gently; with reduced motion it holds still. */
+.hero-title {
+  padding-top: 0.2em;
+  line-height: 1.04;
+  letter-spacing: -0.038em;
+  text-wrap: balance;
+}
+.hero-freebsd {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+.hero-freebsd-text {
+  background: linear-gradient(90deg, var(--hero-heaven) 8%, var(--hero-dusk) 55%, var(--hero-hell) 96%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero-halo {
+  position: absolute;
+  left: 0.28em;
+  top: 0.03em;
+  width: 0.55em;
+  height: calc(0.55em * 3 / 11);
+  translate: -50% 0;
+  overflow: visible;
+}
+.hero-halo .h1t { fill: var(--hero-halo-1); }
+.hero-halo .h2t { fill: var(--hero-halo-2); }
+:root {
+  --hero-heaven: oklch(0.52 0.24 293);
+  --hero-dusk: oklch(0.55 0.22 345);
+  --hero-hell: oklch(0.56 0.21 27);
+  --hero-halo-1: oklch(0.86 0.12 182);
+  --hero-halo-2: oklch(0.7 0.12 186);
+}
+.dark {
+  --hero-heaven: oklch(0.76 0.15 293);
+  --hero-dusk: oklch(0.72 0.17 345);
+  --hero-hell: oklch(0.7 0.19 30);
+  --hero-halo-1: oklch(0.88 0.12 182);
+  --hero-halo-2: oklch(0.72 0.12 186);
+}
+@keyframes halo-bob {
+  50% { translate: -50% -0.04em; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-halo { animation: halo-bob 2.4s steps(2, jump-none) infinite; }
+}
+
 /* Heaven and Hell (components/descent.tsx): the landing page descends from a bright sky, through
    a pixel sunset at the horizon, into the FreeBSD underworld, and rises again at the closing card.
    The colors of each realm are variables, set for light and dark below. The underworld is dark in
