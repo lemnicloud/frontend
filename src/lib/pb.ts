@@ -294,6 +294,8 @@ export interface Model {
     example_source_filename?: string;
     example_source_code?: string;
     example_build_script?: string;
+    /** Build script copied into the new-service form when this runtime is selected. */
+    example_build_script_prefill?: string;
     example_entrypoint_editor?: string;
     /** Checks Compiled when this runtime is selected on the new-service form. */
     compiled_default?: boolean;
