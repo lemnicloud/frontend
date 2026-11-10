@@ -552,30 +552,65 @@ html {
 .freebsd-wordmark::before { left: 0.06em; }
 .freebsd-wordmark::after { right: 0.12em; transform: scaleX(-1); }
 
-/* The landing headline (landing.html). One ink for the words, and one accent: FreeBSD runs
-   from heaven's purple to the underworld's ember along the word, and wears the mascot's pixel
-   halo over its F. The halo bobs gently; with reduced motion it holds still. */
+/* The landing headline (landing.html): "Ship to heaven. We'll handle the hell." One ink for
+   the words and two accents. "heaven" is airy: a sky gradient from the brand purple up into
+   light, a soft glow, and the mascot's pixel halo bobbing over it. "hell" burns: an ember
+   gradient that flickers in a few hard steps like pixel fire, and two small pixel horns on its
+   ascenders. A mono kicker above names the product. With reduced motion nothing moves. */
+.hero-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.hero-kicker-dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  background: var(--brand-turquoise);
+}
 .hero-title {
-  padding-top: 0.2em;
+  /* About 11 characters a line on phones, three lines on desktop: Ship to heaven. / We'll
+     handle / the hell. */
+  font-size: clamp(2.6rem, 11.2vw, 4.5rem);
+  padding-top: 0.12em;
   line-height: 1.04;
-  letter-spacing: -0.038em;
+  letter-spacing: -0.04em;
   text-wrap: balance;
 }
-.hero-freebsd {
+@media (min-width: 1024px) {
+  .hero-title { font-size: clamp(3.75rem, 5vw, 4.75rem); }
+}
+.hero-heaven,
+.hero-hell {
   position: relative;
   display: inline-block;
   white-space: nowrap;
 }
-.hero-freebsd-text {
-  background: linear-gradient(90deg, var(--hero-heaven) 8%, var(--hero-dusk) 55%, var(--hero-hell) 96%);
+.hero-heaven-text,
+.hero-hell-text {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
+.hero-heaven-text {
+  background-image: linear-gradient(180deg, var(--heaven-ink-1) 10%, var(--heaven-ink-2) 55%, var(--heaven-ink-3) 95%);
+  filter: drop-shadow(0 0 0.18em var(--heaven-glow));
+}
+.hero-hell-text {
+  /* Twice as tall as the word, so stepping its position makes the fire flicker. */
+  background-image: linear-gradient(180deg, var(--hell-ink-1) 0%, var(--hell-ink-2) 30%, var(--hell-ink-3) 55%, var(--hell-ink-2) 75%, var(--hell-ink-4) 100%);
+  background-size: 100% 200%;
+  background-position: 50% 20%;
+}
 .hero-halo {
   position: absolute;
-  left: 0.28em;
-  top: 0.03em;
+  left: 50%;
+  top: 0.02em;
   width: 0.55em;
   height: calc(0.55em * 3 / 11);
   translate: -50% 0;
@@ -583,25 +618,52 @@ html {
 }
 .hero-halo .h1t { fill: var(--hero-halo-1); }
 .hero-halo .h2t { fill: var(--hero-halo-2); }
+.hero-horn {
+  position: absolute;
+  top: 0.01em;
+  width: 0.19em;
+  height: 0.19em;
+  fill: var(--hell-ink-3);
+}
+/* Sitting on the ascenders of the h and the last l, curving outward. */
+.hero-horn-l { left: -0.04em; }
+.hero-horn-r { right: -0.07em; }
 :root {
-  --hero-heaven: oklch(0.52 0.24 293);
-  --hero-dusk: oklch(0.55 0.22 345);
-  --hero-hell: oklch(0.56 0.21 27);
+  --heaven-ink-1: oklch(0.66 0.14 255);
+  --heaven-ink-2: oklch(0.56 0.21 285);
+  --heaven-ink-3: oklch(0.5 0.24 293);
+  --heaven-glow: oklch(0.98 0.03 95 / 0.9);
+  --hell-ink-1: oklch(0.72 0.17 65);
+  --hell-ink-2: oklch(0.62 0.21 42);
+  --hell-ink-3: oklch(0.55 0.22 28);
+  --hell-ink-4: oklch(0.46 0.19 22);
   --hero-halo-1: oklch(0.86 0.12 182);
   --hero-halo-2: oklch(0.7 0.12 186);
 }
 .dark {
-  --hero-heaven: oklch(0.76 0.15 293);
-  --hero-dusk: oklch(0.72 0.17 345);
-  --hero-hell: oklch(0.7 0.19 30);
+  --heaven-ink-1: oklch(0.99 0.01 280);
+  --heaven-ink-2: oklch(0.88 0.07 285);
+  --heaven-ink-3: oklch(0.76 0.15 293);
+  --heaven-glow: oklch(0.78 0.14 293 / 0.45);
+  --hell-ink-1: oklch(0.9 0.14 85);
+  --hell-ink-2: oklch(0.76 0.18 55);
+  --hell-ink-3: oklch(0.66 0.22 35);
+  --hell-ink-4: oklch(0.56 0.21 25);
   --hero-halo-1: oklch(0.88 0.12 182);
   --hero-halo-2: oklch(0.72 0.12 186);
 }
 @keyframes halo-bob {
   50% { translate: -50% -0.04em; }
 }
+@keyframes hell-flicker {
+  0% { background-position: 50% 20%; }
+  33% { background-position: 50% 34%; }
+  66% { background-position: 50% 12%; }
+  100% { background-position: 50% 20%; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .hero-halo { animation: halo-bob 2.4s steps(2, jump-none) infinite; }
+  .hero-hell-text { animation: hell-flicker 1.2s steps(1, end) infinite; }
 }
 
 /* Heaven and Hell (components/descent.tsx): the landing page descends from a bright sky, through
