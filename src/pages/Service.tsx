@@ -793,7 +793,9 @@ function BuildCard({ service }: { service: Service }) {
     },
     onError: (e: any) => toast.error(e?.response?.message ?? e.message),
   });
-  const next = { ...(service.repo_url ? { ...(isBranch ? {} : { repo_url: repoUrl.trim(), git_secret: gitSecret }), ref: ref.trim() } : {}), build_script: buildScript.trim(), compiled, target_binary: compiled ? targetBinary.trim() : "", entrypoint: entrypoint.trim() };
+  const allowsCompiled = runtime ? !!runtime.compiled_default : true;
+  const compiledOn = allowsCompiled && compiled;
+  const next = { ...(service.repo_url ? { ...(isBranch ? {} : { repo_url: repoUrl.trim(), git_secret: gitSecret }), ref: ref.trim() } : {}), build_script: buildScript.trim(), compiled: compiledOn, target_binary: compiledOn ? targetBinary.trim() : "", entrypoint: entrypoint.trim() };
   const varsDirty = JSON.stringify(buildVars.filter((r) => r.key.trim())) !== JSON.stringify(storedBuildRows());
   const workflowDirty = (service.repo_url ? repoUrl.trim() !== service.repo_url || ref.trim() !== service.ref || gitSecret !== (service.git_secret ?? "") : false) || next.build_script !== (service.build_script ?? "") || next.compiled !== !!service.compiled || next.target_binary !== (service.target_binary ?? "") || next.entrypoint !== service.entrypoint;
   const dirty = workflowDirty || varsDirty;
@@ -856,6 +858,7 @@ function BuildCard({ service }: { service: Service }) {
             <div className="mb-3 flex items-baseline gap-2"><Label htmlFor="build-script">Build</Label><span className="text-xs text-muted-foreground">Optional</span></div>
             <Textarea id="build-script" className="min-h-28 bg-muted/20 font-mono text-sm" placeholder={runtime?.example_build_script} value={buildScript} onChange={(e) => setBuildScript(e.target.value)} spellCheck={false} />
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Runs after checkout with your environment variables and the build variables below. $ANGEL_BUILD_CACHE is the build cache. A failing command stops the deploy.</p>
+            {allowsCompiled && (
             <div className="mt-4 flex items-start gap-2.5">
               <Checkbox id="build-compiled" className="mt-0.5" checked={compiled} onCheckedChange={(checked) => setCompiled(checked === true)} />
               <div className="grid gap-1">
@@ -863,7 +866,8 @@ function BuildCard({ service }: { service: Service }) {
                 <p className="text-xs text-muted-foreground">After the build, only this file is deployed. Can reduce storage cost.</p>
               </div>
             </div>
-            {compiled && (
+            )}
+            {allowsCompiled && compiled && (
               <div className="mt-3 grid gap-1.5">
                 <Label htmlFor="build-target-binary">Binary path</Label>
                 <Input id="build-target-binary" className="font-mono" placeholder={service.repo_url ? runtime?.target_binary_example : runtime?.target_binary_example_editor} value={targetBinary} onChange={(e) => setTargetBinary(e.target.value)} spellCheck={false} />
@@ -913,7 +917,7 @@ function BuildCard({ service }: { service: Service }) {
       {(dirty || save.isPending) && <CardFooter className="mt-auto flex-wrap justify-end gap-2 border-t">
         <span className="mr-auto text-xs text-muted-foreground">Saved changes apply on the next deploy</span>
         <Button variant="outline" disabled={save.isPending} onClick={reset}>Reset</Button>
-        <Button disabled={(service.repo_url ? !repo || repo.hasCredentials || !ref.trim() || (repo.transport === "ssh" && !gitSecret) : false) || !next.entrypoint || (compiled && !targetBinary.trim()) || save.isPending} onClick={() => save.mutate()}>{save.isPending && <Loader2 className="animate-spin" />}Save workflow</Button>
+        <Button disabled={(service.repo_url ? !repo || repo.hasCredentials || !ref.trim() || (repo.transport === "ssh" && !gitSecret) : false) || !next.entrypoint || (compiledOn && !targetBinary.trim()) || save.isPending} onClick={() => save.mutate()}>{save.isPending && <Loader2 className="animate-spin" />}Save workflow</Button>
       </CardFooter>}
     </Card>
   );

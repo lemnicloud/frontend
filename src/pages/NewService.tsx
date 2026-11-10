@@ -458,6 +458,7 @@ export function NewServicePage() {
                   <Textarea id="build" className="min-h-24 font-mono text-sm" placeholder={selectedRuntime?.example_build_script} value={buildScript} onChange={(e) => setBuildScript(e.target.value)} spellCheck={false} />
                   <p className="text-xs text-muted-foreground">Runs after the source is prepared, with your environment variables and build variables. A failing command fails the deploy.</p>
                 </div>
+                {selectedRuntime?.compiled_default && (
                 <div className="mt-4 flex items-start gap-2.5">
                   <Checkbox id="compiled" className="mt-0.5" checked={compiled} onCheckedChange={(checked) => setCompiled(checked === true)} />
                   <div className="grid gap-1">
@@ -465,7 +466,8 @@ export function NewServicePage() {
                     <p className="text-xs text-muted-foreground">After the build, only this file is deployed. Can reduce storage cost.</p>
                   </div>
                 </div>
-                {compiled && (
+                )}
+                {selectedRuntime?.compiled_default && compiled && (
                   <div className="mt-3 grid gap-1.5">
                     <Label htmlFor="target-binary">Binary path</Label>
                     <Input id="target-binary" className="font-mono" placeholder={sourceMode === "editor" ? selectedRuntime?.target_binary_example_editor : selectedRuntime?.target_binary_example} value={targetBinary} onChange={(e) => setTargetBinary(e.target.value)} spellCheck={false} />
