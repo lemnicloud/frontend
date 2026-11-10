@@ -1,11 +1,9 @@
-import { useEffect, useState } from "react";
 import { MARK, MARK_COLORS, pixelRuns } from "@/components/logo";
 import { cn } from "@/lib/utils";
 
-// The pixel world on the landing and sign-in pages: the angelcloud mascot (the logo's cloud)
-// floats over a row of houses, one per service, each its own jail. It rains a release onto each
-// house in turn, and the house lights up. Everything is drawn on a pixel grid with crisp edges,
-// and moves in whole pixels. With reduced motion the scene stands still, every house lit.
+// The landing page's pixel pieces: the angelcloud mascot (the logo's cloud) in its poses, the
+// houses services live in, and small clouds. Everything is drawn on a pixel grid with crisp
+// edges, and moves in whole pixels. With reduced motion nothing moves.
 
 // --- Mascot --------------------------------------------------------------------------------
 
@@ -242,129 +240,5 @@ export function PixelPuff({ className }: { className?: string }) {
     <svg viewBox="0 0 9 3" className={className} shapeRendering="crispEdges" aria-hidden="true">
       {pixelRuns(PUFF, { P: "currentColor" }).map((r) => <rect key={r.key} x={r.x} y={r.y} width={r.w} height="1" fill={r.fill} />)}
     </svg>
-  );
-}
-
-// Stars as [x, y, delay in s], in scene pixels.
-const STARS: [number, number, number][] = [
-  [6, 5, 0], [19, 12, 1.4], [33, 3, 0.7], [47, 9, 2.1], [61, 2, 1.1], [74, 11, 0.3], [88, 4, 1.8], [102, 8, 0.9], [116, 3, 2.4], [128, 12, 1.6],
-];
-
-// --- Scene ---------------------------------------------------------------------------------
-
-const GAP = 9;
-const H = 62;
-const GROUND = 57;
-const MASCOT_Y = 13;
-const ROOF = GROUND - HOUSE_H;
-
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  useEffect(() => {
-    const q = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const on = () => setReduced(q.matches);
-    q.addEventListener("change", on);
-    return () => q.removeEventListener("change", on);
-  }, []);
-  return reduced;
-}
-
-/**
- * The scene: the mascot rains a release onto each house in turn, and each lights up, then they
- * all go dark and it starts again. cells name the houses, shown under them. caption, if given,
- * leads the status line under the scene, such as a sample hostname. eyes sets the mascot's eyes,
- * and each new shake number makes it shake its head.
- */
-export function PixelScene({ cells, caption, eyes, shake, className }: { cells: string[]; caption?: string; eyes?: Eyes; shake?: number; className?: string }) {
-  const n = cells.length;
-  const W = n * HOUSE_W + (n + 1) * GAP;
-  const houseX = (i: number) => GAP + i * (HOUSE_W + GAP);
-  const reduced = usePrefersReducedMotion();
-  const [at, setAt] = useState(0);
-  const [lit, setLit] = useState(0);
-  const [rain, setRain] = useState<{ i: number; k: number } | null>(null);
-
-  useEffect(() => {
-    if (reduced) {
-      setAt(Math.floor((n - 1) / 2));
-      setLit(n);
-      setRain(null);
-      return;
-    }
-    let stopped = false;
-    const timers: number[] = [];
-    const wait = (ms: number) => new Promise<void>((done) => timers.push(window.setTimeout(done, ms)));
-    void (async () => {
-      let k = 0;
-      while (!stopped) {
-        for (let i = 0; i < n && !stopped; i++) {
-          setAt(i);
-          await wait(750);
-          if (stopped) return;
-          setRain({ i, k: k++ });
-          await wait(700);
-          if (stopped) return;
-          setLit(i + 1);
-          await wait(300);
-        }
-        await wait(2800);
-        if (stopped) return;
-        setRain(null);
-        setLit(0);
-        await wait(700);
-      }
-    })();
-    return () => {
-      stopped = true;
-      timers.forEach(clearTimeout);
-    };
-  }, [n, reduced]);
-
-  const mascotX = houseX(at) + HOUSE_W / 2 - 10;
-  const status = lit === n ? `all ${n} cells ready` : lit === 0 ? "deploying…" : `${lit} of ${n} cells ready`;
-
-  return (
-    <figure className={cn("min-w-0", className)}>
-      <div className="relative">
-        <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" shapeRendering="crispEdges" role="img" aria-label={`The angelcloud mascot deploying to ${n} services, each in its own house`}>
-          <g className="text-primary/40 dark:text-foreground/50">
-            {STARS.filter(([x]) => x < W).map(([x, y, d]) => <rect key={`${x},${y}`} x={x} y={y} width="1" height="1" fill="currentColor" className="pixel-twinkle" style={{ animationDelay: `${d}s` }} />)}
-          </g>
-          {[0, 1].map((c) => (
-            <g key={c} className="pixel-drift" style={{ animationDelay: `${-c * 22}s`, ["--drift" as string]: `${W + 12}px` }}>
-              <g transform={`translate(-10 ${c ? 10 : 4})`} opacity={0.45}>
-                {pixelRuns(PUFF, { P: "#c4b5ff" }).map((r) => <rect key={r.key} x={r.x} y={r.y} width={r.w} height="1" fill={r.fill} />)}
-              </g>
-            </g>
-          ))}
-          <rect x="0" y={GROUND} width={W} height="1" style={{ fill: "var(--border)" }} />
-          {Array.from({ length: Math.floor(W / 4) }, (_, i) => <rect key={i} x={i * 4 + 1} y={GROUND + 2} width="2" height="1" style={{ fill: "var(--border)" }} />)}
-          {cells.map((name, i) => <HousePixels key={name} x={houseX(i)} y={ROOF} lit={i < lit} />)}
-          {rain && (
-            <g key={rain.k}>
-              {[-3, 0, 3].map((dx, j) => (
-                <rect key={dx} x={houseX(rain.i) + HOUSE_W / 2 - 0.5 + dx} y={MASCOT_Y + 14} width="1" height="2" fill={j === 1 ? "var(--brand-turquoise)" : "#c4b5ff"} className="pixel-rain" style={{ animationDelay: `${j * 120}ms`, ["--fall" as string]: `${ROOF - MASCOT_Y - 17}px` }} />
-              ))}
-            </g>
-          )}
-          {cells.map((name, i) => i < lit && <g key={`${name}-spark`} className="pixel-pop" style={{ transformOrigin: `${houseX(i) + HOUSE_W / 2}px ${ROOF - 3}px` }}><rect x={houseX(i) + HOUSE_W / 2 - 0.5} y={ROOF - 4} width="1" height="1" style={{ fill: "var(--success)" }} /></g>)}
-          <g className="pixel-glide" style={{ transform: `translate(${mascotX}px, ${MASCOT_Y}px)` }}>
-            {/* A new shake number shakes its head once more. */}
-            <g key={shake} className={shake ? "pixel-shake" : undefined}>
-              <MascotPixels eyes={eyes} />
-            </g>
-          </g>
-        </svg>
-        <div className="relative h-5" aria-hidden>
-          {cells.map((name, i) => (
-            <span key={name} className={cn("absolute top-1 -translate-x-1/2 font-mono text-[11px] transition-colors", i < lit ? "text-foreground" : "text-muted-foreground/70")} style={{ left: `${((houseX(i) + HOUSE_W / 2) / W) * 100}%` }}>{name}</span>
-          ))}
-        </div>
-      </div>
-      <figcaption className="mt-3 flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t pt-3 font-mono text-xs text-muted-foreground">
-        {caption && <span className="min-w-0 truncate">{caption}</span>}
-        <span className="inline-flex items-center gap-2" aria-live="off"><span className={cn("size-1.5", lit === n ? "bg-success" : "bg-primary live")} aria-hidden />{status}</span>
-      </figcaption>
-    </figure>
   );
 }

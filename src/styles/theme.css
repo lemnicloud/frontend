@@ -366,17 +366,6 @@ html {
   0%, 92%, 98%, 100% { opacity: 0; }
   93%, 97% { opacity: 1; }
 }
-@keyframes pixel-twinkle {
-  0%, 100% { opacity: 0.25; }
-  50% { opacity: 1; }
-}
-@keyframes pixel-drift {
-  to { transform: translateX(var(--drift)); }
-}
-@keyframes pixel-rain {
-  85% { transform: translateY(var(--fall)); opacity: 1; }
-  100% { transform: translateY(var(--fall)); opacity: 0; }
-}
 @keyframes pixel-drip {
   0% { transform: translateY(0); opacity: 1; }
   70% { opacity: 1; }
@@ -409,11 +398,6 @@ html {
 @keyframes pixel-grow {
   from { transform: scale(0.7); }
 }
-@keyframes pixel-pop {
-  0% { opacity: 0; transform: scale(0); }
-  35% { opacity: 1; transform: scale(3); }
-  100% { opacity: 0; transform: scale(1); }
-}
 @media (prefers-reduced-motion: no-preference) {
   .pixel-bob { animation: pixel-bob 1.8s steps(1, end) infinite; }
   .pixel-drip { animation: pixel-drip 900ms steps(5, end) infinite; }
@@ -427,32 +411,14 @@ html {
   .pixel-peek { animation: pixel-peek 5s steps(3, end) infinite; }
   .pixel-eyes-open { animation: pixel-blink-open 4.6s steps(1, end) infinite; }
   .pixel-eyes-shut { animation: pixel-blink-shut 4.6s steps(1, end) infinite; }
-  .pixel-twinkle { animation: pixel-twinkle 3.2s steps(2, end) infinite; }
-  .pixel-drift { animation: pixel-drift 48s linear infinite; }
-  .pixel-rain { animation: pixel-rain 620ms steps(8, end) both; }
-  .pixel-pop { animation: pixel-pop 700ms steps(6, end) forwards; }
   .pixel-glide { transition: transform 700ms steps(10, end); }
   .pixel-fade { transition: fill 360ms steps(3, end); }
 }
 
-/* The sky behind the landing hero and the login page (components/cloud-sky.tsx): clouds drift across, the banks sway,
-   and sparkles twinkle. Without motion it all holds still. */
-@keyframes sky-drift {
-  from { transform: translateX(calc(-360px - var(--x))); }
-  to { transform: translateX(calc(1800px - var(--x))); }
-}
-@keyframes sky-sway {
-  50% { transform: translateX(-28px); }
-}
+/* Sparkles and stars twinkle (heaven-sky.tsx). */
 @keyframes sky-twinkle {
   0%, 100% { opacity: 0.15; }
   50% { opacity: 0.85; }
-}
-.sky-twinkle { opacity: 0.5; }
-@media (prefers-reduced-motion: no-preference) {
-  .sky-drift { animation: sky-drift 120s linear infinite; }
-  .sky-sway { animation: sky-sway 36s ease-in-out infinite; }
-  .sky-twinkle { animation: sky-twinkle 3.6s ease-in-out infinite; }
 }
 
 /* The landing hero's layered pixel cloud sky (components/heaven-sky.tsx). Matte cloud tones,
@@ -529,28 +495,6 @@ html {
 #sizes .tier-card .mt-auto .text-lg { font-family: var(--font-mono); font-size: 1.75rem; letter-spacing: -0.04em; }
 #sizes .tier-card .mt-auto > div { align-items: flex-start; flex-direction: column; gap: 0.5rem; }
 #sizes .tier-card .mt-auto .text-sm { margin-left: 0.25rem; font-family: var(--font-sans); letter-spacing: normal; }
-
-/* Decorative horns stay out of the accessible headline text. */
-.freebsd-wordmark {
-  position: relative;
-  display: inline-block;
-  color: #d92536;
-  white-space: nowrap;
-}
-.dark .freebsd-wordmark { color: #ff5b67; }
-.freebsd-wordmark::before,
-.freebsd-wordmark::after {
-  content: "";
-  position: absolute;
-  top: -0.17em;
-  width: 0.38em;
-  height: 0.4em;
-  background: currentColor;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 0C2 10 9 17 23 24H8C1 17 0 8 2 0Z'/%3E%3C/svg%3E") center / contain no-repeat;
-  pointer-events: none;
-}
-.freebsd-wordmark::before { left: 0.06em; }
-.freebsd-wordmark::after { right: 0.12em; transform: scaleX(-1); }
 
 /* The landing headline (landing.html): "Ship to heaven. We'll handle the hell." One ink for
    the words and two accents. "heaven" is airy: a sky gradient from the brand purple up into
