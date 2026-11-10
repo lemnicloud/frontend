@@ -27,6 +27,8 @@ const PROP_COLORS: Record<string, string> = {
   G: "var(--success)",
   Z: "var(--muted-foreground)",
   W: "var(--card)",
+  R: "#e0313f", // devil horns and tail
+  r: "#ff8a5c", // horn tips, lit by the fire below
 };
 
 /** A small cloud with eyes, 9 by 7: the mascot in miniature. */
@@ -44,6 +46,11 @@ const MINI = [
 type Prop = { map: string[]; x: number; y: number; colors?: Record<string, string>; className?: string; delay?: number };
 
 const DROP = ["T", "T"];
+// Small devil horns, worn in place of the halo in the landing's underworld.
+const HORNS: Prop[] = [
+  { map: ["r..", "RR.", ".RR", "..R"], x: 5, y: 1 },
+  { map: ["..r", ".RR", "RR.", "R.."], x: 12, y: 1 },
+];
 const ZED = ["ZZZ", ".Z.", "ZZZ"];
 const HAND = [".O.", "OPO", ".O."];
 
@@ -71,6 +78,19 @@ const POSES = {
   sleep: { eyes: "shut" as Eyes, props: [{ map: ZED, x: 18, y: 2, className: "pixel-zz" }, { map: ZED, x: 21, y: 0, className: "pixel-zz", delay: 0.9 }] },
   // Ready-made apps: it carries a database.
   database: { props: [{ map: [".OOOOOO.", "OLLLLLLO", "OOOOOOOO", "OTTTTTTO", "OOOOOOOO", "OTTTTTTO", ".OOOOOO."], x: 6, y: 11 }] },
+  // The underworld: its halo swapped for small devil horns, and a pointed tail.
+  devil: {
+    noHalo: true,
+    props: [...HORNS, { map: ["..rr", "..RR", ".R..", "R..."], x: 20, y: 7 }],
+  },
+  // Rising back to heaven: halo on, happy, with small wings that flap.
+  angel: {
+    eyes: "happy" as Eyes,
+    props: [
+      { map: ["...OO", "..OLO", ".OLLO", "OLLLO", ".OOO."], x: -5, y: 4, className: "pixel-flap" },
+      { map: ["OO...", "OLO..", "OLLO.", "OLLLO", ".OOO."], x: 20, y: 4, className: "pixel-flap" },
+    ],
+  },
   // Waving: a hand that goes up and down.
   wave: { props: [{ map: HAND, x: 19, y: 5, className: "pixel-wave-up" }, { map: HAND, x: 19, y: 8, className: "pixel-wave-down" }] },
 } satisfies Record<string, { props: Prop[]; eyes?: Eyes; noHalo?: boolean; noBody?: boolean }>;
@@ -81,10 +101,10 @@ function propSize(p: Prop) {
 }
 
 /** The drawing's bounds in mascot pixels: the cloud (unless the pose has none) and its props. */
-function poseBounds(pose: Pose) {
+function poseBounds(pose: Pose, horns = false) {
   const def = POSES[pose] as { props: Prop[]; noBody?: boolean };
   let [x0, y0, x1, y1] = def.noBody ? [Infinity, Infinity, -Infinity, -Infinity] : [0, 0, 20, 13];
-  for (const p of def.props) {
+  for (const p of horns && !def.noBody ? [...HORNS, ...def.props] : def.props) {
     const { w, h } = propSize(p);
     x0 = Math.min(x0, p.x);
     y0 = Math.min(y0, p.y);
@@ -102,8 +122,10 @@ function Pixels({ map, colors, x = 0, y = 0 }: { map: string[]; colors: Record<s
  * The mascot as SVG content in mascot pixels, for use inside a larger pixel drawing. It bobs and
  * blinks; eyes overrides the pose's eyes ("shut" while a password is typed, "happy" on success).
  */
-export function MascotPixels({ pose = "plain", eyes }: { pose?: Pose; eyes?: Eyes }) {
-  const def = POSES[pose] as { props: Prop[]; eyes?: Eyes; noHalo?: boolean; noBody?: boolean };
+export function MascotPixels({ pose = "plain", eyes, horns }: { pose?: Pose; eyes?: Eyes; horns?: boolean }) {
+  const base = POSES[pose] as { props: Prop[]; eyes?: Eyes; noHalo?: boolean; noBody?: boolean };
+  // Horns replace the halo, under anything the pose wears.
+  const def = horns && !base.noBody ? { ...base, noHalo: true, props: [...HORNS, ...base.props] } : base;
   const look = eyes ?? def.eyes ?? "open";
   return (
     <g className="pixel-bob">
@@ -134,22 +156,22 @@ export function MascotPixels({ pose = "plain", eyes }: { pose?: Pose; eyes?: Eye
  * The mascot on its own, in a pose. hop makes it jump when an ancestor marked group is hovered,
  * or one marked hop-on-link holds a hovered link. shake makes it shake its head once (change its key to shake again).
  */
-export function PixelMascot({ pose = "plain", eyes, hop, shake, className, style }: { pose?: Pose; eyes?: Eyes; hop?: boolean; shake?: boolean; className?: string; style?: React.CSSProperties }) {
-  const b = poseBounds(pose);
+export function PixelMascot({ pose = "plain", eyes, horns, hop, shake, className, style }: { pose?: Pose; eyes?: Eyes; horns?: boolean; hop?: boolean; shake?: boolean; className?: string; style?: React.CSSProperties }) {
+  const b = poseBounds(pose, horns);
   // A pixel of room above for the bob, and two for a hop.
   const top = b.y0 - (hop ? 3 : 1);
   return (
     <svg viewBox={`${b.x0} ${top} ${b.x1 - b.x0} ${b.y1 - top}`} className={className} style={style} shapeRendering="crispEdges" aria-hidden="true">
       <g className={cn(hop && "pixel-hop", shake && "pixel-shake")}>
-        <MascotPixels pose={pose} eyes={eyes} />
+        <MascotPixels pose={pose} eyes={eyes} horns={horns} />
       </g>
     </svg>
   );
 }
 
 /** How many mascot pixels tall PixelMascot draws a pose, so it can be sized in whole pixels. */
-export function poseHeight(pose: Pose, hop = false) {
-  const b = poseBounds(pose);
+export function poseHeight(pose: Pose, hop = false, horns = false) {
+  const b = poseBounds(pose, horns);
   return b.y1 - (b.y0 - (hop ? 3 : 1));
 }
 

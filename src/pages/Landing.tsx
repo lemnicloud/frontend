@@ -6,13 +6,17 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
 import { PeekingHouse, PixelMascot, PixelPuff, poseHeight, type Pose } from "@/components/pixel-scene";
 import { LiveMonitoring } from "@/components/live-monitoring";
+import { AscendBeam, CloudBank, Horizon, LavaFloor, SkyPuffs } from "@/components/descent";
 import { formatCredits, formatCreditsTrimmed } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import freebsdLogo from "@/assets/freebsd.svg";
 import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
 
-// The landing page around landing.html's header, hero and sizes: LandingLead renders between
-// the hero and the sizes, LandingRest after them.
+// The landing page around landing.html's header, hero and sizes, as a descent from heaven to
+// the FreeBSD underworld (see components/descent.tsx). LandingLead renders between the hero and
+// the sizes: the heaven sections, down to the horizon. LandingRest renders after the sizes, in the
+// underworld: the deploy forge and FreeBSD, down to the lava. LandingClose is the closing card,
+// rising back up, and the footer.
 
 const steps: { icon: LucideIcon; title: string; body: string; pose: Pose }[] = [
   { icon: GitBranch, pose: "branch", title: "Check out", body: "angelcloud fetches your repository and checks out the branch or tag you choose." },
@@ -88,7 +92,7 @@ export function ThemeToggle() {
 function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: string; children?: React.ReactNode }) {
   return (
     <div ref={(el) => reveal(el)} className="max-w-2xl">
-      <p className="flex items-center gap-2 text-sm font-medium text-primary"><PixelPuff className="h-1.5 w-auto shrink-0 opacity-70" />{eyebrow}</p>
+      <p className="eyebrow flex items-center gap-2 text-sm font-medium text-primary"><PixelPuff className="h-1.5 w-auto shrink-0 opacity-70" />{eyebrow}</p>
       <h2 className="mt-2 text-3xl">{title}</h2>
       {children && <p className="mt-3 text-muted-foreground">{children}</p>}
     </div>
@@ -97,7 +101,7 @@ function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: 
 
 function IconTile({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <span className="pixel-corners inline-flex size-9 items-center justify-center bg-primary/10 text-primary" aria-hidden>
+    <span className="icon-tile pixel-corners inline-flex size-9 items-center justify-center bg-primary/10 text-primary" aria-hidden>
       <Icon className="size-4.5" />
     </span>
   );
@@ -133,7 +137,7 @@ function VolumeMascot({ stop }: { stop: number }) {
   const pose: Pose = stop === storedStops.length - 1 ? "rain" : "plain";
   return (
     <div className="flex h-44 items-end justify-center overflow-hidden border-b bg-muted/10 pb-4" aria-hidden>
-      <PixelMascot key={scale} pose={pose} className="pixel-grow w-auto" style={{ height: poseHeight(pose) * 3 * scale }} />
+      <PixelMascot key={scale} pose={pose} horns className="pixel-grow w-auto" style={{ height: poseHeight(pose, false, true) * 3 * scale }} />
     </div>
   );
 }
@@ -368,14 +372,14 @@ function DeployFlow() {
     <div ref={ref} className="min-w-0">
       <div className="relative hidden h-20 sm:block" aria-hidden>
         <div className="pixel-glide absolute bottom-0 -translate-x-1/2" style={{ left: `${((at + 0.5) / steps.length) * 100}%`, transitionProperty: "left" }}>
-          <PixelMascot pose={steps[at].pose} className="w-auto" style={{ height: poseHeight(steps[at].pose) * 3 }} />
+          <PixelMascot pose={steps[at].pose} horns className="w-auto" style={{ height: poseHeight(steps[at].pose, false, true) * 3 }} />
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         {steps.map((step, i) => (
-          <article key={step.title} className={cn("relative border bg-card p-5 transition-colors", i === at && "sm:border-primary/50")}>
+          <article key={step.title} className={cn("forge-card relative border bg-card p-5", i === at && "forge-hot")}>
             <div className="flex items-center justify-between"><IconTile icon={step.icon} /><span className="font-mono text-xs text-muted-foreground">0{i + 1}</span></div>
-            <PixelMascot pose={step.pose} className="absolute top-3 right-12 w-auto sm:hidden" style={{ height: poseHeight(step.pose) * 2 }} />
+            <PixelMascot pose={step.pose} horns className="absolute top-3 right-12 w-auto sm:hidden" style={{ height: poseHeight(step.pose, false, true) * 2 }} />
             <h3 className="mt-5 font-medium">{step.title}</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
           </article>
@@ -388,15 +392,9 @@ function DeployFlow() {
 export function LandingLead() {
   return (
     <>
-      <section id="deploy" className="scroll-mt-14 border-b">
-        <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
-          <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
-            <SectionHeading eyebrow="The deployment flow" title="From commit to serving traffic.">Keep your workflow. We handle the build and rollout.</SectionHeading>
-            <DeployFlow />
-          </div>
-        </div>
-      </section>
-      <section id="features" className="scroll-mt-14 border-b">
+      <div className="heaven-zone relative isolate">
+      <section id="features" className="relative isolate scroll-mt-14">
+        <SkyPuffs items={[{ x: "1%", y: "3%", s: 6 }, { x: "82%", y: "4%", s: 6, kind: 1, delay: -8 }, { x: "58%", y: "84%", s: 5, delay: -20 }]} />
         <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
           <SectionHeading eyebrow="One platform" title="Build the whole application.">The web service is just the beginning. Connect the rest without leaving your project.</SectionHeading>
           <div className="mt-8 grid border bg-card sm:grid-cols-2 lg:grid-cols-3">
@@ -404,7 +402,8 @@ export function LandingLead() {
           </div>
         </div>
       </section>
-      <section id="monitoring" className="scroll-mt-14 border-b">
+      <section id="monitoring" className="relative isolate scroll-mt-14">
+        <SkyPuffs items={[{ x: "86%", y: "6%", s: 6, delay: -4 }, { x: "1%", y: "44%", s: 5, kind: 1, delay: -14 }]} />
         <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
           <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
             <SectionHeading eyebrow="Logs & Monitoring" title="See what your services are doing.">Ready from the first deploy, with nothing to install or set up.</SectionHeading>
@@ -415,7 +414,7 @@ export function LandingLead() {
           <div ref={(el) => reveal(el)}><LiveMonitoring /></div>
         </div>
       </section>
-      <section id="domains" className="scroll-mt-14 border-b">
+      <section id="domains" className="scroll-mt-14">
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-6 py-16 sm:py-20 lg:grid-cols-2">
           <div className="min-w-0">
             <SectionHeading eyebrow="Domains & routes" title="Your domain, your paths.">Put your services behind one address, and decide which one answers each path.</SectionHeading>
@@ -426,6 +425,8 @@ export function LandingLead() {
           <RoutesIllustration />
         </div>
       </section>
+        <Horizon />
+      </div>
     </>
   );
 }
@@ -433,14 +434,41 @@ export function LandingLead() {
 export function LandingRest() {
   return (
     <>
-      <section id="freebsd" className="scroll-mt-14 border-b">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-6 py-16 md:grid-cols-2">
-          <div><SectionHeading eyebrow="FreeBSD underneath" title="A separate space for every service.">Each service runs in its own jail, with its own files and network address. Source code is mounted read-only; persistent data belongs on attached ZFS volumes.</SectionHeading><a href="https://www.freebsd.org/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Meet FreeBSD <ArrowRight className="size-4" /></a></div>
-          <div className="flex flex-col gap-6 border bg-muted/20 p-8"><img src={freebsdLogo} alt="FreeBSD" className="h-14 w-auto self-start dark:hidden" /><img src={freebsdLogoOnDark} alt="FreeBSD" className="hidden h-14 w-auto self-start dark:block" /><div className="grid grid-cols-3 gap-3">{["web", "worker", "database"].map((name) => <div key={name} className="min-w-0 border bg-background p-3"><PeekingHouse delay={["web", "worker", "database"].indexOf(name) * 1.6} className="w-auto" style={{ height: 17 * 3 }} /><p className="mt-3 truncate font-mono text-xs">{name}</p><p className="mt-1 text-xs text-muted-foreground">Own jail</p></div>)}</div><p className="text-xs text-muted-foreground">Isolated services. Explicit connections. Persistent volumes.</p></div>
+      <section id="deploy" className="forge relative scroll-mt-14 border-b">
+        <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
+          <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
+            <SectionHeading eyebrow="The deployment flow" title="From commit to serving traffic.">Keep your workflow. We handle the build and rollout.</SectionHeading>
+            <DeployFlow />
+          </div>
         </div>
       </section>
-      <section className="hop-on-link border-b bg-primary/5">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-8 px-6 py-16"><div className="flex items-center gap-6"><PixelMascot pose="wave" hop className="hidden h-24 w-auto shrink-0 sm:block" /><div><h2 className="text-3xl font-medium tracking-tight sm:text-4xl">Your next project starts here.</h2><p className="mt-3 text-muted-foreground">Bring a repository, a source file, or a database to run.</p></div></div><a href="/app/login#signup" className="pixel-corners inline-flex h-11 items-center gap-3 bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/85">Start building <ArrowRight className="size-4" /></a></div>
+      <section id="freebsd" className="relative scroll-mt-14">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-6 py-16 md:grid-cols-2">
+          <div><SectionHeading eyebrow="FreeBSD underneath" title="A separate space for every service.">Each service runs in its own jail, with its own files and network address. Source code is mounted read-only; persistent data belongs on attached ZFS volumes.</SectionHeading><a href="https://www.freebsd.org/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Meet FreeBSD <ArrowRight className="size-4" /></a></div>
+          <div className="daemon-card relative flex min-w-0 flex-col gap-6 border bg-card/70 p-6 sm:p-8"><PixelMascot pose="devil" className="absolute -top-9 right-6 w-auto" style={{ height: poseHeight("devil") * 3 }} /><img src={freebsdLogo} alt="FreeBSD" className="h-14 w-auto self-start dark:hidden" /><img src={freebsdLogoOnDark} alt="FreeBSD" className="hidden h-14 w-auto self-start dark:block" /><div className="grid grid-cols-3 gap-3">{["web", "worker", "database"].map((name) => <div key={name} className="jail-cell min-w-0 border bg-background p-3"><PeekingHouse delay={["web", "worker", "database"].indexOf(name) * 1.6} className="w-auto" style={{ height: 17 * 3 }} /><p className="mt-3 truncate font-mono text-xs">{name}</p><p className="mt-1 text-xs text-muted-foreground">Own jail</p></div>)}</div><p className="text-xs text-muted-foreground">Isolated services. Explicit connections. Persistent volumes.</p></div>
+        </div>
+      </section>
+      <LavaFloor className="mt-4" />
+    </>
+  );
+}
+
+export function LandingClose() {
+  return (
+    <>
+      <section id="ascend" className="hop-on-link relative isolate overflow-hidden">
+        <div className="hell ascend-bg">
+          <div className="mx-auto grid max-w-7xl items-center gap-6 px-6 pt-16 pb-36 sm:pb-44 md:grid-cols-[1.15fr_1fr] md:gap-10">
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-brand-turquoise"><PixelPuff className="h-1.5 w-auto shrink-0" />Deployed. Rising.</p>
+              <h2 className="mt-3 text-4xl font-medium tracking-tight sm:text-5xl">Your next project starts here.</h2>
+              <p className="mt-4 max-w-md text-muted-foreground">Bring a repository, a source file, or a database to run.</p>
+              <a href="/app/login#signup" className="ascend-cta pixel-corners mt-8 inline-flex h-11 items-center gap-3 bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/85">Start building <ArrowRight className="size-4" /></a>
+            </div>
+            <AscendBeam />
+          </div>
+        </div>
+        <CloudBank className="absolute inset-x-0 bottom-0 h-28 w-full sm:h-36" />
       </section>
       <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-xs text-muted-foreground"><a href="/" className="flex items-center gap-2 text-sm font-semibold text-foreground"><Logo className="h-5 w-auto" />angelcloud</a><nav className="flex gap-6" aria-label="Footer"><a href="#sizes" className="hover:text-foreground">Pricing</a><a href="/app" className="hover:text-foreground">Console</a><a href="https://www.freebsd.org/" className="hover:text-foreground">FreeBSD</a></nav></footer>
     </>

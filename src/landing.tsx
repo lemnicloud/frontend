@@ -2,9 +2,10 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { ThemeProvider } from "next-themes";
 import "@/styles/theme.css";
-import { HeroHosts, LandingLead, LandingRest, ThemeToggle, VolumeSlider, reveal } from "@/pages/Landing";
+import { HeroHosts, LandingClose, LandingLead, LandingRest, ThemeToggle, VolumeSlider, reveal } from "@/pages/Landing";
 import { PixelScene } from "@/components/pixel-scene";
 import { CloudSky } from "@/components/cloud-sky";
+import { Companion, Embers } from "@/components/descent";
 
 const options = { attribute: "class", defaultTheme: "system", enableSystem: true, disableTransitionOnChange: true } as const;
 
@@ -76,6 +77,33 @@ if (after) {
       <ThemeProvider {...options}>
         <LandingRest />
       </ThemeProvider>
+    </React.StrictMode>,
+  );
+}
+
+const close = document.getElementById("landing-close");
+if (close) {
+  ReactDOM.createRoot(close).render(
+    <React.StrictMode>
+      <LandingClose />
+    </React.StrictMode>,
+  );
+}
+
+const fx = document.getElementById("underworld-fx");
+if (fx) {
+  ReactDOM.createRoot(fx).render(
+    <React.StrictMode>
+      <Embers />
+    </React.StrictMode>,
+  );
+}
+
+const companion = document.getElementById("companion");
+if (companion) {
+  ReactDOM.createRoot(companion).render(
+    <React.StrictMode>
+      <Companion />
     </React.StrictMode>,
   );
 }

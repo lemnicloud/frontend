@@ -11,7 +11,8 @@
 @import "@fontsource/geist-mono/latin-600.css";
 @import "@fontsource/geist-mono/latin-ext-600.css";
 
-@custom-variant dark (&:is(.dark *));
+/* The landing's underworld (.hell) is always dark, in either theme, so dark: styles apply inside it too. */
+@custom-variant dark (&:is(.dark *, .hell *));
 
 .code-editor {
   overflow: hidden;
@@ -496,3 +497,323 @@ html {
 }
 .freebsd-wordmark::before { left: 0.06em; }
 .freebsd-wordmark::after { right: 0.12em; transform: scaleX(-1); }
+
+/* Heaven and Hell (components/descent.tsx): the landing page descends from a bright sky, through
+   a pixel sunset at the horizon, into the FreeBSD underworld, and rises again at the closing card.
+   The colors of each realm are variables, set for light and dark below. The underworld is dark in
+   both themes: .hell sets the theme's variables to warm, ember-lit ones, and .hell-vars does the
+   same for the sticky header while it is over the underworld, without turning on dark: styles. */
+:root {
+  --heaven-top: oklch(0.86 0.07 250);
+  --heaven-mid: oklch(0.93 0.045 280);
+  --ray: oklch(1 0 0 / 0.75);
+  --ray-glow: oklch(0.99 0.05 95 / 0.9);
+  --sky-low: oklch(0.95 0.035 300);
+  --puff: oklch(0.97 0.02 290);
+  --puff-light: oklch(1 0 0);
+  --puff-edge: oklch(0.88 0.05 293);
+  --dusk-1: oklch(0.9 0.06 330);
+  --dusk-2: oklch(0.87 0.085 10);
+  --dusk-3: oklch(0.84 0.115 35);
+  --dusk-4: oklch(0.82 0.14 55);
+  --dusk-5: oklch(0.85 0.145 75);
+  --dusk-6: oklch(0.9 0.13 90);
+  --dusk-cloud: oklch(0.93 0.05 330);
+  --ridge: oklch(0.68 0.11 330);
+  --sun-1: #fff6cf;
+  --sun-2: #ffd45e;
+  --sun-3: #ff9a3d;
+  --horizon-glow: oklch(0.98 0.09 95);
+  --cloud-back: color-mix(in oklab, var(--primary) 22%, var(--background));
+}
+.dark {
+  --heaven-top: oklch(0.24 0.09 280);
+  --heaven-mid: oklch(0.18 0.05 285);
+  --ray: oklch(0.85 0.12 182 / 0.1);
+  --ray-glow: oklch(0.7 0.18 293 / 0.35);
+  --sky-low: oklch(0.19 0.06 295);
+  --puff: oklch(0.24 0.05 290);
+  --puff-light: oklch(0.32 0.07 290);
+  --puff-edge: oklch(0.2 0.04 290);
+  --dusk-1: oklch(0.23 0.09 310);
+  --dusk-2: oklch(0.28 0.12 330);
+  --dusk-3: oklch(0.34 0.14 350);
+  --dusk-4: oklch(0.42 0.16 10);
+  --dusk-5: oklch(0.52 0.18 30);
+  --dusk-6: oklch(0.62 0.18 50);
+  --dusk-cloud: oklch(0.3 0.11 320);
+  --ridge: oklch(0.19 0.07 300);
+  --sun-1: #ffe08a;
+  --sun-2: #ff8a4c;
+  --sun-3: #ff4f7b;
+  --horizon-glow: oklch(0.86 0.15 70);
+  --cloud-back: color-mix(in oklab, var(--primary) 42%, var(--background));
+}
+:root,
+.dark {
+  /* Below the horizon, the same in both themes. */
+  --earth-1: oklch(0.45 0.13 35);
+  --earth-2: oklch(0.34 0.1 30);
+  --earth-3: oklch(0.26 0.075 27);
+  --earth-4: oklch(0.2 0.055 25);
+  --earth-5: oklch(0.17 0.045 25);
+  --cave: oklch(0.14 0.035 25);
+  --ember: oklch(0.74 0.18 48);
+  --ember-hot: oklch(0.86 0.15 80);
+  --lava-crust: oklch(0.22 0.06 28);
+  --lava-0: oklch(0.36 0.15 28);
+  --lava-1: oklch(0.52 0.2 32);
+  --lava-2: oklch(0.7 0.2 48);
+  --lava-3: oklch(0.92 0.15 92);
+  --companion-glow: oklch(0.85 0.12 182 / 0.45);
+}
+
+.hell,
+.hell-vars {
+  --background: oklch(0.14 0.035 25);
+  --foreground: oklch(0.97 0.015 70);
+  --card: oklch(0.18 0.04 25);
+  --card-foreground: oklch(0.97 0.015 70);
+  --popover: oklch(0.2 0.045 25);
+  --popover-foreground: oklch(0.97 0.015 70);
+  --primary: oklch(0.7 0.18 293);
+  --primary-foreground: oklch(0.145 0 0);
+  --secondary: oklch(0.25 0.045 25);
+  --secondary-foreground: oklch(0.97 0.015 70);
+  --muted: oklch(0.25 0.045 25);
+  --muted-foreground: oklch(0.78 0.045 55);
+  --accent: oklch(0.25 0.045 25);
+  --accent-foreground: oklch(0.97 0.015 70);
+  --success: oklch(0.72 0.15 155);
+  --border: oklch(0.8 0.13 45 / 16%);
+  --input: oklch(0.8 0.13 45 / 22%);
+  --ring: oklch(0.85 0.12 182);
+  --brand-turquoise: oklch(0.85 0.12 182);
+  --chart-1: oklch(0.7 0.18 293);
+  --chart-2: oklch(0.85 0.12 182);
+  color: var(--foreground);
+}
+header.hell-vars {
+  border-color: oklch(0.8 0.13 45 / 22%);
+}
+
+/* Heaven: a bright sky over the hero, with light falling from above. A night sky in dark mode. */
+.heaven-sky {
+  background:
+    radial-gradient(ellipse 60% 45% at 50% -8%, var(--ray-glow), transparent 70%),
+    linear-gradient(180deg, var(--heaven-top) 0%, var(--heaven-mid) 42%, var(--background) 88%);
+}
+@property --ray-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.heaven-rays {
+  background: repeating-conic-gradient(from calc(150deg + var(--ray-turn)) at 50% -12%, var(--ray) 0deg 3.5deg, transparent 3.5deg 10deg);
+  mask-image: radial-gradient(ellipse 75% 85% at 50% -5%, #000 10%, transparent 72%);
+  opacity: 0.6;
+}
+.dark .heaven-rays {
+  opacity: 1;
+}
+@keyframes ray-sway {
+  50% { --ray-turn: 7deg; }
+}
+@keyframes descend-bob {
+  50% { transform: translateY(3px); }
+}
+@keyframes sky-puff {
+  50% { translate: 24px 0; }
+}
+.heaven-zone {
+  background: linear-gradient(180deg, var(--background) 0%, var(--background) 22%, var(--sky-low) 58%, var(--dusk-1) 100%);
+}
+.sky-puff {
+  opacity: 0.9;
+}
+.dark .sky-puff {
+  opacity: 0.6;
+}
+.horizon-glow {
+  background: radial-gradient(ellipse 45% 60% at 50% 0%, color-mix(in oklab, var(--sun-2) 30%, transparent), transparent 70%);
+  mix-blend-mode: screen;
+}
+
+/* The underworld: darkest in the middle, warming toward the fire at the bottom. */
+.underworld {
+  background:
+    radial-gradient(ellipse 70% 30% at 15% 38%, oklch(0.32 0.12 30 / 0.35), transparent 70%),
+    radial-gradient(ellipse 60% 25% at 90% 70%, oklch(0.35 0.14 35 / 0.3), transparent 70%),
+    linear-gradient(180deg, var(--cave) 0%, oklch(0.12 0.035 22) 30%, oklch(0.12 0.04 20) 62%, oklch(0.17 0.07 30) 90%, oklch(0.24 0.11 36) 100%);
+}
+.hell .eyebrow,
+.hell #sizes > div > p:first-child,
+.hell #runtimes > div > p:first-child {
+  color: var(--ember);
+}
+.hell .icon-tile {
+  background: color-mix(in oklab, var(--ember) 14%, transparent);
+  color: var(--ember-hot);
+}
+.hell .border-b {
+  border-bottom-color: oklch(0.8 0.13 45 / 12%);
+}
+.hell h2 {
+  text-shadow: 0 0 28px oklch(0.6 0.2 35 / 0.35);
+}
+
+/* The forge: the deploy steps glow like hot iron, the current one hottest. */
+.forge::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse 50% 60% at 65% 70%, oklch(0.45 0.17 40 / 0.25), transparent 70%);
+  pointer-events: none;
+}
+.forge-card {
+  background: linear-gradient(180deg, oklch(0.2 0.05 28), oklch(0.16 0.04 25));
+  transition: border-color 300ms, box-shadow 300ms;
+}
+.forge-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px -1px auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--ember), transparent);
+  opacity: 0.35;
+  transition: opacity 300ms;
+}
+@media (min-width: 40rem) {
+  .forge-hot {
+    border-color: oklch(0.74 0.18 48 / 60%);
+    box-shadow: 0 0 0 1px oklch(0.74 0.18 48 / 25%), 0 18px 50px -18px oklch(0.7 0.2 40 / 70%), inset 0 -30px 50px -30px oklch(0.6 0.2 35 / 45%);
+  }
+  .forge-hot::before {
+    opacity: 1;
+    background: linear-gradient(90deg, var(--ember), var(--ember-hot), var(--ember));
+  }
+}
+
+/* FreeBSD, deepest down: the daemon's own glow. */
+.daemon-card {
+  box-shadow: 0 0 80px -20px oklch(0.6 0.22 28 / 55%);
+}
+.daemon-card::after {
+  content: "";
+  position: absolute;
+  inset: -20% -10%;
+  z-index: -1;
+  background: radial-gradient(ellipse at 50% 55%, oklch(0.5 0.2 28 / 0.35), transparent 65%);
+  pointer-events: none;
+}
+.jail-cell {
+  background: oklch(0.13 0.03 25);
+  box-shadow: inset 0 -12px 24px -14px oklch(0.65 0.2 40 / 50%);
+}
+.lava-glow {
+  background: radial-gradient(ellipse 80% 100% at 50% 100%, oklch(0.6 0.2 40 / 0.45), transparent 70%);
+}
+@keyframes lava-bubble {
+  0%, 60% { opacity: 0; transform: scale(0.5); }
+  70% { opacity: 1; transform: scale(1); }
+  90% { opacity: 1; transform: scale(1.5) translateY(-1px); }
+  100% { opacity: 0; transform: scale(1.5) translateY(-2px); }
+}
+@keyframes ember-flicker {
+  50% { opacity: 0.75; }
+}
+.lava-bubble { opacity: 0; }
+
+/* The sizes block, written by the backend, as cards of glowing obsidian. */
+.hell #sizes .tier-card,
+.hell #runtimes li {
+  background: linear-gradient(180deg, oklch(0.19 0.045 27), oklch(0.15 0.035 25));
+}
+.hell #sizes .tier-card.border:hover {
+  border-color: oklch(0.74 0.18 48 / 70%);
+  box-shadow: 0 16px 40px -18px oklch(0.7 0.2 40 / 70%);
+}
+.hell #sizes .tier-card .brand-gradient {
+  background: linear-gradient(135deg, var(--ember-hot), var(--ember), #e0313f);
+  box-shadow: 0 0 8px var(--ember);
+}
+.hell #sizes .tier-card .mt-auto .text-lg {
+  color: var(--ember-hot);
+}
+
+/* The closing card: up from the fire, through dusk, into the clouds. */
+.ascend-bg {
+  background:
+    radial-gradient(ellipse 30% 70% at 72% 60%, oklch(0.85 0.12 182 / 0.16), transparent 70%),
+    linear-gradient(180deg, var(--lava-0) 0%, oklch(0.2 0.08 20) 18%, oklch(0.2 0.09 330) 42%, oklch(0.25 0.13 293) 70%, oklch(0.42 0.16 293) 100%);
+}
+.ascend-beam {
+  background: linear-gradient(0deg, oklch(0.85 0.12 182 / 0.55), oklch(0.85 0.12 182 / 0.12) 70%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+}
+.ascend-pad {
+  background: var(--brand-turquoise);
+  box-shadow: 0 0 30px 6px oklch(0.85 0.12 182 / 0.6);
+  clip-path: var(--pixel-clip-sm);
+}
+.ascend-mote {
+  opacity: 0;
+}
+@keyframes ascend-mote {
+  0% { opacity: 0; transform: translateY(0); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-240px); }
+}
+@keyframes ascend-float {
+  0%, 100% { transform: translateY(6px); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes pixel-flap {
+  50% { transform: translateY(-1px); }
+}
+.ascend-cta {
+  box-shadow: 0 0 0 0 transparent;
+}
+
+/* The mascot down the side. The gauge is sky colored above the horizon, ember down to the closing
+   card, turquoise after it. */
+.companion-rail {
+  background: linear-gradient(180deg, var(--brand-turquoise) 0%, var(--primary) var(--t1), #ff8a3d var(--t1), #e0313f calc((var(--t1) + var(--t2)) / 2), #ff8a3d var(--t2), var(--brand-turquoise) var(--t2));
+  opacity: 0.6;
+}
+.companion-label {
+  background: color-mix(in oklab, var(--background) 80%, transparent);
+  color: var(--muted-foreground);
+  border: 1px solid var(--border);
+}
+.companion[data-realm="hell"] {
+  --companion-glow: oklch(0.7 0.22 35 / 0.6);
+}
+.companion[data-realm="hell"] .companion-label {
+  background: oklch(0.14 0.035 25 / 0.85);
+  color: #ff8a3d;
+  border-color: oklch(0.74 0.18 48 / 40%);
+}
+@keyframes companion-swap {
+  0% { transform: scale(0.6); filter: brightness(2.2); }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .heaven-rays { animation: ray-sway 18s ease-in-out infinite; }
+  .descend-cue svg { animation: descend-bob 1.4s steps(2, end) infinite; }
+  .sky-puff { animation: sky-puff 26s steps(12, end) infinite; }
+  .lava-bubble { animation: lava-bubble 3.2s steps(4, end) infinite; }
+  .lava-glow, .daemon-card::after { animation: ember-flicker 2.6s ease-in-out infinite; }
+  .ascend-mote { animation: ascend-mote 3.4s steps(16, end) infinite; }
+  .ascend-float { animation: ascend-float 3s steps(6, end) infinite; }
+  .pixel-flap { animation: pixel-flap 500ms steps(1, end) infinite; }
+  .companion-swap { animation: companion-swap 420ms steps(5, end); transform-origin: 50% 70%; }
+  .companion > div:first-child > div:last-child { transition: top 120ms linear; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ascend-mote { opacity: 0.6; }
+  .ascend-mote:nth-child(odd) { transform: translateY(-120px); }
+}

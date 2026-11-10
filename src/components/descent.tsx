@@ -1,0 +1,457 @@
+import { useEffect, useRef, useState } from "react";
+import { PixelMascot, poseHeight, type Pose } from "@/components/pixel-scene";
+import { cn } from "@/lib/utils";
+
+// Heaven and Hell: the landing page is a descent. The hero is a bright sky, the sky warms into a
+// pixel sunset at the horizon (Horizon), and under it lies the FreeBSD underworld, where builds
+// are forged: a dark ember gradient with sparks rising through it (Embers) and a lava floor
+// (LavaFloor). The closing card rises back up a beam of light (AscendBeam) into a bank of clouds
+// (CloudBank). The mascot keeps the reader company down the side (Companion): it wears its halo
+// in heaven, swaps it for small devil horns under the horizon, and gets wings on the way back up.
+// Everything is pixel art on a whole-pixel grid. With reduced motion nothing moves.
+
+/** A seeded random number generator, so the drawings look the same on every visit. */
+function seeded(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return s / 2147483647;
+  };
+}
+
+function reducedMotion() {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+type Run = { x: number; y: number; w: number; h?: number; fill: string };
+const rects = (runs: Run[], key: string) => runs.map((r, i) => <rect key={`${key}${i}`} x={r.x} y={r.y} width={r.w} height={r.h ?? 1} fill={r.fill} />);
+
+// --- Horizon -------------------------------------------------------------------------------
+
+// The drawing is 240 by 64 pixels: banded sunset sky, a striped setting sun between two mountain
+// ridges, the horizon line, strata of earth, and the roof of a cave with stalactites hanging down.
+const HW = 240;
+const HH = 64;
+const HORIZON_Y = 30;
+
+function horizonArt() {
+  const rand = seeded(11);
+  const out: Run[] = [];
+  // Sky bands, thinner toward the horizon.
+  const bands: [number, number, string][] = [[0, 9, "--dusk-1"], [9, 16, "--dusk-2"], [16, 21, "--dusk-3"], [21, 25, "--dusk-4"], [25, 28, "--dusk-5"], [28, 30, "--dusk-6"]];
+  for (const [y0, y1, c] of bands) out.push({ x: 0, y: y0, w: HW, h: y1 - y0, fill: `var(${c})` });
+  // A few dithered pixels where two bands meet, so the steps read as pixel art, not stripes.
+  for (const [y0] of bands.slice(1)) {
+    for (let x = (y0 * 3) % 4; x < HW; x += 4) out.push({ x, y: y0, w: 1, fill: `var(--dusk-${bands.findIndex((b) => b[0] === y0)})` });
+  }
+  // The sun, setting: a circle cut by the horizon, its lower half striped.
+  const cx = 120;
+  const r = 17;
+  for (let y = HORIZON_Y - r; y < HORIZON_Y; y++) {
+    const dy = HORIZON_Y - y - 0.5;
+    const half = Math.floor(Math.sqrt(r * r - dy * dy));
+    const t = (y - (HORIZON_Y - r)) / r;
+    if (y > HORIZON_Y - 10 && (HORIZON_Y - y) % 3 === 1) continue;
+    out.push({ x: cx - half, y, w: half * 2, fill: t < 0.35 ? "var(--sun-1)" : t < 0.7 ? "var(--sun-2)" : "var(--sun-3)" });
+  }
+  // Thin clouds across the sun.
+  out.push({ x: 92, y: 18, w: 22, fill: "var(--dusk-cloud)" }, { x: 98, y: 17, w: 8, fill: "var(--dusk-cloud)" });
+  out.push({ x: 128, y: 21, w: 30, fill: "var(--dusk-cloud)" }, { x: 136, y: 20, w: 12, fill: "var(--dusk-cloud)" });
+  out.push({ x: 30, y: 11, w: 26, fill: "var(--dusk-cloud)" }, { x: 36, y: 10, w: 10, fill: "var(--dusk-cloud)" });
+  out.push({ x: 186, y: 13, w: 24, fill: "var(--dusk-cloud)" }, { x: 194, y: 12, w: 9, fill: "var(--dusk-cloud)" });
+  // Mountain ridges on both sides, leaving the sun clear.
+  let h = 4;
+  for (let x = 0; x < HW; x++) {
+    const nearSun = Math.abs(x - cx) < r + 8;
+    const target = nearSun ? 0 : 3 + Math.floor(rand() * 7);
+    h += Math.sign(target - h);
+    if (h > 0) out.push({ x, y: HORIZON_Y - h, w: 1, h, fill: "var(--ridge)" });
+  }
+  // Earth: four strata with jagged tops.
+  const strata: [number, string][] = [[HORIZON_Y + 1, "--earth-1"], [HORIZON_Y + 5, "--earth-2"], [HORIZON_Y + 9, "--earth-3"], [HORIZON_Y + 13, "--earth-4"]];
+  strata.forEach(([top, c], i) => {
+    const bottom = i < strata.length - 1 ? strata[i + 1][0] + 2 : HORIZON_Y + 18;
+    for (let x = 0; x < HW; x += 2) {
+      const y = top + Math.floor(rand() * 2);
+      out.push({ x, y, w: 2, h: bottom - y, fill: `var(${c})` });
+    }
+  });
+  // The cave below, and stalactites hanging from its roof, some dripping embers.
+  const roof = HORIZON_Y + 18;
+  out.push({ x: 0, y: roof, w: HW, h: HH - roof, fill: "var(--cave)" });
+  for (let x = 0; x < HW; ) {
+    const w = 3 + Math.floor(rand() * 5);
+    const len = 2 + Math.floor(rand() * (rand() < 0.3 ? 13 : 6));
+    for (let k = 0; k < len; k++) {
+      const shrink = Math.floor((k / len) * (w / 2 + 0.5));
+      const ww = w - shrink * 2;
+      if (ww <= 0) break;
+      out.push({ x: x + shrink, y: roof + k, w: ww, fill: k < len / 2 ? "var(--earth-4)" : "var(--earth-5)" });
+    }
+    if (len > 8 && rand() < 0.7) out.push({ x: x + Math.floor(w / 2), y: roof + len + 1, w: 1, fill: "var(--ember)" });
+    x += w + Math.floor(rand() * 9);
+  }
+  return out;
+}
+
+const HORIZON = horizonArt();
+
+/** Where the sky meets the underworld, at the bottom of the heaven sections. */
+export function Horizon() {
+  return (
+    <div className="relative h-[300px] sm:h-[340px] lg:h-[400px]" aria-hidden="true">
+      <svg viewBox={`0 0 ${HW} ${HH}`} preserveAspectRatio="xMidYMax slice" className="absolute inset-0 size-full" shapeRendering="crispEdges">
+        {rects(HORIZON, "h")}
+        <rect id="horizon-line" x="0" y={HORIZON_Y} width={HW} height="1" fill="var(--horizon-glow)" />
+      </svg>
+      <div className="horizon-glow absolute inset-x-0 top-[45%] h-1/4" />
+    </div>
+  );
+}
+
+// --- Underworld ----------------------------------------------------------------------------
+
+const EMBER_COLORS = ["#ffd27a", "#ffb347", "#ff8a3d", "#ff5a2e", "#e0313f"];
+
+/**
+ * Sparks rising through the underworld, drawn on a canvas that sticks to the screen while the
+ * underworld scrolls by. Square sparks on a 3px grid. It runs only while on screen and while
+ * the tab is visible; with reduced motion it draws one still frame.
+ */
+export function Embers() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    const reduced = reducedMotion();
+    const P = 3;
+    const rand = seeded(23);
+    type Spark = { x: number; y: number; vx: number; vy: number; life: number; max: number; size: number; color: string; phase: number };
+    let w = 0;
+    let h = 0;
+    let sparks: Spark[] = [];
+    const spawn = (anywhere: boolean): Spark => ({
+      x: rand() * w,
+      y: anywhere ? rand() * h : h + rand() * 40,
+      vx: (rand() - 0.5) * 0.25,
+      vy: 0.35 + rand() * 0.9,
+      life: anywhere ? Math.floor(rand() * 200) : 0,
+      max: 240 + rand() * 420,
+      size: rand() < 0.18 ? P * 2 : P,
+      color: EMBER_COLORS[Math.floor(rand() * EMBER_COLORS.length)],
+      phase: rand() * Math.PI * 2,
+    });
+    const resize = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = canvas.clientWidth;
+      h = canvas.clientHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      sparks = Array.from({ length: Math.round(Math.min(110, w / 14)) }, () => spawn(true));
+    };
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      for (const s of sparks) {
+        const fade = Math.sin((Math.PI * s.life) / s.max);
+        // Brighter low down, near the fire.
+        ctx.globalAlpha = Math.max(0, fade) * (0.35 + 0.65 * Math.min(1, s.y / h));
+        ctx.fillStyle = s.color;
+        const x = Math.round((s.x + Math.sin(s.phase + s.life / 34) * 8) / P) * P;
+        const y = Math.round(s.y / P) * P;
+        ctx.fillRect(x, y, s.size, s.size);
+      }
+      ctx.globalAlpha = 1;
+    };
+    const step = () => {
+      for (let i = 0; i < sparks.length; i++) {
+        const s = sparks[i];
+        s.x += s.vx;
+        s.y -= s.vy;
+        s.life++;
+        if (s.life > s.max || s.y < -8) sparks[i] = spawn(false);
+      }
+    };
+    let raf = 0;
+    let visible = false;
+    let last = 0;
+    const loop = (t: number) => {
+      raf = requestAnimationFrame(loop);
+      // About 30 frames a second is plenty for pixel sparks.
+      if (t - last < 30) return;
+      last = t;
+      step();
+      draw();
+    };
+    const sync = () => {
+      const run = visible && !document.hidden && !reduced;
+      if (run && !raf) raf = requestAnimationFrame(loop);
+      if (!run && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+    resize();
+    draw();
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      sync();
+    });
+    io.observe(canvas);
+    const onResize = () => {
+      resize();
+      draw();
+    };
+    window.addEventListener("resize", onResize);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+  return <canvas ref={ref} className="block size-full" aria-hidden="true" />;
+}
+
+// The lava floor: 240 by 16 pixels. A glowing surface line over bands of molten rock, hottest at
+// the top, with bright seams, dark crust rafts floating on it, and bubbles.
+const LW = 240;
+const LH = 16;
+function lavaArt() {
+  const rand = seeded(5);
+  const out: Run[] = [];
+  let top = 4;
+  for (let x = 0; x < LW; x += 2) {
+    top = Math.max(2, Math.min(6, top + Math.round((rand() - 0.5) * 2)));
+    out.push({ x, y: top, w: 2, fill: "var(--lava-3)" });
+    out.push({ x, y: top + 1, w: 2, h: 2, fill: "var(--lava-2)" });
+    out.push({ x, y: top + 3, w: 2, h: 3, fill: "var(--lava-1)" });
+    out.push({ x, y: top + 6, w: 2, h: LH - top - 6, fill: "var(--lava-0)" });
+  }
+  // Bright seams in the molten rock.
+  for (let i = 0; i < 30; i++) {
+    const x = Math.floor(rand() * LW);
+    const y = 8 + Math.floor(rand() * 7);
+    out.push({ x, y, w: 2 + Math.floor(rand() * 8), fill: rand() < 0.6 ? "var(--lava-1)" : "var(--lava-2)" });
+  }
+  // Crust rafts on the surface.
+  for (let x = 6; x < LW; x += 18 + Math.floor(rand() * 26)) {
+    const w = 4 + Math.floor(rand() * 8);
+    out.push({ x, y: 5, w, fill: "var(--lava-crust)" }, { x: x + 1, y: 4, w: w - 2, fill: "var(--lava-crust)" });
+  }
+  return out;
+}
+const LAVA = lavaArt();
+const BUBBLES = [14, 52, 87, 121, 160, 199, 228].map((x, i) => ({ x, delay: i * 0.7 }));
+
+/** The bottom of the underworld. Bubbles pop on its surface. */
+export function LavaFloor({ className }: { className?: string }) {
+  return (
+    <div className={cn("relative h-20 sm:h-24", className)} aria-hidden="true">
+      <div className="lava-glow absolute inset-x-0 -top-40 h-48" />
+      <svg viewBox={`0 0 ${LW} ${LH}`} preserveAspectRatio="xMidYMax slice" className="absolute inset-0 size-full" shapeRendering="crispEdges">
+        {rects(LAVA, "l")}
+        {BUBBLES.map((b) => (
+          <g key={b.x} className="lava-bubble" style={{ animationDelay: `${b.delay}s`, transformOrigin: `${b.x + 1}px 4px` }}>
+            <rect x={b.x} y={2} width={2} height={2} fill="var(--lava-3)" />
+            <rect x={b.x - 1} y={1} width={1} height={1} fill="var(--lava-2)" />
+            <rect x={b.x + 2} y={0} width={1} height={1} fill="var(--lava-2)" />
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+// --- Ascent --------------------------------------------------------------------------------
+
+// Sparkles rising up the beam: x in percent of its width, delay and duration in seconds.
+const MOTES: [number, number, number][] = [[18, 0, 3.4], [42, 1.1, 2.8], [66, 0.5, 3.8], [80, 2.2, 3.1], [30, 2.9, 4.2], [55, 1.7, 3.3], [10, 3.6, 3.9], [90, 0.9, 4.4]];
+
+/** The closing card's beam of light, with the mascot rising up it, halo back on and wings out. */
+export function AscendBeam() {
+  return (
+    <div className="relative mx-auto h-72 w-full max-w-sm sm:h-80" aria-hidden="true">
+      <div className="ascend-beam absolute inset-y-0 left-1/2 w-40 -translate-x-1/2" />
+      <div className="ascend-pad absolute bottom-0 left-1/2 h-3 w-48 -translate-x-1/2" />
+      {MOTES.map(([x, delay, dur]) => (
+        <span key={x} className="ascend-mote absolute bottom-4 size-[6px] bg-brand-turquoise" style={{ left: `calc(50% - 80px + ${(x / 100) * 160}px)`, animationDelay: `${delay}s`, animationDuration: `${dur}s` }} />
+      ))}
+      <div className="absolute inset-x-0 top-10 flex justify-center">
+        <div className="ascend-float">
+          <PixelMascot pose="angel" className="w-auto drop-shadow-[0_0_18px_oklch(0.85_0.12_182/0.6)]" style={{ height: poseHeight("angel") * 5 }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A bank of pixel clouds, for the bottom of the closing card, filled with the page background. */
+export function CloudBank({ className }: { className?: string }) {
+  const W = 240;
+  const H = 20;
+  const cols = (seed: number, base: number, amp: number) => {
+    const rand = seeded(seed);
+    const heights = new Array<number>(W).fill(0);
+    for (let x0 = -10; x0 < W + 10; ) {
+      const w = 14 + Math.floor(rand() * 22);
+      const hh = amp * (0.55 + rand() * 0.45);
+      for (let x = Math.max(0, x0); x < Math.min(W, x0 + w); x++) {
+        const t = (x - x0 - w / 2) / (w / 2);
+        heights[x] = Math.max(heights[x], Math.round(base + hh * Math.sqrt(Math.max(0, 1 - t * t))));
+      }
+      x0 += w - 4;
+    }
+    return heights;
+  };
+  const back = cols(3, 6, 10);
+  const front = cols(9, 2, 8);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" className={cn("pointer-events-none", className)} shapeRendering="crispEdges" aria-hidden="true">
+      {back.map((h, x) => <rect key={`b${x}`} x={x} y={H - h} width="1" height={h} fill="var(--cloud-back)" />)}
+      {front.map((h, x) => <rect key={`f${x}`} x={x} y={H - h} width="1" height={h} fill="var(--background)" />)}
+    </svg>
+  );
+}
+
+// --- Heaven --------------------------------------------------------------------------------
+
+// L is the sunlit top, P the body, O the shaded underside.
+const SKY_PUFFS = [
+  [
+    "........LLLL..........",
+    "......LLPPPPLL..LLL...",
+    "...LL.LPPPPPPPLLPPPL..",
+    "..LPPLPPPPPPPPPPPPPPL.",
+    ".LPPPPPPPPPPPPPPPPPPPL",
+    "LPPPPPPPPPPPPPPPPPPPPP",
+    "PPPPPPPPPPPPPPPPPPPPPP",
+    ".OOOOOOOOOOOOOOOOOOOO.",
+  ],
+  [
+    "....LLL.....",
+    "..LLPPPLLL..",
+    ".LPPPPPPPPL.",
+    "LPPPPPPPPPPL",
+    "PPPPPPPPPPPP",
+    ".OOOOOOOOOO.",
+  ],
+];
+
+/** Pixel clouds floating in the margins of the heaven sections. */
+export function SkyPuffs({ items }: { items: { x: string; y: string; s: number; kind?: 0 | 1; delay?: number }[] }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
+      {items.map((c, i) => {
+        const map = SKY_PUFFS[c.kind ?? 0];
+        const w = Math.max(...map.map((r) => r.length));
+        return (
+          <svg key={i} viewBox={`0 0 ${w} ${map.length}`} className="sky-puff absolute" style={{ left: c.x, top: c.y, width: w * c.s, animationDelay: `${c.delay ?? 0}s` }} shapeRendering="crispEdges">
+            {map.flatMap((row, y) => [...row].map((ch, x) => (ch === "." ? null : <rect key={`${x},${y}`} x={x} y={y} width="1" height="1" fill={ch === "L" ? "var(--puff-light)" : ch === "P" ? "var(--puff)" : "var(--puff-edge)"} />)))}
+          </svg>
+        );
+      })}
+    </div>
+  );
+}
+
+// --- Companion -----------------------------------------------------------------------------
+
+export type Realm = "heaven" | "hell" | "ascend";
+const REALM_POSE: Record<Realm, Pose> = { heaven: "plain", hell: "devil", ascend: "angel" };
+const REALM_LABEL: Record<Realm, string> = { heaven: "Heaven", hell: "Underworld", ascend: "Ascending" };
+
+/** The realm at a height on the screen: under the horizon is the underworld, from the closing card down it rises again. */
+function realmAt(y: number): Realm {
+  const horizon = document.getElementById("horizon-line")?.getBoundingClientRect().top ?? Infinity;
+  const ascend = document.getElementById("ascend")?.getBoundingClientRect().top ?? Infinity;
+  if (y >= ascend) return "ascend";
+  if (y >= horizon) return "hell";
+  return "heaven";
+}
+
+/** Whether a height on the screen is over the dark part of the page: the underworld and the closing card above its clouds. */
+function darkAt(y: number) {
+  const horizon = document.getElementById("horizon-line")?.getBoundingClientRect().top ?? Infinity;
+  const end = document.querySelector("#ascend .ascend-bg")?.getBoundingClientRect().bottom ?? -Infinity;
+  return y >= horizon && y < end - 96;
+}
+
+/**
+ * The mascot down the side of the page. On a wide screen it rides a depth gauge in the right
+ * margin, its place on the gauge the reader's place on the page, with ticks where the horizon
+ * and the closing card are. On a smaller one it waits in the corner. It swaps its halo for horns
+ * when it passes the horizon, and back when it rises above it. The sticky header turns to the
+ * underworld's colors while it is over the underworld.
+ */
+export function Companion() {
+  const rail = useRef<HTMLDivElement>(null);
+  const [state, setState] = useState<{ p: number; realm: Realm; ticks: [number, number]; away: boolean }>({ p: 0, realm: "heaven", ticks: [0.5, 0.9], away: false });
+  useEffect(() => {
+    let frame = 0;
+    const header = document.querySelector("header.sticky");
+    const update = () => {
+      frame = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      const box = rail.current?.getBoundingClientRect();
+      const onRail = !!box && box.height > 0;
+      const y = onRail ? box.top + p * box.height : window.innerHeight - 48;
+      const realm = realmAt(y);
+      // Where on the gauge the mascot crosses an element's top: solve top - scrollY = railTop + (scrollY / max) * railHeight.
+      const tick = (id: string) => {
+        const el = document.getElementById(id);
+        if (!el || !box || !onRail || max <= 0) return 0;
+        const abs = el.getBoundingClientRect().top + window.scrollY;
+        return Math.min(1, Math.max(0, (abs - box.top) / (max + box.height)));
+      };
+      const ticks: [number, number] = [tick("horizon-line"), tick("ascend")];
+      header?.classList.toggle("hell-vars", darkAt(28));
+      // In the corner, it steps aside for the footer's links.
+      const away = !onRail && (document.querySelector("footer")?.getBoundingClientRect().top ?? Infinity) < window.innerHeight;
+      setState((s) => (s.p === p && s.realm === realm && s.away === away && s.ticks[0] === ticks[0] && s.ticks[1] === ticks[1] ? s : { p, realm, ticks, away }));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    // The sections below the hero render a moment later and move the ticks.
+    const late = window.setTimeout(update, 600);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.clearTimeout(late);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  const { p, realm, ticks, away } = state;
+  const pose = REALM_POSE[realm];
+  const mascot = (scale: number) => (
+    <div key={realm} className="companion-swap relative">
+      <PixelMascot pose={pose} className="w-auto drop-shadow-[0_0_10px_var(--companion-glow)]" style={{ height: poseHeight(pose) * scale }} />
+    </div>
+  );
+  return (
+    <div className="companion pointer-events-none" data-realm={realm} aria-hidden="true">
+      {/* The gauge, in the right margin of a wide screen. */}
+      <div className="fixed inset-y-[16vh] right-6 z-30 hidden w-24 min-[1400px]:block">
+        <div ref={rail} className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2">
+          <div className="companion-rail absolute inset-0" style={{ ["--t1" as string]: `${ticks[0] * 100}%`, ["--t2" as string]: `${ticks[1] * 100}%` }} />
+          {ticks.map((t, i) => <span key={i} className="absolute left-1/2 size-[5px] -translate-x-1/2 -translate-y-1/2 bg-current opacity-70" style={{ top: `${t * 100}%`, color: i ? "var(--brand-turquoise)" : "#ff8a3d" }} />)}
+          <span className="absolute -top-5 left-1/2 -translate-x-1/2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Sky</span>
+          <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Core</span>
+        </div>
+        <div className="absolute left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={{ top: `${p * 100}%` }}>
+          {mascot(3)}
+          <span className="companion-label mt-1.5 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-widest">{REALM_LABEL[realm]}</span>
+        </div>
+      </div>
+      {/* In the corner on a smaller screen. */}
+      <div className={cn("fixed right-3 bottom-3 z-30 transition-opacity duration-300 min-[1400px]:hidden", away && "opacity-0")}>{mascot(2)}</div>
+    </div>
+  );
+}

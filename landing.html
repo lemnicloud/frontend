@@ -8,8 +8,8 @@
     <meta name="description" content="Point angelcloud at a git repository and it runs your app on FreeBSD, each service in its own jail." />
   </head>
   <body>
-    <div class="flex min-h-svh flex-col">
-      <header class="sticky top-0 z-20 border-b border-border bg-background/80 backdrop-blur">
+    <div class="flex min-h-svh flex-col overflow-x-clip">
+      <header class="sticky top-0 z-40 border-b border-border bg-background/80 text-foreground backdrop-blur transition-colors duration-500">
         <div class="mx-auto flex h-14 w-full min-w-0 max-w-7xl items-center gap-3 px-4 sm:gap-8 sm:px-6">
           <a href="/" class="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
             <svg viewBox="0 0 20 13" class="size-6 shrink-0" shape-rendering="crispEdges" aria-hidden="true">
@@ -80,7 +80,9 @@
       </header>
 
       <main class="flex-1">
-        <section class="relative flex min-h-[calc(100svh-3.5rem)] items-center overflow-hidden">
+        <section class="heaven-sky relative flex min-h-[calc(100svh-3.5rem)] items-center overflow-hidden">
+          <!-- Heaven: light falls from above the hero (theme.css), behind the cloud sky. -->
+          <div class="heaven-rays pointer-events-none absolute inset-0" aria-hidden="true"></div>
           <!-- The cloud sky (src/components/cloud-sky.tsx) renders here. -->
           <div id="hero-sky" class="pointer-events-none absolute inset-0" aria-hidden="true"></div>
           <div class="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-6 py-16 lg:grid-cols-2 lg:gap-16 lg:py-12">
@@ -100,15 +102,21 @@
               </div>
             </div>
           </div>
+          <a href="#features" class="descend-cue absolute bottom-5 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground transition-colors hover:text-foreground sm:flex">Descend<svg viewBox="0 0 5 3" class="h-1.5 w-auto" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1h1v1h1V1h1V0h1v1H4v1H3v1H2V2H1V1H0z" fill="currentColor"></path></svg></a>
         </section>
 
         <div id="landing-before"></div>
 
+        <!-- The underworld: everything from here to the lava floor wears its colors (.hell in theme.css). -->
+        <div id="underworld" class="hell underworld relative isolate">
+          <!-- Sparks rising through it (src/components/descent.tsx), stuck to the screen while it scrolls by. -->
+          <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true"><div id="underworld-fx" class="sticky top-0 h-svh"></div></div>
+
         <!-- angel-runtimes -->
 
-        <section id="sizes" class="scroll-mt-14 border-b border-border bg-muted/20">
+        <section id="sizes" class="scroll-mt-14 border-b border-border">
           <div class="mx-auto max-w-7xl px-6 py-20">
-            <p class="font-mono text-xs uppercase tracking-widest text-primary">Resource pricing</p>
+            <p class="eyebrow font-mono text-xs uppercase tracking-widest text-primary">Resource pricing</p>
             <h2 class="mt-2 text-3xl">Small start. Room to grow.</h2>
             <p class="mt-3 max-w-2xl text-muted-foreground">
               Choose the CPU and memory for each cell. Compute is billed hourly; monthly prices assume 720 hours (30 days). Repository and volume storage are billed separately by data stored.
@@ -118,7 +126,11 @@
         </section>
 
         <div id="landing-after"></div>
+        </div>
+
+        <div id="landing-close"></div>
       </main>
+      <div id="companion"></div>
     </div>
     <!-- Class names the backend writes into the sizes block (see backend/internal/platform/sizes.go), kept here so the stylesheet includes them. -->
     <template>
