@@ -23,7 +23,7 @@ export interface Account extends RecordModel {
   avatar: string;
   /** The time zone monitoring opens in. Empty means UTC. */
   timezone?: string;
-  /** Set by an operator. Until then the account can look around but not change anything. */
+  /** Confirming the verification email sets this. An operator can set it false to disable the account. */
   approved: boolean;
 }
 

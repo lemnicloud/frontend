@@ -49,7 +49,7 @@ function Toggle({ label, value, options, onChange }: { label: string; value: boo
     / for everything else, which stays with this service. */
 export function RoutesCard({ service, namespace, host }: { service: Service; namespace?: Namespace; host?: string }) {
   const me = currentUser();
-  const canManage = !!me?.verified && !!namespace?.admins?.includes(me.id);
+  const canManage = !!me?.approved && !!namespace?.admins?.includes(me.id);
   const cache = useQueryClient();
   const key = ["service-routes", service.id];
   const routes = useQuery({
@@ -157,7 +157,7 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
                 </div>
               </Branch>
             </ul>
-            {!canManage ? <p className="mt-2 text-sm text-muted-foreground">Only verified namespace administrators can change routes.</p>
+            {!canManage ? <p className="mt-2 text-sm text-muted-foreground">Only approved namespace administrators can change routes.</p>
               : targets.length === 0 && !services.isLoading && <p className="mt-2 text-sm text-muted-foreground">Create another web service in this namespace to add a route.</p>}
           </>
         )}

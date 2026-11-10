@@ -13,6 +13,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { NotFoundPage } from "@/pages/NotFound";
 import { Login } from "@/pages/Login";
+import { ConfirmVerification } from "@/pages/ConfirmVerification";
 import { OverviewPage } from "@/pages/Overview";
 import { NewServicePage } from "@/pages/NewService";
 import { ServicePage } from "@/pages/Service";
@@ -26,6 +27,7 @@ import type { SecretKind } from "@/lib/pb";
 
 const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFoundPage });
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/login", component: Login });
+const confirmRoute = createRoute({ getParentRoute: () => rootRoute, path: "/confirm-verification", component: ConfirmVerification });
 const shellRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "shell",
@@ -91,6 +93,7 @@ const serviceTabRoute = createRoute({ getParentRoute: () => shellRoute, path: "/
 const router = createRouter({
   routeTree: rootRoute.addChildren([
     loginRoute,
+    confirmRoute,
     shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, secretsRoute, membersRoute, settingsRoute, accountRoute, serviceRoute, serviceTabRoute]),
   ]),
   basepath: "/app",

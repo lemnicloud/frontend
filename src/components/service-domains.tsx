@@ -51,7 +51,7 @@ export function CustomDomainLinks({ serviceId }: { serviceId: string }) {
 export function ServiceDomains({ service, namespace, host }: { service: Service; namespace: Namespace; host: string }) {
   const cache = useQueryClient();
   const me = currentUser();
-  const canManage = !!me?.verified && !!namespace.admins?.includes(me.id);
+  const canManage = !!me?.approved && !!namespace.admins?.includes(me.id);
   const key = ["domains", service.id];
   const domains = useQuery({
     queryKey: key, refetchInterval: 5000,
@@ -64,7 +64,7 @@ export function ServiceDomains({ service, namespace, host }: { service: Service;
       <div><h2 className="text-lg font-medium">Custom Domains</h2><p className="mt-1 text-sm text-muted-foreground">Serve this service on your own domains, with HTTPS.</p></div>
       {canManage && <AddDomain serviceId={service.id} host={host} refresh={refresh} />}
     </div>
-    {!canManage && <p className="text-sm text-muted-foreground">Only verified namespace administrators can change domains.</p>}
+    {!canManage && <p className="text-sm text-muted-foreground">Only approved namespace administrators can change domains.</p>}
     {domains.isLoading ? <Skeleton className="h-40" />
       : domains.isError ? <Card><CardContent className="flex items-center gap-3 py-6"><p>Couldn't load custom domains.</p><Button variant="outline" onClick={() => domains.refetch()}>Retry</Button></CardContent></Card>
       : list.length === 0 ? <Card><CardContent className="flex flex-col items-center gap-3 py-10 text-center"><Globe className="size-7 text-muted-foreground" /><p>No custom domains yet.</p><p className="max-w-md text-sm text-muted-foreground">Add a domain such as app.example.com or example.com, then add its DNS records. Your default address keeps working.</p></CardContent></Card>
