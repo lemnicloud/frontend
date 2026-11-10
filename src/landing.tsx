@@ -117,6 +117,6 @@ if (volume) {
 }
 
 // The sizes block is server-rendered HTML, so its headings and cards are marked here.
-document.querySelectorAll("#sizes h2, #sizes h2 + p, #volume-price").forEach((el) => reveal(el));
+document.querySelectorAll("#sizes h2, #sizes h2 + p, #sizes .sizes-scroll, #volume-price").forEach((el) => reveal(el));
 // No stagger on the cards: the delay would also hold back their hover lift.
 document.querySelectorAll("#sizes .tier-card").forEach((el) => reveal(el));

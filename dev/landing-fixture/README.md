@@ -11,5 +11,7 @@ database (see `serveLanding` in `backend/main.go`). The Vite dev server has no b
 - `icons/`: copies of production's runtime icons. The plugin answers their `/api/files/...` paths
   from here (a `/` in the path is `__` in the file name), so the markup keeps production's URLs.
 - `sizes.html`, `runtimes.html`: generated from it by the backend's own templates. Don't edit them.
+  `sizes.html` is the sizes table from the backend's `pricing-table` branch; production keeps
+  sending the older tier cards until that is deployed, and theme.css still styles those.
 - `npm run landing-fixture` regenerates them (Go, and `../backend` checked out).
 - `LANDING_FIXTURE=0 npm run dev` leaves the markers empty, as before.

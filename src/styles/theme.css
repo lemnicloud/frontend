@@ -938,7 +938,8 @@ header.hell-vars {
   }
 }
 
-/* Size cards: the name over a rule, CPU and memory in mono over their meters, disk and network
+/* Size cards, the markup before the sizes table, until the backend that writes the table is
+   deployed: the name over a rule, CPU and memory in mono over their meters, disk and network
    as mono rows, and the price at the foot in the page's ink, like the volume's. */
 .hell #sizes .tier-card {
   gap: 0.25rem;
@@ -993,19 +994,75 @@ header.hell-vars {
   font-family: var(--font-mono);
 }
 
-/* The volume block (VolumeSlider in pages/Landing.tsx): the storage switch and the estimate glow
-   ember, like the hot forge card. */
+/* The sizes table (RenderSizes). One table, a row per tier under a row per tier group, on the
+   underworld's obsidian with hairline rules. On a narrow screen it scrolls inside its own box,
+   with the names held at the left. */
+.hell #sizes .sizes-scroll {
+  border: 1px solid var(--border);
+  background: var(--sizes-bg);
+  --sizes-bg: oklch(0.155 0.038 25);
+}
+.hell #sizes .sizes-table {
+  min-width: 46rem;
+  font-variant-numeric: tabular-nums;
+}
+.hell #sizes .sizes-table th,
+.hell #sizes .sizes-table td {
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+.hell #sizes .sizes-table tbody:last-child tr:last-child > * {
+  border-bottom: 0;
+}
+.hell #sizes .sizes-table th:first-child {
+  position: sticky;
+  left: 0;
+  text-align: left;
+  background: var(--sizes-bg);
+}
+.hell #sizes .sizes-table thead th {
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.hell #sizes .sizes-table td {
+  color: color-mix(in oklab, var(--foreground) 80%, transparent);
+}
+.hell #sizes .sizes-table th[scope="row"],
+.hell #sizes .sizes-table td:last-child {
+  color: var(--foreground);
+  font-weight: 500;
+}
+/* A group's row spans the table, so its label is what stays put while the table scrolls. */
+.hell #sizes .sizes-group th {
+  position: static;
+  padding-top: 1.5rem;
+  font-family: var(--font-sans);
+  color: var(--muted-foreground);
+}
+.hell #sizes .sizes-group .sizes-label {
+  position: sticky;
+  left: 1rem;
+  display: inline-block;
+}
+.hell #sizes .sizes-group .sizes-label > span:first-child {
+  margin-right: 0.5rem;
+  font-family: var(--font-mono);
+  color: var(--foreground);
+}
+.hell #sizes .sizes-table tbody tr:not(.sizes-group):hover > * {
+  background: color-mix(in oklab, var(--ember) 7%, var(--sizes-bg));
+}
+
+/* The storage switch's chosen side. */
 .volume-kind[aria-checked="true"] {
-  background: color-mix(in oklab, var(--ember) 18%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ember) 60%, transparent);
-  color: var(--ember-hot);
-}
-.volume-cost {
-  border-color: color-mix(in oklab, var(--ember) 50%, transparent);
-  background: color-mix(in oklab, var(--ember) 9%, transparent);
-  box-shadow: inset 0 -30px 50px -30px oklch(0.6 0.2 35 / 35%);
-}
-.volume-cost .font-mono {
+  background: color-mix(in oklab, var(--ember) 16%, transparent);
   color: var(--ember-hot);
 }
 

@@ -122,24 +122,10 @@ function zfsSize(mb: number) {
 }
 
 const storageKinds = {
-  disk: { label: "Disk", icon: HardDrive, sample: "pgdata", caption: "Persistent volume" },
-  s3: { label: "S3", icon: Cloud, sample: "uploads", caption: "Persistent volume + S3" },
+  disk: { label: "Disk" },
+  s3: { label: "S3" },
 } as const;
 type StorageKind = keyof typeof storageKinds;
-
-/**
- * The mascot grows with the data stored: twice its size at 512 MB, three times at 10 GB, and at
- * 100 GB a storm cloud, raining. Sizes are whole multiples of a pixel, so it stays crisp.
- */
-function VolumeMascot({ stop }: { stop: number }) {
-  const scale = stop < 3 ? 1 : stop < 7 ? 2 : 3;
-  const pose: Pose = stop === storedStops.length - 1 ? "rain" : "plain";
-  return (
-    <div className="flex h-44 items-end justify-center overflow-hidden border-b bg-muted/10 pb-4" aria-hidden>
-      <PixelMascot key={scale} pose={pose} horns className="pixel-grow w-auto" style={{ height: poseHeight(pose, false, true) * 3 * scale }} />
-    </div>
-  );
-}
 
 /** The landing's volume price as a slider over the data stored, with a switch between disk and S3.
     Rates are storage.disk_per_mb_hour and storage.s3_per_mb_hour, in billionths of a dollar. With
@@ -149,127 +135,88 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
   const [chosen, setChosen] = useState<StorageKind>("disk");
   const priced = diskPerMBHour !== s3PerMBHour;
   const kind = priced ? chosen : "disk";
-  const shown = storageKinds[kind];
   const perMBHour = kind === "s3" ? s3PerMBHour : diskPerMBHour;
   const stored = storedStops[stop];
   const hourly = stored * perMBHour;
   const progress = (stop / (storedStops.length - 1)) * 100;
 
   return (
-    <div className="grid items-center gap-10 lg:grid-cols-2">
-      <div className="min-w-0">
-        <h3 className="text-xl">Volumes</h3>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-          Persistent volume backed by ZFS and encrypted at rest. Keep your data across deploys and restarts, and pay only for the bytes stored.
-        </p>
+    <div className="max-w-2xl">
+      <h3 className="text-xl">Volumes</h3>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        Persistent volume backed by ZFS and encrypted at rest. Keep your data across deploys and restarts, and pay only for the bytes stored.
+      </p>
 
-        {priced && (
-          <div role="radiogroup" aria-label="Storage type" className="mt-6 inline-grid grid-cols-2 border bg-muted/30">
-            {(Object.keys(storageKinds) as StorageKind[]).map((k) => (
-              <button
-                key={k}
-                type="button"
-                role="radio"
-                aria-checked={kind === k}
-                onClick={() => setChosen(k)}
-                onKeyDown={(e) => {
-                  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
-                    e.preventDefault();
-                    const next = k === "disk" ? "s3" : "disk";
-                    setChosen(next);
-                    e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-kind="${next}"]`)?.focus();
-                  }
-                }}
-                tabIndex={kind === k ? 0 : -1}
-                data-kind={k}
-                className={cn(
-                  "volume-kind flex h-8 min-w-20 items-center justify-center gap-1.5 px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                  kind !== k && "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {storageKinds[k].label}
-              </button>
-            ))}
-          </div>
+      {priced && (
+        <div role="radiogroup" aria-label="Storage type" className="mt-6 inline-grid grid-cols-2 border">
+          {(Object.keys(storageKinds) as StorageKind[]).map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={kind === k}
+              onClick={() => setChosen(k)}
+              onKeyDown={(e) => {
+                if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+                  e.preventDefault();
+                  const next = k === "disk" ? "s3" : "disk";
+                  setChosen(next);
+                  e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-kind="${next}"]`)?.focus();
+                }
+              }}
+              tabIndex={kind === k ? 0 : -1}
+              data-kind={k}
+              className={cn(
+                "volume-kind flex h-8 min-w-20 items-center justify-center px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                kind !== k && "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {storageKinds[k].label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <label htmlFor="volume-stored" className="mt-8 block text-sm text-muted-foreground">
+        Data stored
+      </label>
+      <input
+        id="volume-stored"
+        type="range"
+        min={0}
+        max={storedStops.length - 1}
+        step={1}
+        value={stop}
+        onChange={(e) => setStop(Number(e.target.value))}
+        aria-valuetext={formatSize(stored)}
+        className="mt-3 h-1.5 w-full cursor-pointer appearance-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-background [&::-moz-range-thumb]:bg-foreground [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-background [&::-webkit-slider-thumb]:bg-foreground"
+        style={{
+          background: `linear-gradient(var(--ember), var(--ember)) 0 / ${progress}% 100% no-repeat, var(--muted)`,
+        }}
+      />
+      <div className="relative mt-2 h-4 font-mono text-[11px] text-muted-foreground" aria-hidden>
+        {storedTicks.map((i) => {
+          const at = (i / (storedStops.length - 1)) * 100;
+          return (
+            <span key={i} className="absolute -translate-x-1/2 first:translate-x-0 last:-translate-x-full" style={{ left: `${at}%` }}>
+              {zfsSize(storedStops[i])}
+            </span>
+          );
+        })}
+      </div>
+
+      {/* The estimate, in one line: what's stored, then what it costs. */}
+      <p className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t pt-4 font-mono text-sm text-muted-foreground" aria-live="polite">
+        <span><span className="text-foreground">{formatSize(stored)}</span> stored</span>
+        {perMBHour > 0 ? (
+          <>
+            <span><span className="text-lg font-medium text-foreground">${formatCredits(hourly * 24 * 30)}</span>/month</span>
+            <span>${formatCreditsTrimmed(hourly)}/hour</span>
+          </>
+        ) : (
+          <span className="text-lg font-medium text-foreground">Free</span>
         )}
-
-        <div className="mt-8 flex items-baseline justify-between gap-4">
-          <label htmlFor="volume-stored" className="text-sm text-muted-foreground">
-            Data stored
-          </label>
-        </div>
-        <input
-          id="volume-stored"
-          type="range"
-          min={0}
-          max={storedStops.length - 1}
-          step={1}
-          value={stop}
-          onChange={(e) => setStop(Number(e.target.value))}
-          aria-valuetext={formatSize(stored)}
-          className="mt-3 h-2 w-full cursor-pointer appearance-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-background [&::-moz-range-thumb]:bg-primary [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-background [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:shadow-[0_0_0_1px_var(--primary)]"
-          style={{
-            background: `linear-gradient(to right, var(--primary), var(--brand-turquoise)) 0 / ${progress}% 100% no-repeat, var(--muted)`,
-          }}
-        />
-        <div className="relative mt-2 h-4 font-mono text-[11px] text-muted-foreground" aria-hidden>
-          {storedTicks.map((i) => {
-            const at = (i / (storedStops.length - 1)) * 100;
-            return (
-              <span key={i} className="absolute -translate-x-1/2 first:translate-x-0 last:-translate-x-full" style={{ left: `${at}%` }}>
-                {zfsSize(storedStops[i])}
-              </span>
-            );
-          })}
-        </div>
-
-        <div className="mt-8 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          {perMBHour > 0 ? (
-            <>
-              <span className="font-mono text-4xl font-medium tracking-tight">
-                ${formatCredits(hourly * 24 * 30)}
-                <span className="ml-1 font-sans text-base font-normal tracking-normal text-muted-foreground">/month</span>
-              </span>
-              <span className="font-mono text-sm text-muted-foreground">${formatCreditsTrimmed(hourly)}/hour</span>
-            </>
-          ) : (
-            <span className="font-mono text-4xl font-medium tracking-tight">Free</span>
-          )}
-        </div>
-      </div>
-
-      <div className="forge-card relative min-w-0 border bg-card">
-        <div className="flex items-center justify-between gap-4 border-b px-5 py-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <IconTile icon={shown.icon} />
-            <div className="min-w-0">
-              <p className="truncate font-mono text-sm font-medium">{shown.sample}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">{shown.caption}</p>
-            </div>
-          </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 border border-brand-turquoise/35 bg-brand-turquoise/5 px-2 py-1 font-mono text-xs text-brand-turquoise"><Lock className="size-3" aria-hidden="true" />Encrypted</span>
-        </div>
-
-        <VolumeMascot stop={stop} />
-
-        <div className="grid items-center gap-5 px-5 py-8 sm:grid-cols-[1fr_auto_1fr] sm:px-6 sm:py-10">
-          <div className="min-w-0 border bg-muted/20 p-5">
-            <p className="text-xs text-muted-foreground">Data stored</p>
-            <p className="mt-3 break-words font-mono text-3xl tracking-tight">{formatSize(stored)}</p>
-            <p className="mt-2 text-xs text-muted-foreground">Your files on ZFS</p>
-          </div>
-          <ArrowRight className="size-5 justify-self-center text-[var(--ember)] max-sm:rotate-90" aria-hidden="true" />
-          <div className="volume-cost min-w-0 border p-5">
-            <p className="text-xs text-muted-foreground">Monthly storage cost</p>
-            <p className="mt-3 break-words font-mono text-3xl tracking-tight">{perMBHour > 0 ? `$${formatCredits(hourly * 720)}` : "Free"}</p>
-            <p className="mt-2 text-xs text-muted-foreground">Based on data stored</p>
-          </div>
-        </div>
-
-        <div className="border-t bg-muted/30 px-5 py-3.5 text-xs leading-relaxed text-muted-foreground sm:px-6">
-          Billed by the MB. The estimate assumes the same amount stored for 30 days.
-        </div>
-      </div>
+      </p>
     </div>
   );
 }
