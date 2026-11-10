@@ -462,7 +462,7 @@ export function NewServicePage() {
                   <Checkbox id="compiled" className="mt-0.5" checked={compiled} onCheckedChange={(checked) => setCompiled(checked === true)} />
                   <div className="grid gap-1">
                     <Label htmlFor="compiled">Compiled binary</Label>
-                    <p className="text-xs text-muted-foreground">After the build, only this file is deployed. The rest of the source stays off the running service.</p>
+                    <p className="text-xs text-muted-foreground">After the build, only this file is deployed. Can reduce storage cost.</p>
                   </div>
                 </div>
                 {compiled && (
