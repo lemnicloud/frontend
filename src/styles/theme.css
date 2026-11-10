@@ -618,16 +618,20 @@ html {
 }
 .hero-halo .h1t { fill: var(--hero-halo-1); }
 .hero-halo .h2t { fill: var(--hero-halo-2); }
+/* Pixel devil horns growing out of the ascenders of the h and the last l. In Geist Medium the
+   ascender top is 0.158em below the box and each stem starts 0.075em into its letter. A cell is
+   0.055em, so the two-cell base is about a stem wide, and the bottom row overlaps the stem. */
 .hero-horn {
   position: absolute;
-  top: 0.01em;
-  width: 0.19em;
-  height: 0.19em;
-  fill: var(--hell-ink-3);
+  top: -0.052em;
+  width: 0.22em;
+  height: 0.286em;
+  overflow: visible;
 }
-/* Sitting on the ascenders of the h and the last l, curving outward. */
-.hero-horn-l { left: -0.04em; }
-.hero-horn-r { right: -0.07em; }
+.hero-horn-l { left: -0.047em; }
+.hero-horn-r { left: 1.402em; transform: scaleX(-1); }
+.hero-horn-tip { stop-color: var(--hell-horn-tip); }
+.hero-horn-base { stop-color: var(--hell-ink-2); }
 :root {
   --heaven-ink-1: oklch(0.66 0.14 255);
   --heaven-ink-2: oklch(0.56 0.21 285);
@@ -637,6 +641,7 @@ html {
   --hell-ink-2: oklch(0.62 0.21 42);
   --hell-ink-3: oklch(0.55 0.22 28);
   --hell-ink-4: oklch(0.46 0.19 22);
+  --hell-horn-tip: oklch(0.76 0.17 68);
   --hero-halo-1: oklch(0.86 0.12 182);
   --hero-halo-2: oklch(0.7 0.12 186);
 }
@@ -649,11 +654,17 @@ html {
   --hell-ink-2: oklch(0.76 0.18 55);
   --hell-ink-3: oklch(0.66 0.22 35);
   --hell-ink-4: oklch(0.56 0.21 25);
+  --hell-horn-tip: oklch(0.88 0.15 78);
   --hero-halo-1: oklch(0.88 0.12 182);
   --hero-halo-2: oklch(0.72 0.12 186);
 }
 @keyframes halo-bob {
   50% { translate: -50% -0.04em; }
+}
+@keyframes horn-flicker {
+  0%, 100% { filter: brightness(1); }
+  33% { filter: brightness(1.12); }
+  66% { filter: brightness(0.94); }
 }
 @keyframes hell-flicker {
   0% { background-position: 50% 20%; }
@@ -664,6 +675,7 @@ html {
 @media (prefers-reduced-motion: no-preference) {
   .hero-halo { animation: halo-bob 2.4s steps(2, jump-none) infinite; }
   .hero-hell-text { animation: hell-flicker 1.2s steps(1, end) infinite; }
+  .hero-horn { animation: horn-flicker 1.2s steps(1, end) infinite; }
 }
 
 /* Heaven and Hell (components/descent.tsx): the landing page descends from a bright sky, through
