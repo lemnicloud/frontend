@@ -327,20 +327,20 @@ export function AscendBeam() {
   );
 }
 
-/** The top of the closing card, where the underworld's red fades into heaven's sky. It fades away
-    as the card comes up the screen, gone once the card is up under the header, so the card is all
-    heaven. It is a fade of color with the scroll, not motion, so it is the same with reduced motion. */
+/** The top of the closing card, where the underworld's red fades into heaven's sky. It shrinks
+    (scaleY from the top) as the card comes up the screen, from tall as the card appears to gone
+    once it's up under the header, so the card is all heaven. With reduced motion it stays short. */
 export function AscendSeam() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
     const section = el?.parentElement;
-    if (!el || !section) return;
+    if (!el || !section || reducedMotion()) return;
     let frame = 0;
     const update = () => {
       frame = 0;
       const header = document.querySelector("header")?.getBoundingClientRect().bottom ?? 56;
-      const left = Math.min(1, Math.max(0, (section.getBoundingClientRect().top - header) / (window.innerHeight * 0.45)));
+      const left = Math.min(1, Math.max(0, (section.getBoundingClientRect().top - header) / Math.max(1, window.innerHeight * 0.8 - header)));
       el.style.setProperty("--seam", left.toFixed(3));
     };
     const schedule = () => {

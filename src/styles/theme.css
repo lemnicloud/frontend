@@ -641,6 +641,7 @@ html {
   --sun-3: #ff9a3d;
   --horizon-glow: oklch(0.98 0.09 95);
   --cloud-back: color-mix(in oklab, var(--primary) 22%, var(--background));
+  --seam-rose: oklch(0.66 0.17 2);
 }
 .dark {
   --heaven-top: oklch(0.24 0.09 280);
@@ -664,6 +665,7 @@ html {
   --sun-3: #ff4f7b;
   --horizon-glow: oklch(0.86 0.15 70);
   --cloud-back: color-mix(in oklab, var(--primary) 42%, var(--background));
+  --seam-rose: oklch(0.38 0.16 0);
 }
 :root,
 .dark {
@@ -1082,18 +1084,28 @@ header.sticky nav {
 }
 
 /* The closing card is heaven again: the hero's sky, from pink-lilac at the top down to the blue
-   over the clouds, light or dark with the theme. Over its top, the seam (AscendSeam) fades the
-   lava red of the underworld above into it, and fades away as the card comes up into view. The
-   seam is mixed in oklch, so red turns through rose into pink with no brown or orange between
-   (the plain gradient first, for browsers without it). */
+   over the clouds, light or dark with the theme. Over its top, the seam (AscendSeam) runs from the
+   lava's own red into it, and gets shorter as the card comes up into view, gone once it's under
+   the header (a short, still seam with reduced motion). The seam is mixed in oklch, so red turns
+   through a full rose (--seam-rose) into pink with no brown or orange between (the plain gradient first, for browsers
+   without it). */
 .ascend-sky {
   background: linear-gradient(180deg, var(--dusk-1) 0%, var(--sky-low) 30%, var(--heaven-mid) 60%, var(--heaven-top) 100%);
 }
 .ascend-seam {
-  height: clamp(96px, 12%, 240px);
-  background: linear-gradient(180deg, var(--lava-0), var(--dusk-1));
-  background: linear-gradient(in oklch 180deg, var(--lava-0), var(--dusk-1));
-  opacity: var(--seam, 1);
+  height: clamp(120px, 28svh, 400px);
+  background: linear-gradient(180deg, var(--lava-0), var(--seam-rose) 45%, var(--dusk-1));
+  background: linear-gradient(in oklch 180deg, var(--lava-0), var(--seam-rose) 45%, var(--dusk-1));
+  transform: scaleY(var(--seam, 1));
+  transform-origin: top;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ascend-seam {
+    height: 48px;
+    transform: none;
+    will-change: auto;
+  }
 }
 /* The mascot's climb (AscendBeam): --rise is how much is left, from 1 to 0. */
 .ascend-rise {
