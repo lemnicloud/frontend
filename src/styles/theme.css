@@ -471,19 +471,20 @@ html {
   --cl-deep: oklch(0.235 0.043 290);
   --cl-sparkle: oklch(0.85 0.12 182);
 }
-/* The cloud sea's rows, back to front: paler lavender at the back, whiter in front. By day the
-   front row is the page's own background, so the hero melts into the next section. */
+/* The cloud sea's rows, back to front: paler lavender at the back, whiter in front. The front
+   row is the page's own background, so the hero melts into the next section. */
 .sea-0 { --sea-b: oklch(0.905 0.045 293); --sea-s: oklch(0.88 0.055 293); }
 .sea-1 { --sea-b: oklch(0.935 0.035 293); --sea-s: oklch(0.905 0.05 293); }
 .sea-2 { --sea-b: oklch(0.962 0.02 292); --sea-s: oklch(0.93 0.038 293); }
 .sea-3 { --sea-b: var(--background); --sea-s: oklch(0.955 0.025 293); }
-.dark .sea-0 { --sea-b: oklch(0.25 0.045 289); --sea-s: oklch(0.228 0.042 290); }
-.dark .sea-1 { --sea-b: oklch(0.275 0.05 288); --sea-s: oklch(0.248 0.046 289); }
-.dark .sea-2 { --sea-b: oklch(0.3 0.05 288); --sea-s: oklch(0.27 0.048 289); }
-.dark .sea-3 { --sea-b: oklch(0.215 0.04 289); --sea-s: oklch(0.195 0.036 290); }
-/* At night the front row is a dark lavender rather than the black page, so it reads as cloud;
-   it blends into the page only along the hero's very bottom. */
-.dark .sea-3 { mask-image: linear-gradient(to bottom, #000 90%, transparent); }
+/* At night the rows ramp smoothly down from just above the night sky to the page background:
+   each nearer row a few points darker, keeping a muted purple tint. */
+.dark .sea-0 { --sea-b: oklch(0.228 0.042 289); --sea-s: oklch(0.212 0.038 290); }
+.dark .sea-1 { --sea-b: oklch(0.198 0.034 289); --sea-s: oklch(0.184 0.031 290); }
+.dark .sea-2 { --sea-b: oklch(0.172 0.024 289); --sea-s: oklch(0.16 0.02 290); }
+/* At night too, the front row is the page's own background: its silhouette reads against the
+   lavender rows behind it, and the hero runs into the next section with no edge. */
+.dark .sea-3 { --sea-b: var(--background); --sea-s: var(--background); }
 .sky-layer {
   transform: translate3d(0, calc(var(--sy, 0) * var(--lag, 0) * 1px), 0);
   will-change: transform;
@@ -737,7 +738,8 @@ header.hell-vars {
   opacity: 0.95;
 }
 .dark .sky-puff {
-  opacity: 0.8;
+  /* As dim as the cloud sea's back rows, against the page background. */
+  opacity: 0.45;
 }
 .horizon-glow {
   background: radial-gradient(ellipse 45% 60% at 50% 0%, color-mix(in oklab, var(--sun-2) 30%, transparent), transparent 70%);
