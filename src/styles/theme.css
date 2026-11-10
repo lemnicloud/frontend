@@ -695,22 +695,6 @@ header.hell-vars {
   }
 }
 
-/* FreeBSD, deepest down: the daemon's own glow. */
-.daemon-card {
-  box-shadow: 0 0 80px -20px oklch(0.6 0.22 28 / 55%);
-}
-.daemon-card::after {
-  content: "";
-  position: absolute;
-  inset: -20% -10%;
-  z-index: -1;
-  background: radial-gradient(ellipse at 50% 55%, oklch(0.5 0.2 28 / 0.35), transparent 65%);
-  pointer-events: none;
-}
-.jail-cell {
-  background: oklch(0.13 0.03 25);
-  box-shadow: inset 0 -12px 24px -14px oklch(0.65 0.2 40 / 50%);
-}
 .lava-glow {
   background: radial-gradient(ellipse 80% 100% at 50% 100%, oklch(0.6 0.2 40 / 0.45), transparent 70%);
 }
@@ -806,7 +790,7 @@ header.hell-vars {
   .descend-cue svg { animation: descend-bob 1.4s steps(2, end) infinite; }
   .sky-puff { animation: sky-puff 26s steps(12, end) infinite; }
   .lava-bubble { animation: lava-bubble 3.2s steps(4, end) infinite; }
-  .lava-glow, .daemon-card::after { animation: ember-flicker 2.6s ease-in-out infinite; }
+  .lava-glow { animation: ember-flicker 2.6s ease-in-out infinite; }
   .ascend-mote { animation: ascend-mote 3.4s steps(16, end) infinite; }
   .ascend-float { animation: ascend-float 3s steps(6, end) infinite; }
   .pixel-flap { animation: pixel-flap 500ms steps(1, end) infinite; }

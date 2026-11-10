@@ -451,7 +451,7 @@ export function Companion() {
         </div>
       </div>
       {/* In the corner on a smaller screen. */}
-      <div className={cn("fixed right-3 bottom-3 z-30 transition-opacity duration-300 min-[1400px]:hidden", away && "opacity-0")}>{mascot(2)}</div>
+      <div className={cn("fixed right-3 bottom-3 z-30 hidden transition-opacity duration-300 sm:max-[1399px]:block", away && "opacity-0")}>{mascot(2)}</div>
     </div>
   );
 }

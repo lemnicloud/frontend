@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Activity, ArrowRight, Cloud, Copy, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, Lock, Moon, Network, Package, Rocket, Route, ScrollText, Sun, Workflow } from "lucide-react";
+import { Activity, ArrowRight, Cloud, Copy, Database, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, Lock, Moon, Network, Package, Rocket, Route, ScrollText, Sun, Workflow } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
 import { PeekingHouse, PixelMascot, PixelPuff, poseHeight, type Pose } from "@/components/pixel-scene";
 import { LiveMonitoring } from "@/components/live-monitoring";
+import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
 import { AscendBeam, CloudBank, Horizon, LavaFloor, SkyPuffs } from "@/components/descent";
 import { formatCredits, formatCreditsTrimmed } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import freebsdLogo from "@/assets/freebsd.svg";
-import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
 
 // The landing page around landing.html's header, hero and sizes, as a descent from heaven to
 // the FreeBSD underworld (see components/descent.tsx). LandingLead renders between the hero and
@@ -389,6 +388,93 @@ function DeployFlow() {
   );
 }
 
+const jails: { icon: LucideIcon; name: string; ip: string; body: string }[] = [
+  { icon: Globe, name: "web", ip: "10.0.1.2", body: "Its own jail, files and address. Answers on your public URL." },
+  { icon: Workflow, name: "worker", ip: "10.0.1.3", body: "Its own jail, files and address. Runs in the background." },
+  { icon: Database, name: "database", ip: "10.0.1.4", body: "Its own jail, files and address. Keeps its data on a volume." },
+];
+
+function usePrefersReducedMotion() {
+  const [reduced] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  return reduced;
+}
+
+/**
+ * The FreeBSD section's services, in the same forge cards as the deploy steps: web, worker and
+ * database, each in its own jail with its own private address and a house with the mascot
+ * peeking over its roof, all inside one private network, where any of them can reach the
+ * others. The database's ZFS volume hangs under it. The hot card moves from one service to the
+ * next while on screen and the tab is visible; with reduced motion the database stays hot.
+ */
+function FreeBsdJails() {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = usePrefersReducedMotion();
+  const [hot, setHot] = useState(2);
+  useEffect(() => {
+    const el = ref.current;
+    if (reduced || !el) return;
+    let visible = false;
+    let timer = 0;
+    const sync = () => {
+      window.clearInterval(timer);
+      timer = 0;
+      if (visible && !document.hidden) timer = window.setInterval(() => setHot((h) => (h + 1) % jails.length), 2600);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      sync();
+    });
+    io.observe(el);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      io.disconnect();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [reduced]);
+  return (
+    <div ref={ref} className="min-w-0">
+      <div className="flex items-center justify-between gap-4 pb-5">
+        <img src={freebsdLogoOnDark} alt="FreeBSD" className="h-10 w-auto shrink-0 sm:h-12" />
+        <span className="whitespace-nowrap font-mono text-xs text-muted-foreground">3 jails · 1 volume</span>
+      </div>
+      <div className="border border-brand-turquoise/35 p-3 sm:p-4" role="group" aria-label="One private network">
+        <div className="flex items-baseline justify-between gap-2 font-mono text-xs">
+          <span className="text-brand-turquoise">private network</span>
+          <span className="text-muted-foreground">10.0.1.0/24</span>
+        </div>
+        {/* The network's shared line, with every jail on it. */}
+        <div className="relative mt-3 grid gap-4 sm:mt-4 sm:grid-cols-3 sm:pt-5">
+          <span className="absolute top-0 right-[16.67%] left-[16.67%] hidden h-px bg-brand-turquoise/60 sm:block" aria-hidden />
+          {jails.map((jail, i) => (
+            <article key={jail.name} className={cn("forge-card relative border bg-card p-5", i === hot && "forge-hot")}>
+              <span className="absolute -top-[21px] left-1/2 hidden h-5 w-px -translate-x-1/2 bg-brand-turquoise/60 sm:block" aria-hidden />
+              <div className="flex items-center justify-between"><IconTile icon={jail.icon} /><span className="font-mono text-xs text-brand-turquoise">{jail.ip}</span></div>
+              <PeekingHouse delay={i * 1.6} className="mt-5 w-auto" style={{ height: 17 * 3 }} />
+              <h3 className="mt-4 font-mono font-medium">{jail.name}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{jail.body}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+      {/* The database's volume, attached under it. */}
+      <div className="grid sm:grid-cols-3 sm:gap-4 sm:px-4">
+        <div className="min-w-0 sm:col-start-3">
+          <div className="ml-8 h-6 w-px bg-[var(--ember)] sm:mx-auto" aria-hidden />
+          <article className="forge-card relative flex items-center gap-4 border bg-card p-4">
+            <PixelMascot pose="drive" horns className="w-auto shrink-0" style={{ height: poseHeight("drive", false, true) * 2 }} />
+            <div className="min-w-0">
+              <h3 className="font-mono text-sm font-medium">pgdata</h3>
+              <p className="mt-1 text-xs text-muted-foreground">ZFS volume, on database</p>
+            </div>
+          </article>
+        </div>
+      </div>
+      <p className="mt-4 text-xs text-muted-foreground sm:-mt-12 sm:max-w-[60%]">Isolated services. One private network. Persistent volumes.</p>
+    </div>
+  );
+}
+
 export function LandingLead() {
   return (
     <>
@@ -442,10 +528,12 @@ export function LandingRest() {
           </div>
         </div>
       </section>
-      <section id="freebsd" className="relative scroll-mt-14">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-6 py-16 md:grid-cols-2">
-          <div><SectionHeading eyebrow="FreeBSD underneath" title="A separate space for every service.">Each service runs in its own jail, with its own files and network address. Source code is mounted read-only; persistent data belongs on attached ZFS volumes.</SectionHeading><a href="https://www.freebsd.org/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Meet FreeBSD <ArrowRight className="size-4" /></a></div>
-          <div className="daemon-card relative flex min-w-0 flex-col gap-6 border bg-card/70 p-6 sm:p-8"><PixelMascot pose="devil" className="absolute -top-9 right-6 w-auto" style={{ height: poseHeight("devil") * 3 }} /><img src={freebsdLogo} alt="FreeBSD" className="h-14 w-auto self-start dark:hidden" /><img src={freebsdLogoOnDark} alt="FreeBSD" className="hidden h-14 w-auto self-start dark:block" /><div className="grid grid-cols-3 gap-3">{["web", "worker", "database"].map((name) => <div key={name} className="jail-cell min-w-0 border bg-background p-3"><PeekingHouse delay={["web", "worker", "database"].indexOf(name) * 1.6} className="w-auto" style={{ height: 17 * 3 }} /><p className="mt-3 truncate font-mono text-xs">{name}</p><p className="mt-1 text-xs text-muted-foreground">Own jail</p></div>)}</div><p className="text-xs text-muted-foreground">Isolated services. Explicit connections. Persistent volumes.</p></div>
+      <section id="freebsd" className="forge relative scroll-mt-14">
+        <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
+          <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
+            <div><SectionHeading eyebrow="FreeBSD underneath" title="Built on FreeBSD, kept apart by design.">Each service runs in its own private space, so one app can't trip over another, and your data lives on storage that sticks around.</SectionHeading><a href="https://www.freebsd.org/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Meet FreeBSD <ArrowRight className="size-4" /></a></div>
+            <FreeBsdJails />
+          </div>
         </div>
       </section>
       <LavaFloor className="mt-4" />
