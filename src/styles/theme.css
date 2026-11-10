@@ -1017,3 +1017,41 @@ header.hell-vars {
   .gate-spark { animation: gate-spark 375ms steps(4, end) infinite; }
   .gate-open { animation: gate-open 1.2s steps(3, end) infinite; }
 }
+
+/* Landing monitoring illustration */
+:root {
+  --mon-cpu: oklch(0.58 0.17 285);
+  --mon-mem: oklch(0.62 0.17 300);
+  --mon-mem-line: oklch(0.6 0.15 155);
+  --mon-rx: oklch(0.6 0.15 155);
+  --mon-tx: oklch(0.68 0.16 55);
+  --mon-req: oklch(0.6 0.16 255);
+  --mon-ok: oklch(0.55 0.1 185);
+  --mon-bad: oklch(0.6 0.21 32);
+  --mon-halo: oklch(0.72 0.14 85);
+  --mon-halo-off: oklch(0.88 0.01 285);
+}
+.dark {
+  --mon-cpu: oklch(0.72 0.14 285);
+  --mon-mem: oklch(0.7 0.15 300);
+  --mon-mem-line: oklch(0.74 0.15 155);
+  --mon-rx: oklch(0.74 0.15 155);
+  --mon-tx: oklch(0.76 0.15 60);
+  --mon-req: oklch(0.7 0.14 255);
+  --mon-ok: oklch(0.8 0.12 185);
+  --mon-bad: oklch(0.7 0.19 38);
+  --mon-halo: oklch(0.84 0.14 90);
+  --mon-halo-off: oklch(0.32 0.01 285);
+}
+@keyframes mon-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-1px); }
+  75% { transform: translateX(1px); }
+}
+@keyframes mon-spin { to { transform: rotate(360deg); } }
+@keyframes mon-glow { 50% { opacity: 0.7; } }
+@media (prefers-reduced-motion: no-preference) {
+  .live-mon .mon-shake { animation: mon-shake 240ms steps(2, end) infinite; }
+  .live-mon .mon-spin { animation: mon-spin 600ms steps(8, end) 1; }
+  .live-mon .mon-halo-lit { animation: mon-glow 2.4s steps(3, end) infinite; }
+}

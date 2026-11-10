@@ -274,10 +274,10 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
   );
 }
 
-// Made-up sample data for the illustration. Points are percentages of each chart's height.
+// What the Logs & Monitoring section promises, next to the illustration.
 const monitoringPoints: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: ScrollText, title: "Logs", body: "Read your application's output, its requests and its builds in one place. Filter by source, or search for what you need." },
-  { icon: Activity, title: "Monitoring", body: "Follow CPU, memory, network, volume and disk use for each service, over the time range you choose." },
+  { icon: ScrollText, title: "Logs", body: "Every request at the edge, your app's output and each build, in one stream. Filter by source, or search for what you need." },
+  { icon: Activity, title: "Monitoring", body: "CPU, memory, network, disk I/O and volume use at a glance, then over the last 15 minutes, hour or day." },
 ];
 
 const domainPoints: { icon: LucideIcon; title: string; body: string }[] = [

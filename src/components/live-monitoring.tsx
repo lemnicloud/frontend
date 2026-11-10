@@ -1,44 +1,35 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Search } from "lucide-react";
-import { PixelMascot, PixelPuff } from "@/components/pixel-scene";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, RefreshCw, Search } from "lucide-react";
+import { PixelMascot } from "@/components/pixel-scene";
 import { cn } from "@/lib/utils";
 
-// The landing page's Logs & Monitoring illustration, running: logs stream in, the charts scroll
-// and take a new point every two seconds, and every 30 seconds a deploy happens. Its build lines
-// show up in the logs, a marker with its version lands on every chart, CPU rises during the
-// build, memory dips as new cells start and network dips during the rollout, and the mascot rains
-// on the marker for a moment. All of it is made up here, from a seeded random generator, and
-// runs only while the section is on screen. With reduced motion it holds one moment, a deploy
-// marker in view. The source chips and the search box filter the logs; hovering them pauses.
+// The landing page's Logs & monitoring illustration. It follows the console's dashboard: a filter
+// bar, then Overview tiles, Traffic & logs and Resources rows. All of it is made up here, from a
+// seeded random generator, and ticks only while the section is on screen and the tab is visible.
+// Every so often a burst of traffic arrives with a few 502s: the request bars turn ember at the
+// top, the error lines show up in the logs, CPU and network out jump, and the mascot grows horns
+// until it passes. The source chips and the search box filter the logs, the time-range pills
+// re-scale every chart, and the row headers fold their rows like the real ones. With reduced
+// motion it holds one moment, in the middle of a burst.
 
 type Source = "Application" | "HTTP" | "Build";
-type Log = { id: number; t: number; source: Source; text: string; level?: "warn" | "error"; deploy?: boolean };
-type Marker = { at: number; version: number };
-type Sim = {
-  t: number; // seconds since the start
-  points: number; // points pushed to every series so far
-  series: number[][];
-  markers: Marker[];
-  logs: Log[];
-  version: number;
-  nextId: number;
-  order: number;
-};
+type RangeId = "15m" | "1h" | "24h";
+type Key = "cpu" | "mem" | "rx" | "tx" | "read" | "write" | "vol" | "req" | "err" | "lApp" | "lHttp" | "lBuild";
+type Log = { id: number; t: number; source: Source; text: string; status?: number };
+type Sim = { t: number; s: Record<Key, number[]>; logs: Log[]; requests: number; nextId: number };
 
-const WINDOW = 24; // points shown per chart
-const STEP = 2; // seconds per point
-const CYCLE = 30; // seconds between deploys
-const START = 12 * 3600 + 44 * 60; // 12:44:00
+const N = 30; // points per chart
+const TICK = 1400; // ms per point
+const BURST = 22; // points between bursts
+const KEYS: Key[] = ["cpu", "mem", "rx", "tx", "read", "write", "vol", "req", "err", "lApp", "lHttp", "lBuild"];
 const SOURCES: Source[] = ["Application", "HTTP", "Build"];
-
-const charts: { label: string; value: (p: number, sim: Sim) => string }[] = [
-  { label: "CPU usage", value: (p) => `${Math.round(p * 0.6)}%` },
-  { label: "Memory usage", value: (p) => `${Math.round(110 + p * 1.4)} MB` },
-  { label: "Network in", value: (p) => `${Math.round(p * 11)} B/s` },
-  { label: "Network out", value: (p) => `${Math.round(p * 9)} B/s` },
-  { label: "Volume usage", value: (p) => `${Math.round(p * 1.8)} MB` },
-  { label: "Disk read", value: (p) => `${Math.round(p * 3)} B/s` },
+const VOLUME_MIB = 1024;
+const RANGES: { id: RangeId; label: string; short: string; step: number; scale: number; seed: number }[] = [
+  { id: "15m", label: "Last 15 minutes", short: "15m", step: 30, scale: 0.4, seed: 151 },
+  { id: "1h", label: "Last 1 hour", short: "1h", step: 120, scale: 1, seed: 601 },
+  { id: "24h", label: "Last 24 hours", short: "24h", step: 2880, scale: 24, seed: 2401 },
 ];
+const NOW = 21 * 3600 + 32 * 60; // 21:32:00
 
 /** A small seeded random number generator, so the illustration looks the same on every visit. */
 function generator(seed: number) {
@@ -51,106 +42,84 @@ function generator(seed: number) {
   };
 }
 
-function clock(t: number) {
-  const s = START + t;
-  return [Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, "0")).join(":");
+const pad = (n: number) => String(n).padStart(2, "0");
+function clock(s: number, seconds = true) {
+  const d = ((Math.floor(s) % 86400) + 86400) % 86400;
+  const hm = `${pad(Math.floor(d / 3600))}:${pad(Math.floor(d / 60) % 60)}`;
+  return seconds ? `${hm}:${pad(d % 60)}` : hm;
 }
-
-const paths = ["/", "/api/orders", "/api/cart", "/api/products?page=2", "/healthz", "/assets/app.js", "/api/checkout", "/login"];
-const methods = ["GET", "GET", "GET", "GET", "POST"];
 const pick = <T,>(rng: () => number, xs: T[]) => xs[Math.floor(rng() * xs.length)];
 
-function httpLine(rng: () => number): Pick<Log, "text" | "level"> {
-  const path = pick(rng, paths);
-  const method = path === "/api/checkout" || path === "/login" ? "POST" : pick(rng, methods);
-  const roll = rng();
-  const status = roll < 0.04 ? 500 : roll < 0.1 ? 404 : method === "POST" ? 201 : 200;
-  const ms = Math.round(status === 500 ? 400 + rng() * 600 : 3 + rng() * 70);
-  const size = Math.round(200 + rng() * 9000);
-  return { text: `"${method} ${path} HTTP/2.0" ${status} ${size} ${ms}ms`, level: status === 500 ? "error" : undefined };
+const ips = ["34.40.36.215", "103.28.54.9", "182.253.16.70", "66.249.79.12", "2001:db8::2a", "149.154.167.91"];
+const agents = ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)", "curl/8.10.1", "Googlebot/2.1", "Mozilla/5.0 (X11; FreeBSD amd64; rv:132.0)"];
+const routes: [string, string, number][] = [["GET", "/", 200], ["GET", "/api/orders", 200], ["GET", "/assets/app-4f1c.js", 200], ["POST", "/api/checkout", 201], ["GET", "/healthz", 200], ["GET", "/favicon.ico", 304], ["GET", "/wp-login.php", 404], ["GET", "/api/products?page=2", 200]];
+
+function httpLine(rng: () => number, burst: boolean): Pick<Log, "text" | "status"> {
+  const [method, path, ok] = burst && rng() < 0.45 ? ["POST", "/api/checkout", 502] as const : pick(rng, routes);
+  const ms = ok === 502 ? (30 + rng() * 30).toFixed(0) + "s" : (1 + rng() * 40).toFixed(1) + "ms";
+  const size = ok === 304 ? 0 : ok === 502 ? 157 : Math.round(180 + rng() * 9000);
+  return { status: ok, text: `${pick(rng, ips)} - - "${method} ${path} HTTP/2.0" ${ok} ${size} "-" "${pick(rng, agents)}" ${ms}` };
+}
+const appLines = ["Payment confirmed for order #%", "GET /api/orders served from cache", "Sent receipt for order #%", "Worker heartbeat ok", "Queue drained (% jobs)"];
+const burstApp = ["upstream timeout talking to payments-api", "retrying payment for order #% (2/3)"];
+const buildLines = ["Build started for main @ 7c3f1a9", "Installing dependencies", "Build finished in 18 s", "Rolling out to 2 cells"];
+
+/** The next point of every series. Bursts come every BURST points and last four. */
+function nextPoints(sim: Sim, rng: () => number, scale: number) {
+  const k = sim.t % BURST;
+  const burst = k < 4;
+  const last = (key: Key) => sim.s[key][sim.s[key].length - 1] ?? 0;
+  const day = scale > 10 ? 0.6 + 0.6 * Math.sin((sim.t / N) * Math.PI * 2) : 1;
+  const req = Math.round((burst ? 14 + rng() * 9 : rng() * 5 * day) * scale);
+  const err = burst ? Math.round((2 + rng() * 4) * Math.max(1, scale * 0.6)) : rng() < 0.05 ? 1 : 0;
+  const quiet = rng() < 0.12; // a quiet moment, network drops to almost nothing
+  return {
+    cpu: burst ? 18 + rng() * 21 : rng() * 2.4 * day,
+    mem: Math.max(150, Math.min(196, last("mem") + (burst ? 4 + rng() * 5 : (163 - last("mem")) * 0.3 + (rng() - 0.5) * 1.6))),
+    rx: quiet ? rng() * 2 : burst ? 160 + rng() * 260 : (8 + rng() * 22) * day,
+    tx: quiet ? rng() * 2 : burst ? 420 + rng() * 640 : (6 + rng() * 18) * day,
+    read: rng() < 0.1 ? 2000 + rng() * 6000 : 0,
+    write: burst ? 6000 + rng() * 12000 : rng() < 0.15 ? 1000 + rng() * 4000 : 0,
+    vol: Math.min(VOLUME_MIB * 0.9, last("vol") + (rng() < 0.3 ? 0.4 * Math.min(scale, 2) : 0)),
+    req,
+    err: Math.min(err, req),
+    lApp: Math.round((burst ? 3 + rng() * 4 : rng() * 2) * scale),
+    lHttp: req,
+    lBuild: k === BURST - 8 ? Math.round(4 * Math.max(1, scale * 0.3)) : 0,
+  } satisfies Record<Key, number>;
 }
 
-function appLine(rng: () => number, order: number): Pick<Log, "text" | "level"> {
-  const roll = rng();
-  if (roll < 0.2) return { text: `Slow query: orders took ${Math.round(600 + rng() * 500)}ms`, level: "warn" };
-  if (roll < 0.6) return { text: `Payment confirmed for order ${order}` };
-  if (roll < 0.8) return { text: `Cache warmed (${Math.round(200 + rng() * 300)} keys)` };
-  return { text: `Sent receipt for order ${order - 1}` };
-}
-
-/** The deploy's own lines, by second into the cycle. */
-function deployLine(phase: number, version: number): Pick<Log, "source" | "text"> | null {
-  switch (phase) {
-    case 0: return { source: "Build", text: `Build started for v${version} (main @ ${(0x1a2b3c4 * version).toString(16).slice(-7)})` };
-    case 1: return { source: "Build", text: "Installing dependencies" };
-    case 3: return { source: "Build", text: "Compiling 212 modules" };
-    case 5: return { source: "Build", text: "Build finished in 16 s" };
-    case 6: return { source: "Build", text: `Rolling out v${version} to 2 cells` };
-    case 7: return { source: "Application", text: "Server listening on port 3000" };
-    case 8: return { source: "Build", text: `v${version} ready` };
-    default: return null;
-  }
-}
-
-/** The next point of each series, a second-by-second story around deploys. */
-function nextPoints(sim: Sim, rng: () => number, phase: number) {
-  const last = sim.series.map((s) => s[s.length - 1]);
-  const building = phase <= 5;
-  const rolling = phase >= 6 && phase <= 9;
-  const cpu = building ? 62 + rng() * 22 : 18 + rng() * 16 + (rng() < 0.1 ? 15 : 0);
-  const mem = rolling ? 28 + rng() * 6 : last[1] + (64 - last[1]) * 0.35 + (rng() - 0.5) * 2;
-  const burst = () => (rng() < 0.2 ? 50 + rng() * 35 : 14 + rng() * 12);
-  const netIn = rolling ? 6 + rng() * 5 : burst();
-  const netOut = rolling ? 5 + rng() * 5 : burst();
-  const volume = Math.min(90, last[4] + (rng() < 0.35 ? 1 : 0));
-  const disk = building ? 25 + rng() * 25 : rng() < 0.15 ? 15 + rng() * 20 : 5 + rng() * 3;
-  return [cpu, mem, netIn, netOut, volume, disk].map((v) => Math.max(2, Math.min(98, v)));
-}
-
-/** One second later. Logs aren't added while paused (a reader is hovering them). */
-function step(sim: Sim, rng: () => number, paused: boolean): Sim {
+function step(sim: Sim, rng: () => number, scale: number, holdLogs: boolean): Sim {
+  const p = nextPoints(sim, rng, scale);
   const t = sim.t + 1;
-  const phase = t % CYCLE;
-  const next: Sim = { ...sim, t };
-  if (phase === 0) next.version = sim.version + 1;
-  if (t % STEP === 0) {
-    const points = nextPoints(sim, rng, phase);
-    next.series = sim.series.map((s, i) => [...s.slice(-(WINDOW - 1)), points[i]]);
-    next.points = sim.points + 1;
-    // A deploy marks the point it started at.
-    if (phase === 0 || phase === 1) {
-      if (!sim.markers.some((m) => m.version === next.version)) next.markers = [...sim.markers, { at: next.points - 1, version: next.version }];
-    }
-    next.markers = (next.markers ?? sim.markers).filter((m) => m.at > next.points - WINDOW - 1);
-  }
-  if (!paused) {
+  const next: Sim = { ...sim, t, s: { ...sim.s }, requests: sim.requests + p.req };
+  for (const key of KEYS) next.s[key] = [...sim.s[key].slice(-(N - 1)), p[key]];
+  if (!holdLogs) {
+    const burst = sim.t % BURST < 4;
     const added: Log[] = [];
-    const deploy = deployLine(phase, next.version);
-    if (deploy) added.push({ id: next.nextId++, t, ...deploy, deploy: phase === 0 });
-    if (rng() < (deploy ? 0.35 : 0.75)) {
-      const app = rng() < 0.18;
-      if (app) next.order = sim.order + 1;
-      added.push({ id: next.nextId++, t, source: app ? "Application" : "HTTP", ...(app ? appLine(rng, next.order) : httpLine(rng)) });
+    const lines = burst ? 3 : rng() < 0.75 ? 1 : 2;
+    for (let i = 0; i < lines; i++) {
+      const roll = rng();
+      let line: Omit<Log, "id" | "t">;
+      if (roll < 0.66) line = { source: "HTTP", ...httpLine(rng, burst) };
+      else line = { source: "Application", text: pick(rng, burst ? burstApp : appLines).replace("%", String(Math.round(8800 + t * 3 + rng() * 9))) };
+      added.push({ id: next.nextId++, t: t * 1.4 + i * 0.3, ...line });
     }
-    if (added.length) next.logs = [...sim.logs, ...added].slice(-60);
+    const b = sim.t % BURST - (BURST - 9);
+    if (b >= 0 && b < buildLines.length) added.push({ id: next.nextId++, t: t * 1.4 + 0.9, source: "Build", text: buildLines[b] });
+    next.logs = [...sim.logs, ...added].slice(-80);
   }
   return next;
 }
 
-/** The illustration's state after warming up long enough that a deploy marker sits mid-chart. */
-function warmUp(rng: () => number) {
-  let sim: Sim = {
-    t: 0,
-    points: WINDOW,
-    series: [26, 62, 22, 20, 70, 6].map((base) => Array.from({ length: WINDOW }, () => base + (rng() - 0.5) * 8)),
-    markers: [],
-    logs: [],
-    version: 12,
-    nextId: 0,
-    order: 8840,
-  };
-  for (let i = 0; i < CYCLE + WINDOW; i++) sim = step(sim, rng, false);
-  return sim;
+/** A warm state, a few points into a burst so the first look already has a story in it. */
+function warmUp(range: (typeof RANGES)[number]) {
+  const rng = generator(range.seed);
+  let sim: Sim = { t: 0, s: Object.fromEntries(KEYS.map((k) => [k, [] as number[]])) as Record<Key, number[]>, logs: [], requests: 0, nextId: 0 };
+  sim.s.mem = [163];
+  sim.s.vol = [300];
+  for (let i = 0; i < BURST * 2 + 2; i++) sim = step(sim, rng, range.scale, false);
+  return { sim, rng };
 }
 
 function usePrefersReducedMotion() {
@@ -164,26 +133,169 @@ function usePrefersReducedMotion() {
   return reduced;
 }
 
+// ---- formatting ----
+function bytes(v: number, rate = false) {
+  const units = ["B", "KiB", "MiB", "GiB"];
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+  return `${v < 10 && i > 0 ? v.toFixed(1) : v < 100 ? v.toFixed(1) : Math.round(v)} ${units[i]}${rate ? "/s" : ""}`;
+}
+const mib = (v: number) => bytes(v * 1024 * 1024);
+const pct = (v: number) => `${v.toFixed(1)}%`;
+const num = (v: number) => (v >= 10000 ? `${(v / 1000).toFixed(1)}K` : String(Math.round(v)));
+const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+
+// ---- little pixel charts ----
+
+/** A stepped line, so it reads as pixels rather than a smooth curve. */
+function steps(xs: number[], max: number, w = 100, h = 100) {
+  if (!xs.length) return "";
+  const dx = w / (N - 1);
+  const off = N - xs.length;
+  const y = (v: number) => (h - (v / max) * h * 0.92).toFixed(2);
+  let d = `M${(off * dx).toFixed(2)},${y(xs[0])}`;
+  xs.forEach((v, i) => { if (i) d += `H${((off + i) * dx).toFixed(2)}V${y(v)}`; });
+  return d;
+}
+
+function Spark({ xs, color }: { xs: number[]; color: string }) {
+  const max = Math.max(1, ...xs) * 1.05;
+  const line = steps(xs, max, 100, 32);
+  return (
+    <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="mt-2 block h-7 w-full" aria-hidden>
+      <path d={`${line}V32H0Z`} fill={color} opacity="0.16" />
+      <path d={line} fill="none" stroke={color} strokeWidth="1.5" vectorEffect="non-scaling-stroke" shapeRendering="crispEdges" />
+    </svg>
+  );
+}
+
+/** The volume gauge as a pixel halo: a ring of blocks, lit up to the share in use. */
+function HaloGauge({ value }: { value: number }) {
+  const blocks = useMemo(() => {
+    const out: { x: number; y: number; a: number }[] = [];
+    const seen = new Set<string>();
+    for (let i = 0; i <= 200; i++) {
+      const a = Math.PI * (1 + i / 200); // left, over the top, to the right
+      const x = Math.round(16 + 13 * Math.cos(a));
+      const y = Math.round(15 + 11 * Math.sin(a));
+      const id = `${x},${y}`;
+      if (!seen.has(id)) { seen.add(id); out.push({ x, y, a: i / 200 }); }
+    }
+    return out;
+  }, []);
+  return (
+    <svg viewBox="0 0 33 17" className="mx-auto block h-12 w-auto sm:h-14" shapeRendering="crispEdges" aria-hidden>
+      {blocks.map((b) => <rect key={`${b.x},${b.y}`} x={b.x} y={b.y} width="1.02" height="1.02" fill={b.a <= value / 100 ? "var(--mon-halo)" : "var(--mon-halo-off)"} className={b.a <= value / 100 ? "mon-halo-lit" : undefined} />)}
+      <text x="16.5" y="15.6" textAnchor="middle" className="fill-foreground font-mono" fontSize="5.4" style={{ fontVariantNumeric: "tabular-nums" }}>{value.toFixed(1)}%</text>
+    </svg>
+  );
+}
+
+/** Pixel-column bars: each bucket is a stack of blocks, errors in ember on top. */
+function PixelBars({ base, top, colors }: { base: number[][]; top?: number[]; colors: string[] }) {
+  const totals = base[0].map((_, i) => base.reduce((a, s) => a + (s[i] ?? 0), 0));
+  const max = Math.max(4, ...totals);
+  const rows = 14;
+  const unit = max / rows;
+  const off = N - base[0].length;
+  return (
+    <svg viewBox={`0 0 ${N * 4} ${rows * 4}`} preserveAspectRatio="none" className="block h-24 w-full" shapeRendering="crispEdges" aria-hidden>
+      {base[0].map((_, i) => {
+        let y = rows;
+        const cells: ReactNode[] = [];
+        base.forEach((s, j) => {
+          let n = Math.round((s[i] ?? 0) / unit);
+          if (j === 0 && top) n = Math.max(0, n - Math.round((top[i] ?? 0) / unit));
+          for (let c = 0; c < n && y > 0; c++) { y--; cells.push(<rect key={`${j}-${c}`} x={(off + i) * 4 + 0.5} y={y * 4 + 0.5} width="3" height="3" fill={colors[j]} />); }
+        });
+        if (top) {
+          const n = Math.max(top[i] ? 1 : 0, Math.round((top[i] ?? 0) / unit));
+          for (let c = 0; c < n && y > 0; c++) { y--; cells.push(<rect key={`e-${c}`} x={(off + i) * 4 + 0.5} y={y * 4 + 0.5} width="3" height="3" fill="var(--mon-bad)" />); }
+        }
+        return <g key={i}>{cells}</g>;
+      })}
+    </svg>
+  );
+}
+
+type Line = { label: string; xs: number[]; color: string; area?: boolean };
+function TimeSeries({ title, lines, fmt, axis, ceiling }: { title: string; lines: Line[]; fmt: (v: number) => string; axis: string[]; ceiling?: number }) {
+  const max = ceiling ?? Math.max(1, ...lines.flatMap((l) => l.xs)) * 1.1;
+  return (
+    <div className="min-w-0 border bg-background p-3">
+      <p className="truncate text-xs font-medium">{title}</p>
+      <div className="relative mt-2">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="block h-20 w-full border-b" aria-hidden>
+          {[25, 50, 75].map((y) => <line key={y} x1="0" x2="100" y1={y} y2={y} stroke="var(--border)" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />)}
+          {lines.map((l) => {
+            const d = steps(l.xs, max);
+            return (
+              <g key={l.label}>
+                {l.area && <path d={`${d}V100H${(((N - l.xs.length) * 100) / (N - 1)).toFixed(2)}Z`} fill={l.color} opacity="0.18" />}
+                <path d={d} fill="none" stroke={l.color} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+              </g>
+            );
+          })}
+        </svg>
+        <span className="absolute top-0 left-0 bg-background/80 pr-1 font-mono text-[9px] leading-none text-muted-foreground">{fmt(max)}</span>
+      </div>
+      <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground tabular-nums">{axis.map((a, i) => <span key={i}>{a}</span>)}</div>
+      <table className="mt-2 w-full font-mono text-[10px] tabular-nums">
+        <thead><tr className="text-muted-foreground"><th className="text-left font-normal" /><th className="text-right font-normal">Last</th><th className="text-right font-normal">Mean</th><th className="text-right font-normal">Max</th></tr></thead>
+        <tbody>
+          {lines.map((l) => (
+            <tr key={l.label}>
+              <td className="pr-2 text-left whitespace-nowrap"><span className="mr-1.5 inline-block size-2 align-middle" style={{ background: l.color }} />{l.label}</td>
+              <td className="text-right">{fmt(l.xs[l.xs.length - 1] ?? 0)}</td>
+              <td className="pl-2 text-right text-muted-foreground">{fmt(mean(l.xs))}</td>
+              <td className="pl-2 text-right text-muted-foreground">{fmt(Math.max(0, ...l.xs))}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Tile({ label, value, children, hot }: { label: string; value?: string; children?: ReactNode; hot?: boolean }) {
+  return (
+    <div className={cn("min-w-0 border bg-background p-3 transition-colors", hot && "border-[var(--mon-bad)]/60")}>
+      <p className="truncate text-[11px] text-muted-foreground">{label}</p>
+      {value && <p className={cn("mt-1 truncate font-mono text-lg leading-tight tabular-nums sm:text-xl", hot && "text-[var(--mon-bad)]")}>{value}</p>}
+      {children}
+    </div>
+  );
+}
+
+type Row = "overview" | "traffic" | "resources";
+const ROWS: { id: Row; label: string }[] = [{ id: "overview", label: "Overview" }, { id: "traffic", label: "Traffic & logs" }, { id: "resources", label: "Resources" }];
+
 export function LiveMonitoring() {
-  const rng = useMemo(() => generator(20261107), []);
-  const [sim, setSim] = useState(() => warmUp(rng));
+  const [rangeId, setRangeId] = useState<RangeId>("1h");
+  const range = RANGES.find((r) => r.id === rangeId)!;
+  const engine = useRef(warmUp(range));
+  const [sim, setSim] = useState(engine.current.sim);
   const [visible, setVisible] = useState(false);
-  const [drawn, setDrawn] = useState(false);
-  const [paused, setPaused] = useState(false);
+  const [hold, setHold] = useState(false);
   const [sources, setSources] = useState<Source[]>([]);
   const [query, setQuery] = useState("");
+  const [folded, setFolded] = useState<Row[]>([]);
+  const [tab, setTab] = useState<Row>("overview");
+  const [spin, setSpin] = useState(0);
   const reduced = usePrefersReducedMotion();
   const box = useRef<HTMLDivElement>(null);
-  const pausedRef = useRef(paused);
-  pausedRef.current = paused;
+  const holdRef = useRef(hold);
+  holdRef.current = hold;
+
+  const reset = (r: (typeof RANGES)[number]) => {
+    engine.current = warmUp(r);
+    setSim(engine.current.sim);
+  };
 
   useEffect(() => {
     const el = box.current;
     if (!el || typeof IntersectionObserver === "undefined") return setVisible(true);
-    const io = new IntersectionObserver(([e]) => {
-      setVisible(e.isIntersecting);
-      if (e.isIntersecting) setDrawn(true);
-    }, { rootMargin: "0px 0px -10% 0px" });
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: "0px 0px -5% 0px" });
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -192,89 +304,146 @@ export function LiveMonitoring() {
     if (!visible || reduced) return;
     const id = window.setInterval(() => {
       if (document.hidden) return;
-      setSim((s) => step(s, rng, pausedRef.current));
-    }, 1000);
+      setSim((s) => step(s, engine.current.rng, range.scale, holdRef.current));
+    }, TICK);
     return () => clearInterval(id);
-  }, [visible, reduced, rng]);
+  }, [visible, reduced, range.scale]);
 
+  const s = sim.s;
+  const last = (k: Key) => s[k][s[k].length - 1] ?? 0;
+  const burst = (sim.t - 1) % BURST < 4;
+  const volPct = (last("vol") / VOLUME_MIB) * 100;
+  const now = NOW + sim.t * 1.4;
+  const axis = [0, Math.floor(N / 2), N - 1].map((i) => clock(now - (N - 1 - i) * range.step, range.step < 60));
   const needle = query.trim().toLowerCase();
-  const shown = sim.logs.filter((l) => (!sources.length || sources.includes(l.source)) && (!needle || l.text.toLowerCase().includes(needle))).slice(-6);
-  const phase = sim.t % CYCLE;
-  const raining = !reduced && phase <= 6 && sim.markers.some((m) => m.version === sim.version);
-  const first = sim.points - WINDOW; // global index of the leftmost point
-  const xOf = (at: number) => ((at - first) / (WINDOW - 1)) * 100;
-  const timeOf = (k: number) => clock((k - sim.points + 1) * STEP + sim.t - (sim.t % STEP));
+  const shown = sim.logs.filter((l) => (!sources.length || sources.includes(l.source)) && (!needle || l.text.toLowerCase().includes(needle))).slice(-7);
+  const open = (r: Row) => !folded.includes(r);
+  const fold = (r: Row) => setFolded((f) => (f.includes(r) ? f.filter((x) => x !== r) : [...f, r]));
+  const rowClass = (r: Row) => cn("border-b last:border-b-0", tab !== r && "max-sm:hidden");
+
+  const header = (r: Row, extra?: ReactNode) => (
+    <button type="button" onClick={() => fold(r)} aria-expanded={open(r)} className="hidden w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-medium hover:bg-muted/40 sm:flex">
+      <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", !open(r) && "-rotate-90")} aria-hidden />
+      {ROWS.find((x) => x.id === r)!.label}
+      {extra}
+    </button>
+  );
 
   return (
-    <div ref={box} className="mt-10 min-w-0 border bg-card shadow-sm" role="region" aria-label="An example of a service's logs and charts, with made-up data">
-      <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3 text-xs">
+    <div ref={box} className="live-mon mt-10 min-w-0 border bg-card shadow-sm" role="region" aria-label="An illustration of a service's logs and monitoring dashboard, with made-up data">
+      {/* Filter bar, as in the console */}
+      <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5 text-xs sm:px-4">
         <span className="text-muted-foreground">Source</span>
         {SOURCES.map((source) => {
           const on = sources.includes(source);
           return (
-            <button key={source} type="button" aria-pressed={on} onClick={() => setSources((s) => (on ? s.filter((x) => x !== source) : [...s, source]))} className={cn("border px-2 py-0.5 transition-colors", on ? "border-primary/40 bg-primary/10 text-primary" : "bg-muted/40 hover:bg-muted")}>
+            <button key={source} type="button" aria-pressed={on} onClick={() => setSources((x) => (on ? x.filter((y) => y !== source) : [...x, source]))} className={cn("border px-2 py-0.5 transition-colors", on ? "border-primary/40 bg-primary/10 text-primary" : "bg-muted/40 hover:bg-muted")}>
               {source}
             </button>
           );
         })}
-        <label className="ml-1 hidden items-center gap-1.5 border px-2 py-0.5 text-muted-foreground focus-within:border-ring sm:inline-flex">
-          <Search className="size-3 shrink-0" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search logs" aria-label="Search the example logs" className="w-28 bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
+        <label className="hidden items-center gap-1.5 border px-2 py-0.5 text-muted-foreground focus-within:border-ring md:inline-flex">
+          <Search className="size-3 shrink-0" aria-hidden />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search the example logs" className="w-24 bg-transparent text-foreground outline-none placeholder:text-muted-foreground lg:w-32" />
         </label>
-        <span className="ml-auto inline-flex items-center gap-1.5 border px-2 py-0.5 text-muted-foreground">
-          <span className={cn("size-1.5 bg-success", !reduced && !paused && "live")} aria-hidden />
-          {paused ? "Paused" : "Live"}
-        </span>
-      </div>
-
-      <div className="border-b px-4 py-3" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-        <p className="mb-2 text-xs font-medium">Logs</p>
-        <div className="grid h-[9.75rem] content-end gap-1 overflow-hidden font-mono text-[11px] leading-relaxed" aria-live="off">
-          {shown.length ? shown.map((log) => (
-            <p key={log.id} className={cn("log-in flex min-w-0 gap-3", log.level === "error" && "text-destructive", log.level === "warn" && "text-warning")}>
-              <span className="shrink-0 text-muted-foreground">{clock(log.t)}</span>
-              <span className="hidden w-20 shrink-0 text-primary sm:block">{log.source}</span>
-              <span className="flex min-w-0 items-center gap-1.5 truncate">{log.deploy && <PixelPuff className="h-1.5 w-auto shrink-0 text-primary" />}<span className="truncate">{log.text}</span></span>
-            </p>
-          )) : <p className="text-muted-foreground">No lines match.</p>}
+        <div className="flex items-center gap-2 max-sm:w-full sm:ml-auto">
+          <div className="flex border" role="group" aria-label="Time range">
+            {RANGES.map((r) => (
+              <button key={r.id} type="button" aria-pressed={r.id === rangeId} title={r.label} onClick={() => { setRangeId(r.id); reset(r); }} className={cn("px-2 py-0.5 transition-colors not-first:border-l", r.id === rangeId ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
+                <span className="sm:hidden">{r.short}</span><span className="hidden sm:inline">{r.label}</span>
+              </button>
+            ))}
+          </div>
+          <button type="button" aria-label="Refresh" onClick={() => { setSpin((n) => n + 1); reset(range); }} className="border p-1 hover:bg-muted">
+            <RefreshCw key={spin} className={cn("size-3", spin && "mon-spin")} aria-hidden />
+          </button>
+          <span className="ml-auto inline-flex items-center gap-1.5 border border-dashed px-2 py-0.5 text-muted-foreground">
+            <span className={cn("size-1.5 bg-success", !reduced && visible && "live")} aria-hidden />
+            Illustrative
+          </span>
         </div>
       </div>
 
-      <div className="grid gap-3 bg-muted/20 p-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden>
-        {charts.map((chart, i) => {
-          const points = sim.series[i];
-          const line = points.map((y, k) => `${(k / (WINDOW - 1)) * 100},${100 - y}`).join(" ");
-          const markers = sim.markers.filter((m) => m.at >= first);
-          return (
-            <div key={chart.label} className="relative min-w-0 border bg-background p-3">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="truncate text-xs font-medium">{chart.label}</span>
-                <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">{chart.value(points[points.length - 1], sim)}</span>
+      {/* Mobile: one row at a time */}
+      <div className="flex border-b text-xs sm:hidden" role="tablist">
+        {ROWS.map((r) => (
+          <button key={r.id} type="button" role="tab" aria-selected={tab === r.id} onClick={() => setTab(r.id)} className={cn("flex-1 border-b-2 px-2 py-2", tab === r.id ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground")}>{r.label}</button>
+        ))}
+      </div>
+
+      <div className={rowClass("overview")}>
+        {header("overview")}
+        {open("overview") && (
+          <div className="grid grid-cols-2 gap-2 bg-muted/20 p-3 sm:grid-cols-3 sm:p-4 lg:grid-cols-6" aria-hidden>
+            <Tile label="CPU" value={pct(last("cpu"))} hot={burst}><Spark xs={s.cpu} color="var(--mon-cpu)" /></Tile>
+            <Tile label="Memory" value={`${Math.round(last("mem"))} MiB`}>
+              <div className="mt-3.5 h-2 border bg-muted/40"><div className="h-full bg-[var(--mon-mem)] transition-[width] duration-700" style={{ width: `${(last("mem") / 512) * 100}%` }} /></div>
+              <p className="mt-1 font-mono text-[10px] text-muted-foreground">of 512 MiB</p>
+            </Tile>
+            <Tile label="Network in" value={bytes(last("rx"), true)}><Spark xs={s.rx} color="var(--mon-rx)" /></Tile>
+            <Tile label="Network out" value={bytes(last("tx"), true)}><Spark xs={s.tx} color="var(--mon-tx)" /></Tile>
+            <Tile label="Requests" value={num(sim.requests)}>
+              <p className={cn("mt-3 font-mono text-[10px]", s.err.some(Boolean) ? "text-[var(--mon-bad)]" : "text-muted-foreground")}>{s.err.reduce((a, b) => a + b, 0)} errors · 5xx</p>
+            </Tile>
+            <Tile label="Volume"><HaloGauge value={volPct} /><p className="text-center font-mono text-[10px] text-muted-foreground">{mib(last("vol"))} of 1 GiB</p></Tile>
+          </div>
+        )}
+      </div>
+
+      <div className={rowClass("traffic")}>
+        {header("traffic", burst && !reduced ? <span className="ml-2 font-mono text-[11px] font-normal text-[var(--mon-bad)]">burst · 502s</span> : null)}
+        {open("traffic") && (
+          <div className="grid gap-2 bg-muted/20 p-3 sm:p-4 lg:grid-cols-2">
+            <div className="relative min-w-0 border bg-background p-3" aria-hidden>
+              <div className="flex h-7 items-center justify-between gap-2">
+                <p className="text-xs font-medium">HTTP requests</p>
+                <div className="flex items-center gap-2">
+                  <span className={cn("font-mono text-[10px]", burst ? "text-[var(--mon-bad)]" : "text-muted-foreground")}>{burst ? "502s, on it" : "all good"}</span>
+                  <span className={cn("inline-block", burst && !reduced && "mon-shake")}><PixelMascot pose={burst ? "devil" : "plain"} horns={burst} className="h-7 w-auto" /></span>
+                </div>
               </div>
-              <div className="relative mt-3">
-                <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="block h-20 w-full border-b">
-                  {[25, 50, 75].map((y) => <line key={y} x1="0" x2="100" y1={y} y2={y} stroke="var(--border)" vectorEffect="non-scaling-stroke" />)}
-                  {markers.map((m) => <line key={m.version} x1={xOf(m.at)} x2={xOf(m.at)} y1="0" y2="100" stroke="var(--brand-turquoise)" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />)}
-                  <g className={cn(drawn && "chart-draw")}>
-                    <polygon points={`0,100 ${line} 100,100`} fill="var(--primary)" opacity="0.14" />
-                    <polyline points={line} fill="none" stroke="var(--primary)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-                  </g>
-                </svg>
-                {markers.map((m) => (
-                  <span key={m.version} className="absolute top-0 -translate-x-1/2 bg-background px-0.5 font-mono text-[9px] leading-none text-muted-foreground" style={{ left: `${xOf(m.at)}%` }}>v{m.version}</span>
-                ))}
-                {i === 0 && raining && markers.filter((m) => m.version === sim.version).map((m) => (
-                  <PixelMascot key={m.version} pose="rain" className="absolute top-2 h-7 w-auto -translate-x-1/2" style={{ left: `${Math.min(xOf(m.at), 92)}%` }} />
-                ))}
-              </div>
-              <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground tabular-nums">
-                <span>{timeOf(first)}</span>
-                <span>{timeOf(first + WINDOW / 2)}</span>
-                <span>{timeOf(sim.points - 1)}</span>
+              <div className="mt-1"><PixelBars base={[s.req]} top={s.err} colors={["var(--mon-req)"]} /></div>
+              <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground tabular-nums">{axis.map((a, i) => <span key={i}>{a}</span>)}</div>
+              <div className="mt-2 flex gap-3 font-mono text-[10px]"><span><span className="mr-1 inline-block size-2 bg-[var(--mon-req)] align-middle" />2xx–4xx</span><span><span className="mr-1 inline-block size-2 bg-[var(--mon-bad)] align-middle" />5xx</span></div>
+            </div>
+            <div className="min-w-0 border bg-background p-3" aria-hidden>
+              <div className="flex h-7 items-center justify-between gap-2"><p className="text-xs font-medium">Log lines</p><p className="font-mono text-[10px] text-muted-foreground">by source · per {range.step < 60 ? `${range.step}s` : `${range.step / 60}m`}</p></div>
+              <div className="mt-1"><PixelBars base={[s.lHttp, s.lApp, s.lBuild]} colors={["var(--mon-ok)", "var(--mon-cpu)", "var(--mon-tx)"]} /></div>
+              <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground tabular-nums">{axis.map((a, i) => <span key={i}>{a}</span>)}</div>
+              <div className="mt-2 flex gap-3 font-mono text-[10px]"><span><span className="mr-1 inline-block size-2 bg-[var(--mon-ok)] align-middle" />http</span><span><span className="mr-1 inline-block size-2 bg-[var(--mon-cpu)] align-middle" />app</span><span><span className="mr-1 inline-block size-2 bg-[var(--mon-tx)] align-middle" />build</span></div>
+            </div>
+            <div className="min-w-0 border bg-background p-3 lg:col-span-2" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
+              <div className="flex items-baseline justify-between gap-2"><p className="text-xs font-medium">Logs</p><p className="font-mono text-[10px] text-muted-foreground">{hold ? "paused while you read" : "newest last"}</p></div>
+              <div className="mt-2 grid h-[9.5rem] content-end gap-1 overflow-hidden font-mono text-[11px] leading-snug" aria-live="off">
+                {shown.length ? shown.map((log) => {
+                  const src = log.source === "HTTP" ? "http" : log.source === "Application" ? "app" : "build";
+                  const tone = log.status ? (log.status >= 500 ? "bad" : log.status >= 400 ? "warn" : log.status >= 300 ? "dim" : "ok") : log.text.includes("timeout") || log.text.includes("retrying") ? "bad" : undefined;
+                  return (
+                    <p key={log.id} className={cn("log-in flex min-w-0 gap-2 sm:gap-3", tone === "bad" && "text-[var(--mon-bad)]")}>
+                      <span className="shrink-0 text-muted-foreground tabular-nums">{clock(NOW + log.t)}</span>
+                      <span className={cn("w-10 shrink-0", src === "http" ? "text-[var(--mon-ok)]" : src === "build" ? "text-[var(--mon-tx)]" : "text-[var(--mon-cpu)]")}>[{src}]</span>
+                      {log.status ? <span className={cn("shrink-0 px-1 tabular-nums", tone === "ok" && "bg-[var(--mon-ok)]/15 text-[var(--mon-ok)]", tone === "bad" && "bg-[var(--mon-bad)]/15", tone === "warn" && "bg-warning/15 text-warning", tone === "dim" && "text-muted-foreground")}>{log.status}</span> : null}
+                      <span className="min-w-0 truncate">{log.text}</span>
+                    </p>
+                  );
+                }) : <p className="text-muted-foreground">No lines match.</p>}
               </div>
             </div>
-          );
-        })}
+          </div>
+        )}
+      </div>
+
+      <div className={rowClass("resources")}>
+        {header("resources")}
+        {open("resources") && (
+          <div className="grid gap-2 bg-muted/20 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3">
+            <TimeSeries title="CPU" axis={axis} fmt={pct} lines={[{ label: "cpu", xs: s.cpu, color: "var(--mon-cpu)", area: true }]} />
+            <TimeSeries title="Memory" axis={axis} fmt={mib} lines={[{ label: "resident", xs: s.mem, color: "var(--mon-mem-line)", area: true }]} />
+            <TimeSeries title="Network" axis={axis} fmt={(v) => bytes(v, true)} lines={[{ label: "rx", xs: s.rx, color: "var(--mon-rx)" }, { label: "tx", xs: s.tx, color: "var(--mon-tx)" }]} />
+            <TimeSeries title="Disk I/O" axis={axis} fmt={(v) => bytes(v, true)} lines={[{ label: "read", xs: s.read, color: "var(--mon-req)" }, { label: "write", xs: s.write, color: "var(--mon-tx)" }]} />
+            <div className="sm:col-span-2 lg:col-span-2"><TimeSeries title="Volume usage" axis={axis} fmt={mib} ceiling={Math.max(VOLUME_MIB / 2, ...s.vol) * 1.1} lines={[{ label: "data", xs: s.vol, color: "var(--mon-halo)", area: true }]} /></div>
+          </div>
+        )}
       </div>
     </div>
   );
