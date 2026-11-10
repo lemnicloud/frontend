@@ -2,18 +2,66 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { ThemeProvider } from "next-themes";
 import "@/styles/theme.css";
-import { LandingLead, LandingRest, VolumeSlider, reveal } from "@/pages/Landing";
+import { HeroHosts, LandingLead, LandingRest, ThemeToggle, VolumeSlider, reveal } from "@/pages/Landing";
 import { PixelScene } from "@/components/pixel-scene";
+import { AngelCloud, CloudSky } from "@/components/cloud-sky";
 
 const options = { attribute: "class", defaultTheme: "system", enableSystem: true, disableTransitionOnChange: true } as const;
 
-// The hero's pixel scene. The backend writes the sample hostname into data-host.
+// The backend replaces <!-- angel-domain --> before the page is served.
+// Left unfilled, as on the Vite server, the sample uses this domain.
+const sampleDomain = "in.angelcloud.lemniskett.moe";
+
+function sampleHost(raw: string | undefined) {
+  if (!raw) return "";
+  if (raw.includes("<!-- angel-domain -->")) return raw.replace("<!-- angel-domain -->", `.${sampleDomain}`);
+  return raw;
+}
+
+const themeToggle = document.getElementById("theme-toggle");
+if (themeToggle) {
+  ReactDOM.createRoot(themeToggle).render(
+    <React.StrictMode>
+      <ThemeProvider {...options}>
+        <ThemeToggle />
+      </ThemeProvider>
+    </React.StrictMode>,
+  );
+}
+
+const sky = document.getElementById("hero-sky");
+if (sky) {
+  ReactDOM.createRoot(sky).render(
+    <React.StrictMode>
+      <CloudSky />
+    </React.StrictMode>,
+  );
+}
+
+const angel = document.getElementById("hero-angel");
+if (angel) {
+  ReactDOM.createRoot(angel).render(
+    <React.StrictMode>
+      <AngelCloud className="size-full" />
+    </React.StrictMode>,
+  );
+}
+
+const hosts = document.getElementById("hero-hosts");
+if (hosts) {
+  ReactDOM.createRoot(hosts).render(
+    <React.StrictMode>
+      <HeroHosts production={sampleHost(hosts.dataset.host)} dev={sampleHost(hosts.dataset.devHost)} />
+    </React.StrictMode>,
+  );
+}
+
 const scene = document.getElementById("hero-scene");
 if (scene) {
   ReactDOM.createRoot(scene).render(
     <React.StrictMode>
       <ThemeProvider {...options}>
-        <PixelScene cells={["web", "api", "worker", "postgres", "cron"]} caption={scene.dataset.host?.replace("<!-- angel-domain -->", "")} />
+        <PixelScene cells={["web", "api", "worker", "postgres", "cron"]} />
       </ThemeProvider>
     </React.StrictMode>,
   );

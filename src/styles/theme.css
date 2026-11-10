@@ -305,17 +305,12 @@ html {
 
 /* Motion on the landing and sign-in pages: content rises in on load (.rise, staggered with
    .rise-1 to .rise-5), sections further down rise as they scroll into view ([data-reveal], set
-   from script), the hero glow drifts and the preview's status dots breathe. None of it runs when
+   from script) and the preview's status dots breathe. None of it runs when
    the reader asks for reduced motion. */
 @keyframes rise {
   from {
     opacity: 0;
     transform: translateY(12px);
-  }
-}
-@keyframes glow-drift {
-  50% {
-    transform: translateY(24px) scale(1.12);
   }
 }
 @keyframes breathe {
@@ -344,9 +339,6 @@ html {
     transform: translateY(16px);
   }
 
-  .glow-drift {
-    animation: glow-drift 14s ease-in-out infinite;
-  }
   .live {
     animation: breathe 2.4s ease-in-out infinite;
   }
@@ -440,6 +432,30 @@ html {
   .pixel-pop { animation: pixel-pop 700ms steps(6, end) forwards; }
   .pixel-glide { transition: transform 700ms steps(10, end); }
   .pixel-fade { transition: fill 360ms steps(3, end); }
+}
+
+/* The landing hero's sky (components/cloud-sky.tsx): clouds drift across, the banks sway, the
+   halo bobs and sparkles twinkle. Without motion it all holds still. */
+@keyframes sky-drift {
+  from { transform: translateX(calc(-360px - var(--x))); }
+  to { transform: translateX(calc(1800px - var(--x))); }
+}
+@keyframes sky-sway {
+  50% { transform: translateX(-28px); }
+}
+@keyframes sky-bob {
+  50% { transform: translateY(-5px); }
+}
+@keyframes sky-twinkle {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.85; }
+}
+.sky-twinkle { opacity: 0.5; }
+@media (prefers-reduced-motion: no-preference) {
+  .sky-drift { animation: sky-drift 120s linear infinite; }
+  .sky-sway { animation: sky-sway 36s ease-in-out infinite; }
+  .sky-bob { animation: sky-bob 4s ease-in-out infinite; }
+  .sky-twinkle { animation: sky-twinkle 3.6s ease-in-out infinite; }
 }
 
 /* The live logs and charts (components/live-monitoring.tsx): a new log line types in from the
