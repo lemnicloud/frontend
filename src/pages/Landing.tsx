@@ -108,7 +108,7 @@ function IconTile({ icon: Icon }: { icon: LucideIcon }) {
 
 const GB = 1024;
 // Slider stops, in MB of data stored.
-const storedStops = [128, 256, 512, GB, 2 * GB, 5 * GB, 10 * GB, 25 * GB, 50 * GB, 100 * GB];
+const storedStops = [100, 250, 500, GB, 2 * GB, 5 * GB, 10 * GB, 25 * GB, 50 * GB, 100 * GB];
 const storedTicks = [0, 3, 6, 9];
 
 function formatSize(mb: number) {
@@ -210,7 +210,7 @@ function VolumePreview({ kind, stop }: { kind: StorageKind; stop: number }) {
         <IconTile icon={kind === "s3" ? Cloud : HardDrive} />
         <span className="inline-flex items-center gap-1.5 font-mono text-xs text-brand-turquoise"><Lock className="size-3" aria-hidden="true" />Encrypted</span>
       </div>
-      <div className="mt-5 flex flex-1 items-center">
+      <div className="mt-5 flex flex-1 items-center justify-center">
         <VolumeIllustration kind={kind} stop={stop} />
       </div>
       <h3 className="mt-4 font-mono font-medium">pgdata</h3>
@@ -230,13 +230,15 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
   const perMBHour = kind === "s3" ? s3PerMBHour : diskPerMBHour;
   const stored = storedStops[stop];
   const hourly = stored * perMBHour;
+  // Under a cent a month (100 MB on disk is $0.00432), whole cents would round it to $0.00.
+  const monthly = hourly * 24 * 30;
   const progress = (stop / (storedStops.length - 1)) * 100;
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
-      <div className="min-w-0 max-w-2xl">
+      <div className="min-w-0">
         <h3 className="text-xl">Volumes</h3>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
           Persistent volume backed by ZFS and encrypted at rest. Keep your data across deploys and restarts, and pay only for the bytes stored.
         </p>
 
@@ -303,7 +305,7 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
           <span><span className="text-foreground">{formatSize(stored)}</span> stored</span>
           {perMBHour > 0 ? (
             <>
-              <span><span className="text-lg font-medium text-foreground">${formatCredits(hourly * 24 * 30)}</span>/month</span>
+              <span><span className="text-lg font-medium text-foreground">${monthly >= 10000000 ? formatCredits(monthly) : formatCreditsTrimmed(monthly)}</span>/month</span>
               <span>${formatCreditsTrimmed(hourly)}/hour</span>
             </>
           ) : (
