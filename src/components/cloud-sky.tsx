@@ -99,8 +99,9 @@ export function CloudSky() {
 
 /** One cloud with the mark's halo bobbing over it, to peek over the top edge of the hero card. */
 export function AngelCloud({ className }: { className?: string }) {
+  // Room above the halo for its stroke and for the bob, which would otherwise clip the ring.
   return (
-    <svg viewBox="0 -22 200 102" className={className} aria-hidden="true">
+    <svg viewBox="0 -36 200 116" preserveAspectRatio="xMidYMax meet" className={className} aria-hidden="true">
       <defs>
         <linearGradient id="angel-puff" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" style={{ stopColor: mix(10) }} />

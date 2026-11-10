@@ -53,31 +53,22 @@ export function reveal(el: Element | null, delay = 0) {
   observer.observe(el);
 }
 
-function HostLine({ label, host, href, live }: { label: string; host: string; href?: string; live?: boolean }) {
-  const body = (
-    <>
+function HostLine({ label, host, live }: { label: string; host: string; live?: boolean }) {
+  return (
+    <div className="flex min-w-0 items-start gap-3 py-2">
       <span className={cn("mt-1.5 size-1.5 shrink-0", live ? "bg-primary live" : "bg-success")} aria-hidden />
       <span className="w-24 shrink-0 pt-px text-xs text-muted-foreground">{label}</span>
       <span className="min-w-0 font-mono text-sm wrap-anywhere text-foreground">{host}</span>
-    </>
-  );
-  if (!href) return <div className="flex min-w-0 items-start gap-3 py-2">{body}</div>;
-  return (
-    <a href={href} className="-mx-2 flex min-w-0 items-start gap-3 px-2 py-2 outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
-      {body}
-    </a>
+    </div>
   );
 }
 
-/** Production and dev hostnames under the illustrative scene. A dev host with a real domain is a link. */
+/** Production and dev hostnames under the illustrative scene. */
 export function HeroHosts({ production, dev }: { production: string; dev: string }) {
-  const href = dev.split(".").length > 2 ? `https://${dev}` : undefined;
   return (
-    <div>
-      <div className="divide-y">
-        <HostLine label="production" host={production} />
-        <HostLine label="dev" host={dev} href={href} live />
-      </div>
+    <div className="divide-y">
+      <HostLine label="production" host={production} />
+      <HostLine label="dev" host={dev} live />
     </div>
   );
 }
