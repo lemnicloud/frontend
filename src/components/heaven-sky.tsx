@@ -178,16 +178,17 @@ function seaLobes(row: SeaRow, w: number, h: number, u: number): Lobe[] {
   const mean = row.width * u;
   let x = -mean * (0.3 + rand() * 0.4);
   while (x < w + mean * 0.2) {
-    // A mass: narrow or wide, on its own baseline.
+    // A mass: narrow or wide, on a baseline that wanders a little.
     const mw = mean * (0.5 + rand() * 1.15);
-    const foot = floor + (rand() - 0.5) * 0.09 * u;
+    const foot = floor + (rand() - 0.5) * 0.04 * u;
     const n = Math.max(2, Math.round(mw / (mean * 0.3)) + Math.floor(rand() * 3) - 1);
     let biggest: Lobe | null = null;
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n;
-      const r = (mw / n) * (0.55 + rand() * 0.5) * (0.8 + 0.6 * Math.sin(Math.PI * t));
+      // Big enough that neighbouring lobes always touch, so the silhouette never breaks.
+      const r = (mw / n) * (0.75 + rand() * 0.4) * (0.85 + 0.55 * Math.sin(Math.PI * t));
       const cx = x + mw * t + (rand() - 0.5) * (mw / n) * 0.35;
-      const cy = foot - r * (0.15 + rand() * 0.5);
+      const cy = foot - r * (0.1 + rand() * 0.4);
       const lobe: Lobe = [cx, cy, r];
       lobes.push(lobe);
       if (!biggest || r > biggest[2]) biggest = lobe;
@@ -198,20 +199,26 @@ function seaLobes(row: SeaRow, w: number, h: number, u: number): Lobe[] {
       for (let j = 0; j < k; j++) {
         const a = -Math.PI / 2 + (rand() - 0.5) * 1.6;
         const [bx, by, br] = biggest;
-        lobes.push([bx + Math.cos(a) * br * 0.78, by + Math.sin(a) * br * 0.78, br * (0.28 + rand() * 0.18)]);
+        // Set well into the lobe, so the bump grows out of it rather than floating off it.
+        lobes.push([bx + Math.cos(a) * br * 0.7, by + Math.sin(a) * br * 0.7, br * (0.32 + rand() * 0.16)]);
       }
     }
-    // Overlap the next mass by a varied amount.
-    x += mw * (0.5 + rand() * 0.45);
+    // Overlap the next mass by a varied amount (always some, so there are no gaps).
+    x += mw * (0.5 + rand() * 0.35);
   }
   return lobes;
 }
 
-/** One row of the sea as pixel runs: body, and a gentle shade under each lobe. */
-function seaRow(row: SeaRow, w: number, h: number, u: number, scale: number) {
+/**
+ * One row of the sea as pixel runs: a solid band across the full width from the row's ground
+ * line to the bottom of the hero, with the lobes billowing up out of it, so the row is one
+ * unbroken silhouette. Shade is a band along the undersides that overhang open sky in the
+ * notches between puffs; the front row has none, so it fills solidly to the bottom.
+ */
+function seaRow(row: SeaRow, front: boolean, w: number, h: number, u: number, scale: number) {
   const px = Math.max(2, Math.round(row.px * scale));
   const lobes = seaLobes(row, w, h, u);
-  const floor = h - row.base * u;
+  const ground = h - row.base * u - 0.05 * u;
   const cols = Math.ceil(w / px);
   const top = Math.max(0, Math.floor(Math.min(...lobes.map(([, cy, r]) => cy - r)) / px));
   const rows = Math.ceil(h / px);
@@ -230,11 +237,12 @@ function seaRow(row: SeaRow, w: number, h: number, u: number, scale: number) {
       if (i < cols) {
         const x = (i + 0.5) * px;
         const here = byCol[i];
-        if (y >= floor || here.some((l) => inCircle(x, y, l))) {
-          // Shade: a band along the lower edge of each lobe, where it overlaps what's below, so
-          // the billows read as seams (never as closed rings), stopping short of the row's floor
-          // so no stubs show where lobes sink into it.
-          const seam = y < floor - 4 * px && here.some((l) => y > l[1] && inCircle(x, y, l) && !inCircle(x, y + 2.5 * px, l));
+        if (y >= ground || here.some((l) => inCircle(x, y, l))) {
+          // Shade only the true undersides: the lower edge of the silhouette where it overhangs
+          // open sky in the notches between puffs. Edges buried inside other puffs stay plain,
+          // so there are no stray arcs or specks.
+          const below = y + 2.5 * px;
+          const seam = !front && below < ground && here.some((l) => y > l[1] && inCircle(x, y, l)) && !here.some((l) => inCircle(x, below, l));
           tone = seam ? "s" : "b";
         }
       }
@@ -253,7 +261,7 @@ function CloudSea({ width, height, scale }: { width: number; height: number; sca
   useEffect(() => {
     if (!width || !height) return;
     const u = Math.min(height, width * 0.75);
-    setRows(SEA.map((r) => seaRow(r, width, height, u, scale)));
+    setRows(SEA.map((r, k) => seaRow(r, k === SEA.length - 1, width, height, u, scale)));
   }, [width, height, scale]);
   return (
     <>
