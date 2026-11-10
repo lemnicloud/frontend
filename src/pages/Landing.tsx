@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Activity, ArrowRight, Cloud, Copy, Database, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, Lock, Moon, Network, Package, Rocket, Route, ScrollText, Sun, Workflow } from "lucide-react";
-import { Logo } from "@/components/logo";
+import { Logo, pixelRuns } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
 import { PeekingHouse, PixelMascot, PixelPuff, poseHeight, type Pose } from "@/components/pixel-scene";
@@ -127,6 +127,101 @@ const storageKinds = {
 } as const;
 type StorageKind = keyof typeof storageKinds;
 
+// The volume beside the slider, in pixels: a drive, or a bucket with S3. "O" is the outline, "t"
+// the drive's lid and "i" the inside, which fills from the bottom with the data stored.
+const DRIVE = [
+  "......OOOOOOOO......",
+  "...OOOttttttttOOO...",
+  ".OOttttttttttttttOO.",
+  "OttttttttttttttttttO",
+  "OOOttttttttttttttOOO",
+  "OiiOOOttttttttOOOiiO",
+  "OiiiiiOOOOOOOOiiiiiO",
+  "OiiiiiiiiiiiiiiiiiiO",
+  "OiiiiiiiiiiiiiiiiiiO",
+  "OiiiiiiiiiiiiiiiiiiO",
+  "OiiiiiiiiiiiiiiiiiiO",
+  "OiiiiiiiiiiiiiiiiiiO",
+  "OiiiiiiiiiiiiiiiiiiO",
+  "OiiiiiiiiiiiiiiiiiiO",
+  "OiiiiiiiiiiiiiiiiiiO",
+  "OiiiiiiiiiiiiiiiiiiO",
+  ".OOiiiiiiiiiiiiiiOO.",
+  "...OOOiiiiiiiiOOO...",
+  "......OOOOOOOO......",
+];
+const BUCKET = [
+  "OOOOOOOOOOOOOOOOOOOO",
+  "OttttttttttttttttttO",
+  "OOOOOOOOOOOOOOOOOOOO",
+  ".OiiiiiiiiiiiiiiiiO.",
+  ".OiiiiiiiiiiiiiiiiO.",
+  "..OiiiiiiiiiiiiiiO..",
+  "..OiiiiiiiiiiiiiiO..",
+  "..OiiiiiiiiiiiiiiO..",
+  "...OiiiiiiiiiiiiO...",
+  "...OiiiiiiiiiiiiO...",
+  "...OiiiiiiiiiiiiO...",
+  "....OiiiiiiiiiiO....",
+  "....OiiiiiiiiiiO....",
+  "....OiiiiiiiiiiO....",
+  ".....OiiiiiiiiO.....",
+  ".....OOOOOOOOOO.....",
+];
+// Screen pixels per art pixel, the mascot's too.
+const VOLUME_PX = 4;
+
+function VolumeIllustration({ kind, stop }: { kind: StorageKind; stop: number }) {
+  const clip = `volume-inside-${useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
+  const rows = kind === "s3" ? BUCKET : DRIVE;
+  const w = rows[0].length;
+  const top = rows.findIndex((r) => r.includes("i"));
+  const bottom = rows.length - 1 - [...rows].reverse().findIndex((r) => r.includes("i"));
+  const depth = bottom - top + 1;
+  // At least a row, so the smallest volume still shows.
+  const filled = Math.max(1, Math.ceil(((stop + 1) / storedStops.length) * depth));
+  const level = { transform: `translateY(${depth - filled}px)` };
+  return (
+    <div className="flex items-end gap-3" aria-hidden>
+      <svg viewBox={`0 0 ${w} ${rows.length}`} width={w * VOLUME_PX} height={rows.length * VOLUME_PX} shapeRendering="crispEdges">
+        <defs>
+          <clipPath id={clip}>
+            {pixelRuns(rows, { i: "i" }).map((r) => <rect key={r.key} x={r.x} y={r.y} width={r.w} height="1" />)}
+          </clipPath>
+        </defs>
+        {pixelRuns(rows, { i: "var(--muted)", t: "color-mix(in oklab, var(--primary) 25%, var(--card))" }).map((r) => <rect key={r.key} x={r.x} y={r.y} width={r.w} height="1" fill={r.fill} />)}
+        <g clipPath={`url(#${clip})`}>
+          <rect className="volume-fill" x="0" y={top} width={w} height={depth} fill="var(--brand-turquoise)" fillOpacity="0.6" style={level} />
+          <rect className="volume-fill" x="0" y={top} width={w} height="1" fill="var(--brand-turquoise)" style={level} />
+        </g>
+        {pixelRuns(rows, { O: "#7a62d6" }).map((r) => <rect key={r.key} x={r.x} y={r.y} width={r.w} height="1" fill={r.fill} />)}
+      </svg>
+      <PixelMascot pose="plain" horns className="w-auto" style={{ height: poseHeight("plain", false, true) * VOLUME_PX }} />
+    </div>
+  );
+}
+
+/** The volume being priced: its name, that it's encrypted, and the drive (or bucket) filling up,
+    with the mascot beside it. */
+function VolumePreview({ kind, stop }: { kind: StorageKind; stop: number }) {
+  return (
+    <div className="min-w-0 border bg-card">
+      <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
+        <p className="min-w-0 text-xs text-muted-foreground">
+          <span className="font-mono text-sm font-medium text-foreground">pgdata</span> · Persistent volume{kind === "s3" ? " + S3" : ""}
+        </p>
+        <span className="inline-flex shrink-0 items-center gap-1 border border-brand-turquoise/35 px-1.5 py-0.5 font-mono text-[11px] text-brand-turquoise">
+          <Lock className="size-3" aria-hidden="true" />
+          Encrypted
+        </span>
+      </div>
+      <div className="flex h-52 items-end justify-center pb-8">
+        <VolumeIllustration kind={kind} stop={stop} />
+      </div>
+    </div>
+  );
+}
+
 /** The landing's volume price as a slider over the data stored, with a switch between disk and S3.
     Rates are storage.disk_per_mb_hour and storage.s3_per_mb_hour, in billionths of a dollar. With
     one price for both, there's nothing to switch. */
@@ -141,82 +236,85 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
   const progress = (stop / (storedStops.length - 1)) * 100;
 
   return (
-    <div className="max-w-2xl">
-      <h3 className="text-xl">Volumes</h3>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Persistent volume backed by ZFS and encrypted at rest. Keep your data across deploys and restarts, and pay only for the bytes stored.
-      </p>
+    <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-16">
+      <div className="min-w-0 max-w-2xl">
+        <h3 className="text-xl">Volumes</h3>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          Persistent volume backed by ZFS and encrypted at rest. Keep your data across deploys and restarts, and pay only for the bytes stored.
+        </p>
 
-      {priced && (
-        <div role="radiogroup" aria-label="Storage type" className="mt-6 inline-grid grid-cols-2 border">
-          {(Object.keys(storageKinds) as StorageKind[]).map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="radio"
-              aria-checked={kind === k}
-              onClick={() => setChosen(k)}
-              onKeyDown={(e) => {
-                if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
-                  e.preventDefault();
-                  const next = k === "disk" ? "s3" : "disk";
-                  setChosen(next);
-                  e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-kind="${next}"]`)?.focus();
-                }
-              }}
-              tabIndex={kind === k ? 0 : -1}
-              data-kind={k}
-              className={cn(
-                "volume-kind flex h-8 min-w-20 items-center justify-center px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                kind !== k && "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {storageKinds[k].label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <label htmlFor="volume-stored" className="mt-8 block text-sm text-muted-foreground">
-        Data stored
-      </label>
-      <input
-        id="volume-stored"
-        type="range"
-        min={0}
-        max={storedStops.length - 1}
-        step={1}
-        value={stop}
-        onChange={(e) => setStop(Number(e.target.value))}
-        aria-valuetext={formatSize(stored)}
-        className="mt-3 h-1.5 w-full cursor-pointer appearance-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-background [&::-moz-range-thumb]:bg-foreground [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-background [&::-webkit-slider-thumb]:bg-foreground"
-        style={{
-          background: `linear-gradient(var(--ember), var(--ember)) 0 / ${progress}% 100% no-repeat, var(--muted)`,
-        }}
-      />
-      <div className="relative mt-2 h-4 font-mono text-[11px] text-muted-foreground" aria-hidden>
-        {storedTicks.map((i) => {
-          const at = (i / (storedStops.length - 1)) * 100;
-          return (
-            <span key={i} className="absolute -translate-x-1/2 first:translate-x-0 last:-translate-x-full" style={{ left: `${at}%` }}>
-              {zfsSize(storedStops[i])}
-            </span>
-          );
-        })}
-      </div>
-
-      {/* The estimate, in one line: what's stored, then what it costs. */}
-      <p className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t pt-4 font-mono text-sm text-muted-foreground" aria-live="polite">
-        <span><span className="text-foreground">{formatSize(stored)}</span> stored</span>
-        {perMBHour > 0 ? (
-          <>
-            <span><span className="text-lg font-medium text-foreground">${formatCredits(hourly * 24 * 30)}</span>/month</span>
-            <span>${formatCreditsTrimmed(hourly)}/hour</span>
-          </>
-        ) : (
-          <span className="text-lg font-medium text-foreground">Free</span>
+        {priced && (
+          <div role="radiogroup" aria-label="Storage type" className="mt-6 inline-grid grid-cols-2 border">
+            {(Object.keys(storageKinds) as StorageKind[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={kind === k}
+                onClick={() => setChosen(k)}
+                onKeyDown={(e) => {
+                  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+                    e.preventDefault();
+                    const next = k === "disk" ? "s3" : "disk";
+                    setChosen(next);
+                    e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-kind="${next}"]`)?.focus();
+                  }
+                }}
+                tabIndex={kind === k ? 0 : -1}
+                data-kind={k}
+                className={cn(
+                  "volume-kind flex h-8 min-w-20 items-center justify-center px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                  kind !== k && "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {storageKinds[k].label}
+              </button>
+            ))}
+          </div>
         )}
-      </p>
+
+        <label htmlFor="volume-stored" className="mt-8 block text-sm text-muted-foreground">
+          Data stored
+        </label>
+        <input
+          id="volume-stored"
+          type="range"
+          min={0}
+          max={storedStops.length - 1}
+          step={1}
+          value={stop}
+          onChange={(e) => setStop(Number(e.target.value))}
+          aria-valuetext={formatSize(stored)}
+          className="mt-3 h-1.5 w-full cursor-pointer appearance-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-background [&::-moz-range-thumb]:bg-foreground [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-background [&::-webkit-slider-thumb]:bg-foreground"
+          style={{
+            background: `linear-gradient(var(--ember), var(--ember)) 0 / ${progress}% 100% no-repeat, var(--muted)`,
+          }}
+        />
+        <div className="relative mt-2 h-4 font-mono text-[11px] text-muted-foreground" aria-hidden>
+          {storedTicks.map((i) => {
+            const at = (i / (storedStops.length - 1)) * 100;
+            return (
+              <span key={i} className="absolute -translate-x-1/2 first:translate-x-0 last:-translate-x-full" style={{ left: `${at}%` }}>
+                {zfsSize(storedStops[i])}
+              </span>
+            );
+          })}
+        </div>
+
+        {/* The estimate, in one line: what's stored, then what it costs. */}
+        <p className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t pt-4 font-mono text-sm text-muted-foreground" aria-live="polite">
+          <span><span className="text-foreground">{formatSize(stored)}</span> stored</span>
+          {perMBHour > 0 ? (
+            <>
+              <span><span className="text-lg font-medium text-foreground">${formatCredits(hourly * 24 * 30)}</span>/month</span>
+              <span>${formatCreditsTrimmed(hourly)}/hour</span>
+            </>
+          ) : (
+            <span className="text-lg font-medium text-foreground">Free</span>
+          )}
+        </p>
+      </div>
+      <VolumePreview kind={kind} stop={stop} />
     </div>
   );
 }
