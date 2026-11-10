@@ -133,7 +133,7 @@ export function NewServicePage() {
     if (!selectedRuntime || selectedRuntime.application) return;
     setSourceFilename(selectedRuntime.example_source_filename ?? "");
     setSourceCode(selectedRuntime.example_source_code ?? "");
-    setBuildScript(selectedRuntime.example_build_script_prefill ?? "");
+    setBuildScript(selectedRuntime.example_build_script_prefill ? selectedRuntime.example_build_script ?? "" : "");
     editorTouched.current = false;
     if (!selectedRuntime.example_source_filename || !selectedRuntime.example_source_code) {
       setSourceMode("repository");
