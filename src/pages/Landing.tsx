@@ -183,8 +183,8 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
                 tabIndex={kind === k ? 0 : -1}
                 data-kind={k}
                 className={cn(
-                  "flex h-8 min-w-20 items-center justify-center gap-1.5 px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                  kind === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                  "volume-kind flex h-8 min-w-20 items-center justify-center gap-1.5 px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                  kind !== k && "text-muted-foreground hover:text-foreground",
                 )}
               >
                 {storageKinds[k].label}
@@ -226,19 +226,19 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
         <div className="mt-8 flex flex-wrap items-baseline gap-x-3 gap-y-1">
           {perMBHour > 0 ? (
             <>
-              <span className="text-4xl font-semibold tracking-tight">
+              <span className="font-mono text-4xl font-medium tracking-tight">
                 ${formatCredits(hourly * 24 * 30)}
-                <span className="text-base font-normal text-muted-foreground">/month</span>
+                <span className="ml-1 font-sans text-base font-normal tracking-normal text-muted-foreground">/month</span>
               </span>
-              <span className="text-sm text-muted-foreground">${formatCreditsTrimmed(hourly)}/hour</span>
+              <span className="font-mono text-sm text-muted-foreground">${formatCreditsTrimmed(hourly)}/hour</span>
             </>
           ) : (
-            <span className="text-4xl font-semibold tracking-tight">Free</span>
+            <span className="font-mono text-4xl font-medium tracking-tight">Free</span>
           )}
         </div>
       </div>
 
-      <div className="min-w-0 border bg-card">
+      <div className="forge-card relative min-w-0 border bg-card">
         <div className="flex items-center justify-between gap-4 border-b px-5 py-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <IconTile icon={shown.icon} />
@@ -247,7 +247,7 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
               <p className="mt-0.5 text-xs text-muted-foreground">{shown.caption}</p>
             </div>
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 border border-primary/20 bg-primary/5 px-2 py-1 text-xs text-primary"><Lock className="size-3" aria-hidden="true" />Encrypted</span>
+          <span className="inline-flex shrink-0 items-center gap-1.5 border border-brand-turquoise/35 bg-brand-turquoise/5 px-2 py-1 font-mono text-xs text-brand-turquoise"><Lock className="size-3" aria-hidden="true" />Encrypted</span>
         </div>
 
         <VolumeMascot stop={stop} />
@@ -258,10 +258,10 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
             <p className="mt-3 break-words font-mono text-3xl tracking-tight">{formatSize(stored)}</p>
             <p className="mt-2 text-xs text-muted-foreground">Your files on ZFS</p>
           </div>
-          <ArrowRight className="size-5 justify-self-center text-primary max-sm:rotate-90" aria-hidden="true" />
-          <div className="min-w-0 border border-primary/20 bg-primary/5 p-5">
+          <ArrowRight className="size-5 justify-self-center text-[var(--ember)] max-sm:rotate-90" aria-hidden="true" />
+          <div className="volume-cost min-w-0 border p-5">
             <p className="text-xs text-muted-foreground">Monthly storage cost</p>
-            <p className="mt-3 break-words font-mono text-3xl tracking-tight text-primary">{perMBHour > 0 ? `$${formatCredits(hourly * 720)}` : "Free"}</p>
+            <p className="mt-3 break-words font-mono text-3xl tracking-tight">{perMBHour > 0 ? `$${formatCredits(hourly * 720)}` : "Free"}</p>
             <p className="mt-2 text-xs text-muted-foreground">Based on data stored</p>
           </div>
         </div>
