@@ -1,0 +1,15 @@
+# Landing fixture
+
+Production fills two markers in `landing.html` on each request: `<!-- angel-sizes -->` (tier
+cards and the volume block, `platform.RenderSizes`) and `<!-- angel-runtimes -->`
+(`platform.RenderRuntimes`), from the public tier groups and the storage prices in the backend's
+database (see `serveLanding` in `backend/main.go`). The Vite dev server has no backend, so its
+`landing-fixture` plugin (vite.config.ts) puts `sizes.html` and `runtimes.html` there instead.
+
+- `fixture.json`: production's tier groups, runtimes and storage rates, copied from the public
+  landing page.
+- `icons/`: copies of production's runtime icons. The plugin answers their `/api/files/...` paths
+  from here (a `/` in the path is `__` in the file name), so the markup keeps production's URLs.
+- `sizes.html`, `runtimes.html`: generated from it by the backend's own templates. Don't edit them.
+- `npm run landing-fixture` regenerates them (Go, and `../backend` checked out).
+- `LANDING_FIXTURE=0 npm run dev` leaves the markers empty, as before.

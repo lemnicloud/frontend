@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { landingFixture } from "./dev/landing-fixture/plugin.mjs";
 
 // The dev server's base is /app/, which is the console. Serve the public page at /.
 function landingAtRoot() {
@@ -18,7 +19,7 @@ function landingAtRoot() {
 
 export default defineConfig({
   base: "/app/",
-  plugins: [landingAtRoot(), react(), tailwindcss()],
+  plugins: [landingAtRoot(), landingFixture(), react(), tailwindcss()],
   resolve: { alias: { "@": "/src" } },
   build: {
     rollupOptions: {

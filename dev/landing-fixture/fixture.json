@@ -1,0 +1,182 @@
+{
+  "_comment": "Production's public tier groups, runtimes and storage prices, as https://angelcloud.lemniskett.moe/ showed them on 2026-11-10. The runtime icons are copies of production's uploads, in icons/; the dev server answers their /api/files/ paths from there.",
+  "disk_per_mb_hour": 60,
+  "s3_per_mb_hour": 100,
+  "models": [
+    {
+      "id": "x",
+      "name": "X",
+      "description": "General purpose x86_64-based cell.",
+      "pool": "",
+      "tiers": [
+        {
+          "id": "xp2",
+          "name": "xp2",
+          "cpu": 0.25,
+          "memory_mb": 256,
+          "tmpfs_mb": 0,
+          "disk_read_mbps": 75,
+          "disk_write_mbps": 50,
+          "net_up_mbps": 25,
+          "net_down_mbps": 50,
+          "credits_per_hour": 1000000
+        },
+        {
+          "id": "x1",
+          "name": "x1",
+          "cpu": 0.5,
+          "memory_mb": 512,
+          "tmpfs_mb": 0,
+          "disk_read_mbps": 100,
+          "disk_write_mbps": 75,
+          "net_up_mbps": 50,
+          "net_down_mbps": 75,
+          "credits_per_hour": 2000000
+        },
+        {
+          "id": "x2",
+          "name": "x2",
+          "cpu": 0.5,
+          "memory_mb": 1024,
+          "tmpfs_mb": 0,
+          "disk_read_mbps": 200,
+          "disk_write_mbps": 150,
+          "net_up_mbps": 75,
+          "net_down_mbps": 150,
+          "credits_per_hour": 4000000
+        },
+        {
+          "id": "x4",
+          "name": "x4",
+          "cpu": 1,
+          "memory_mb": 2048,
+          "tmpfs_mb": 0,
+          "disk_read_mbps": 400,
+          "disk_write_mbps": 250,
+          "net_up_mbps": 100,
+          "net_down_mbps": 200,
+          "credits_per_hour": 8000000
+        }
+      ],
+      "runtimes": [
+        {
+          "id": "rt1",
+          "name": "Go",
+          "description": "An open source programming language that makes it simple to build secure, scalable systems.",
+          "icon": "/api/files/pbc_2621610410/hr6x6sflxjrrlzt/go_logo_blue_vxyc51jrwz.svg.webp",
+          "application": false,
+          "private": false,
+          "example_entrypoint": ""
+        },
+        {
+          "id": "rt2",
+          "name": "Python",
+          "description": "Programming language that lets you work quickly and integrate systems more effectively",
+          "icon": "/api/files/pbc_2621610410/v47gi6tuwbbphu3/python_logo_notext_smjlrvcj00.svg.webp",
+          "application": false,
+          "private": false,
+          "example_entrypoint": ""
+        },
+        {
+          "id": "rt3",
+          "name": "Bun",
+          "description": "All-in-one toolkit for JavaScript and TypeScript apps.",
+          "icon": "/api/files/pbc_2621610410/plnfj6e0lwf4pr3/bun_f3r1tb3jf9.png",
+          "application": false,
+          "private": false,
+          "example_entrypoint": ""
+        },
+        {
+          "id": "rt4",
+          "name": "None",
+          "description": "Minimal FreeBSD environment without any runtime, deploy statically-linked binaries.",
+          "icon": "",
+          "application": false,
+          "private": false,
+          "example_entrypoint": ""
+        },
+        {
+          "id": "rt5",
+          "name": "Pocket ID",
+          "description": "User-friendly OpenID Connect Certified™ and OAuth 2.0 provider that lets users sign in to your applications with passkeys.",
+          "icon": "/api/files/pbc_2621610410/i2cz0uerg42v2cd/197418917_l5wn5if100.png",
+          "application": true,
+          "private": false,
+          "example_entrypoint": ""
+        },
+        {
+          "id": "rt6",
+          "name": "PocketBase",
+          "description": "Open Source backend in 1 file",
+          "icon": "/api/files/pbc_2621610410/r48ysnntfe4zd1s/logo_qu0ta6el0h.svg",
+          "application": true,
+          "private": false,
+          "example_entrypoint": ""
+        },
+        {
+          "id": "rt7",
+          "name": "PostgreSQL",
+          "description": "A powerful, open-source object-relational database management system.",
+          "icon": "/api/files/pbc_2621610410/y0bvvzek6nkrzw6/postgresql_v2l7itujm2.webp",
+          "application": true,
+          "private": false,
+          "example_entrypoint": ""
+        },
+        {
+          "id": "rt8",
+          "name": "Vaultwarden",
+          "description": "Unofficial Bitwarden compatible server written in Rust",
+          "icon": "/api/files/pbc_2621610410/67fncdnvi2fl7se/vaultwarden_dga9nx553p.webp",
+          "application": true,
+          "private": false,
+          "example_entrypoint": ""
+        }
+      ]
+    },
+    {
+      "id": "xd",
+      "name": "XD",
+      "description": "High disk throughput x86_64-based cell.",
+      "pool": "",
+      "tiers": [
+        {
+          "id": "xd1",
+          "name": "xd1",
+          "cpu": 0.5,
+          "memory_mb": 512,
+          "tmpfs_mb": 0,
+          "disk_read_mbps": 400,
+          "disk_write_mbps": 250,
+          "net_up_mbps": 50,
+          "net_down_mbps": 100,
+          "credits_per_hour": 3750000
+        },
+        {
+          "id": "xd2",
+          "name": "xd2",
+          "cpu": 0.5,
+          "memory_mb": 1024,
+          "tmpfs_mb": 0,
+          "disk_read_mbps": 700,
+          "disk_write_mbps": 400,
+          "net_up_mbps": 75,
+          "net_down_mbps": 150,
+          "credits_per_hour": 7500000
+        },
+        {
+          "id": "xd4",
+          "name": "xd4",
+          "cpu": 1,
+          "memory_mb": 2048,
+          "tmpfs_mb": 0,
+          "disk_read_mbps": 1000,
+          "disk_write_mbps": 600,
+          "net_up_mbps": 100,
+          "net_down_mbps": 200,
+          "credits_per_hour": 11250000
+        }
+      ],
+      "runtimes": []
+    }
+  ]
+}
