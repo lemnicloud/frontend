@@ -129,7 +129,7 @@ function CreditsSection({ user }: { user: Account }) {
     <section className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
       <div>
         <h2 className="font-medium">Credits</h2>
-        <p className="mt-1 text-sm text-muted-foreground">A gift card adds credit to your personal namespace.</p>
+        <p className="mt-1 text-sm text-muted-foreground">A redeem code adds credit to your personal namespace.</p>
       </div>
       <Card>
         <CardContent>
@@ -143,7 +143,7 @@ function CreditsSection({ user }: { user: Account }) {
               }}
             >
               <div className="grid gap-1.5">
-                <Label htmlFor="redeem-code">Gift card</Label>
+                <Label htmlFor="redeem-code">Redeem code</Label>
                 <Input id="redeem-code" value={code} onChange={(e) => setCode(e.target.value)} maxLength={32} autoComplete="off" className="font-mono sm:max-w-xs" placeholder="WELCOME" />
               </div>
               <div>
@@ -154,9 +154,9 @@ function CreditsSection({ user }: { user: Account }) {
               </div>
             </form>
           ) : user.pending_code ? (
-            <p className="text-sm text-muted-foreground">The gift card {user.pending_code} is applied when you confirm your email.</p>
+            <p className="text-sm text-muted-foreground">The redeem code {user.pending_code} is applied when you confirm your email.</p>
           ) : (
-            <p className="text-sm text-muted-foreground">You can add a gift card after you confirm your email.</p>
+            <p className="text-sm text-muted-foreground">You can add a redeem code after you confirm your email.</p>
           )}
         </CardContent>
       </Card>

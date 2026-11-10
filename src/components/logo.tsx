@@ -48,10 +48,12 @@ export function pixelRuns(map: string[], colors: Record<string, string>, top = 0
   return runs;
 }
 
-export function Logo({ className = "size-6" }: { className?: string }) {
+/** halo={false} draws the cloud alone, without the halo rows (the console login uses it). */
+export function Logo({ className = "size-6", halo = true }: { className?: string; halo?: boolean }) {
+  const top = halo ? 0 : 4;
   return (
-    <svg viewBox="0 0 20 13" className={className} shapeRendering="crispEdges" aria-hidden="true">
-      {pixelRuns(MARK, MARK_COLORS).map((r) => <rect key={r.key} x={r.x} y={r.y} width={r.w} height="1" fill={r.fill} />)}
+    <svg viewBox={`0 ${top} 20 ${13 - top}`} className={className} shapeRendering="crispEdges" aria-hidden="true">
+      {pixelRuns(halo ? MARK : MARK.slice(top), MARK_COLORS, top).map((r) => <rect key={r.key} x={r.x} y={r.y} width={r.w} height="1" fill={r.fill} />)}
     </svg>
   );
 }
