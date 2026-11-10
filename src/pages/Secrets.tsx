@@ -19,10 +19,10 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 
-const kinds: Record<SecretKind, { label: string; icon: LucideIcon; blurb: string; tone: string }> = {
-  git_https: { label: "Git over HTTPS", icon: GitBranch, blurb: "A username and a password or access token, for private repositories.", tone: "bg-primary/10 text-primary" },
-  git_ssh: { label: "Git over SSH", icon: Terminal, blurb: "A key pair. Generate one here, or bring your own.", tone: "bg-brand-turquoise/15 text-brand-turquoise" },
-  s3: { label: "S3", icon: Cloud, blurb: "An access key for apps and tools to reach your volumes.", tone: "bg-muted text-foreground" },
+const kinds: Record<SecretKind, { label: string; icon: LucideIcon; blurb: string }> = {
+  git_https: { label: "Git over HTTPS", icon: GitBranch, blurb: "A username and a password or access token, for private repositories." },
+  git_ssh: { label: "Git over SSH", icon: Terminal, blurb: "A key pair. Generate one here, or bring your own." },
+  s3: { label: "S3", icon: Cloud, blurb: "An access key for apps and tools to reach your volumes." },
 };
 const kindOrder: SecretKind[] = ["git_https", "git_ssh", "s3"];
 
@@ -127,7 +127,7 @@ export function SecretsPage() {
 
 function KindTile({ kind, className }: { kind: SecretKind; className?: string }) {
   const Icon = kinds[kind].icon;
-  return <span className={cn("flex size-9 shrink-0 items-center justify-center", kinds[kind].tone, className)} aria-hidden="true"><Icon className="size-4" /></span>;
+  return <span className={cn("pixel-corners brand-gradient flex size-9 shrink-0 items-center justify-center text-white", className)} aria-hidden="true"><Icon className="size-4" /></span>;
 }
 
 /** One secret: its name, what stays visible, when it was added, and its actions. */
