@@ -1,4 +1,4 @@
-// The landing hero's sky: three cloud banks rising from the bottom, clouds drifting across, and a
+// The sky behind the landing hero and the login page: three cloud banks rising from the bottom, clouds drifting across, and a
 // few sparkles. Colors mix the primary into the page background, so
 // it fits light and dark. Drawn on a 1440 by 800 canvas, anchored to the bottom and cropped at the
 // sides. With reduced motion nothing moves.

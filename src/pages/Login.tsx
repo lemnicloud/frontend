@@ -4,6 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, GitBranch, KeyRound, Loader2, ShieldCheck } from "lucide-react";
 import { pb } from "@/lib/pb";
 import { toSlug } from "@/lib/format";
+import { CloudSky } from "@/components/cloud-sky";
 import { Logo } from "@/components/logo";
 import { PixelScene } from "@/components/pixel-scene";
 import { Button } from "@/components/ui/button";
@@ -74,8 +75,9 @@ export function Login() {
         <a href="/" className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="size-3.5" />Back to website</a>
       </header>
       <main className="grid flex-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <section className="relative hidden flex-col justify-between gap-12 border-r bg-primary/5 px-10 py-12 lg:flex xl:px-16">
-          <div className="my-auto flex w-full max-w-xl flex-col gap-10 self-center">
+        <section className="relative hidden flex-col justify-center overflow-hidden border-r px-10 py-12 lg:flex xl:px-16">
+          <CloudSky />
+          <div className="relative z-10 flex w-full max-w-xl flex-col gap-10 self-center">
             <div><h1 className="text-5xl font-medium leading-[1.06] tracking-tight xl:text-6xl"><span className="freebsd-wordmark">FreeBSD</span> platform<br /><span className="text-primary">for your apps.</span></h1><p className="mt-5 max-w-md text-lg leading-relaxed text-muted-foreground">Apps, workers, and databases. One console to deploy your code and keep it running.</p></div>
             <div className="border bg-background p-5">
               <div className="mb-4 flex items-center justify-between gap-3 border-b pb-3"><span className="font-mono text-xs">your-project</span><span className="text-xs text-muted-foreground">Deployment example</span></div>
@@ -83,9 +85,8 @@ export function Login() {
             </div>
             <ul className="grid gap-4">{points.map(({ icon: Icon, text }) => <li key={text} className="flex items-center gap-3 text-sm text-muted-foreground"><Icon className="size-4 shrink-0 text-primary" />{text}</li>)}</ul>
           </div>
-          <p className="text-xs text-muted-foreground">FreeBSD jails underneath. Your workflow on top.</p>
         </section>
-        <section className="flex min-w-0 flex-col items-center justify-center px-5 py-12 sm:px-8">
+        <section className="flex min-w-0 flex-col items-center justify-center bg-background px-5 py-12 sm:px-8">
           <div className="w-full max-w-sm">
             <div className="mb-8 flex border bg-muted/30 p-1" aria-label="Account access">
               <button type="button" aria-pressed={mode === "login"} disabled={busy} className={`flex-1 px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${mode === "login" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`} onClick={() => switchMode("login")}>Sign in</button>

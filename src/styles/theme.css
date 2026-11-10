@@ -434,7 +434,7 @@ html {
   .pixel-fade { transition: fill 360ms steps(3, end); }
 }
 
-/* The landing hero's sky (components/cloud-sky.tsx): clouds drift across, the banks sway, the
+/* The sky behind the landing hero and the login page (components/cloud-sky.tsx): clouds drift across, the banks sway, the
    halo bobs and sparkles twinkle. Without motion it all holds still. */
 @keyframes sky-drift {
   from { transform: translateX(calc(-360px - var(--x))); }
