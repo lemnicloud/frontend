@@ -327,6 +327,37 @@ export function AscendBeam() {
   );
 }
 
+/** The top of the closing card, where the underworld's red fades into heaven's sky. It fades away
+    as the card comes up the screen, gone once the card is up under the header, so the card is all
+    heaven. It is a fade of color with the scroll, not motion, so it is the same with reduced motion. */
+export function AscendSeam() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    const section = el?.parentElement;
+    if (!el || !section) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const header = document.querySelector("header")?.getBoundingClientRect().bottom ?? 56;
+      const left = Math.min(1, Math.max(0, (section.getBoundingClientRect().top - header) / (window.innerHeight * 0.45)));
+      el.style.setProperty("--seam", left.toFixed(3));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return <div ref={ref} className="ascend-seam pointer-events-none absolute inset-x-0 top-0" aria-hidden="true" />;
+}
+
 /** A bank of pixel clouds, for the bottom of the closing card, filled with the page background. */
 export function CloudBank({ className }: { className?: string }) {
   // 640 by 20 pixels, shown like the horizon (sized by height, sides cropped).
@@ -385,10 +416,11 @@ function realmAt(y: number): Realm {
   return "heaven";
 }
 
-/** Whether a height on the screen is over the dark part of the page: the underworld and the ember at the top of the closing card. */
+/** Whether a height on the screen is over the underworld: from the horizon down to the closing card, which is heaven again.
+    The underworld ends a little early (40px), so the header is heaven's again as the card comes up under it. */
 function darkAt(y: number) {
   const horizon = document.getElementById("horizon-line")?.getBoundingClientRect().top ?? Infinity;
-  const end = document.querySelector("#ascend .ascend-ember")?.getBoundingClientRect().bottom ?? -Infinity;
+  const end = (document.getElementById("ascend")?.getBoundingClientRect().top ?? -Infinity) - 40;
   return y >= horizon && y < end;
 }
 

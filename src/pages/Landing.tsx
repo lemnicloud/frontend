@@ -7,7 +7,7 @@ import { useTheme } from "next-themes";
 import { PeekingHouse, PixelMascot, PixelPuff, poseHeight, type Pose } from "@/components/pixel-scene";
 import { LiveMonitoring } from "@/components/live-monitoring";
 import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
-import { AscendBeam, CloudBank, Horizon, LavaFloor, SkyPuffs } from "@/components/descent";
+import { AscendBeam, AscendSeam, CloudBank, Horizon, LavaFloor, SkyPuffs } from "@/components/descent";
 import { formatCredits, formatCreditsTrimmed } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -588,10 +588,10 @@ export function LandingRest() {
 export function LandingClose() {
   return (
     <>
-      {/* As tall as the screen, like the hero: up out of the fire at the top, through dusk, into
-          the sky and the clouds above the footer. Light or dark below the ember like the hero. */}
+      {/* As tall as the screen, like the hero, and heaven again: the underworld's red fades into the
+          sky at the top (AscendSeam), and the sky runs down to the clouds above the footer. */}
       <section id="ascend" className="ascend-sky hop-on-link relative isolate flex min-h-[calc(100svh-3.5rem)] flex-col overflow-hidden">
-        <div className="ascend-ember pointer-events-none absolute inset-x-0 top-0 h-[clamp(96px,13%,220px)]" aria-hidden="true" />
+        <AscendSeam />
         <div className="flex flex-1 items-center">
           <div className="mx-auto grid w-full max-w-7xl items-center gap-6 px-6 pt-24 pb-[clamp(144px,11vw,208px)] sm:pt-20 md:grid-cols-[1.15fr_1fr] md:gap-10">
             <div className="min-w-0">

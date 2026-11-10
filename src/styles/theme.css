@@ -712,6 +712,16 @@ html {
 header.hell-vars {
   border-color: oklch(0.8 0.13 45 / 22%);
 }
+/* The header eases between heaven's colors and the underworld's, and its links with it. */
+header.sticky nav {
+  transition: color 500ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  header.sticky,
+  header.sticky nav {
+    transition: none;
+  }
+}
 
 /* Heaven: a bright sky over the hero, with light falling from above. A night sky in dark mode. */
 .heaven-sky {
@@ -1071,13 +1081,19 @@ header.hell-vars {
   color: var(--ember-hot);
 }
 
-/* The closing card: up from the fire, through the horizon's dusk colors in reverse, into the
-   hero's sky and the clouds. The dusk and sky colors are the theme's, so it is light or dark like
-   the hero; only the ember at the top is the same in both. */
+/* The closing card is heaven again: the hero's sky, from pink-lilac at the top down to the blue
+   over the clouds, light or dark with the theme. Over its top, the seam (AscendSeam) fades the
+   lava red of the underworld above into it, and fades away as the card comes up into view. The
+   seam is mixed in oklch, so red turns through rose into pink with no brown or orange between
+   (the plain gradient first, for browsers without it). */
 .ascend-sky {
-  background:
-    radial-gradient(ellipse 28% 40% at 72% 58%, oklch(0.85 0.12 182 / 0.14), transparent 70%),
-    linear-gradient(180deg, var(--lava-0) 0%, color-mix(in oklab, var(--lava-0), var(--dusk-5)) clamp(48px, 6%, 110px), var(--dusk-5) clamp(96px, 13%, 220px), var(--dusk-3) 28%, var(--dusk-2) 38%, var(--dusk-1) 52%, var(--sky-low) 68%, var(--heaven-mid) 84%, var(--heaven-top) 100%);
+  background: linear-gradient(180deg, var(--dusk-1) 0%, var(--sky-low) 30%, var(--heaven-mid) 60%, var(--heaven-top) 100%);
+}
+.ascend-seam {
+  height: clamp(96px, 12%, 240px);
+  background: linear-gradient(180deg, var(--lava-0), var(--dusk-1));
+  background: linear-gradient(in oklch 180deg, var(--lava-0), var(--dusk-1));
+  opacity: var(--seam, 1);
 }
 /* The mascot's climb (AscendBeam): --rise is how much is left, from 1 to 0. */
 .ascend-rise {
