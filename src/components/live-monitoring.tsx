@@ -191,28 +191,29 @@ function HaloGauge({ value }: { value: number }) {
   );
 }
 
-/** Pixel-column bars: each bucket is a stack of blocks, errors in ember on top. */
-function PixelBars({ base, top, colors }: { base: number[][]; top?: number[]; colors: string[] }) {
+/** Solid stacked bars, one per bucket with a small gap between them; errors in ember on top. */
+function StackedBars({ base, top, colors }: { base: number[][]; top?: number[]; colors: string[] }) {
   const totals = base[0].map((_, i) => base.reduce((a, s) => a + (s[i] ?? 0), 0));
-  const max = Math.max(4, ...totals);
-  const rows = 14;
-  const unit = max / rows;
+  const max = Math.max(4, ...totals) * 1.08;
+  const H = 56;
   const off = N - base[0].length;
   return (
-    <svg viewBox={`0 0 ${N * 4} ${rows * 4}`} preserveAspectRatio="none" className="block h-24 w-full" shapeRendering="crispEdges" aria-hidden>
+    <svg viewBox={`0 0 ${N * 4} ${H}`} preserveAspectRatio="none" className="block h-24 w-full" shapeRendering="crispEdges" aria-hidden>
       {base[0].map((_, i) => {
-        let y = rows;
-        const cells: ReactNode[] = [];
-        base.forEach((s, j) => {
-          let n = Math.round((s[i] ?? 0) / unit);
-          if (j === 0 && top) n = Math.max(0, n - Math.round((top[i] ?? 0) / unit));
-          for (let c = 0; c < n && y > 0; c++) { y--; cells.push(<rect key={`${j}-${c}`} x={(off + i) * 4 + 0.5} y={y * 4 + 0.5} width="3" height="3" fill={colors[j]} />); }
-        });
-        if (top) {
-          const n = Math.max(top[i] ? 1 : 0, Math.round((top[i] ?? 0) / unit));
-          for (let c = 0; c < n && y > 0; c++) { y--; cells.push(<rect key={`e-${c}`} x={(off + i) * 4 + 0.5} y={y * 4 + 0.5} width="3" height="3" fill="var(--mon-bad)" />); }
-        }
-        return <g key={i}>{cells}</g>;
+        const err = Math.min(top?.[i] ?? 0, base[0][i] ?? 0);
+        const parts = base.map((s, j) => ({ v: j === 0 ? (s[i] ?? 0) - err : (s[i] ?? 0), fill: colors[j] }));
+        if (top) parts.push({ v: err, fill: "var(--mon-bad)" });
+        let y = H;
+        return (
+          <g key={i}>
+            {parts.map((p, j) => {
+              if (p.v <= 0) return null;
+              const h = (p.v / max) * H;
+              y -= h;
+              return <rect key={j} x={(off + i) * 4 + 0.4} y={y} width="3.2" height={h} fill={p.fill} />;
+            })}
+          </g>
+        );
       })}
     </svg>
   );
@@ -402,13 +403,13 @@ export function LiveMonitoring() {
                   <span className={cn("inline-block", burst && !reduced && "mon-shake")}><PixelMascot pose={burst ? "devil" : "plain"} horns={burst} className="h-7 w-auto" /></span>
                 </div>
               </div>
-              <div className="mt-1"><PixelBars base={[s.req]} top={s.err} colors={["var(--mon-req)"]} /></div>
+              <div className="mt-1"><StackedBars base={[s.req]} top={s.err} colors={["var(--mon-req)"]} /></div>
               <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground tabular-nums">{axis.map((a, i) => <span key={i}>{a}</span>)}</div>
               <div className="mt-2 flex gap-3 font-mono text-[10px]"><span><span className="mr-1 inline-block size-2 bg-[var(--mon-req)] align-middle" />2xx–4xx</span><span><span className="mr-1 inline-block size-2 bg-[var(--mon-bad)] align-middle" />5xx</span></div>
             </div>
             <div className="min-w-0 border bg-background p-3" aria-hidden>
               <div className="flex h-7 items-center justify-between gap-2"><p className="text-xs font-medium">Log lines</p><p className="font-mono text-[10px] text-muted-foreground">by source · per {range.step < 60 ? `${range.step}s` : `${range.step / 60}m`}</p></div>
-              <div className="mt-1"><PixelBars base={[s.lHttp, s.lApp, s.lBuild]} colors={["var(--mon-ok)", "var(--mon-cpu)", "var(--mon-tx)"]} /></div>
+              <div className="mt-1"><StackedBars base={[s.lHttp, s.lApp, s.lBuild]} colors={["var(--mon-ok)", "var(--mon-cpu)", "var(--mon-tx)"]} /></div>
               <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground tabular-nums">{axis.map((a, i) => <span key={i}>{a}</span>)}</div>
               <div className="mt-2 flex gap-3 font-mono text-[10px]"><span><span className="mr-1 inline-block size-2 bg-[var(--mon-ok)] align-middle" />http</span><span><span className="mr-1 inline-block size-2 bg-[var(--mon-cpu)] align-middle" />app</span><span><span className="mr-1 inline-block size-2 bg-[var(--mon-tx)] align-middle" />build</span></div>
             </div>
