@@ -70,6 +70,7 @@ export function VolumesSection({ ns }: { ns: string }) {
   const info = usePlatformInfo();
   const s3 = useS3Credentials(nsId);
   const [creating, setCreating] = useState(false);
+  const noCredits = !!namespace.data && namespace.data.kind !== "system" && namespace.data.credits <= 0;
 
   return (
     <section className="flex flex-col gap-4">
@@ -78,6 +79,7 @@ export function VolumesSection({ ns }: { ns: string }) {
           <h2 className="flex items-center gap-2 text-base font-medium">Volumes {volumes.isSuccess && <span className="border px-1.5 py-0.5 font-mono text-xs text-muted-foreground">{volumes.data.length}</span>}</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             Persistent disks for databases, uploads, and application data.
+            {noCredits && " Add credits before creating a volume."}
           </p>
         </div>
         {nsId && (
@@ -87,7 +89,7 @@ export function VolumesSection({ ns }: { ns: string }) {
                 <Link to="/ns/$ns/secrets" params={{ ns }} search={{ kind: "s3" }}><KeyRound /> Manage credentials</Link>
               </Button>
             )}
-            <Button size="sm" onClick={() => setCreating(true)}>
+            <Button size="sm" disabled={noCredits} onClick={() => setCreating(true)}>
               <Plus /> Create volume
             </Button>
           </div>
@@ -125,7 +127,7 @@ export function VolumesSection({ ns }: { ns: string }) {
               Create a volume for data that has to survive deploys, such as uploads or a database, then attach it to a service.
             </p>
           </div>
-          <Button onClick={() => setCreating(true)}>
+          <Button disabled={noCredits} onClick={() => setCreating(true)}>
             <Plus /> Create volume
           </Button>
         </div>

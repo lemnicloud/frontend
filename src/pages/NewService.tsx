@@ -224,6 +224,7 @@ export function NewServicePage() {
       return "";
     })(),
     (() => {
+      if (volumeMode === "new" && namespace.data && namespace.data.kind !== "system" && namespace.data.credits <= 0) return "Add credits before creating a volume.";
       if (volumeMode === "new" && !VOLUME_NAME.test(volumeName)) return "Choose a valid volume name.";
       if (volumeMode === "new" && volumeNameTaken) return `A volume named ${volumeName} already exists.`;
       if (volumeMode === "new" && !volumeSizeMB) return "Set the volume's size.";
