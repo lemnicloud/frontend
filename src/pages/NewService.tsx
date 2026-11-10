@@ -21,6 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 
 // Your own code on a runtime, or a ready-to-use application (coming later: its command is its
 // own, so only the port is set).
@@ -84,6 +85,8 @@ export function NewServicePage() {
   const [networkId, setNetworkId] = useState("");
   const [kind, setKind] = useState<Kind>("runtime");
   const [buildScript, setBuildScript] = useState("");
+  const [compiled, setCompiled] = useState(false);
+  const [targetBinary, setTargetBinary] = useState("");
   const [volumeMode, setVolumeMode] = useState<VolumeMode>("none");
   const [volumeName, setVolumeName] = useState("");
   const [volumeNameTouched, setVolumeNameTouched] = useState(false);
@@ -133,14 +136,28 @@ export function NewServicePage() {
     editorTouched.current = false;
     if (!selectedRuntime.example_source_filename || !selectedRuntime.example_source_code) {
       setSourceMode("repository");
-      if (sourceMode === "editor") setEntrypoint("");
-    } else if (sourceMode === "editor") setEntrypoint(selectedRuntime.example_entrypoint_editor ?? "");
+      if (sourceMode === "editor") {
+        setEntrypoint("");
+        setTargetBinary("");
+      }
+    } else if (sourceMode === "editor") {
+      setEntrypoint(selectedRuntime.example_entrypoint_editor ?? "");
+      setTargetBinary(selectedRuntime.target_binary_example_editor ?? "");
+    }
+  }, [selectedRuntime?.id]);
+  useEffect(() => {
+    if (!selectedRuntime || selectedRuntime.application) {
+      setCompiled(false);
+      return;
+    }
+    setCompiled(!!selectedRuntime.compiled_default);
   }, [selectedRuntime?.id]);
 
   const selectSourceMode = (mode: SourceMode) => {
     if (mode === sourceMode) return;
     setSourceMode(mode);
     setEntrypoint(mode === "editor" ? selectedRuntime?.example_entrypoint_editor ?? "" : "");
+    setTargetBinary(mode === "editor" ? selectedRuntime?.target_binary_example_editor ?? "" : "");
   };
   useBlocker({
     shouldBlockFn: () => editorTouched.current && !window.confirm("Discard your source edits?"),
@@ -219,6 +236,7 @@ export function NewServicePage() {
       if (!isApp && sourceMode === "editor" && (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(sourceFilename) || [".", "..", ".git"].includes(sourceFilename))) return "Choose a valid source filename.";
       if (!isApp && sourceMode === "editor" && !sourceCode) return "Add some code.";
       if (!isApp && sourceMode === "editor" && new TextEncoder().encode(sourceCode).length > 512000) return "Source code must be 512 KB or smaller.";
+      if (!isApp && compiled && !targetBinary.trim()) return "Add the binary path.";
       if (!isApp && !entrypoint.trim()) return "Set an entrypoint.";
       if (!portValid) return "Use a port between 1 and 65535.";
       return "";
@@ -275,8 +293,8 @@ export function NewServicePage() {
         ...(isApp
           ? {}
           : sourceMode === "editor"
-            ? { source_filename: sourceFilename.trim(), source_code: sourceCode, build_script: buildScript.trim(), entrypoint: entrypoint.trim() }
-            : { repo_url: repoUrl.trim(), git_secret: gitSecret, ref: ref.trim() || "master", root_dir: workDir.trim().replace(/^\/+/, ""), build_script: buildScript.trim(), entrypoint: entrypoint.trim() }),
+            ? { source_filename: sourceFilename.trim(), source_code: sourceCode, build_script: buildScript.trim(), entrypoint: entrypoint.trim(), compiled, target_binary: compiled ? targetBinary.trim() : "" }
+            : { repo_url: repoUrl.trim(), git_secret: gitSecret, ref: ref.trim() || "master", root_dir: workDir.trim().replace(/^\/+/, ""), build_script: buildScript.trim(), entrypoint: entrypoint.trim(), compiled, target_binary: compiled ? targetBinary.trim() : "" }),
         port: hasPort ? portNumber : 0,
         tier,
         runtime,
@@ -427,7 +445,7 @@ export function NewServicePage() {
                           saving={create.isPending}
                           onDeploy={() => create.mutate()}
                         />
-                        <p className="text-xs text-muted-foreground">The file is snapshotted on each deploy and mounted read-only in the running service.</p>
+                        <p className="text-xs text-muted-foreground">{compiled ? "The file is snapshotted on each deploy. The running service gets the binary, not this source." : "The file is snapshotted on each deploy and mounted read-only in the running service."}</p>
                       </div>
                     </div>
                   </TabsContent>
@@ -439,6 +457,20 @@ export function NewServicePage() {
                   <Textarea id="build" className="min-h-24 font-mono text-sm" placeholder={selectedRuntime?.example_build_script} value={buildScript} onChange={(e) => setBuildScript(e.target.value)} spellCheck={false} />
                   <p className="text-xs text-muted-foreground">Runs after the source is prepared, with your environment variables and build variables. A failing command fails the deploy.</p>
                 </div>
+                <div className="mt-4 flex items-start gap-2.5">
+                  <Checkbox id="compiled" className="mt-0.5" checked={compiled} onCheckedChange={(checked) => setCompiled(checked === true)} />
+                  <div className="grid gap-1">
+                    <Label htmlFor="compiled">Compiled binary</Label>
+                    <p className="text-xs text-muted-foreground">After the build, only this file is deployed. The rest of the source stays off the running service.</p>
+                  </div>
+                </div>
+                {compiled && (
+                  <div className="mt-3 grid gap-1.5">
+                    <Label htmlFor="target-binary">Binary path</Label>
+                    <Input id="target-binary" className="font-mono" placeholder={sourceMode === "editor" ? selectedRuntime?.target_binary_example_editor : selectedRuntime?.target_binary_example} value={targetBinary} onChange={(e) => setTargetBinary(e.target.value)} spellCheck={false} />
+                    <p className="text-xs text-muted-foreground">The running service gets this file and not the rest of the source. The path is relative to the working directory.</p>
+                  </div>
+                )}
                 <div className="mt-4"><BuildVariables rows={buildEnv} onChange={setBuildEnv} /></div>
               </Section>
             )}
@@ -705,6 +737,7 @@ export function NewServicePage() {
                     <>
                       <Row label="Source">{sourceMode === "editor" ? <span className="font-mono">{sourceFilename || "—"}</span> : repo ? <span className="font-mono">{repo.path}</span> : "—"}</Row>
                       {sourceMode === "repository" && <Row label="Branch"><span className="font-mono">{ref || "master"}</span></Row>}
+                      {compiled && <Row label="Compiled"><span className="font-mono">{targetBinary.trim() || "—"}</span></Row>}
                     </>
                   )}
                   {host && (

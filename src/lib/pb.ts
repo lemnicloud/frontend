@@ -63,6 +63,10 @@ export interface Service extends RecordModel {
   source_code: string;
   root_dir: string;
   build_script: string;
+  /** Publish one file instead of the whole source tree. */
+  compiled?: boolean;
+  /** Path of that file, relative to the working directory. */
+  target_binary?: string;
   runtime: string;
   entrypoint: string;
   port: number;
@@ -291,6 +295,12 @@ export interface Model {
     example_source_code?: string;
     example_build_script?: string;
     example_entrypoint_editor?: string;
+    /** Checks Compiled when this runtime is selected on the new-service form. */
+    compiled_default?: boolean;
+    /** Placeholder for the binary path when the source is a repository. */
+    target_binary_example?: string;
+    /** Path copied into the binary field when Code editor is selected. */
+    target_binary_example_editor?: string;
     /** A ready-to-use application: its own command, a default port, maybe private. */
     application: boolean;
     entrypoint?: string;

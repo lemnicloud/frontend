@@ -22,6 +22,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { privateName, useNetworks } from "@/pages/Networks";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
@@ -210,6 +211,7 @@ export function ServicePage() {
                 </div>
                 <div className="min-w-0 border-t pt-3"><p className="mb-1.5 text-xs text-muted-foreground">Start command</p><p className="break-all font-mono text-xs">{s.entrypoint || "Provided by runtime"}</p></div>
                 {s.repo_url && <div className="min-w-0"><p className="mb-1.5 text-xs text-muted-foreground">Build command</p><p className="truncate font-mono text-xs" title={s.build_script}>{s.build_script || "No build step"}</p></div>}
+                {s.compiled && <div className="min-w-0"><p className="mb-1.5 text-xs text-muted-foreground">Binary</p><p className="truncate font-mono text-xs" title={s.target_binary}>{s.target_binary}</p></div>}
                 {s.repo_url && <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs"><span className="font-mono text-muted-foreground">{s.expand?.release ? `v${s.expand.release.version} · ${shortSha(s.expand.release.commit_sha)}` : "Not deployed"}</span><Link to="/ns/$ns/services/$service/$tab" params={{ ns, service: s.name, tab: "settings" }} className="font-medium hover:underline">Build settings →</Link></div>}
               </CardContent>
             </Card>
@@ -732,6 +734,8 @@ function BuildCard({ service }: { service: Service }) {
   const [repoUrl, setRepoUrl] = useState(service.repo_url);
   const [gitSecret, setGitSecret] = useState(service.git_secret ?? "");
   const [buildScript, setBuildScript] = useState(service.build_script ?? "");
+  const [compiled, setCompiled] = useState(!!service.compiled);
+  const [targetBinary, setTargetBinary] = useState(service.target_binary ?? "");
   const [entrypoint, setEntrypoint] = useState(service.entrypoint);
   const branches = useBranches(service);
   const vars = useQuery({
@@ -753,10 +757,12 @@ function BuildCard({ service }: { service: Service }) {
     setRepoUrl(service.repo_url);
     setGitSecret(service.git_secret ?? "");
     setBuildScript(service.build_script ?? "");
+    setCompiled(!!service.compiled);
+    setTargetBinary(service.target_binary ?? "");
     setEntrypoint(service.entrypoint);
     setBuildVars(storedBuildRows());
   };
-  useEffect(reset, [service.ref, service.repo_url, service.git_secret, service.build_script, service.entrypoint, vars.data]);
+  useEffect(reset, [service.ref, service.repo_url, service.git_secret, service.build_script, service.compiled, service.target_binary, service.entrypoint, vars.data]);
   // A branch builds from its parent's repository with its parent's credentials. A parent with
   // branches keeps its repository, though its credentials can change.
   const isBranch = !!service.parent;
@@ -787,9 +793,9 @@ function BuildCard({ service }: { service: Service }) {
     },
     onError: (e: any) => toast.error(e?.response?.message ?? e.message),
   });
-  const next = { ...(service.repo_url ? { ...(isBranch ? {} : { repo_url: repoUrl.trim(), git_secret: gitSecret }), ref: ref.trim() } : {}), build_script: buildScript.trim(), entrypoint: entrypoint.trim() };
+  const next = { ...(service.repo_url ? { ...(isBranch ? {} : { repo_url: repoUrl.trim(), git_secret: gitSecret }), ref: ref.trim() } : {}), build_script: buildScript.trim(), compiled, target_binary: compiled ? targetBinary.trim() : "", entrypoint: entrypoint.trim() };
   const varsDirty = JSON.stringify(buildVars.filter((r) => r.key.trim())) !== JSON.stringify(storedBuildRows());
-  const workflowDirty = (service.repo_url ? repoUrl.trim() !== service.repo_url || ref.trim() !== service.ref || gitSecret !== (service.git_secret ?? "") : false) || next.build_script !== (service.build_script ?? "") || next.entrypoint !== service.entrypoint;
+  const workflowDirty = (service.repo_url ? repoUrl.trim() !== service.repo_url || ref.trim() !== service.ref || gitSecret !== (service.git_secret ?? "") : false) || next.build_script !== (service.build_script ?? "") || next.compiled !== !!service.compiled || next.target_binary !== (service.target_binary ?? "") || next.entrypoint !== service.entrypoint;
   const dirty = workflowDirty || varsDirty;
   const save = useMutation({
     mutationFn: async () => {
@@ -850,6 +856,20 @@ function BuildCard({ service }: { service: Service }) {
             <div className="mb-3 flex items-baseline gap-2"><Label htmlFor="build-script">Build</Label><span className="text-xs text-muted-foreground">Optional</span></div>
             <Textarea id="build-script" className="min-h-28 bg-muted/20 font-mono text-sm" placeholder={runtime?.example_build_script} value={buildScript} onChange={(e) => setBuildScript(e.target.value)} spellCheck={false} />
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Runs after checkout with your environment variables and the build variables below. $ANGEL_BUILD_CACHE is the build cache. A failing command stops the deploy.</p>
+            <div className="mt-4 flex items-start gap-2.5">
+              <Checkbox id="build-compiled" className="mt-0.5" checked={compiled} onCheckedChange={(checked) => setCompiled(checked === true)} />
+              <div className="grid gap-1">
+                <Label htmlFor="build-compiled">Compiled binary</Label>
+                <p className="text-xs text-muted-foreground">After the build, only this file is deployed. The rest of the source stays off the running service.</p>
+              </div>
+            </div>
+            {compiled && (
+              <div className="mt-3 grid gap-1.5">
+                <Label htmlFor="build-target-binary">Binary path</Label>
+                <Input id="build-target-binary" className="font-mono" placeholder={service.repo_url ? runtime?.target_binary_example : runtime?.target_binary_example_editor} value={targetBinary} onChange={(e) => setTargetBinary(e.target.value)} spellCheck={false} />
+                <p className="text-xs text-muted-foreground">The running service gets this file and not the rest of the source. The path is relative to the working directory.</p>
+              </div>
+            )}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border px-3 py-2">
               <div>
                 <p className="text-sm">Build cache</p>
@@ -893,7 +913,7 @@ function BuildCard({ service }: { service: Service }) {
       {(dirty || save.isPending) && <CardFooter className="mt-auto flex-wrap justify-end gap-2 border-t">
         <span className="mr-auto text-xs text-muted-foreground">Saved changes apply on the next deploy</span>
         <Button variant="outline" disabled={save.isPending} onClick={reset}>Reset</Button>
-        <Button disabled={(service.repo_url ? !repo || repo.hasCredentials || !ref.trim() || (repo.transport === "ssh" && !gitSecret) : false) || !next.entrypoint || save.isPending} onClick={() => save.mutate()}>{save.isPending && <Loader2 className="animate-spin" />}Save workflow</Button>
+        <Button disabled={(service.repo_url ? !repo || repo.hasCredentials || !ref.trim() || (repo.transport === "ssh" && !gitSecret) : false) || !next.entrypoint || (compiled && !targetBinary.trim()) || save.isPending} onClick={() => save.mutate()}>{save.isPending && <Loader2 className="animate-spin" />}Save workflow</Button>
       </CardFooter>}
     </Card>
   );
