@@ -19,7 +19,7 @@ const points: { icon: LucideIcon; text: string }[] = [
 
 export function Login() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState<"login" | "signup">(() => (window.location.hash === "#signup" ? "signup" : "login"));
+  const [mode, setMode] = useState<"login" | "signup">(() => (window.location.hash === "#signup" || new URLSearchParams(window.location.search).get("code") ? "signup" : "login"));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,6 +31,7 @@ export function Login() {
   const [welcomed, setWelcomed] = useState(false);
   const eyes = welcomed ? "happy" : passwordFocused && !showPassword ? "shut" : undefined;
   const [handle, setHandle] = useState("");
+  const [code, setCode] = useState(() => (new URLSearchParams(window.location.search).get("code") ?? "").trim());
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -45,7 +46,10 @@ export function Login() {
           setError("Enter your full name.");
           return;
         }
-        await pb.collection("users").create({ email, password, passwordConfirm: password, handle, name: fullName });
+        const body: Record<string, string> = { email, password, passwordConfirm: password, handle, name: fullName };
+        const entered = code.trim();
+        if (entered) body.pending_code = entered;
+        await pb.collection("users").create(body);
       }
       await pb.collection("users").authWithPassword(email, password);
       setWelcomed(true);
@@ -98,6 +102,7 @@ export function Login() {
                 {mode === "signup" && <div className="grid gap-2"><Label htmlFor="name">Full name</Label><Input id="name" className="h-11" autoComplete="name" placeholder="Your name" required maxLength={255} value={name} onChange={(e) => setName(e.target.value)} /></div>}
                 <div className="grid gap-2"><Label htmlFor="email">Email address</Label><Input id="email" type="email" className="h-11" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
                 {mode === "signup" && <div className="grid gap-2"><Label htmlFor="handle">Handle</Label><div className="relative"><span className="pointer-events-none absolute inset-y-0 left-3 flex items-center font-mono text-sm text-muted-foreground">@</span><Input id="handle" className="h-11 pl-8 font-mono" required maxLength={24} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={handle} onChange={(e) => setHandle(toSlug(e.target.value))} placeholder="your-handle" aria-describedby="handle-help" /></div><p id="handle-help" className="text-xs leading-relaxed text-muted-foreground">Your personal namespace. Up to 24 lowercase letters, digits, and dashes.</p></div>}
+                {mode === "signup" && <div className="grid gap-2"><Label htmlFor="code">Gift card</Label><Input id="code" className="h-11 font-mono" maxLength={32} autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Optional" /></div>}
                 <div className="grid gap-2"><Label htmlFor="password">Password</Label><div className="relative"><Input id="password" type={showPassword ? "text" : "password"} className="h-11 pr-12" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} onFocus={() => setPasswordFocused(true)} onBlur={() => setPasswordFocused(false)} aria-describedby={mode === "signup" ? "password-help" : undefined} /><Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1.5 size-8" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</Button></div>{mode === "signup" && <p id="password-help" className="text-xs text-muted-foreground">Use at least 8 characters.</p>}</div>
                 {error && <p role="alert" className="border border-destructive/30 bg-destructive/5 px-3 py-3 text-sm text-destructive">{error}</p>}
                 <Button type="submit" size="lg" className="mt-1 h-11 w-full" disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : null}{mode === "login" ? "Sign in to console" : "Create account"}{!busy && <ArrowRight className="size-4" />}</Button>

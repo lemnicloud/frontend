@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Account } from "@/lib/pb";
+import { formatCredits } from "@/lib/format";
 import { fileURL, PicturePicker, useAccount } from "@/components/mark";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -106,6 +107,59 @@ export function AccountPage() {
           </CardContent>
         </Card>
       </section>
+      <CreditsSection user={user} />
     </div>
+  );
+}
+
+function CreditsSection({ user }: { user: Account }) {
+  const qc = useQueryClient();
+  const [code, setCode] = useState("");
+  const redeem = useMutation({
+    mutationFn: () => pb.send<{ credits: number }>("/api/credits/redeem", { method: "POST", body: { code: code.trim() } }),
+    onSuccess: (result) => {
+      setCode("");
+      void qc.invalidateQueries({ queryKey: ["namespace"] });
+      void qc.invalidateQueries({ queryKey: ["namespaces"] });
+      toast.success(`Added $${formatCredits(result.credits)} to your personal namespace.`);
+    },
+    onError: (e: any) => toast.error(e?.response?.message ?? e.message),
+  });
+  return (
+    <section className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
+      <div>
+        <h2 className="font-medium">Credits</h2>
+        <p className="mt-1 text-sm text-muted-foreground">A gift card adds credit to your personal namespace.</p>
+      </div>
+      <Card>
+        <CardContent>
+          {user.approved ? (
+            <form
+              className="flex flex-col gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!code.trim()) return;
+                redeem.mutate();
+              }}
+            >
+              <div className="grid gap-1.5">
+                <Label htmlFor="redeem-code">Gift card</Label>
+                <Input id="redeem-code" value={code} onChange={(e) => setCode(e.target.value)} maxLength={32} autoComplete="off" className="font-mono sm:max-w-xs" placeholder="WELCOME" />
+              </div>
+              <div>
+                <Button type="submit" disabled={redeem.isPending || !code.trim()}>
+                  {redeem.isPending && <Loader2 className="animate-spin" />}
+                  Add credits
+                </Button>
+              </div>
+            </form>
+          ) : user.pending_code ? (
+            <p className="text-sm text-muted-foreground">The gift card {user.pending_code} is applied when you confirm your email.</p>
+          ) : (
+            <p className="text-sm text-muted-foreground">You can add a gift card after you confirm your email.</p>
+          )}
+        </CardContent>
+      </Card>
+    </section>
   );
 }

@@ -25,6 +25,8 @@ export interface Account extends RecordModel {
   timezone?: string;
   /** Confirming the verification email sets this. An operator can set it false to disable the account. */
   approved: boolean;
+  /** A gift card typed at sign-up, applied when the email is confirmed. */
+  pending_code?: string;
 }
 
 export interface CustomDomain extends RecordModel {
