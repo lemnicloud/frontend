@@ -817,3 +817,50 @@ header.hell-vars {
   .ascend-mote { opacity: 0.6; }
   .ascend-mote:nth-child(odd) { transform: translateY(-120px); }
 }
+
+/* The hero's heaven gate (components/heaven-gate.tsx): the hammer strikes and sparks fly while a
+   release is forged, the open gate glows, and the hosts light up when it goes live. */
+.gate-card {
+  box-shadow: 0 30px 80px -40px color-mix(in oklab, var(--primary) 45%, transparent), 0 1px 2px oklch(0 0 0 / 5%);
+}
+.gate-stage-now {
+  border-color: color-mix(in oklab, var(--primary) 45%, transparent);
+  background: color-mix(in oklab, var(--primary) 8%, transparent);
+  color: var(--primary);
+}
+.gate-stage-now.gate-stage-build {
+  border-color: color-mix(in oklab, var(--ember) 55%, transparent);
+  background: color-mix(in oklab, var(--ember) 12%, transparent);
+  color: oklch(0.6 0.19 40);
+}
+.dark .gate-stage-now.gate-stage-build {
+  color: var(--ember);
+}
+#hero-hosts .divide-y > div {
+  transition: background-color 400ms;
+}
+#hero-hosts.gate-live .divide-y > div {
+  background: color-mix(in oklab, var(--brand-turquoise) 9%, transparent);
+}
+#hero-hosts.gate-live .font-mono {
+  text-shadow: 0 0 12px color-mix(in oklab, var(--brand-turquoise) 60%, transparent);
+}
+.gate-spark {
+  opacity: 0;
+}
+@keyframes gate-hammer {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-2px, 4px); }
+}
+@keyframes gate-spark {
+  0% { opacity: 1; transform: translate(0, 0); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)); }
+}
+@keyframes gate-open {
+  50% { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gate-hammer { animation: gate-hammer 375ms steps(2, end) infinite; }
+  .gate-spark { animation: gate-spark 375ms steps(4, end) infinite; }
+  .gate-open { animation: gate-open 1.2s steps(3, end) infinite; }
+}

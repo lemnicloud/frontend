@@ -3,7 +3,7 @@ import ReactDOM from "react-dom/client";
 import { ThemeProvider } from "next-themes";
 import "@/styles/theme.css";
 import { HeroHosts, LandingClose, LandingLead, LandingRest, ThemeToggle, VolumeSlider, reveal } from "@/pages/Landing";
-import { PixelScene } from "@/components/pixel-scene";
+import { HeavenGate } from "@/components/heaven-gate";
 import { CloudSky } from "@/components/cloud-sky";
 import { Companion, Embers } from "@/components/descent";
 
@@ -48,13 +48,11 @@ if (hosts) {
   );
 }
 
-const scene = document.getElementById("hero-scene");
-if (scene) {
-  ReactDOM.createRoot(scene).render(
+const gate = document.getElementById("hero-gate");
+if (gate) {
+  ReactDOM.createRoot(gate).render(
     <React.StrictMode>
-      <ThemeProvider {...options}>
-        <PixelScene cells={["web", "api", "worker", "postgres", "cron"]} />
-      </ThemeProvider>
+      <HeavenGate />
     </React.StrictMode>,
   );
 }
