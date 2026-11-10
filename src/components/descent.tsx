@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PixelMascot, poseHeight, type Pose } from "@/components/pixel-scene";
+import { Cloud } from "@/components/heaven-sky";
 import { cn } from "@/lib/utils";
 
 // Heaven and Hell: the landing page is a descent. The hero is a bright sky, the sky warms into a
@@ -308,13 +309,14 @@ export function CloudBank({ className }: { className?: string }) {
     const rand = seeded(seed);
     const heights = new Array<number>(W).fill(0);
     for (let x0 = -10; x0 < W + 10; ) {
-      const w = 14 + Math.floor(rand() * 22);
+      // Wide, round lobes, so the bank reads as puffy cloud tops rather than teeth.
+      const w = 34 + Math.floor(rand() * 30);
       const hh = amp * (0.55 + rand() * 0.45);
       for (let x = Math.max(0, x0); x < Math.min(W, x0 + w); x++) {
         const t = (x - x0 - w / 2) / (w / 2);
         heights[x] = Math.max(heights[x], Math.round(base + hh * Math.sqrt(Math.max(0, 1 - t * t))));
       }
-      x0 += w - 4;
+      x0 += w - 10;
     }
     return heights;
   };
@@ -330,41 +332,13 @@ export function CloudBank({ className }: { className?: string }) {
 
 // --- Heaven --------------------------------------------------------------------------------
 
-// L is the sunlit top, P the body, O the shaded underside.
-const SKY_PUFFS = [
-  [
-    "........LLLL..........",
-    "......LLPPPPLL..LLL...",
-    "...LL.LPPPPPPPLLPPPL..",
-    "..LPPLPPPPPPPPPPPPPPL.",
-    ".LPPPPPPPPPPPPPPPPPPPL",
-    "LPPPPPPPPPPPPPPPPPPPPP",
-    "PPPPPPPPPPPPPPPPPPPPPP",
-    ".OOOOOOOOOOOOOOOOOOOO.",
-  ],
-  [
-    "....LLL.....",
-    "..LLPPPLLL..",
-    ".LPPPPPPPPL.",
-    "LPPPPPPPPPPL",
-    "PPPPPPPPPPPP",
-    ".OOOOOOOOOO.",
-  ],
-];
-
-/** Pixel clouds floating in the margins of the heaven sections. */
+/** Pixel cumulus clouds floating in the margins of the heaven sections (components/heaven-sky.tsx). */
 export function SkyPuffs({ items }: { items: { x: string; y: string; s: number; kind?: 0 | 1; delay?: number }[] }) {
   return (
     <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-      {items.map((c, i) => {
-        const map = SKY_PUFFS[c.kind ?? 0];
-        const w = Math.max(...map.map((r) => r.length));
-        return (
-          <svg key={i} viewBox={`0 0 ${w} ${map.length}`} className="sky-puff absolute" style={{ left: c.x, top: c.y, width: w * c.s, animationDelay: `${c.delay ?? 0}s` }} shapeRendering="crispEdges">
-            {map.flatMap((row, y) => [...row].map((ch, x) => (ch === "." ? null : <rect key={`${x},${y}`} x={x} y={y} width="1" height="1" fill={ch === "L" ? "var(--puff-light)" : ch === "P" ? "var(--puff)" : "var(--puff-edge)"} />)))}
-          </svg>
-        );
-      })}
+      {items.map((c, i) => (
+        <Cloud key={i} shape={c.kind === 1 ? 8 : [9, 4, 3][i % 3]} cols={c.kind === 1 ? 18 : 26} px={c.s} className="sky-puff absolute" style={{ left: c.x, top: c.y, animationDelay: `${c.delay ?? 0}s` }} />
+      ))}
     </div>
   );
 }

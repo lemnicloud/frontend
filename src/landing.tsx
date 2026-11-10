@@ -4,7 +4,7 @@ import { ThemeProvider } from "next-themes";
 import "@/styles/theme.css";
 import { HeroHosts, LandingClose, LandingLead, LandingRest, ThemeToggle, VolumeSlider, reveal } from "@/pages/Landing";
 import { HeavenGate } from "@/components/heaven-gate";
-import { CloudSky } from "@/components/cloud-sky";
+import { HeavenSky } from "@/components/heaven-sky";
 import { Companion, Embers } from "@/components/descent";
 
 const options = { attribute: "class", defaultTheme: "system", enableSystem: true, disableTransitionOnChange: true } as const;
@@ -34,7 +34,7 @@ const sky = document.getElementById("hero-sky");
 if (sky) {
   ReactDOM.createRoot(sky).render(
     <React.StrictMode>
-      <CloudSky />
+      <HeavenSky />
     </React.StrictMode>,
   );
 }

@@ -455,6 +455,59 @@ html {
   .sky-twinkle { animation: sky-twinkle 3.6s ease-in-out infinite; }
 }
 
+/* The landing hero's layered pixel cloud sky (components/heaven-sky.tsx). Matte cloud tones,
+   close together and without shine: a pale body, a gentle lavender underside and a slightly
+   deeper base. Far clouds are hazier than near ones. Each cloud drifts across its lane; each
+   layer lags the page on scroll by --lag (parallax). Without motion they hold still. */
+:root {
+  --cl-body: oklch(0.975 0.012 292);
+  --cl-shade: oklch(0.935 0.03 293);
+  --cl-deep: oklch(0.9 0.045 293);
+  --cl-sparkle: var(--brand-turquoise);
+}
+.dark {
+  --cl-body: oklch(0.3 0.05 288);
+  --cl-shade: oklch(0.265 0.048 289);
+  --cl-deep: oklch(0.235 0.043 290);
+  --cl-sparkle: oklch(0.85 0.12 182);
+}
+/* The cloud sea's rows, back to front: paler lavender at the back, whiter in front. By day the
+   front row is the page's own background, so the hero melts into the next section. */
+.sea-0 { --sea-b: oklch(0.905 0.045 293); --sea-s: oklch(0.88 0.055 293); }
+.sea-1 { --sea-b: oklch(0.935 0.035 293); --sea-s: oklch(0.905 0.05 293); }
+.sea-2 { --sea-b: oklch(0.962 0.02 292); --sea-s: oklch(0.93 0.038 293); }
+.sea-3 { --sea-b: var(--background); --sea-s: oklch(0.955 0.025 293); }
+.dark .sea-0 { --sea-b: oklch(0.25 0.045 289); --sea-s: oklch(0.228 0.042 290); }
+.dark .sea-1 { --sea-b: oklch(0.275 0.05 288); --sea-s: oklch(0.248 0.046 289); }
+.dark .sea-2 { --sea-b: oklch(0.3 0.05 288); --sea-s: oklch(0.27 0.048 289); }
+.dark .sea-3 { --sea-b: oklch(0.215 0.04 289); --sea-s: oklch(0.195 0.036 290); }
+/* At night the front row is a dark lavender rather than the black page, so it reads as cloud;
+   it blends into the page only along the hero's very bottom. */
+.dark .sea-3 { mask-image: linear-gradient(to bottom, #000 90%, transparent); }
+.sky-layer {
+  transform: translate3d(0, calc(var(--sy, 0) * var(--lag, 0) * 1px), 0);
+  will-change: transform;
+}
+.sky-far { opacity: 0.5; }
+.sky-mid { opacity: 0.82; }
+.dark .sky-far { opacity: 0.4; }
+.dark .sky-mid { opacity: 0.75; }
+.sky-lane { transform: translateX(var(--x)); }
+.sky-sparkle { fill: var(--cl-sparkle); opacity: 0.55; }
+.sky-star { display: none; fill: oklch(0.95 0.03 280); opacity: 0.7; }
+.dark .sky-star { display: block; }
+@keyframes sky-lane {
+  from { transform: translateX(calc(-1 * var(--cw))); }
+  to { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sky-lane { animation: sky-lane 150s linear infinite; }
+  .sky-sparkle, .sky-star { animation: sky-twinkle 3.6s steps(3, end) infinite; }
+}
+.heaven-clouds[data-paused] * {
+  animation-play-state: paused !important;
+}
+
 /* The live logs and charts (components/live-monitoring.tsx): a new log line types in from the
    left, and the charts draw in from left to right the first time they're seen. */
 @keyframes log-in {
@@ -629,10 +682,10 @@ header.hell-vars {
   background: linear-gradient(180deg, var(--background) 0%, var(--background) 22%, var(--sky-low) 58%, var(--dusk-1) 100%);
 }
 .sky-puff {
-  opacity: 0.9;
+  opacity: 0.95;
 }
 .dark .sky-puff {
-  opacity: 0.6;
+  opacity: 0.8;
 }
 .horizon-glow {
   background: radial-gradient(ellipse 45% 60% at 50% 0%, color-mix(in oklab, var(--sun-2) 30%, transparent), transparent 70%);
