@@ -282,16 +282,43 @@ export function LavaFloor({ className }: { className?: string }) {
 // Sparkles rising up the beam: x in percent of its width, delay and duration in seconds.
 const MOTES: [number, number, number][] = [[18, 0, 3.4], [42, 1.1, 2.8], [66, 0.5, 3.8], [80, 2.2, 3.1], [30, 2.9, 4.2], [55, 1.7, 3.3], [10, 3.6, 3.9], [90, 0.9, 4.4]];
 
-/** The closing card's beam of light, with the mascot rising up it, halo back on and wings out. */
+/** The closing card's beam of light, with the mascot rising up it, halo back on and wings out.
+    It rises with the scroll as the beam comes up the screen, and is at the top once the beam is
+    in full view. With reduced motion it's there already. */
 export function AscendBeam() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const box = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      // 1 when the beam's bottom is at the screen's bottom, 0 once all of it is a quarter up.
+      const left = Math.min(1, Math.max(0, (box.bottom - vh * 0.75) / (vh * 0.25 + box.height * 0.5)));
+      el.style.setProperty("--rise", left.toFixed(3));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
   return (
-    <div className="relative mx-auto h-72 w-full max-w-sm sm:h-80" aria-hidden="true">
+    <div ref={ref} className="relative mx-auto h-56 w-full max-w-sm sm:h-80" aria-hidden="true">
       <div className="ascend-beam absolute inset-y-0 left-1/2 w-40 -translate-x-1/2" />
       <div className="ascend-pad absolute bottom-0 left-1/2 h-3 w-48 -translate-x-1/2" />
       {MOTES.map(([x, delay, dur]) => (
         <span key={x} className="ascend-mote absolute bottom-4 size-[6px] bg-brand-turquoise" style={{ left: `calc(50% - 80px + ${(x / 100) * 160}px)`, animationDelay: `${delay}s`, animationDuration: `${dur}s` }} />
       ))}
-      <div className="absolute inset-x-0 top-10 flex justify-center">
+      <div className="ascend-rise absolute inset-x-0 top-10 flex justify-center">
         <div className="ascend-float">
           <PixelMascot pose="angel" className="w-auto drop-shadow-[0_0_18px_oklch(0.85_0.12_182/0.6)]" style={{ height: poseHeight("angel") * 5 }} />
         </div>
@@ -358,11 +385,11 @@ function realmAt(y: number): Realm {
   return "heaven";
 }
 
-/** Whether a height on the screen is over the dark part of the page: the underworld and the closing card above its clouds. */
+/** Whether a height on the screen is over the dark part of the page: the underworld and the ember at the top of the closing card. */
 function darkAt(y: number) {
   const horizon = document.getElementById("horizon-line")?.getBoundingClientRect().top ?? Infinity;
-  const end = document.querySelector("#ascend .ascend-bg")?.getBoundingClientRect().bottom ?? -Infinity;
-  return y >= horizon && y < end - 96;
+  const end = document.querySelector("#ascend .ascend-ember")?.getBoundingClientRect().bottom ?? -Infinity;
+  return y >= horizon && y < end;
 }
 
 /**

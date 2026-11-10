@@ -588,11 +588,14 @@ export function LandingRest() {
 export function LandingClose() {
   return (
     <>
-      <section id="ascend" className="hop-on-link relative isolate overflow-hidden">
-        <div className="hell ascend-bg">
-          <div className="mx-auto grid max-w-7xl items-center gap-6 px-6 pt-16 pb-36 sm:pb-44 md:grid-cols-[1.15fr_1fr] md:gap-10">
+      {/* As tall as the screen, like the hero: up out of the fire at the top, through dusk, into
+          the sky and the clouds above the footer. Light or dark below the ember like the hero. */}
+      <section id="ascend" className="ascend-sky hop-on-link relative isolate flex min-h-[calc(100svh-3.5rem)] flex-col overflow-hidden">
+        <div className="ascend-ember pointer-events-none absolute inset-x-0 top-0 h-[clamp(96px,13%,220px)]" aria-hidden="true" />
+        <div className="flex flex-1 items-center">
+          <div className="mx-auto grid w-full max-w-7xl items-center gap-6 px-6 pt-24 pb-[clamp(144px,11vw,208px)] sm:pt-20 md:grid-cols-[1.15fr_1fr] md:gap-10">
             <div className="min-w-0">
-              <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-brand-turquoise"><PixelPuff className="h-1.5 w-auto shrink-0" />Deployed. Rising.</p>
+              <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-primary dark:text-brand-turquoise"><PixelPuff className="h-1.5 w-auto shrink-0" />Deployed. Rising.</p>
               <h2 className="mt-3 text-4xl font-medium tracking-tight sm:text-5xl">Your next project starts here.</h2>
               <p className="mt-4 max-w-md text-muted-foreground">Bring a repository, a source file, or a database to run.</p>
               <a href="/app/login#signup" className="ascend-cta pixel-corners mt-8 inline-flex h-11 items-center gap-3 bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/85">Start building <ArrowRight className="size-4" /></a>

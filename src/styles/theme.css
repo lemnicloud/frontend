@@ -1071,11 +1071,22 @@ header.hell-vars {
   color: var(--ember-hot);
 }
 
-/* The closing card: up from the fire, through dusk, into the clouds. */
-.ascend-bg {
+/* The closing card: up from the fire, through the horizon's dusk colors in reverse, into the
+   hero's sky and the clouds. The dusk and sky colors are the theme's, so it is light or dark like
+   the hero; only the ember at the top is the same in both. */
+.ascend-sky {
   background:
-    radial-gradient(ellipse 30% 70% at 72% 60%, oklch(0.85 0.12 182 / 0.16), transparent 70%),
-    linear-gradient(180deg, var(--lava-0) 0%, oklch(0.2 0.08 20) 18%, oklch(0.2 0.09 330) 42%, oklch(0.25 0.13 293) 70%, oklch(0.42 0.16 293) 100%);
+    radial-gradient(ellipse 28% 40% at 72% 58%, oklch(0.85 0.12 182 / 0.14), transparent 70%),
+    linear-gradient(180deg, var(--lava-0) 0%, color-mix(in oklab, var(--lava-0), var(--dusk-5)) clamp(48px, 6%, 110px), var(--dusk-5) clamp(96px, 13%, 220px), var(--dusk-3) 28%, var(--dusk-2) 38%, var(--dusk-1) 52%, var(--sky-low) 68%, var(--heaven-mid) 84%, var(--heaven-top) 100%);
+}
+/* The mascot's climb (AscendBeam): --rise is how much is left, from 1 to 0. */
+.ascend-rise {
+  transform: translateY(calc(var(--rise, 0) * 4.5rem));
+}
+@media (min-width: 40rem) {
+  .ascend-rise {
+    transform: translateY(calc(var(--rise, 0) * 7rem));
+  }
 }
 .ascend-beam {
   background: linear-gradient(0deg, oklch(0.85 0.12 182 / 0.55), oklch(0.85 0.12 182 / 0.12) 70%, transparent);
