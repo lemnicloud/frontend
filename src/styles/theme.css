@@ -434,17 +434,14 @@ html {
   .pixel-fade { transition: fill 360ms steps(3, end); }
 }
 
-/* The sky behind the landing hero and the login page (components/cloud-sky.tsx): clouds drift across, the banks sway, the
-   halo bobs and sparkles twinkle. Without motion it all holds still. */
+/* The sky behind the landing hero and the login page (components/cloud-sky.tsx): clouds drift across, the banks sway,
+   and sparkles twinkle. Without motion it all holds still. */
 @keyframes sky-drift {
   from { transform: translateX(calc(-360px - var(--x))); }
   to { transform: translateX(calc(1800px - var(--x))); }
 }
 @keyframes sky-sway {
   50% { transform: translateX(-28px); }
-}
-@keyframes sky-bob {
-  50% { transform: translateY(-5px); }
 }
 @keyframes sky-twinkle {
   0%, 100% { opacity: 0.15; }
@@ -454,7 +451,6 @@ html {
 @media (prefers-reduced-motion: no-preference) {
   .sky-drift { animation: sky-drift 120s linear infinite; }
   .sky-sway { animation: sky-sway 36s ease-in-out infinite; }
-  .sky-bob { animation: sky-bob 4s ease-in-out infinite; }
   .sky-twinkle { animation: sky-twinkle 3.6s ease-in-out infinite; }
 }
 

@@ -4,7 +4,7 @@ import { ThemeProvider } from "next-themes";
 import "@/styles/theme.css";
 import { HeroHosts, LandingLead, LandingRest, ThemeToggle, VolumeSlider, reveal } from "@/pages/Landing";
 import { PixelScene } from "@/components/pixel-scene";
-import { AngelCloud, CloudSky } from "@/components/cloud-sky";
+import { CloudSky } from "@/components/cloud-sky";
 
 const options = { attribute: "class", defaultTheme: "system", enableSystem: true, disableTransitionOnChange: true } as const;
 
@@ -34,15 +34,6 @@ if (sky) {
   ReactDOM.createRoot(sky).render(
     <React.StrictMode>
       <CloudSky />
-    </React.StrictMode>,
-  );
-}
-
-const angel = document.getElementById("hero-angel");
-if (angel) {
-  ReactDOM.createRoot(angel).render(
-    <React.StrictMode>
-      <AngelCloud className="size-full" />
     </React.StrictMode>,
   );
 }

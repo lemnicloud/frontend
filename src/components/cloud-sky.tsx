@@ -96,22 +96,3 @@ export function CloudSky() {
     </svg>
   );
 }
-
-/** One cloud with the mark's halo bobbing over it, to peek over the top edge of the hero card. */
-export function AngelCloud({ className }: { className?: string }) {
-  // Room above the halo for its stroke and for the bob, which would otherwise clip the ring.
-  return (
-    <svg viewBox="0 -36 200 116" preserveAspectRatio="xMidYMax meet" className={className} aria-hidden="true">
-      <defs>
-        <linearGradient id="angel-puff" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: mix(10) }} />
-          <stop offset="1" style={{ stopColor: mix(30) }} />
-        </linearGradient>
-      </defs>
-      <path d={CLOUD} fill="url(#angel-puff)" />
-      <g className="sky-bob">
-        <ellipse cx="96" cy="-10" rx="40" ry="8" fill="none" strokeWidth="5" style={{ stroke: "var(--brand-turquoise)" }} />
-      </g>
-    </svg>
-  );
-}
