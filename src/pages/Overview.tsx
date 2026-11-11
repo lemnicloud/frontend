@@ -117,8 +117,8 @@ export function OverviewPage() {
         <>
           <div className="flex overflow-x-auto border bg-card sm:grid sm:grid-cols-5 sm:overflow-visible">
             {serviceFilters.map((item) => (
-              <button key={item.id} type="button" aria-pressed={filter === item.id} disabled={item.id !== "all" && !healthLoaded} onClick={() => setFilter(item.id)} className={cn("relative flex w-[33%] min-w-[33%] shrink-0 flex-col gap-2 p-4 text-left transition-colors hover:bg-muted/40 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 sm:w-auto sm:min-w-0 sm:p-5", filter === item.id && "bg-primary/5 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary")}>
-                <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground"><span className={cn("size-1.5 shrink-0", item.tone)} aria-hidden />{item.label}</span>
+              <button key={item.id} type="button" aria-pressed={filter === item.id} disabled={item.id !== "all" && !healthLoaded} onClick={() => setFilter(item.id)} className={cn("relative flex w-[33%] min-w-[33%] shrink-0 flex-col justify-between gap-2 p-4 text-left transition-colors hover:bg-muted/40 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 sm:w-auto sm:min-w-0 sm:p-5", filter === item.id && "bg-primary/5 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary")}>
+                <span className="flex items-start gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground"><span className={cn("mt-1 size-1.5 shrink-0", item.tone)} aria-hidden />{item.label}</span>
                 <span className="font-mono text-2xl tabular-nums">{item.id === "all" || healthLoaded ? rows.filter((r) => matchesFilter(r.health, item.id)).length : "—"}</span>
               </button>
             ))}
@@ -181,12 +181,12 @@ function ServiceRow({ ns, service: s, cells, latest, tier, runtime, domain, heal
   const running = cells.filter((c) => c.desired_state === "running" && c.actual_state === "running").length;
   return (
     // The name's link covers the row, so the whole row opens the service; the address link sits above it.
-    <li className={cn("group relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-4 p-4 pr-11 transition-colors hover:bg-muted/20 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] xl:py-5 xl:pr-12 xl:pl-5", branch && "border-t-0 bg-muted/10")}>
+    <li className={cn("group relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-4 p-4 pr-11 transition-colors hover:bg-muted/20 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] xl:py-5 xl:pr-12 xl:pl-5", branch && "border-t-0 bg-muted/10 pl-12 xl:pl-5")}>
       <div className="flex min-w-0 items-center gap-3 sm:col-span-2 xl:col-span-1">
-        {branch && <span aria-hidden className={cn("absolute left-6 top-0 w-px bg-border xl:left-7", last ? "h-1/2" : "h-full")} />}
-        {branch && <span aria-hidden className="absolute left-6 top-1/2 h-px w-7 bg-border xl:left-7" />}
+        {branch && <span aria-hidden className={cn("absolute left-6 top-0 w-px bg-border xl:left-7", last ? "h-9 xl:h-1/2" : "h-full")} />}
+        {branch && <span aria-hidden className="absolute left-6 top-9 h-px w-7 bg-border xl:top-1/2 xl:left-7" />}
         {branch ? (
-          <span aria-hidden className="-ml-1 size-6 shrink-0" />
+          <span aria-hidden className="-ml-1 hidden size-6 shrink-0 xl:block" />
         ) : !!branches && (
           <button type="button" onClick={onToggle} aria-expanded={!folded} aria-label={folded ? `Show ${s.name}'s branches` : `Hide ${s.name}'s branches`} className="relative z-10 -ml-1 flex size-6 shrink-0 items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
             {folded ? <ChevronRight className="size-4" /> : <ChevronDown className="size-4" />}
