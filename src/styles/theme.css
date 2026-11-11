@@ -1106,11 +1106,11 @@ header.sticky nav {
   }
 }
 /* Pillars of light in the closing card's sky: solid rectangles in heaven's colours
-   (turquoise, violet, pink), rising from the cloud sea high into the sky. Full colour
-   at the foot, fading to nothing at the tip, with crisp edges and no blur, painted
-   normally over the sky. Each one sways left and right on its own slow translateX,
-   ease-in-out and alternate, clipped to the card; still with reduced motion. Softer
-   by day so they sit in the pale sky; brighter at night. */
+   (turquoise, violet, pink), rising from the cloud sea in the lower half of the card.
+   Half-transparent at the foot, fading to nothing at the tip, with crisp edges and no
+   blur, painted normally over the sky. Each one sways left and right on its own slow
+   translateX, ease-in-out and alternate, clipped to the card; still with reduced
+   motion. Softer by day so they sit in the pale sky; brighter at night. */
 .ascend-pillars {
   overflow: hidden;
 }
@@ -1120,22 +1120,22 @@ header.sticky nav {
   display: block;
 }
 .pillar-teal {
-  background: linear-gradient(to top, oklch(0.8 0.11 182), oklch(0.8 0.11 182 / 0));
+  background: linear-gradient(to top, oklch(0.8 0.11 182 / 0.5), oklch(0.8 0.11 182 / 0));
 }
 .pillar-violet {
-  background: linear-gradient(to top, oklch(0.72 0.15 293), oklch(0.72 0.15 293 / 0));
+  background: linear-gradient(to top, oklch(0.72 0.15 293 / 0.5), oklch(0.72 0.15 293 / 0));
 }
 .pillar-pink {
-  background: linear-gradient(to top, oklch(0.8 0.12 350), oklch(0.8 0.12 350 / 0));
+  background: linear-gradient(to top, oklch(0.8 0.12 350 / 0.5), oklch(0.8 0.12 350 / 0));
 }
 .dark .pillar-teal {
-  background: linear-gradient(to top, oklch(0.82 0.14 182), oklch(0.82 0.14 182 / 0));
+  background: linear-gradient(to top, oklch(0.82 0.14 182 / 0.5), oklch(0.82 0.14 182 / 0));
 }
 .dark .pillar-violet {
-  background: linear-gradient(to top, oklch(0.72 0.2 293), oklch(0.72 0.2 293 / 0));
+  background: linear-gradient(to top, oklch(0.72 0.2 293 / 0.5), oklch(0.72 0.2 293 / 0));
 }
 .dark .pillar-pink {
-  background: linear-gradient(to top, oklch(0.8 0.16 350), oklch(0.8 0.16 350 / 0));
+  background: linear-gradient(to top, oklch(0.8 0.16 350 / 0.5), oklch(0.8 0.16 350 / 0));
 }
 @keyframes pillar-sway {
   from { transform: translateX(calc(-1 * var(--sway))); }
