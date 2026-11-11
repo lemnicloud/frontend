@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowLeft, ArrowUpRight, Clock3, History, Loader2, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ChevronRight, Clock3, History, Loader2, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Volume } from "@/lib/pb";
 import { timeAgo } from "@/lib/format";
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { jobPayload, readTiming, scheduleDate, timingLabel, useJobRuns, useRefreshSchedules, useScheduleContext, useScheduledJob, useScheduledJobs, type JobRun, type ScheduledJob } from "@/lib/scheduled-jobs";
 import { errorMessage } from "@/pages/Volumes";
 import { EmptyPanel, PageHeader, SectionLabel } from "@/components/console";
+import { listFrame, listHeader } from "@/components/list";
 import { IconTile } from "@/components/icon-tile";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,21 +32,13 @@ export function ScheduledJobsPanel({ ns, volume }: { ns: string; volume?: Volume
   if (namespace.isError || jobs.isError) return <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Schedules couldn’t be loaded.<Button size="sm" variant="outline" onClick={() => { void namespace.refetch(); void jobs.refetch(); }}>Retry</Button></div>;
   if (!nsId || jobs.isPending) return <Skeleton className="h-40" />;
   const content = <div className="min-w-0">
-      {!items.length ? <EmptyPanel icon={History} title="No schedules" description={<>Create a schedule to automate volume snapshots.</>} className="py-10">{writer && volume && volume.desired_state !== "deleted" && createLink}</EmptyPanel> : <div className="divide-y border">{items.map((job) => {
-        const target = volumes.data?.find((v) => v.id === job.target_id);
-        return <div key={job.id} className="flex min-w-0 flex-wrap items-start justify-between gap-4 p-4">
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2"><Link to="/ns/$ns/cron/$job" params={{ ns, job: job.id }} className="break-words text-sm font-medium hover:text-primary hover:underline">{job.name}</Link><span className="border px-1.5 py-0.5 text-[10px] text-muted-foreground">{job.enabled ? "Enabled" : "Paused"}</span></div>
-            <p className="text-xs text-muted-foreground">{job.kind === "volume.snapshot" ? <>Snapshot · {target?.name ?? (volumes.isPending ? "Loading volume…" : "Volume unavailable")} · {job.config.keep_last ? `Keep latest ${job.config.keep_last}` : "Keep all snapshots"}</> : job.kind}</p>
-            <p className="text-xs">{timingLabel(readTiming(job.expression))} <span className="text-muted-foreground">· {job.timezone}</span></p>
-            <p className="text-xs text-muted-foreground">Next: {job.enabled ? scheduleDate(job.next_run) : "Paused"} · Last: {job.last_run ? timeAgo(job.last_run) : "Never"}</p>
-            <RunStatus status={job.last_status} />
-            {job.last_error && <p className="text-xs text-destructive">{job.last_error}</p>}
-            {job.maintenance_error && <p className="text-xs text-warning">{job.maintenance_error}</p>}
-          </div>
-          <div className="flex flex-wrap items-center gap-1"><Button variant="ghost" size="sm" asChild><Link to="/ns/$ns/cron/$job" params={{ ns, job: job.id }}><History />Details & history</Link></Button>{writer && <ScheduleControls ns={ns} nsId={nsId} job={job} />}</div>
-        </div>;
-      })}</div>}
+      {!items.length ? <EmptyPanel icon={History} title="No schedules" description={<>Create a schedule to automate volume snapshots.</>} className="py-10">{writer && volume && volume.desired_state !== "deleted" && createLink}</EmptyPanel> : <div className={listFrame}>
+        <div aria-hidden className={cn("hidden items-center gap-4 xl:grid", listHeader, scheduleColumns(writer))}>
+          <span>Job</span><span>Schedule</span><span>Next run</span><span>Last run</span>{writer && <span>Actions</span>}<span className="size-4" />
+        </div>
+        <div className="divide-y">{items.map((job) => <ScheduledJobRow key={job.id} ns={ns} nsId={nsId} job={job} target={volumes.data?.find((v) => v.id === job.target_id)} volumesLoading={volumes.isPending} writer={writer} />)}</div>
+      </div>}
+
   </div>;
   if (!volume) return content;
   return <Card className="min-w-0">
@@ -56,6 +49,32 @@ export function ScheduledJobsPanel({ ns, volume }: { ns: string; volume?: Volume
     </CardHeader>
     <CardContent>{content}</CardContent>
   </Card>;
+}
+
+function scheduleColumns(actions: boolean) {
+  return actions
+    ? "xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_8rem_14rem_1rem]"
+    : "xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_8rem_1rem]";
+}
+
+function ScheduledJobRow({ ns, nsId, job, target, volumesLoading, writer }: { ns: string; nsId: string; job: ScheduledJob; target?: Volume; volumesLoading: boolean; writer: boolean }) {
+  const targetLabel = job.kind === "volume.snapshot" ? `Snapshot · ${target?.name ?? (volumesLoading ? "Loading volume…" : "Volume unavailable")}` : job.kind;
+  return <div className={cn("group relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 p-4 transition-colors hover:bg-muted/20 sm:px-5", scheduleColumns(writer))}>
+    <div className="flex min-w-0 items-center gap-3">
+      <IconTile icon={Clock3} />
+      <div className="min-w-0">
+        <h3 className="truncate font-mono text-sm font-medium" title={job.name}><Link to="/ns/$ns/cron/$job" params={{ ns, job: job.id }} className="group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{job.name}</Link></h3>
+        <div className="mt-1 flex min-w-0 items-center gap-3 text-xs text-muted-foreground"><span className="inline-flex shrink-0 items-center gap-1.5"><span className={cn("size-2", job.enabled ? "bg-success" : "bg-muted-foreground")} aria-hidden />{job.enabled ? "Enabled" : "Paused"}</span><span className="truncate" title={targetLabel}>{targetLabel}</span></div>
+      </div>
+    </div>
+    <div className="col-start-1 min-w-0 text-xs xl:col-auto"><p><span className="mr-2 text-muted-foreground xl:sr-only">Schedule</span>{timingLabel(readTiming(job.expression))}</p><p className="mt-1 text-muted-foreground">UTC · {job.config.keep_last ? `Keep latest ${job.config.keep_last}` : "Keep all snapshots"}</p></div>
+    <div className="col-start-1 min-w-0 text-xs xl:col-auto"><span className="mr-2 text-muted-foreground xl:sr-only">Next run</span>{job.enabled ? scheduleDate(job.next_run) : "Paused"}</div>
+    <div className="col-start-1 min-w-0 xl:col-auto"><span className="mr-2 text-xs text-muted-foreground xl:sr-only">Last run</span><RunStatus status={job.last_status} />{job.last_run && <p className="mt-1 text-xs text-muted-foreground" title={scheduleDate(job.last_run)}>{timeAgo(job.last_run)}</p>}</div>
+    {writer && <div className="relative z-10 col-start-1 flex flex-wrap items-center gap-1 xl:col-auto"><ScheduleControls ns={ns} nsId={nsId} job={job} /></div>}
+    <ChevronRight aria-hidden className="col-start-2 row-start-1 size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground xl:col-auto xl:row-auto" />
+    {job.last_error && <p className="col-span-full break-words text-xs text-destructive">{job.last_error}</p>}
+    {job.maintenance_error && <p className="col-span-full break-words text-xs text-warning">{job.maintenance_error}</p>}
+  </div>;
 }
 
 function ScheduleControls({ ns, nsId, job, onDeleted }: { ns: string; nsId: string; job: ScheduledJob; onDeleted?: () => void }) {
