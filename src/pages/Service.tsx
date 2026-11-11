@@ -307,9 +307,15 @@ function StayCurrentCard({ service }: { service: Service }) {
           <CardTitle id="stay-current-title" className="flex items-center gap-2"><RefreshCw className="size-4 text-primary" />Stay Current</CardTitle>
           <CardDescription id="stay-current-description" className="mt-1.5">Redeploy when runtime update is available.</CardDescription>
         </div>
-        <Switch id="stay-current" aria-labelledby="stay-current-title" aria-describedby="stay-current-description" checked={forced || (save.isPending ? save.variables : service.stay_current)} disabled={info.isPending || forced || save.isPending} onCheckedChange={(checked) => save.mutate(checked)} />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="inline-flex shrink-0" tabIndex={forced ? 0 : undefined}>
+              <Switch id="stay-current" className={forced ? "pointer-events-none" : undefined} aria-labelledby="stay-current-title" aria-describedby="stay-current-description" checked={forced || (save.isPending ? save.variables : service.stay_current)} disabled={info.isPending || forced || save.isPending} onCheckedChange={(checked) => save.mutate(checked)} />
+            </span>
+          </TooltipTrigger>
+          {forced && <TooltipContent>Required by your platform administrator.</TooltipContent>}
+        </Tooltip>
       </CardHeader>
-      {forced && <CardContent><p className="text-sm text-muted-foreground">Required by your platform administrator.</p></CardContent>}
     </Card>
   );
 }

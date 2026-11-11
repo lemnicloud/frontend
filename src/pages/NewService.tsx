@@ -24,6 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Your own code on a runtime, or a ready-to-use application (coming later: its command is its
 // own, so only the port is set).
@@ -407,9 +408,15 @@ export function NewServicePage() {
                 <div>
                   <Label htmlFor="stay-current">Stay Current</Label>
                   <p className="mt-1 text-sm text-muted-foreground">Redeploy when runtime update is available.</p>
-                  {info.data?.stay_current_required && <p className="mt-1 text-xs text-muted-foreground">Required by your platform administrator.</p>}
                 </div>
-                <Switch id="stay-current" checked={!!info.data?.stay_current_required || stayCurrent} disabled={info.isPending || !!info.data?.stay_current_required} onCheckedChange={setStayCurrent} />
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex shrink-0" tabIndex={info.data?.stay_current_required ? 0 : undefined}>
+                      <Switch id="stay-current" className={info.data?.stay_current_required ? "pointer-events-none" : undefined} checked={!!info.data?.stay_current_required || stayCurrent} disabled={info.isPending || !!info.data?.stay_current_required} onCheckedChange={setStayCurrent} />
+                    </span>
+                  </TooltipTrigger>
+                  {info.data?.stay_current_required && <TooltipContent>Required by your platform administrator.</TooltipContent>}
+                </Tooltip>
               </div>
             </Section>
             </div>
