@@ -960,7 +960,7 @@ function HttpCard({ service }: { service: Service }) {
   return (
     <Card className="h-full min-w-0">
       <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />Public traffic</CardTitle><span className="text-xs text-muted-foreground">Changes save automatically</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />Public traffic</CardTitle></div>
         <CardDescription>Control how HTTP requests are handled before they reach your service.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3 sm:grid-cols-2">
