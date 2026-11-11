@@ -20,7 +20,8 @@ export function RunStatus({ status }: { status: string }) {
 }
 export function CronJobsPage() {
   const { ns } = useParams({ from: "/shell/ns/$ns/cron" });
-  return <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6"><PageHeader title="Scheduled jobs" description="Manage recurring platform tasks." /><ScheduledJobsPanel ns={ns} /></div>;
+  const { writer } = useScheduleContext(ns);
+  return <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6"><PageHeader title="Scheduled jobs" description="Manage recurring platform tasks.">{writer && <Button size="sm" asChild><Link to="/ns/$ns/cron/new" params={{ ns }} search={{}}><Plus />Create a schedule</Link></Button>}</PageHeader><ScheduledJobsPanel ns={ns} /></div>;
 }
 export function ScheduledJobsPanel({ ns, volume }: { ns: string; volume?: Volume }) {
   const { namespace, nsId, volumes, writer } = useScheduleContext(ns);
@@ -29,14 +30,8 @@ export function ScheduledJobsPanel({ ns, volume }: { ns: string; volume?: Volume
   const createLink = <Button size="sm" asChild><Link to="/ns/$ns/cron/new" params={{ ns }} search={{ volume: volume?.id }}><Plus />Create a schedule</Link></Button>;
   if (namespace.isError || jobs.isError) return <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Schedules couldn’t be loaded.<Button size="sm" variant="outline" onClick={() => { void namespace.refetch(); void jobs.refetch(); }}>Retry</Button></div>;
   if (!nsId || jobs.isPending) return <Skeleton className="h-40" />;
-  return <Card className="min-w-0">
-    <CardHeader>
-      <CardTitle className="flex items-center gap-2"><Clock3 className="size-4 shrink-0" />{volume ? "Automatic snapshots" : "Schedules"}</CardTitle>
-      <CardDescription>{volume ? "Configure snapshot schedules and retention." : "Recurring tasks and run history."}</CardDescription>
-      {writer && volume?.desired_state !== "deleted" && items.length > 0 && <CardAction>{createLink}</CardAction>}
-    </CardHeader>
-    <CardContent className="min-w-0">
-      {!items.length ? <EmptyPanel icon={History} title="No schedules" description={<>Create a schedule to automate volume snapshots.</>} className="py-10">{writer && volume?.desired_state !== "deleted" && createLink}</EmptyPanel> : <div className="divide-y border">{items.map((job) => {
+  const content = <div className="min-w-0">
+      {!items.length ? <EmptyPanel icon={History} title="No schedules" description={<>Create a schedule to automate volume snapshots.</>} className="py-10">{writer && volume && volume.desired_state !== "deleted" && createLink}</EmptyPanel> : <div className="divide-y border">{items.map((job) => {
         const target = volumes.data?.find((v) => v.id === job.target_id);
         return <div key={job.id} className="flex min-w-0 flex-wrap items-start justify-between gap-4 p-4">
           <div className="min-w-0 flex-1 space-y-1.5">
@@ -51,7 +46,15 @@ export function ScheduledJobsPanel({ ns, volume }: { ns: string; volume?: Volume
           <div className="flex flex-wrap items-center gap-1"><Button variant="ghost" size="sm" asChild><Link to="/ns/$ns/cron/$job" params={{ ns, job: job.id }}><History />Details & history</Link></Button>{writer && <ScheduleControls ns={ns} nsId={nsId} job={job} />}</div>
         </div>;
       })}</div>}
-    </CardContent>
+  </div>;
+  if (!volume) return content;
+  return <Card className="min-w-0">
+    <CardHeader>
+      <CardTitle className="flex items-center gap-2"><Clock3 className="size-4 shrink-0" />Automatic snapshots</CardTitle>
+      <CardDescription>Configure snapshot schedules and retention.</CardDescription>
+      {writer && volume.desired_state !== "deleted" && items.length > 0 && <CardAction>{createLink}</CardAction>}
+    </CardHeader>
+    <CardContent>{content}</CardContent>
   </Card>;
 }
 
