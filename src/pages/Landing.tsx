@@ -9,6 +9,7 @@ import { LiveMonitoring } from "@/components/live-monitoring";
 import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
 import { AscendBeam, AscendPillars, AscendSeam, Horizon, LavaFloor, SkyPuffs } from "@/components/descent";
 import { CloudSeaBand } from "@/components/heaven-sky";
+import { IconTile } from "@/components/icon-tile";
 import { formatCredits, formatCreditsTrimmed } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -96,14 +97,6 @@ function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: 
       <h2 className="mt-2 text-3xl">{title}</h2>
       {children && <p className="mt-3 text-muted-foreground">{children}</p>}
     </div>
-  );
-}
-
-function IconTile({ icon: Icon }: { icon: LucideIcon }) {
-  return (
-    <span className="icon-tile pixel-corners inline-flex size-9 items-center justify-center bg-primary/10 text-primary" aria-hidden>
-      <Icon className="size-4.5" />
-    </span>
   );
 }
 
