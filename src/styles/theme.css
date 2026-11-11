@@ -282,9 +282,15 @@ html {
   box-shadow: none;
 }
 
-/* The brand mark: a square with the purple-to-turquoise gradient. */
+/* The landing's tiny size-card swatch: a purple-to-turquoise square. The underworld
+   restyles it to ember. Console avatars and service tiles use .brand-mark instead, a
+   flat primary fill, so that gradient does not appear in the product. */
 .brand-gradient {
   background: linear-gradient(135deg, var(--primary), var(--brand-turquoise));
+}
+.brand-mark {
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 /* A landing size card lifts on hover, its stroke turning brand purple. */

@@ -26,11 +26,11 @@ export function namespacePicture(namespace: Namespace, user: Account | null) {
   return "";
 }
 
-/** Square picture, or the first letters on the brand gradient. */
+/** Square picture, or the first letters on a flat primary tile. */
 export function Mark({ src, label, letters = 1, className }: { src?: string; label: string; letters?: number; className?: string }) {
   const text = (label || "?").trim().replace(/^@/, "").slice(0, letters).toUpperCase() || "?";
   return (
-    <span className={cn("brand-gradient pixel-corners inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold text-white", className)}>
+    <span className={cn("brand-mark pixel-corners inline-flex shrink-0 items-center justify-center overflow-hidden font-semibold", className)}>
       {src ? <img src={src} alt="" className="size-full object-cover" /> : text}
     </span>
   );

@@ -42,7 +42,7 @@ export function ServiceIcon({ service, variant = "tile", className }: { service:
     );
   }
   return (
-    <div className={cn("pixel-corners flex shrink-0 items-center justify-center", variant === "brand" ? "brand-gradient text-white" : "border bg-muted/30 text-muted-foreground", className)}>
+    <div className={cn("pixel-corners flex shrink-0 items-center justify-center", variant === "brand" ? "brand-mark" : "border bg-muted/30 text-muted-foreground", className)}>
       <Fallback className={variant === "brand" ? "size-5" : "size-4"} />
     </div>
   );
