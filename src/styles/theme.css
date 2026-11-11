@@ -37,7 +37,7 @@
 
 /* shadcn/ui's regular theme with square corners. Purple is the primary color,
    turquoise the focus ring and a night-sky accent. The console sidebar is a deep
-   violet night in both themes; the console's light content area is tinted separately. */
+   violet night in both themes; light-mode pages stay on the plain white background. */
 :root {
   --radius: 0rem;
   --background: oklch(1 0 0);
@@ -296,28 +296,8 @@ html {
   color: var(--primary-foreground);
 }
 
-/* Console-only surfaces: a faint cool off-white in light mode, plus the night-sky pane.
-   Dark mode content tokens stay as they are on :root / .dark. */
-.console-shell {
-  --background: oklch(0.978 0.008 255);
-  --card: oklch(0.994 0.004 255);
-  --popover: oklch(0.994 0.004 255);
-  --secondary: oklch(0.95 0.012 255);
-  --muted: oklch(0.95 0.012 255);
-  --accent: oklch(0.95 0.012 255);
-  --border: oklch(0.9 0.014 255);
-  --input: oklch(0.9 0.014 255);
-}
-.dark .console-shell {
-  --background: oklch(0.145 0 0);
-  --card: oklch(0.205 0 0);
-  --popover: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --muted: oklch(0.269 0 0);
-  --accent: oklch(0.269 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-}
+/* Light-mode console pages use the plain white --background from :root. Dark mode
+   content is unchanged. .console-shell still scopes card hairlines to the product. */
 
 /* The star field lives on the sidebar itself so the mobile drawer gets it too.
    The desktop inner is the positioning context. The mobile sheet must stay
