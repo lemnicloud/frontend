@@ -108,6 +108,9 @@ export interface Volume extends RecordModel {
   desired_state: "present" | "deleted";
   status: "pending" | "ready" | "failed";
   used_bytes: number;
+  snapshot_used_bytes?: number;
+  live_used_bytes?: number;
+  restore_snapshot?: string;
   last_error: string;
   /** S3 bucket access. Off until a writer turns it on. */
   s3?: boolean;
@@ -247,6 +250,7 @@ export interface NamespaceUsage {
     storage_mb: number;
     /** Bytes stored in volumes, inside the reserved sizes. */
     volume_used_bytes: number;
+    volume_snapshot_used_bytes?: number;
     networks: number;
     credits_per_hour: number;
     /** Disk part of credits_per_hour. Cells are the rest. */

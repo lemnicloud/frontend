@@ -1,3 +1,4 @@
+import { formatStored } from "@/components/volume-meter";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -45,7 +46,7 @@ export function VolumeState({ volume }: { volume: Volume }) {
         ? ["Ready", "bg-success"]
         : volume.status === "failed"
           ? ["Failed", "bg-destructive"]
-          : ["Preparing", "bg-warning animate-pulse"];
+          : [volume.restore_snapshot ? "Restoring" : "Preparing", "bg-warning animate-pulse"];
   return (
     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
       <span className={cn("size-2", tone)} aria-hidden />
@@ -54,9 +55,9 @@ export function VolumeState({ volume }: { volume: Volume }) {
   );
 }
 
-/** "12 MB of 1 GB" for a volume. */
+/** Live data against the individual volume ceiling, with retained snapshot storage separately. */
 export function volumeUsage(v: Volume) {
-  return `${formatMemory(Math.round((v.used_bytes ?? 0) / 1048576))} of ${formatMemory(v.size_mb)}`;
+  return `${formatStored(Math.max(0, (v.used_bytes ?? 0) - (v.snapshot_used_bytes ?? 0)))} of ${formatMemory(v.size_mb)} live${v.snapshot_used_bytes ? ` · ${formatStored(v.snapshot_used_bytes)} snapshots` : ""}`;
 }
 
 export function VolumesSection({ ns }: { ns: string }) {
@@ -153,7 +154,7 @@ function VolumeRow({ ns, slug, storageDomain, volume: v, services, servicesLoade
       </div>
       <div className="min-w-0 col-start-1 lg:col-auto">
         <p className="font-mono text-xs">{volumeUsage(v)}</p>
-        <div className="mt-2 h-1 max-w-44 bg-muted" role="meter" aria-label={`${v.name} disk usage`} aria-valuemin={0} aria-valuemax={Math.max(1, v.size_mb)} aria-valuenow={Math.min(Math.max(1, v.size_mb), (v.used_bytes ?? 0) / 1048576)} aria-valuetext={volumeUsage(v)}><div className="h-full bg-primary" style={{ width: `${Math.min(100, Math.max(0, (v.used_bytes ?? 0) / (v.size_mb * 1048576 || 1) * 100))}%` }} /></div>
+        <div className="mt-2 h-1 max-w-44 bg-muted" role="meter" aria-label={`${v.name} disk usage`} aria-valuemin={0} aria-valuemax={Math.max(1, v.size_mb)} aria-valuenow={Math.min(Math.max(1, v.size_mb), Math.max(0, (v.used_bytes ?? 0) - (v.snapshot_used_bytes ?? 0)) / 1048576)} aria-valuetext={volumeUsage(v)}><div className="h-full bg-primary" style={{ width: `${Math.min(100, Math.max(0, Math.max(0, (v.used_bytes ?? 0) - (v.snapshot_used_bytes ?? 0)) / (v.size_mb * 1048576 || 1) * 100))}%` }} /></div>
       </div>
       <div className="min-w-0 text-sm col-start-1 lg:col-auto">
         {service ? <><Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="relative z-10 inline-flex max-w-full items-center gap-1.5 font-mono text-xs hover:underline"><Link2 className="size-3 shrink-0" /><span className="truncate">{service.name}</span></Link><p className="mt-1 truncate font-mono text-xs text-muted-foreground" title={`/srv/${v.mount_path}`}>/srv/{v.mount_path}</p></> : <span className="text-xs text-muted-foreground">{v.service ? servicesLoaded ? "Attached service unavailable" : "Loading attachment…" : "Not attached"}</span>}

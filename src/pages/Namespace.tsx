@@ -1,3 +1,4 @@
+import { VolumeMeter } from "@/components/volume-meter";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -604,40 +605,9 @@ function LimitsCard({ nsId }: { nsId?: string }) {
     <div className="grid border bg-card sm:grid-cols-2 xl:grid-cols-3">
       <div className="min-w-0 border-b p-5 sm:border-r"><Meter label="CPU" used={u.cpu} limit={l?.cpu} format={formatCpu} /></div>
       <div className="min-w-0 border-b p-5 xl:border-r"><Meter label="Memory" used={u.memory_mb} limit={l?.memory_mb} format={formatMemory} /></div>
-      <div className="min-w-0 border-b p-5 sm:border-r xl:border-r-0"><VolumeMeter reservedMB={u.storage_mb} usedBytes={u.volume_used_bytes} limitMB={l?.storage_mb} /></div>
+      <div className="min-w-0 border-b p-5 sm:border-r xl:border-r-0"><VolumeMeter reservedMB={u.storage_mb} usedBytes={u.volume_used_bytes} snapshotBytes={u.volume_snapshot_used_bytes} limitMB={l?.storage_mb} /></div>
       <div className="min-w-0 border-b p-5 sm:border-b-0 xl:border-r"><Meter label="Repository & build cache" used={u.repo_mb} limit={l?.limit_repo_mb} format={formatMemory} /></div>
       <div className="min-w-0 p-5 sm:border-r"><Meter label="Networks" used={u.networks} limit={l?.networks} format={(n) => String(n)} /></div>
-    </div>
-  );
-}
-
-function formatStored(bytes: number) {
-  const mb = bytes / 1048576;
-  if (mb >= 1024) return `${+(mb / 1024).toFixed(2)} GB`;
-  if (mb >= 1) return `${+mb.toFixed(mb >= 10 ? 1 : 2)} MB`;
-  if (bytes <= 0) return "0 MB";
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
-
-function VolumeMeter({ reservedMB, usedBytes, limitMB }: { reservedMB: number; usedBytes: number; limitMB?: number }) {
-  const reserved = limitMB ? Math.min(1, reservedMB / limitMB) : reservedMB > 0 ? 1 : 0;
-  const usedOfLimit = limitMB ? Math.min(reserved, usedBytes / (limitMB * 1048576)) : reservedMB > 0 ? Math.min(1, usedBytes / (reservedMB * 1048576)) : 0;
-  const reservedLabel = limitMB === undefined ? `${formatMemory(reservedMB)} · No limit` : `${formatMemory(reservedMB)} of ${formatMemory(limitMB)}`;
-  const label = `${formatStored(usedBytes)} used · ${reservedLabel}`;
-  return (
-    <div className="grid gap-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
-        <span className="font-medium">Volumes</span>
-        <span className="font-mono text-xs text-muted-foreground">{label}</span>
-      </div>
-      {(limitMB !== undefined || reservedMB > 0) && (
-        <div className="h-1.5 bg-muted" role="meter" aria-label="Volumes" aria-valuemin={0} aria-valuenow={Math.min(reservedMB, Math.max(1, limitMB ?? reservedMB))} aria-valuemax={Math.max(1, limitMB ?? reservedMB)} aria-valuetext={label}>
-          <div className="relative h-full bg-primary/25" style={{ width: `${reserved * 100}%` }}>
-            <div className="absolute inset-y-0 left-0 bg-primary" style={{ width: reserved > 0 ? `${(usedOfLimit / reserved) * 100}%` : "0%" }} />
-          </div>
-        </div>
-      )}
-      {limitMB !== undefined && reservedMB >= limitMB && <p className={cn("text-xs", reservedMB > limitMB ? "text-destructive" : "text-warning")}>{reservedMB > limitMB ? "Over limit" : "Limit reached"}</p>}
     </div>
   );
 }

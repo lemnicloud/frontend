@@ -1,7 +1,8 @@
+import { VolumeSnapshots } from "@/pages/VolumeSnapshots";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Cloud, Folder, HardDrive, KeyRound, Link2, Loader2, Settings, Trash2, Unlink } from "lucide-react";
+import { Camera, Cloud, Folder, HardDrive, KeyRound, Link2, Loader2, Settings, Trash2, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { pb, currentUser, type MemberInfo, type Secret, type Service, type Volume } from "@/lib/pb";
 import { formatMemory } from "@/lib/format";
@@ -19,10 +20,10 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-type VolumeTab = "files" | "s3" | "settings";
+type VolumeTab = "files" | "snapshots" | "s3" | "settings";
 
-const tabLabel: Record<VolumeTab, string> = { files: "Files", s3: "S3", settings: "Settings" };
-const tabIcon: Record<VolumeTab, typeof Folder> = { files: Folder, s3: Cloud, settings: Settings };
+const tabLabel: Record<VolumeTab, string> = { files: "Files", snapshots: "Snapshots", s3: "S3", settings: "Settings" };
+const tabIcon: Record<VolumeTab, typeof Folder> = { files: Folder, snapshots: Camera, s3: Cloud, settings: Settings };
 
 function s3Level(v: Volume): S3Level {
   return !v.s3 ? "off" : v.public ? "public" : "private";
@@ -32,7 +33,7 @@ function s3Level(v: Volume): S3Level {
 export function VolumePage() {
   const { ns, volume: name } = useParams({ strict: false }) as { ns: string; volume: string };
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const requested: VolumeTab = pathname.endsWith("/s3") ? "s3" : pathname.endsWith("/settings") ? "settings" : "files";
+  const requested: VolumeTab = pathname.endsWith("/snapshots") ? "snapshots" : pathname.endsWith("/s3") ? "s3" : pathname.endsWith("/settings") ? "settings" : "files";
   const navigate = useNavigate();
   const namespace = useNamespace(ns);
   const nsId = namespace.data?.id;
@@ -75,7 +76,7 @@ export function VolumePage() {
     );
   }
   const service = services.data?.find((s) => s.id === v.service);
-  const tabs: VolumeTab[] = s3Offered ? ["files", "s3", "settings"] : ["files", "settings"];
+  const tabs: VolumeTab[] = s3Offered ? ["files", "snapshots", "s3", "settings"] : ["files", "snapshots", "settings"];
 
   return (
     <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col">
@@ -95,6 +96,7 @@ export function VolumePage() {
                 ) : <span className="text-xs">{v.service ? "Attached" : "Not attached"}</span>}
                 {s3Offered && <S3Badge level={s3Level(v)} />}
               </div>
+              {v.last_error && <p role="alert" className="mt-2 text-xs text-destructive">{v.last_error}</p>}
             </div>
           </div>
           <div className="min-w-0 w-full overflow-x-auto border-b [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -107,7 +109,7 @@ export function VolumePage() {
                     {id === "files" ? (
                       <Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }}><Icon className="size-4" />{tabLabel[id]}</Link>
                     ) : (
-                      <Link to={id === "s3" ? "/ns/$ns/storage/$volume/s3" : "/ns/$ns/storage/$volume/settings"} params={{ ns, volume: v.name }}><Icon className="size-4" />{tabLabel[id]}</Link>
+                      <Link to={id === "snapshots" ? "/ns/$ns/storage/$volume/snapshots" : id === "s3" ? "/ns/$ns/storage/$volume/s3" : "/ns/$ns/storage/$volume/settings"} params={{ ns, volume: v.name }}><Icon className="size-4" />{tabLabel[id]}</Link>
                     )}
                   </TabsTrigger>
                 );
@@ -117,6 +119,7 @@ export function VolumePage() {
         </div>
 
         <TabsContent value="files" className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">{tab === "files" && <VolumeFiles />}</TabsContent>
+        <TabsContent value="snapshots" className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">{tab === "snapshots" && <VolumeSnapshots ns={ns} volume={v} writer={writer} />}</TabsContent>
         {s3Offered && (
           <TabsContent value="s3" className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">
             {tab === "s3" && <VolumeS3 ns={ns} nsId={nsId!} slug={namespace.data!.slug} domain={domain} volume={v} writer={writer} />}

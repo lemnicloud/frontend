@@ -66,6 +66,7 @@ const volumeRoute = createRoute({
 });
 const volumeFilesRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/storage/$volume/files", component: VolumePage, validateSearch: (search: Record<string, unknown>) => ({ path: typeof search.path === "string" ? search.path : "" }) });
 const volumeS3Route = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/storage/$volume/s3", component: VolumePage });
+const volumeSnapshotsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/storage/$volume/snapshots", component: VolumePage });
 const volumeSettingsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/storage/$volume/settings", component: VolumePage });
 const storageRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/storage", component: StoragePage });
 const repositoriesRoute = createRoute({
@@ -94,7 +95,7 @@ const router = createRouter({
   routeTree: rootRoute.addChildren([
     loginRoute,
     confirmRoute,
-    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, secretsRoute, membersRoute, settingsRoute, accountRoute, serviceRoute, serviceTabRoute]),
+    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSnapshotsRoute, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, secretsRoute, membersRoute, settingsRoute, accountRoute, serviceRoute, serviceTabRoute]),
   ]),
   basepath: "/app",
 });
