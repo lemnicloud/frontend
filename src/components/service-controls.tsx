@@ -360,9 +360,9 @@ export function EnvEditor({ rows, onChange, stage }: { rows: EnvRow[]; onChange:
   const update = (i: number, patch: Partial<EnvRow>) => onChange(rows.map((r, n) => (n === i ? { ...r, ...patch } : r)));
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="@container/env flex min-w-0 flex-col gap-2">
       {rows.length > 0 && (
-        <div className="grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto_auto] items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground">
+        <div className="hidden grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto_auto] items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground @xl/env:grid">
           <span>Key</span>
           <span>Value</span>
           <span>Secret</span>
@@ -370,59 +370,66 @@ export function EnvEditor({ rows, onChange, stage }: { rows: EnvRow[]; onChange:
         </div>
       )}
       {rows.map((r, i) => (
-        <div key={r.required ? r.key : i} className="flex flex-col gap-1">
-        <div className="grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto_auto] items-center gap-2">
-          <Input
-            className="font-mono"
-            placeholder="KEY"
-            value={r.key}
-            disabled={r.stored || r.required || r.locked || r.immutable}
-            onChange={(e) => update(i, { key: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "_") })}
-            aria-label="Variable name"
-          />
-          <div className="relative">
-            <Input
-              className="pr-9 font-mono"
-              type={r.secret && !revealed[i] ? "password" : "text"}
-              placeholder={r.stored ? "•••••••• (unchanged)" : "value"}
-              value={r.value}
-              disabled={r.locked}
-              onChange={(e) => update(i, { value: e.target.value })}
-              aria-label={`Value of ${r.key || "variable"}`}
-            />
-            {r.secret && (
-              <button
-                type="button"
-                className="absolute inset-y-0 right-2 text-muted-foreground hover:text-foreground"
-                onClick={() => setRevealed({ ...revealed, [i]: !revealed[i] })}
-                aria-label={revealed[i] ? "Hide value" : "Show value"}
-              >
-                {revealed[i] ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-              </button>
-            )}
+        <div key={r.required ? r.key : i} className="flex min-w-0 flex-col gap-2 border p-3 @xl/env:gap-1 @xl/env:border-0 @xl/env:p-0">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 @xl/env:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto_auto]">
+            <div className="col-span-2 min-w-0 @xl/env:col-span-1">
+              <span className="mb-1 block text-xs uppercase tracking-wide text-muted-foreground @xl/env:hidden">Key</span>
+              <Input
+                className="font-mono"
+                placeholder="KEY"
+                value={r.key}
+                disabled={r.stored || r.required || r.locked || r.immutable}
+                onChange={(e) => update(i, { key: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, "_") })}
+                aria-label="Variable name"
+              />
+            </div>
+            <div className="col-span-2 min-w-0 @xl/env:col-span-1">
+              <span className="mb-1 block text-xs uppercase tracking-wide text-muted-foreground @xl/env:hidden">Value</span>
+              <div className="relative min-w-0">
+                <Input
+                  className="pr-9 font-mono"
+                  type={r.secret && !revealed[i] ? "password" : "text"}
+                  placeholder={r.stored ? "•••••••• (unchanged)" : "value"}
+                  value={r.value}
+                  disabled={r.locked}
+                  onChange={(e) => update(i, { value: e.target.value })}
+                  aria-label={`Value of ${r.key || "variable"}`}
+                />
+                {r.secret && (
+                  <button
+                    type="button"
+                    className="absolute inset-y-0 right-2 text-muted-foreground hover:text-foreground"
+                    onClick={() => setRevealed({ ...revealed, [i]: !revealed[i] })}
+                    aria-label={revealed[i] ? "Hide value" : "Show value"}
+                  >
+                    {revealed[i] ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                )}
+              </div>
+            </div>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="flex items-center gap-1.5 px-1">
+                  <Switch checked={r.secret} disabled={r.stored || r.lockSecret || r.locked || r.immutable} onCheckedChange={(v) => update(i, { secret: v })} aria-label={`Secret ${r.key}`} />
+                  <Lock className={cn("size-3.5", r.secret ? "text-foreground" : "text-muted-foreground/40")} />
+                  <span className="text-xs text-muted-foreground @xl/env:hidden">Secret</span>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{r.lockSecret ? "This runtime requires a secret." : "Secrets are write-only: nobody can read them back."}</TooltipContent>
+            </Tooltip>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              disabled={r.required}
+              title={r.required ? "Required by the runtime" : undefined}
+              onClick={() => onChange(rows.filter((_, n) => n !== i))}
+              aria-label={`Remove ${r.key || "variable"}`}
+            >
+              <Trash2 />
+            </Button>
           </div>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="flex items-center gap-1.5 px-1">
-                <Switch checked={r.secret} disabled={r.stored || r.lockSecret || r.locked || r.immutable} onCheckedChange={(v) => update(i, { secret: v })} aria-label={`Secret ${r.key}`} />
-                <Lock className={cn("size-3.5", r.secret ? "text-foreground" : "text-muted-foreground/40")} />
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>{r.lockSecret ? "This runtime requires a secret." : "Secrets are write-only: nobody can read them back."}</TooltipContent>
-          </Tooltip>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            disabled={r.required}
-            title={r.required ? "Required by the runtime" : undefined}
-            onClick={() => onChange(rows.filter((_, n) => n !== i))}
-            aria-label={`Remove ${r.key || "variable"}`}
-          >
-            <Trash2 />
-          </Button>
-        </div>
-        {r.description && <p className="text-xs text-muted-foreground">{r.description}</p>}
+          {r.description && <p className="text-xs text-muted-foreground">{r.description}</p>}
         </div>
       ))}
       <div className="flex flex-wrap gap-2">
