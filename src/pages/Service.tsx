@@ -302,7 +302,7 @@ function StayCurrentCard({ service }: { service: Service }) {
   });
   return (
     <Card className="min-w-0">
-      <CardHeader className="flex flex-wrap items-start justify-between gap-3">
+      <CardHeader className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <CardTitle id="stay-current-title" className="flex items-center gap-2"><RefreshCw className="size-4 text-primary" />Stay Current</CardTitle>
           <CardDescription id="stay-current-description" className="mt-1.5">Redeploy when runtime update is available.</CardDescription>
