@@ -68,6 +68,7 @@ export interface Service extends RecordModel {
   /** Path of that file, relative to the working directory. */
   target_binary?: string;
   runtime: string;
+  stay_current: boolean;
   entrypoint: string;
   port: number;
   tier: string;
@@ -228,6 +229,7 @@ export interface PlatformInfo {
   monitoring_url: string;
   /** Upload files larger than this in parts of this many MB; 0 sends each file in one request. */
   file_upload_chunk_mb?: number;
+  stay_current_required?: boolean;
 }
 
 /** A namespace's limits, set by operators. An absent one is no limit. */

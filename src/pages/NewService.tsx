@@ -23,6 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 
 // Your own code on a runtime, or a ready-to-use application (coming later: its command is its
 // own, so only the port is set).
@@ -80,6 +81,7 @@ export function NewServicePage() {
   const [modelId, setModelId] = useState("");
   const [tier, setTier] = useState("");
   const [runtime, setRuntime] = useState("");
+  const [stayCurrent, setStayCurrent] = useState(true);
   const [cells, setCells] = useState(1);
   const [env, setEnv] = useState<EnvRow[]>([]);
   const [buildEnv, setBuildEnv] = useState<EnvRow[]>([]);
@@ -300,6 +302,7 @@ export function NewServicePage() {
         port: hasPort ? portNumber : 0,
         tier,
         runtime,
+        stay_current: !!info.data?.stay_current_required || stayCurrent,
         cell_count: cells,
         network: networkId,
       });
@@ -400,6 +403,14 @@ export function NewServicePage() {
                   )}
                 </TabsContent>
               </Tabs>
+              <div className="mt-5 flex items-center justify-between gap-4 border-t pt-5">
+                <div>
+                  <Label htmlFor="stay-current">Stay Current</Label>
+                  <p className="mt-1 text-sm text-muted-foreground">Redeploy when runtime update is available.</p>
+                  {info.data?.stay_current_required && <p className="mt-1 text-xs text-muted-foreground">Required by your platform administrator.</p>}
+                </div>
+                <Switch id="stay-current" checked={!!info.data?.stay_current_required || stayCurrent} disabled={info.isPending || !!info.data?.stay_current_required} onCheckedChange={setStayCurrent} />
+              </div>
             </Section>
             </div>
           </Step>

@@ -256,12 +256,11 @@ export function ServicePage() {
             {!runtime?.application && <BuildCard service={s} />}
             <ScaleCard service={s} />
           </div>
-          {s.repo_url && !s.source_filename && !runtime?.application && (
-            <section className="flex min-w-0 flex-col gap-4">
-              <div><h2 className="text-base font-medium">Automatic deploys</h2><p className="mt-1 text-sm text-muted-foreground">Deploy when you push to your repository.</p></div>
-              <WebhookCard service={s} />
-            </section>
-          )}
+          <section className="flex min-w-0 flex-col gap-4">
+            <div><h2 className="text-base font-medium">Automatic deploys</h2><p className="mt-1 text-sm text-muted-foreground">Choose when this service redeploys automatically.</p></div>
+            <StayCurrentCard service={s} />
+            {s.repo_url && !s.source_filename && !runtime?.application && <WebhookCard service={s} />}
+          </section>
           <section className="flex min-w-0 flex-col gap-4">
             <div><h2 className="text-base font-medium">Attached resources</h2><p className="mt-1 text-sm text-muted-foreground">Volumes and networks attached to this service.</p></div>
             <div className="grid items-stretch gap-5 xl:grid-cols-2">
@@ -283,6 +282,35 @@ export function ServicePage() {
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+function StayCurrentCard({ service }: { service: Service }) {
+  const qc = useQueryClient();
+  const info = usePlatformInfo();
+  const forced = !!info.data?.stay_current_required;
+  const save = useMutation({
+    mutationFn: (stay_current: boolean) => pb.collection("services").update<Service>(service.id, { stay_current }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["service"] });
+      toast.success("Stay Current updated");
+    },
+    onError: (e: any) => {
+      qc.invalidateQueries({ queryKey: ["info"] });
+      toast.error(e?.response?.data?.stay_current?.message ?? e.message);
+    },
+  });
+  return (
+    <Card>
+      <CardContent className="flex items-center justify-between gap-4 py-5">
+        <div>
+          <Label htmlFor="stay-current">Stay Current</Label>
+          <p className="mt-1 text-sm text-muted-foreground">Redeploy when runtime update is available.</p>
+          {forced && <p className="mt-1 text-xs text-muted-foreground">Required by your platform administrator.</p>}
+        </div>
+        <Switch id="stay-current" checked={forced || (save.isPending ? save.variables : service.stay_current)} disabled={info.isPending || forced || save.isPending} onCheckedChange={(checked) => save.mutate(checked)} />
+      </CardContent>
+    </Card>
   );
 }
 

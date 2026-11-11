@@ -107,7 +107,7 @@ export function NetworkSelect({ networks, value, onChange }: { networks: Network
 }
 
 export function usePlatformInfo() {
-  return useQuery({ queryKey: ["info"], queryFn: () => pb.send<PlatformInfo>("/api/platform/info", {}), staleTime: Infinity });
+  return useQuery({ queryKey: ["info"], queryFn: () => pb.send<PlatformInfo>("/api/platform/info", {}), staleTime: 30_000, refetchInterval: 30_000 });
 }
 
 /** A tier is big enough for a runtime's minimum. Zero means that resource is not limited. */
