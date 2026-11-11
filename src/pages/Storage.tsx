@@ -28,10 +28,7 @@ export function StoragePage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           <StorageUsage label="Repository & build cache storage" icon={GitBranch} used={usage.data.used.repo_mb} limit={usage.data.limits.limit_repo_mb} description="Source files, Git checkouts and build caches" />
-          <div className="flex flex-col justify-center gap-4 border bg-card p-5">
-            <VolumeMeter reservedMB={usage.data.used.storage_mb} usedBytes={usage.data.used.volume_used_bytes} snapshotBytes={usage.data.used.volume_snapshot_used_bytes} limitMB={usage.data.limits.storage_mb} />
-            <p className="text-xs leading-relaxed text-muted-foreground">Live data and snapshots share allocated namespace capacity. Snapshot storage is shown with stripes.</p>
-          </div>
+          <VolumeMeter variant="card" reservedMB={usage.data.used.storage_mb} usedBytes={usage.data.used.volume_used_bytes} snapshotBytes={usage.data.used.volume_snapshot_used_bytes} limitMB={usage.data.limits.storage_mb} />
         </div>
       )}
       <RepositoriesSection ns={ns} />

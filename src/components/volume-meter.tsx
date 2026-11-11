@@ -1,5 +1,8 @@
+import { HardDrive } from "lucide-react";
 import { formatMemory } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { SectionLabel } from "@/components/console";
+import { IconTile } from "@/components/icon-tile";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export function formatStored(bytes: number) {
@@ -10,7 +13,7 @@ export function formatStored(bytes: number) {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-export function VolumeMeter({ reservedMB, usedBytes, snapshotBytes = 0, limitMB }: { reservedMB: number; usedBytes: number; snapshotBytes?: number; limitMB?: number }) {
+export function VolumeMeter({ reservedMB, usedBytes, snapshotBytes = 0, limitMB, variant = "compact" }: { reservedMB: number; usedBytes: number; snapshotBytes?: number; limitMB?: number; variant?: "compact" | "card" }) {
   const capacity = Math.max(0, reservedMB * 1048576);
   const snapshots = Math.min(Math.max(0, snapshotBytes), Math.max(0, usedBytes));
   const live = Math.max(0, usedBytes - snapshots);
@@ -22,15 +25,26 @@ export function VolumeMeter({ reservedMB, usedBytes, snapshotBytes = 0, limitMB 
   const allocation = limitMB === undefined ? `${formatMemory(reservedMB)} allocated · No limit` : `${formatMemory(reservedMB)} of ${formatMemory(limitMB)} allocated`;
   const label = `${formatStored(live)} live · ${formatStored(snapshots)} snapshots · ${allocation}`;
   return (
-    <div className="grid gap-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+    <div className={variant === "card" ? "flex flex-col gap-4 border bg-card p-5" : "grid gap-2"}>
+      {variant === "card" ? (
+        <>
+          <div className="flex items-center gap-3">
+            <IconTile icon={HardDrive} />
+            <SectionLabel as="h2">Volume storage</SectionLabel>
+          </div>
+          <div>
+            <span className="font-mono text-2xl tracking-tight">{formatStored(usedBytes)}</span>
+            <span className="ml-2 text-xs text-muted-foreground">used · {allocation}</span>
+          </div>
+        </>
+      ) : <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
         <span className="font-medium">Volumes</span>
         <span className="font-mono text-xs text-muted-foreground">{label}</span>
-      </div>
+      </div>}
       {(limitMB !== undefined || reservedMB > 0) && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <div tabIndex={0} className="h-1.5 bg-muted outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring" role="meter" aria-label="Volume storage allocation" aria-valuemin={0} aria-valuenow={Math.min(capacity, scale)} aria-valuemax={scale} aria-valuetext={`${label} · ${formatStored(available)} available within allocated capacity`}>
+            <div tabIndex={0} className={cn("bg-muted outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring", variant === "card" ? "h-1" : "h-1.5")} role="meter" aria-label="Volume storage allocation" aria-valuemin={0} aria-valuenow={Math.min(capacity, scale)} aria-valuemax={scale} aria-valuetext={`${label} · ${formatStored(available)} available within allocated capacity`}>
               <div className="flex h-full bg-primary/25" style={{ width: `${allocated}%` }}>
                 <div className="h-full shrink-0 bg-primary" style={{ width: `${liveWidth}%` }} />
                 {snapshots > 0 && <div className="h-full shrink-0 bg-primary/50" style={{ width: `${snapshotWidth}%`, backgroundImage: "repeating-linear-gradient(135deg, transparent 0 2px, var(--primary) 2px 4px)" }} />}
@@ -45,6 +59,7 @@ export function VolumeMeter({ reservedMB, usedBytes, snapshotBytes = 0, limitMB 
           </TooltipContent>
         </Tooltip>
       )}
+      {variant === "card" && <p className="text-xs leading-relaxed text-muted-foreground">{formatStored(live)} live data · {formatStored(snapshots)} snapshots (striped)</p>}
       {usedBytes >= capacity && capacity > 0 && <p className="text-xs text-warning">Allocated storage is full. Delete snapshots or increase volume capacity to make room.</p>}
       {limitMB !== undefined && reservedMB >= limitMB && <p className={cn("text-xs", reservedMB > limitMB ? "text-destructive" : "text-warning")}>{reservedMB > limitMB ? "Allocation over namespace limit" : "Namespace fully allocated"}</p>}
     </div>
