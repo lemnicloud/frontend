@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 // Heaven and Hell: the landing page is a descent. The hero is a bright sky, the sky warms into a
 // pixel sunset at the horizon (Horizon), and under it lies the FreeBSD underworld, where builds
 // are forged: a dark ember gradient with sparks rising through it (Embers) and a lava floor
-// (LavaFloor). The closing card rises back up a beam of light (AscendBeam) into a bank of clouds
-// (CloudBank). The mascot keeps the reader company down the side (Companion): it wears its halo
+// (LavaFloor). The closing card rises back up a beam of light (AscendBeam) to a sea of clouds
+// (CloudSeaBand, from heaven-sky.tsx). The mascot keeps the reader company down the side (Companion): it wears its halo
 // in heaven, swaps it for small devil horns under the horizon, and gets wings on the way back up.
 // Everything is pixel art on a whole-pixel grid. With reduced motion nothing moves.
 
@@ -25,14 +25,35 @@ function reducedMotion() {
 }
 
 type Run = { x: number; y: number; w: number; h?: number; fill: string };
-const rects = (runs: Run[], key: string) => runs.map((r, i) => <rect key={`${key}${i}`} x={r.x} y={r.y} width={r.w} height={r.h ?? 1} fill={r.fill} />);
+
+/**
+ * Pixel runs as as few paths as keep the paint order: a run joins the last path of its color
+ * unless something painted after that path overlaps it. The bands are scaled by fractional
+ * amounts, and a crisp-edged rect per run rounds its own width, so neighbouring rects could
+ * leave 1px gaps (thin lines of whatever is behind). The pixels of one path, and of paths that
+ * share an edge, are covered once and only once, so the bands are solid at any scale.
+ */
+function runPaths(runs: Run[]) {
+  const paths: { fill: string; boxes: Run[]; d: string[] }[] = [];
+  const overlaps = (a: Run, b: Run) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + (b.h ?? 1) && b.y < a.y + (a.h ?? 1);
+  for (const r of runs) {
+    let k = paths.length - 1;
+    while (k >= 0 && paths[k].fill !== r.fill) k--;
+    const blocked = k < 0 || paths.slice(k + 1).some((p) => p.boxes.some((b) => overlaps(b, r)));
+    const path = blocked ? paths[paths.push({ fill: r.fill, boxes: [], d: [] }) - 1] : paths[k];
+    path.boxes.push(r);
+    path.d.push(`M${r.x} ${r.y}h${r.w}v${r.h ?? 1}h${-r.w}z`);
+  }
+  return paths.map((p) => ({ fill: p.fill, d: p.d.join("") }));
+}
+const rects = (paths: ReturnType<typeof runPaths>, key: string) => paths.map((p, i) => <path key={`${key}${i}`} d={p.d} fill={p.fill} />);
 
 // --- Horizon -------------------------------------------------------------------------------
 
 // The drawing is 640 by 64 pixels: banded sunset sky, a striped setting sun between two mountain
 // ridges, the horizon line, strata of earth, and the roof of a cave with stalactites hanging down.
 //
-// The pixel bands (Horizon, LavaFloor, CloudBank) are drawn much wider than they are shown and
+// The pixel bands (Horizon, LavaFloor) are drawn much wider than they are shown and
 // sized by height: the band's height grows with the viewport width up to a cap (8 screen pixels
 // per art pixel), and the SVG scales to that height and crops the sides around the centre. So on
 // any screen, from a phone to a 5K monitor, the art keeps its proportions and is never squashed
@@ -106,7 +127,7 @@ function horizonArt() {
   return out;
 }
 
-const HORIZON = horizonArt();
+const HORIZON = runPaths(horizonArt());
 
 /** Where the sky meets the underworld, at the bottom of the heaven sections. */
 export function Horizon() {
@@ -255,7 +276,7 @@ function lavaArt() {
   }
   return out;
 }
-const LAVA = lavaArt();
+const LAVA = runPaths(lavaArt());
 const BUBBLES = Array.from({ length: 18 }, (_, i) => ({ x: 14 + i * 36 + ((i * 7) % 11), delay: (i % 7) * 0.7 }));
 
 /** The bottom of the underworld. Bubbles pop on its surface. */
@@ -358,35 +379,44 @@ export function AscendSeam() {
   return <div ref={ref} className="ascend-seam pointer-events-none absolute inset-x-0 top-0" aria-hidden="true" />;
 }
 
-/** A bank of pixel clouds, for the bottom of the closing card, filled with the page background. */
-export function CloudBank({ className }: { className?: string }) {
-  // 640 by 20 pixels, shown like the horizon (sized by height, sides cropped).
-  const W = 640;
-  const H = 20;
-  const cols = (seed: number, base: number, amp: number) => {
-    const rand = seeded(seed);
-    const heights = new Array<number>(W).fill(0);
-    for (let x0 = -10; x0 < W + 10; ) {
-      // Wide, round lobes, so the bank reads as puffy cloud tops rather than teeth.
-      const w = 34 + Math.floor(rand() * 30);
-      const hh = amp * (0.55 + rand() * 0.45);
-      for (let x = Math.max(0, x0); x < Math.min(W, x0 + w); x++) {
-        const t = (x - x0 - w / 2) / (w / 2);
-        heights[x] = Math.max(heights[x], Math.round(base + hh * Math.sqrt(Math.max(0, 1 - t * t))));
-      }
-      x0 += w - 10;
-    }
-    return heights;
-  };
-  const back = cols(3, 6, 10);
-  const front = cols(9, 2, 8);
+/** Pillars of light rising from the closing card's cloud sea: solid rectangles in
+    turquoise, violet and pink, full colour at the base and fading to nothing at the top.
+    They sway left and right, each on its own slow path (theme.css). Still with reduced
+    motion. Behind the copy, the mascot
+    and the beam. Pillars in the text column stay a little shorter, so the headline
+    stays legible. */
+const PILLARS: { x: string; w: string; h: string; c: "teal" | "violet" | "pink"; d: string; dur: string; sway: string }[] = [
+  { x: "2.5%", w: "clamp(20px, 1.4vw, 52px)", h: "78%", c: "violet", d: "-4s", dur: "18s", sway: "clamp(10px, 1vw, 24px)" },
+  { x: "7.5%", w: "clamp(28px, 2.2vw, 72px)", h: "94%", c: "teal", d: "-11s", dur: "13.5s", sway: "clamp(22px, 2.4vw, 52px)" },
+  { x: "13%", w: "clamp(18px, 1.2vw, 44px)", h: "70%", c: "pink", d: "-2s", dur: "20s", sway: "clamp(14px, 1.5vw, 36px)" },
+  { x: "19%", w: "clamp(24px, 1.6vw, 56px)", h: "62%", c: "teal", d: "-8.5s", dur: "9s", sway: "clamp(18px, 2vw, 44px)" },
+  { x: "28%", w: "clamp(18px, 1.2vw, 44px)", h: "58%", c: "violet", d: "-15s", dur: "16s", sway: "clamp(12px, 1.3vw, 30px)" },
+  { x: "40%", w: "clamp(22px, 1.4vw, 48px)", h: "68%", c: "pink", d: "-1s", dur: "11.5s", sway: "clamp(20px, 2.2vw, 48px)" },
+  { x: "48%", w: "clamp(26px, 2vw, 64px)", h: "88%", c: "teal", d: "-7s", dur: "19s", sway: "clamp(16px, 1.8vw, 40px)" },
+  { x: "55%", w: "clamp(36px, 2.8vw, 88px)", h: "98%", c: "violet", d: "-12.5s", dur: "8.5s", sway: "clamp(28px, 3vw, 64px)" },
+  { x: "62%", w: "clamp(22px, 1.6vw, 56px)", h: "82%", c: "pink", d: "-3.5s", dur: "14s", sway: "clamp(14px, 1.6vw, 38px)" },
+  { x: "68%", w: "clamp(28px, 2.2vw, 72px)", h: "95%", c: "teal", d: "-17s", dur: "17s", sway: "clamp(24px, 2.6vw, 56px)" },
+  { x: "75%", w: "clamp(18px, 1.2vw, 44px)", h: "74%", c: "violet", d: "-6s", dur: "10.5s", sway: "clamp(12px, 1.4vw, 32px)" },
+  { x: "80%", w: "clamp(36px, 2.8vw, 88px)", h: "100%", c: "pink", d: "-9s", dur: "15s", sway: "clamp(26px, 2.8vw, 60px)" },
+  { x: "87%", w: "clamp(24px, 1.8vw, 60px)", h: "86%", c: "teal", d: "-0.5s", dur: "12s", sway: "clamp(16px, 1.7vw, 40px)" },
+  { x: "92.5%", w: "clamp(18px, 1.2vw, 44px)", h: "66%", c: "violet", d: "-13s", dur: "8s", sway: "clamp(10px, 1.1vw, 26px)" },
+  { x: "96.5%", w: "clamp(26px, 2vw, 64px)", h: "84%", c: "pink", d: "-5s", dur: "18.5s", sway: "clamp(14px, 1.5vw, 34px)" },
+];
+
+export function AscendPillars() {
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" className={cn("pointer-events-none", className)} shapeRendering="crispEdges" aria-hidden="true">
-      {back.map((h, x) => <rect key={`b${x}`} x={x} y={H - h} width="1" height={h} fill="var(--cloud-back)" />)}
-      {front.map((h, x) => <rect key={`f${x}`} x={x} y={H - h} width="1" height={h} fill="var(--background)" />)}
-    </svg>
+    <div className="ascend-pillars pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      {PILLARS.map((p) => (
+        <span
+          key={p.x}
+          className={`pillar pillar-${p.c}`}
+          style={{ left: p.x, width: p.w, height: p.h, animationDelay: p.d, animationDuration: p.dur, ["--sway" as string]: p.sway }}
+        />
+      ))}
+    </div>
   );
 }
+
 
 // --- Heaven --------------------------------------------------------------------------------
 

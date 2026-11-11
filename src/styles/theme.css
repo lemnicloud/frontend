@@ -640,7 +640,6 @@ html {
   --sun-2: #ffd45e;
   --sun-3: #ff9a3d;
   --horizon-glow: oklch(0.98 0.09 95);
-  --cloud-back: color-mix(in oklab, var(--primary) 22%, var(--background));
   --seam-rose: oklch(0.66 0.17 2);
 }
 .dark {
@@ -664,7 +663,6 @@ html {
   --sun-2: #ff8a4c;
   --sun-3: #ff4f7b;
   --horizon-glow: oklch(0.86 0.15 70);
-  --cloud-back: color-mix(in oklab, var(--primary) 42%, var(--background));
   --seam-rose: oklch(0.38 0.16 0);
 }
 :root,
@@ -1105,6 +1103,50 @@ header.sticky nav {
     height: 48px;
     transform: none;
     will-change: auto;
+  }
+}
+/* Pillars of light in the closing card's sky: solid rectangles in heaven's colours
+   (turquoise, violet, pink), rising from the cloud sea high into the sky. Full colour
+   at the foot, fading to nothing at the tip, with crisp edges and no blur, painted
+   normally over the sky. Each one sways left and right on its own slow translateX,
+   ease-in-out and alternate, clipped to the card; still with reduced motion. Softer
+   by day so they sit in the pale sky; brighter at night. */
+.ascend-pillars {
+  overflow: hidden;
+}
+.ascend-pillars > .pillar {
+  position: absolute;
+  bottom: 0;
+  display: block;
+}
+.pillar-teal {
+  background: linear-gradient(to top, oklch(0.8 0.11 182), oklch(0.8 0.11 182 / 0));
+}
+.pillar-violet {
+  background: linear-gradient(to top, oklch(0.72 0.15 293), oklch(0.72 0.15 293 / 0));
+}
+.pillar-pink {
+  background: linear-gradient(to top, oklch(0.8 0.12 350), oklch(0.8 0.12 350 / 0));
+}
+.dark .pillar-teal {
+  background: linear-gradient(to top, oklch(0.82 0.14 182), oklch(0.82 0.14 182 / 0));
+}
+.dark .pillar-violet {
+  background: linear-gradient(to top, oklch(0.72 0.2 293), oklch(0.72 0.2 293 / 0));
+}
+.dark .pillar-pink {
+  background: linear-gradient(to top, oklch(0.8 0.16 350), oklch(0.8 0.16 350 / 0));
+}
+@keyframes pillar-sway {
+  from { transform: translateX(calc(-1 * var(--sway))); }
+  to { transform: translateX(var(--sway)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ascend-pillars > .pillar {
+    animation-name: pillar-sway;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
   }
 }
 /* The mascot's climb (AscendBeam): --rise is how much is left, from 1 to 0. */

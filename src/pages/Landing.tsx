@@ -7,7 +7,8 @@ import { useTheme } from "next-themes";
 import { PeekingHouse, PixelMascot, PixelPuff, poseHeight, type Pose } from "@/components/pixel-scene";
 import { LiveMonitoring } from "@/components/live-monitoring";
 import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
-import { AscendBeam, AscendSeam, CloudBank, Horizon, LavaFloor, SkyPuffs } from "@/components/descent";
+import { AscendBeam, AscendPillars, AscendSeam, Horizon, LavaFloor, SkyPuffs } from "@/components/descent";
+import { CloudSeaBand } from "@/components/heaven-sky";
 import { formatCredits, formatCreditsTrimmed } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -592,8 +593,9 @@ export function LandingClose() {
           sky at the top (AscendSeam), and the sky runs down to the clouds above the footer. */}
       <section id="ascend" className="ascend-sky hop-on-link relative isolate flex min-h-[calc(100svh-3.5rem)] flex-col overflow-hidden">
         <AscendSeam />
+        <AscendPillars />
         <div className="flex flex-1 items-center">
-          <div className="mx-auto grid w-full max-w-7xl items-center gap-6 px-6 pt-24 pb-[clamp(144px,11vw,208px)] sm:pt-20 md:grid-cols-[1.15fr_1fr] md:gap-10">
+          <div className="mx-auto grid w-full max-w-7xl items-center gap-6 px-6 pt-24 pb-[clamp(150px,13vw,300px)] sm:pt-20 md:grid-cols-[1.15fr_1fr] md:gap-10">
             <div className="min-w-0">
               <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-primary dark:text-brand-turquoise"><PixelPuff className="h-1.5 w-auto shrink-0" />Deployed. Rising.</p>
               <h2 className="mt-3 text-4xl font-medium tracking-tight sm:text-5xl">Your next project starts here.</h2>
@@ -603,7 +605,7 @@ export function LandingClose() {
             <AscendBeam />
           </div>
         </div>
-        <CloudBank className="absolute inset-x-0 bottom-0 h-[clamp(112px,8.333vw,160px)] w-full" />
+        <CloudSeaBand className="absolute inset-x-0 bottom-0 h-[clamp(150px,15vw,340px)] w-full" />
       </section>
       <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-xs text-muted-foreground"><a href="/" className="flex items-center gap-2 text-sm font-semibold text-foreground"><Logo className="h-5 w-auto" />angelcloud</a><nav className="flex gap-6" aria-label="Footer"><a href="#sizes" className="hover:text-foreground">Pricing</a><a href="/app" className="hover:text-foreground">Console</a><a href="https://www.freebsd.org/" className="hover:text-foreground">FreeBSD</a></nav></footer>
     </>

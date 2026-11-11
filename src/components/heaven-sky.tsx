@@ -256,7 +256,7 @@ function seaRow(row: SeaRow, front: boolean, w: number, h: number, u: number, sc
   return { px, cols, rows, runs };
 }
 
-function CloudSea({ width, height, scale }: { width: number; height: number; scale: number }) {
+function CloudSea({ width, height, scale, still }: { width: number; height: number; scale: number; still?: boolean }) {
   const [rows, setRows] = useState<ReturnType<typeof seaRow>[]>([]);
   useEffect(() => {
     if (!width || !height) return;
@@ -266,13 +266,36 @@ function CloudSea({ width, height, scale }: { width: number; height: number; sca
   return (
     <>
       {rows.map((r, k) => (
-        <div key={k} className={`sky-layer sea-${k} absolute inset-0`} style={{ ["--lag" as string]: SEA[k].lag }}>
+        <div key={k} className={`${still ? "" : "sky-layer "}sea-${k} absolute inset-0`} style={still ? undefined : { ["--lag" as string]: SEA[k].lag }}>
           <svg viewBox={`0 0 ${r.cols} ${r.rows}`} width={r.cols * r.px} height={r.rows * r.px} className="absolute top-0 left-0" shapeRendering="crispEdges">
             {r.runs.map((run, i) => <rect key={i} x={run.x} y={run.y} width={run.w} height={1} fill={run.tone === "b" ? "var(--sea-b)" : "var(--sea-s)"} />)}
           </svg>
         </div>
       ))}
     </>
+  );
+}
+
+/**
+ * The same sea, its rows still (no parallax), as a band of its own: the bottom of the landing's
+ * closing card, where the sky ends in clouds and the front row runs into the footer. Each row is
+ * drawn at whole screen pixels, so it is solid at any width.
+ */
+export function CloudSeaBand({ className }: { className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setSize({ w: Math.round(e.contentRect.width), h: Math.round(e.contentRect.height) }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const scale = Math.min(2.2, Math.max(0.5, (size.w || 1440) / 1440));
+  return (
+    <div ref={ref} className={`pointer-events-none overflow-hidden ${className ?? ""}`} aria-hidden="true">
+      <CloudSea width={size.w} height={size.h} scale={scale} still />
+    </div>
   );
 }
 
