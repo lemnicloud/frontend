@@ -35,7 +35,7 @@ const shellRoute = createRoute({
     if (!currentUser()) throw redirect({ to: "/login", search: { next: location.href } as any });
   },
   component: () => (
-    <SidebarProvider>
+    <SidebarProvider className="console-shell">
       <AppSidebar />
       <SidebarInset>
         <SiteHeader />

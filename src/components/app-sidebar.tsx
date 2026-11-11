@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { pb, type Namespace } from "@/lib/pb";
 import { fileURL, Mark, namespacePicture, useAccount } from "@/components/mark";
 import { Logo } from "@/components/logo";
+import { NightSky } from "@/components/night-sky";
 import { SLUG, toSlug } from "@/lib/format";
 import { usePlatformInfo } from "@/components/service-controls";
 import {
@@ -72,9 +73,10 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
+      <NightSky />
       <SidebarHeader onClickCapture={closeOnLink}>
         {/* The mark and name. Collapsed, the mark alone. Opens the personal namespace. */}
-        <Link to="/" className="flex h-9 min-w-0 items-center gap-2 px-2 text-[15px] font-semibold tracking-tight group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0" aria-label="angelcloud home">
+        <Link to="/" className="flex h-9 min-w-0 items-center gap-2 px-2 text-[15px] font-semibold tracking-tight text-sidebar-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0" aria-label="angelcloud home">
           <Logo className="h-[18px] w-auto shrink-0" />
           <span className="truncate group-data-[collapsible=icon]:hidden">angelcloud</span>
         </Link>

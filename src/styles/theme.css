@@ -35,8 +35,9 @@
   font-size: 0.875rem;
 }
 
-/* shadcn/ui's regular neutral theme with square corners. Purple is the primary color,
-   turquoise the focus ring and the second half of the brand gradient. */
+/* shadcn/ui's regular theme with square corners. Purple is the primary color,
+   turquoise the focus ring and a night-sky accent. The console sidebar is a deep
+   indigo in both themes; the console's light content area is tinted separately. */
 :root {
   --radius: 0rem;
   --background: oklch(1 0 0);
@@ -65,14 +66,15 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.55 0.24 293);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.955 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.7 0.13 182);
+  --sidebar: oklch(0.24 0.066 278);
+  --sidebar-foreground: oklch(0.93 0.02 270);
+  --sidebar-primary: oklch(0.78 0.13 182);
+  --sidebar-primary-foreground: oklch(0.2 0.04 278);
+  --sidebar-accent: oklch(0.32 0.07 278);
+  --sidebar-accent-foreground: oklch(0.96 0.015 270);
+  --sidebar-border: oklch(0.36 0.05 278);
+  --sidebar-ring: oklch(0.78 0.13 182);
+  --sidebar-muted: oklch(0.78 0.035 270);
 }
 
 .dark {
@@ -99,14 +101,15 @@
   --brand-turquoise: oklch(0.85 0.12 182);
   --chart-1: oklch(0.7 0.18 293);
   --chart-2: oklch(0.85 0.12 182);
-  --sidebar: oklch(0.175 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.7 0.18 293);
-  --sidebar-primary-foreground: oklch(0.145 0 0);
-  --sidebar-accent: oklch(0.24 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar: oklch(0.12 0.058 278);
+  --sidebar-foreground: oklch(0.93 0.02 270);
+  --sidebar-primary: oklch(0.85 0.12 182);
+  --sidebar-primary-foreground: oklch(0.16 0.04 278);
+  --sidebar-accent: oklch(0.19 0.06 278);
+  --sidebar-accent-foreground: oklch(0.96 0.015 270);
+  --sidebar-border: oklch(0.22 0.05 278);
   --sidebar-ring: oklch(0.85 0.12 182);
+  --sidebar-muted: oklch(0.76 0.035 270);
 }
 
 @theme inline {
@@ -292,6 +295,132 @@ html {
   background: var(--primary);
   color: var(--primary-foreground);
 }
+
+/* Console-only surfaces: a faint cool off-white in light mode, plus the night-sky pane.
+   Dark mode content tokens stay as they are on :root / .dark. */
+.console-shell {
+  --background: oklch(0.978 0.008 255);
+  --card: oklch(0.994 0.004 255);
+  --popover: oklch(0.994 0.004 255);
+  --secondary: oklch(0.95 0.012 255);
+  --muted: oklch(0.95 0.012 255);
+  --accent: oklch(0.95 0.012 255);
+  --border: oklch(0.9 0.014 255);
+  --input: oklch(0.9 0.014 255);
+}
+.dark .console-shell {
+  --background: oklch(0.145 0 0);
+  --card: oklch(0.205 0 0);
+  --popover: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --muted: oklch(0.269 0 0);
+  --accent: oklch(0.269 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+}
+
+/* The star field lives on the sidebar itself so the mobile drawer gets it too. */
+[data-sidebar="sidebar"] {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--sidebar);
+  color: var(--sidebar-foreground);
+  overflow: hidden;
+}
+[data-sidebar="sidebar"] > *:not(.night-sky) {
+  position: relative;
+  z-index: 1;
+}
+.night-sky {
+  color: var(--sidebar-foreground);
+}
+.night-star,
+.night-twinkle {
+  fill: currentColor;
+}
+.night-twinkle {
+  opacity: 0.55;
+  animation: night-twinkle 6s ease-in-out infinite;
+}
+.night-cloud-back {
+  fill: color-mix(in oklab, var(--sidebar-foreground) 12%, transparent);
+}
+.night-cloud-front {
+  fill: color-mix(in oklab, var(--sidebar-foreground) 20%, transparent);
+}
+@keyframes night-twinkle {
+  0%,
+  100% {
+    opacity: 0.22;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .night-twinkle {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+/* Sidebar type and the active item's turquoise pixel marker. */
+[data-sidebar="sidebar"] [data-sidebar="group-label"] {
+  color: var(--sidebar-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+[data-sidebar="sidebar"] .text-muted-foreground {
+  color: var(--sidebar-muted);
+}
+[data-slot="sidebar-menu-button"][data-active="true"] {
+  position: relative;
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+  box-shadow: none;
+}
+[data-slot="sidebar-menu-button"][data-active="true"]::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: 2px;
+  background: var(--brand-turquoise);
+}
+
+/* A faint primary hairline at the top of cards and list frames, like the landing
+   forge-card structure (sharp edge, no ember fill). */
+.console-shell [data-slot="card"],
+.console-shell .console-panel {
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--primary) 18%, transparent);
+}
+
+.page-spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 8px;
+}
+.page-spark > span {
+  display: block;
+  width: 2px;
+  height: 2px;
+  background: var(--primary);
+  opacity: 0.4;
+}
+.page-spark > span:nth-child(2) {
+  background: var(--brand-turquoise);
+  opacity: 0.55;
+  margin-bottom: 4px;
+}
+.page-spark > span:nth-child(3) {
+  opacity: 0.25;
+}
+
 
 /* A landing size card lifts on hover, its stroke turning brand purple. */
 .tier-card.border:hover {

@@ -8,11 +8,23 @@ import { IconTile } from "@/components/icon-tile";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
+/** A tiny three-pixel spark, used on page headers and empty states. */
+function PixelSpark({ className }: { className?: string }) {
+  return (
+    <span className={cn("page-spark", className)} aria-hidden>
+      <span />
+      <span />
+      <span />
+    </span>
+  );
+}
+
 /** Page title and supporting line, matching the login heading. */
 export function PageHeader({ title, description, children, className }: { title: ReactNode; description?: ReactNode; children?: ReactNode; className?: string }) {
   return (
     <div className={cn("flex flex-wrap items-start justify-between gap-4", className)}>
       <div className="min-w-0 flex-1">
+        <PixelSpark className="mb-2" />
         <h1 className="text-2xl font-medium tracking-tight">{title}</h1>
         {description != null && description !== "" && <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{description}</p>}
       </div>
@@ -30,6 +42,7 @@ export function SectionLabel({ children, className, as: Tag = "p" }: { children:
 export function EmptyPanel({ icon, title, description, children, className }: { icon: LucideIcon; title: string; description?: ReactNode; children?: ReactNode; className?: string }) {
   return (
     <div className={cn("flex flex-col items-center gap-4 border border-dashed bg-card/50 px-6 py-16 text-center", className)}>
+      <PixelSpark />
       <IconTile icon={icon} className="size-12 [&_svg]:size-5" />
       <div>
         <h2 className="text-base font-medium tracking-tight">{title}</h2>
