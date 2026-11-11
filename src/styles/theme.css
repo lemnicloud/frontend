@@ -298,14 +298,6 @@ html {
 
 /* Light-mode console pages use the plain white --background from :root. Dark mode
    content is unchanged. Boxes use the theme's normal --border, with no violet hairlines. */
-.console-shell {
-  --border: oklch(0.84 0 0);
-  --input: oklch(0.84 0 0);
-}
-.dark .console-shell {
-  --border: oklch(1 0 0 / 18%);
-  --input: oklch(1 0 0 / 22%);
-}
 
 /* The star field lives on the sidebar itself so the mobile drawer gets it too.
    The desktop inner is the positioning context. The mobile sheet must stay
