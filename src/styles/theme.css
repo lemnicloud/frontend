@@ -319,13 +319,17 @@ html {
   --input: oklch(1 0 0 / 15%);
 }
 
-/* The star field lives on the sidebar itself so the mobile drawer gets it too. */
+/* The star field lives on the sidebar itself so the mobile drawer gets it too.
+   The desktop inner is the positioning context. The mobile sheet must stay
+   position:fixed so it can slide over the page. */
 [data-sidebar="sidebar"] {
-  position: relative;
   isolation: isolate;
   background-color: var(--sidebar);
   color: var(--sidebar-foreground);
   overflow: hidden;
+}
+[data-slot="sidebar-inner"] {
+  position: relative;
 }
 [data-sidebar="sidebar"] > *:not(.night-sky) {
   position: relative;
