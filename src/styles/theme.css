@@ -297,7 +297,7 @@ html {
 }
 
 /* Light-mode console pages use the plain white --background from :root. Dark mode
-   content is unchanged. Boxes use a crisp, neutral --border — no violet hairlines. */
+   content is unchanged. Boxes use the theme's normal --border, with no violet hairlines. */
 .console-shell {
   --border: oklch(0.84 0 0);
   --input: oklch(0.84 0 0);
@@ -325,6 +325,29 @@ html {
 }
 .night-sky {
   color: var(--sidebar-foreground);
+  overflow: hidden;
+}
+.night-layer {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.night-layer-far {
+  animation: night-drift 120s linear infinite;
+}
+.night-layer-mid {
+  animation: night-drift 90s linear infinite;
+}
+.night-layer-near {
+  animation: night-drift 60s linear infinite;
+}
+@keyframes night-drift {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(-100%, -100%);
+  }
 }
 .night-star,
 .night-plus {
@@ -382,6 +405,9 @@ html {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .night-layer-far,
+  .night-layer-mid,
+  .night-layer-near,
   .night-star,
   .night-plus,
   .night-shoot {
