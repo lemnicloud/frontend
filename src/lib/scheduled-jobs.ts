@@ -77,8 +77,8 @@ export function timingExpression(timing: Timing) {
 }
 export function timingLabel(timing: Timing) {
   const time = `${String(timing.hour).padStart(2, "0")}:${String(timing.minute).padStart(2, "0")}`;
-  if (timing.mode === "hourly") return `Every hour at :${String(timing.minute).padStart(2, "0")}`;
-  if (timing.mode === "daily") return `Every day at ${time}`;
-  if (timing.mode === "weekly") return `Every ${weekdays[timing.weekday]} at ${time}`;
-  return "On your custom schedule";
+  if (timing.mode === "hourly") return `Hourly at :${String(timing.minute).padStart(2, "0")}`;
+  if (timing.mode === "daily") return `Daily at ${time}`;
+  if (timing.mode === "weekly") return `Weekly · ${weekdays[timing.weekday]} ${time}`;
+  return timing.custom.trim() || "Custom cron";
 }
