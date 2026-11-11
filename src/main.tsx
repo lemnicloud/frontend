@@ -21,6 +21,7 @@ import { ActivityPage, MembersPage, SettingsPage } from "@/pages/Namespace";
 import { AccountPage } from "@/pages/Account";
 import { NetworksPage } from "@/pages/Networks";
 import { VolumePage } from "@/pages/Volume";
+import { CronJobsPage } from "@/pages/CronJobs";
 import { StoragePage } from "@/pages/Storage";
 import { SecretsPage } from "@/pages/Secrets";
 import type { SecretKind } from "@/lib/pb";
@@ -68,6 +69,7 @@ const volumeFilesRoute = createRoute({ getParentRoute: () => shellRoute, path: "
 const volumeS3Route = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/storage/$volume/s3", component: VolumePage });
 const volumeSnapshotsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/storage/$volume/snapshots", component: VolumePage });
 const volumeSettingsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/storage/$volume/settings", component: VolumePage });
+const cronJobsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/cron", component: CronJobsPage });
 const storageRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/storage", component: StoragePage });
 const repositoriesRoute = createRoute({
   getParentRoute: () => shellRoute,
@@ -95,7 +97,7 @@ const router = createRouter({
   routeTree: rootRoute.addChildren([
     loginRoute,
     confirmRoute,
-    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSnapshotsRoute, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, secretsRoute, membersRoute, settingsRoute, accountRoute, serviceRoute, serviceTabRoute]),
+    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, cronJobsRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSnapshotsRoute, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, secretsRoute, membersRoute, settingsRoute, accountRoute, serviceRoute, serviceTabRoute]),
   ]),
   basepath: "/app",
 });

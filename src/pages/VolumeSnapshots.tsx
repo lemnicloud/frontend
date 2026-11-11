@@ -1,3 +1,4 @@
+import { ScheduledJobsPanel } from "@/pages/CronJobs";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ type Snapshot = {
   last_error: string;
   size_mb: number;
   unique_bytes: number;
+  schedule_id?: string;
 };
 type SnapshotListing = {
   items: Snapshot[];
@@ -90,6 +92,7 @@ export function VolumeSnapshots({ ns, volume, writer }: { ns: string; volume: Vo
           <div><p className="text-xs text-muted-foreground">Estimated monthly cost at current usage</p><p className="mt-1 font-mono text-xl">${formatCreditsTrimmed(data.estimated_monthly_usd * 1e9)}</p><p className="mt-1 text-xs text-muted-foreground">Included in total storage charges. Estimate assumes 720 hours.</p></div>
         </CardContent>
       </Card>
+      <ScheduledJobsPanel ns={ns} volume={volume} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-sm font-medium"><History className="size-4" />Snapshots <span className="font-mono text-xs text-muted-foreground">{data.items.length}</span></h2>
         {writer && <Button size="sm" disabled={unavailable} onClick={() => open({ kind: "create" })}><Plus />Create snapshot</Button>}
@@ -105,7 +108,7 @@ export function VolumeSnapshots({ ns, volume, writer }: { ns: string; volume: Vo
               const deleting = s.desired_state === "deleted";
               const status = s.status === "failed" ? "Failed" : deleting ? "Deleting" : s.status === "ready" ? "Ready" : "Creating";
               return <tr key={s.id} className="border-b last:border-0">
-                <td className="max-w-80 px-4 py-3"><span className="block truncate font-medium" title={s.name}>{s.name}</span>{s.last_error && <p role="status" className="mt-1 text-xs text-destructive">{s.last_error}</p>}</td>
+                <td className="max-w-80 px-4 py-3"><span className="block truncate font-medium" title={s.name}>{s.name}</span>{s.schedule_id && <span className="text-[10px] text-muted-foreground">Scheduled</span>}{s.last_error && <p role="status" className="mt-1 text-xs text-destructive">{s.last_error}</p>}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground" title={s.created}>{timeAgo(s.created)}</td>
                 <td className="px-4 py-3"><span className="inline-flex items-center gap-2 whitespace-nowrap">{s.status !== "failed" && (deleting || s.status === "pending") && <Loader2 className="size-3 animate-spin" />}{status}</span></td>
                 <td className="px-4 py-3"><div className="flex justify-end gap-2">{writer && <>

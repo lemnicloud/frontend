@@ -40,6 +40,7 @@ export function SiteHeader() {
   else if (path.endsWith("/storage") || path.endsWith("/repositories") || path.endsWith("/volumes")) crumbs.push({ label: "Storage" });
   else if (path.endsWith("/networks")) crumbs.push({ label: "Networks" });
   else if (path.endsWith("/secrets")) crumbs.push({ label: "Secrets" });
+  else if (path.endsWith("/cron")) crumbs.push({ label: "Scheduled jobs" });
   else if (path.endsWith("/activity")) crumbs.push({ label: "Activity" });
   else if (path.endsWith("/members")) crumbs.push({ label: "Members" });
   else if (path.endsWith("/settings")) crumbs.push({ label: "Settings" });
