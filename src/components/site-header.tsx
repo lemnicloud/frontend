@@ -28,7 +28,7 @@ import { Button } from "@/components/ui/button";
 import { CreditBalance } from "@/components/credits";
 
 export function SiteHeader() {
-  const { ns, service, volume } = useParams({ strict: false }) as { ns?: string; service?: string; volume?: string };
+  const { ns, service, volume, job } = useParams({ strict: false }) as { ns?: string; service?: string; volume?: string; job?: string };
   const path = useRouterState({ select: (s) => s.location.pathname });
   const user = useAccount();
   const creditNs = ns || user?.handle;
@@ -36,11 +36,18 @@ export function SiteHeader() {
   if (ns) crumbs.push({ label: ns, to: "/ns/$ns", params: { ns } });
   if (service) crumbs.push({ label: service });
   else if (volume && ns) { crumbs.push({ label: "Storage", to: "/ns/$ns/storage", params: { ns } }); crumbs.push({ label: volume }); }
+  else if (ns && (path.endsWith("/cron") || path.includes(`/ns/${ns}/cron/`))) {
+    crumbs.push({ label: "Scheduled jobs", to: "/ns/$ns/cron", params: { ns } });
+    if (path.endsWith("/new")) crumbs.push({ label: "Create schedule" });
+    else if (job) {
+      crumbs.push({ label: "Schedule", to: "/ns/$ns/cron/$job", params: { ns, job } });
+      if (path.endsWith("/edit")) crumbs.push({ label: "Edit" });
+    }
+  }
   else if (path.endsWith("/new")) crumbs.push({ label: "New service" });
   else if (path.endsWith("/storage") || path.endsWith("/repositories") || path.endsWith("/volumes")) crumbs.push({ label: "Storage" });
   else if (path.endsWith("/networks")) crumbs.push({ label: "Networks" });
   else if (path.endsWith("/secrets")) crumbs.push({ label: "Secrets" });
-  else if (path.endsWith("/cron")) crumbs.push({ label: "Scheduled jobs" });
   else if (path.endsWith("/activity")) crumbs.push({ label: "Activity" });
   else if (path.endsWith("/members")) crumbs.push({ label: "Members" });
   else if (path.endsWith("/settings")) crumbs.push({ label: "Settings" });
