@@ -5,7 +5,7 @@ import { useVolumes } from "@/pages/Volumes";
 
 export type ScheduledJob = {
   id: string; name: string; kind: string; target_id: string;
-  expression: string; timezone: string; enabled: boolean;
+  expression: string; timezone: "UTC"; enabled: boolean;
   config: { keep_last?: number };
   next_run: string; last_run: string; last_status: string;
   last_error: string; maintenance_error: string;
@@ -17,7 +17,7 @@ export type JobRun = {
 };
 export type JobDraft = Pick<ScheduledJob, "name" | "kind" | "target_id" | "expression" | "timezone" | "enabled" | "config">;
 export function jobPayload(job: ScheduledJob): JobDraft {
-  return { name: job.name, kind: job.kind, target_id: job.target_id, expression: job.expression, timezone: job.timezone, enabled: job.enabled, config: job.config };
+  return { name: job.name, kind: job.kind, target_id: job.target_id, expression: job.expression, timezone: "UTC", enabled: job.enabled, config: job.config };
 }
 export function newJobDraft(volume?: Volume): JobDraft {
   return { name: volume ? `${volume.name} snapshots`.slice(0, 60) : "", kind: "volume.snapshot", target_id: volume?.id ?? "", expression: "0 0 * * *", timezone: "UTC", enabled: true, config: { keep_last: 0 } };
@@ -48,9 +48,9 @@ export function useRefreshSchedules(nsId?: string) {
     qc.invalidateQueries({ queryKey: ["volume-snapshots"] }),
   ]); };
 }
-export function scheduleDate(value: string, timeZone?: string) {
+export function scheduleDate(value: string) {
   if (!value) return "—";
-  try { return new Date(value.replace(" ", "T")).toLocaleString(undefined, timeZone ? { timeZone, timeZoneName: "short" } : undefined); }
+  try { return new Date(value.replace(" ", "T")).toLocaleString(undefined, { timeZone: "UTC", timeZoneName: "short" }); }
   catch { return value; }
 }
 export type TimingMode = "hourly" | "daily" | "weekly" | "custom";

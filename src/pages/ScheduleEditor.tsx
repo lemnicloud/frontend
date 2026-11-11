@@ -1,7 +1,8 @@
+import { SelectionCard } from "@/components/selection-card";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useBlocker, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock3, Code2, Globe2, HardDrive, History, Infinity, Layers, Loader2, Pause, Play, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock3, Code2, HardDrive, History, Infinity, Layers, Loader2, Pause, Play, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Volume } from "@/lib/pb";
 import { formatStored } from "@/components/volume-meter";
@@ -17,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-type Preview = { next_runs: string[]; timezone: string };
+type Preview = { next_runs: string[] };
 
 export function ScheduleEditorPage() {
   const { ns, job: id } = useParams({ strict: false }) as { ns: string; job?: string };
@@ -60,12 +61,16 @@ function GuideSection({ id, title, description, children }: { id: string; title:
 }
 
 function Choice({ group, value, selected, onChange, icon: Icon, title, description, disabled = false }: { group: string; value: string; selected: boolean; onChange: () => void; icon: LucideIcon; title: string; description?: string; disabled?: boolean }) {
-  return <label className={cn("relative flex cursor-pointer gap-3 border p-4 transition-colors focus-within:ring-2 focus-within:ring-ring", selected ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40", disabled && "cursor-not-allowed opacity-50")}>
-    <input type="radio" name={group} value={value} checked={selected} onChange={onChange} disabled={disabled} className="sr-only" />
-    <Icon className={cn("mt-0.5 size-4 shrink-0", selected ? "text-primary" : "text-muted-foreground")} />
-    <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{title}</span>{description && <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{description}</span>}</span>
-    <span className={cn("mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border", selected && "border-primary bg-primary text-primary-foreground")} aria-hidden>{selected && <Check className="size-3" />}</span>
-  </label>;
+  return <SelectionCard
+    name={group}
+    value={value}
+    selected={selected}
+    onClick={onChange}
+    disabled={disabled}
+    icon={<Icon className={cn("size-9", selected ? "text-primary" : "text-muted-foreground")} />}
+    label={title}
+    description={description}
+  />;
 }
 
 function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; nsId: string; volumes: Volume[]; job?: ScheduledJob; initialVolume?: Volume }) {
@@ -78,24 +83,24 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
   const [keepCount, setKeepCount] = useState(String(initial.config.keep_last || 7));
   const [nameEdited, setNameEdited] = useState(!!job);
   const expression = timingExpression(timing);
-  const timezone = draft.timezone.trim();
+  const timezone = "UTC" as const;
   const keepLast = retention === "all" ? 0 : Number(keepCount);
   const payload: JobDraft = { ...draft, name: draft.name.trim(), expression, timezone, config: { ...draft.config, keep_last: keepLast } };
-  const comparableInitial = { ...initial, name: initial.name.trim(), expression: timingExpression(readTiming(initial.expression)), timezone: initial.timezone.trim(), config: { ...initial.config, keep_last: initial.config.keep_last ?? 0 } };
+  const comparableInitial = { ...initial, name: initial.name.trim(), expression: timingExpression(readTiming(initial.expression)), timezone, config: { ...initial.config, keep_last: initial.config.keep_last ?? 0 } };
   const dirty = JSON.stringify(payload) !== JSON.stringify(comparableInitial);
   const didSave = useRef(false);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const [previewSpec, setPreviewSpec] = useState({ expression, timezone });
-  useEffect(() => { const timer = window.setTimeout(() => setPreviewSpec({ expression, timezone }), 450); return () => window.clearTimeout(timer); }, [expression, timezone]);
+  const [previewExpression, setPreviewExpression] = useState(expression);
+  useEffect(() => { const timer = window.setTimeout(() => setPreviewExpression(expression), 450); return () => window.clearTimeout(timer); }, [expression]);
   const preview = useQuery({
-    queryKey: ["scheduled-job-preview", nsId, previewSpec.expression, previewSpec.timezone],
-    enabled: !!previewSpec.expression && !!previewSpec.timezone,
-    queryFn: ({ signal }) => pb.send<Preview>(`/api/namespaces/${nsId}/scheduled-jobs/preview`, { method: "POST", body: previewSpec, signal }),
+    queryKey: ["scheduled-job-preview", nsId, previewExpression],
+    enabled: !!previewExpression,
+    queryFn: ({ signal }) => pb.send<Preview>(`/api/namespaces/${nsId}/scheduled-jobs/preview`, { method: "POST", body: { expression: previewExpression }, signal }),
     retry: false,
     refetchInterval: 60_000,
   });
-  const previewChanging = previewSpec.expression !== expression || previewSpec.timezone !== timezone || preview.isFetching;
+  const previewChanging = previewExpression !== expression || preview.isFetching;
   const previewValid = !previewChanging && preview.isSuccess && !!preview.data?.next_runs.length;
   const target = volumes.find((v) => v.id === draft.target_id);
   const sourceValid = !!target && target.desired_state !== "deleted" || !!job && !draft.enabled;
@@ -124,7 +129,7 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
   };
   const problems = [
     !job && !sourceValid ? "Select an available volume." : "",
-    previewChanging || preview.isPending ? "Validating schedule…" : !previewValid ? "Enter a valid schedule and timezone." : "",
+    previewChanging || preview.isPending ? "Validating schedule…" : !previewValid ? "Enter a valid schedule." : "",
     !retentionValid ? "Enter a retention count between 1 and 10000." : "",
     !draft.name.trim() ? "Enter a schedule name." : !sourceValid ? "Save paused while the volume is unavailable." : "",
   ];
@@ -146,11 +151,11 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
           <ScheduleStep index={0} {...stepProps}>
           <GuideSection id="task" title="Action" description="Select a volume to snapshot.">
             <div className="mb-5 flex gap-3 border border-primary/30 bg-primary/5 p-4"><IconTile icon={History} /><div><p className="text-sm font-medium">Volume snapshot</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Restore snapshots into a new volume.</p></div><Check className="ml-auto size-4 shrink-0 text-primary" /></div>
-            {job ? <div className="space-y-2"><SectionLabel>Volume</SectionLabel><p className="flex items-center gap-2 font-mono text-sm"><HardDrive className="size-4 text-muted-foreground" />{target?.name ?? "Volume unavailable"}</p><p className="text-xs text-muted-foreground">To use a different volume, create another schedule.</p>{(!target || target.desired_state === "deleted") && <p className="text-xs text-warning">Volume unavailable. Save paused or create a schedule for another volume.</p>}</div> : <div className="grid gap-2"><Label htmlFor="schedule-volume">Volume</Label><Select value={draft.target_id} onValueChange={(target_id) => { const selected = volumes.find((v) => v.id === target_id); setDraft({ ...draft, target_id, ...(!nameEdited ? { name: selected ? `${selected.name} snapshots`.slice(0, 60) : "" } : {}) }); }}><SelectTrigger id="schedule-volume" className="w-full"><SelectValue placeholder="Choose a volume" /></SelectTrigger><SelectContent>{volumes.filter((v) => v.desired_state !== "deleted").map((v) => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}</SelectContent></Select>{!volumes.some((v) => v.desired_state !== "deleted") ? <p className="text-sm text-muted-foreground">Create a volume before adding a snapshot schedule. <Link to="/ns/$ns/storage" params={{ ns }} className="text-primary underline underline-offset-4">Go to storage</Link></p> : <p className="text-xs text-muted-foreground">S3 access is not required.</p>}</div>}
+            {job ? <div className="space-y-2"><SectionLabel>Volume</SectionLabel><p className="flex items-center gap-2 font-mono text-sm"><HardDrive className="size-4 text-muted-foreground" />{target?.name ?? "Volume unavailable"}</p><p className="text-xs text-muted-foreground">To use a different volume, create another schedule.</p>{(!target || target.desired_state === "deleted") && <p className="text-xs text-warning">Volume unavailable. Save paused or create a schedule for another volume.</p>}</div> : <div className="grid gap-2"><Label htmlFor="schedule-volume">Volume</Label><Select value={draft.target_id} onValueChange={(target_id) => { const selected = volumes.find((v) => v.id === target_id); setDraft({ ...draft, target_id, ...(!nameEdited ? { name: selected ? `${selected.name} snapshots`.slice(0, 60) : "" } : {}) }); }}><SelectTrigger id="schedule-volume" className="w-full"><SelectValue placeholder="Choose a volume" /></SelectTrigger><SelectContent>{volumes.filter((v) => v.desired_state !== "deleted").map((v) => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}</SelectContent></Select>{!volumes.some((v) => v.desired_state !== "deleted") ? <p className="text-sm text-muted-foreground">Create a volume before adding a snapshot schedule. <Link to="/ns/$ns/storage" params={{ ns }} className="text-primary underline underline-offset-4">Go to storage</Link></p> : null}</div>}
           </GuideSection>
           </ScheduleStep>
           <ScheduleStep index={1} {...stepProps}>
-          <GuideSection id="timing" title="Frequency & timezone" description="Set when this task runs.">
+          <GuideSection id="timing" title="Frequency" description="All times are UTC.">
             <div role="radiogroup" aria-label="Frequency" className="grid gap-3 sm:grid-cols-2">
               <Choice group="frequency" value="hourly" selected={timing.mode === "hourly"} onChange={() => setMode("hourly")} icon={Clock3} title="Hourly" />
               <Choice group="frequency" value="daily" selected={timing.mode === "daily"} onChange={() => setMode("daily")} icon={CalendarDays} title="Daily" />
@@ -160,9 +165,8 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               {timing.mode === "hourly" && <div className="grid gap-2"><Label htmlFor="schedule-minute">Minute past the hour</Label><Input id="schedule-minute" type="number" min={0} max={59} step={1} value={timing.minute} onChange={(event) => setTiming({ ...timing, minute: Number(event.target.value) })} /><p className="text-xs text-muted-foreground">0–59 minutes past each hour.</p></div>}
               {timing.mode === "weekly" && <div className="grid gap-2"><Label htmlFor="schedule-weekday">Day of the week</Label><Select value={String(timing.weekday)} onValueChange={(weekday) => setTiming({ ...timing, weekday: Number(weekday) })}><SelectTrigger id="schedule-weekday" className="w-full"><SelectValue /></SelectTrigger><SelectContent>{weekdays.map((day, index) => <SelectItem key={day} value={String(index)}>{day}</SelectItem>)}</SelectContent></Select></div>}
-              {(timing.mode === "daily" || timing.mode === "weekly") && <div className="grid gap-2"><Label htmlFor="schedule-time">Time of day</Label><Input id="schedule-time" type="time" value={`${String(timing.hour).padStart(2, "0")}:${String(timing.minute).padStart(2, "0")}`} onChange={(event) => { if (event.target.value) { const [hour, minute] = event.target.value.split(":").map(Number); setTiming({ ...timing, hour, minute }); } }} /></div>}
+              {(timing.mode === "daily" || timing.mode === "weekly") && <div className="grid gap-2"><Label htmlFor="schedule-time">Time (UTC)</Label><Input id="schedule-time" type="time" value={`${String(timing.hour).padStart(2, "0")}:${String(timing.minute).padStart(2, "0")}`} onChange={(event) => { if (event.target.value) { const [hour, minute] = event.target.value.split(":").map(Number); setTiming({ ...timing, hour, minute }); } }} /></div>}
               {timing.mode === "custom" && <div className="grid gap-2 sm:col-span-2"><Label htmlFor="schedule-expression">Cron expression</Label><Input id="schedule-expression" className="font-mono" maxLength={100} value={timing.custom} onChange={(event) => setTiming({ ...timing, custom: event.target.value })} placeholder="0 */6 * * *" aria-describedby="cron-help" /><p id="cron-help" className="text-xs text-muted-foreground">Minute · hour · day of month · month · weekday</p><div className="flex flex-wrap gap-2">{[["Every 6 hours", "0 */6 * * *"], ["Weekdays at 09:00", "0 9 * * 1-5"]].map(([label, custom]) => <Button key={custom} type="button" variant="outline" size="sm" onClick={() => setTiming({ ...timing, custom })}>{label}</Button>)}</div></div>}
-              <div className="grid gap-2 sm:col-span-2"><div className="flex flex-wrap items-center justify-between gap-2"><Label htmlFor="schedule-timezone">Timezone</Label><Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={() => setDraft({ ...draft, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone })}><Globe2 className="size-3" />Use browser timezone</Button></div><Input id="schedule-timezone" maxLength={100} value={draft.timezone} onChange={(event) => setDraft({ ...draft, timezone: event.target.value })} placeholder="UTC or Asia/Jakarta" /><p className="text-xs text-muted-foreground">Preview uses this timezone. Local times follow daylight saving.</p></div>
             </div>
           </GuideSection>
           </ScheduleStep>
@@ -197,8 +201,7 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
           <div className="border bg-card p-5 sm:p-6">
             <h2 className="flex items-center gap-2 text-sm font-medium"><Clock3 className="size-4 text-primary" />{draft.enabled ? "Upcoming runs" : "Upcoming runs (paused)"}</h2>
             <p className="mt-1 text-xs text-muted-foreground">{timezone || "Select a timezone"}</p>
-            {previewChanging || preview.isPending && !!expression && !!timezone ? <div role="status" className="mt-5 grid gap-3"><span className="sr-only">Updating upcoming runs</span>{[0, 1, 2, 3, 4].map((key) => <Skeleton key={key} className="h-5" />)}</div> : preview.isError ? <div role="alert" className="mt-4 grid gap-3"><p className="text-xs leading-relaxed text-destructive">{errorMessage(preview.error)}</p><Button variant="outline" size="sm" type="button" onClick={() => void preview.refetch()}>Retry</Button></div> : previewValid ? <ol className="mt-5 grid gap-0">{preview.data!.next_runs.map((date, index) => <li key={date} className="relative flex gap-3 pb-4 last:pb-0"><span className="relative flex w-5 shrink-0 justify-center" aria-hidden>{index < 4 && <span className="absolute top-3 bottom-[-1rem] w-px bg-border" />}<span className={cn("relative mt-1.5 size-2", index === 0 ? "bg-primary" : "border border-primary/40 bg-card")} /></span><div><p className="text-xs leading-relaxed">{scheduleDate(date, preview.data!.timezone)}</p>{index === 0 && <span className="text-[10px] uppercase tracking-wider text-primary">Next</span>}</div></li>)}</ol> : <p className="mt-4 text-xs text-muted-foreground">Enter a schedule and timezone.</p>}
-            <p className="mt-5 border-t pt-4 text-xs leading-relaxed text-muted-foreground">Unavailable runners and overlapping runs are skipped.</p>
+            {previewChanging || preview.isPending && !!expression ? <div role="status" className="mt-5 grid gap-3"><span className="sr-only">Updating upcoming runs</span>{[0, 1, 2, 3, 4].map((key) => <Skeleton key={key} className="h-5" />)}</div> : preview.isError ? <div role="alert" className="mt-4 grid gap-3"><p className="text-xs leading-relaxed text-destructive">{errorMessage(preview.error)}</p><Button variant="outline" size="sm" type="button" onClick={() => void preview.refetch()}>Retry</Button></div> : previewValid ? <ol className="mt-5 grid gap-0">{preview.data!.next_runs.map((date, index) => <li key={date} className="relative flex gap-3 pb-4 last:pb-0"><span className="relative flex w-5 shrink-0 justify-center" aria-hidden>{index < 4 && <span className="absolute top-3 bottom-[-1rem] w-px bg-border" />}<span className={cn("relative mt-1.5 size-2", index === 0 ? "bg-primary" : "border border-primary/40 bg-card")} /></span><div><p className="text-xs leading-relaxed">{scheduleDate(date)}</p>{index === 0 && <span className="text-[10px] uppercase tracking-wider text-primary">Next</span>}</div></li>)}</ol> : <p className="mt-4 text-xs text-muted-foreground">Enter a valid schedule.</p>}
           </div>
           {step === stepTitles.length - 1 && <div className="grid gap-3">
             {save.isError && <p role="alert" className="border border-destructive/30 p-3 text-sm text-destructive">{errorMessage(save.error)}</p>}

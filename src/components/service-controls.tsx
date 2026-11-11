@@ -1,3 +1,4 @@
+import { SelectionCard } from "@/components/selection-card";
 import { Fragment, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Boxes, Check, ChevronDown, ClipboardPaste, ExternalLink, Eye, EyeOff, Lock, Minus, Plus, Trash2 } from "lucide-react";
@@ -288,24 +289,14 @@ export function RuntimePicker({ runtimes, value, onChange }: { runtimes: Runtime
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2" role="radiogroup" aria-label="Runtime">
       {runtimes.map((r) => (
-        <button
+        <SelectionCard
           key={r.id}
-          type="button"
-          role="radio"
-          aria-checked={value === r.id}
+          selected={value === r.id}
           onClick={() => onChange(r.id)}
-          className={cn(
-            "relative flex flex-col items-start gap-3 border p-4 text-left transition-colors hover:bg-muted/50",
-            value === r.id && "border-primary bg-primary/5",
-          )}
-        >
-          {value === r.id && <Check className="absolute top-3 right-3 size-4 text-primary" aria-hidden />}
-          <RuntimeIcon runtime={r} className="size-9" />
-          <span className="flex flex-col gap-0.5">
-            <span className="text-sm font-semibold">{r.name}</span>
-            {r.description && <span className="text-xs text-muted-foreground">{r.description}</span>}
-          </span>
-        </button>
+          icon={<RuntimeIcon runtime={r} className="size-9" />}
+          label={r.name}
+          description={r.description}
+        />
       ))}
     </div>
   );
