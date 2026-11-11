@@ -45,6 +45,19 @@ function useNamespaces() {
 /** The namespace open before Profile, so Back returns there. */
 let lastNamespace = "";
 
+/** Pathname with the /app base and a trailing slash stripped, so matches work either way. */
+function consolePath(pathname: string) {
+  let p = pathname.split("?")[0];
+  if (p.startsWith("/app/")) p = p.slice(4);
+  else if (p === "/app") p = "/";
+  if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
+  return p;
+}
+
+function nsRoot(ns: string) {
+  return `/ns/${ns}`;
+}
+
 export function AppSidebar() {
   const { ns } = useParams({ strict: false }) as { ns?: string };
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -61,14 +74,17 @@ export function AppSidebar() {
     if (isMobile && (e.target as HTMLElement).closest("a")) setOpenMobile(false);
   };
 
+  const root = ns ? nsRoot(ns) : "";
+  const here = consolePath(path);
   const nav = [
-    { label: "Services", icon: Boxes, to: "/ns/$ns" as const, match: (p: string) => p === `/app/ns/${ns}` || p.includes("/services/") || p.endsWith("/new") },
-    { label: "Storage", icon: HardDrive, to: "/ns/$ns/storage" as const, match: (p: string) => p.endsWith("/storage") || p.includes("/storage/") || p.endsWith("/repositories") || p.endsWith("/volumes") },
-    { label: "Networks", icon: Network, to: "/ns/$ns/networks" as const, match: (p: string) => p.endsWith("/networks") },
-    { label: "Secrets", icon: KeyRound, to: "/ns/$ns/secrets" as const, match: (p: string) => p.endsWith("/secrets") },
-    { label: "Activity", icon: Activity, to: "/ns/$ns/activity" as const, match: (p: string) => p.endsWith("/activity") },
-    ...(current && current.kind !== "personal" ? [{ label: "Members", icon: Users, to: "/ns/$ns/members" as const, match: (p: string) => p.endsWith("/members") }] : []),
-    { label: "Settings", icon: Settings, to: "/ns/$ns/settings" as const, match: (p: string) => p === `/app/ns/${ns}/settings` },
+    { label: "Services", icon: Boxes, to: "/ns/$ns" as const, match: () => here === root || here === `${root}/new` || here === `${root}/services` || here.startsWith(`${root}/services/`) },
+    { label: "Storage", icon: HardDrive, to: "/ns/$ns/storage" as const, match: () => here === `${root}/storage` || here.startsWith(`${root}/storage/`) || here === `${root}/repositories` || here.startsWith(`${root}/repositories/`) || here === `${root}/volumes` || here.startsWith(`${root}/volumes/`) },
+    { label: "Networks", icon: Network, to: "/ns/$ns/networks" as const, match: () => here === `${root}/networks` || here.startsWith(`${root}/networks/`) },
+    { label: "Secrets", icon: KeyRound, to: "/ns/$ns/secrets" as const, match: () => here === `${root}/secrets` || here.startsWith(`${root}/secrets/`) },
+    { label: "Activity", icon: Activity, to: "/ns/$ns/activity" as const, match: () => here === `${root}/activity` || here.startsWith(`${root}/activity/`) },
+    ...(current && current.kind !== "personal" ? [{ label: "Members", icon: Users, to: "/ns/$ns/members" as const, match: () => here === `${root}/members` || here.startsWith(`${root}/members/`) }] : []),
+    // Namespace settings only — not a service's Settings tab.
+    { label: "Settings", icon: Settings, to: "/ns/$ns/settings" as const, match: () => here === `${root}/settings` },
   ];
 
   return (
@@ -90,7 +106,7 @@ export function AppSidebar() {
               {ns ? (
                 nav.map((item) => (
                   <SidebarMenuItem key={item.label}>
-                    <SidebarMenuButton asChild isActive={item.match(path)} tooltip={item.label}>
+                    <SidebarMenuButton asChild isActive={item.match()} tooltip={item.label}>
                       <Link to={item.to} params={{ ns }}>
                         <item.icon />
                         <span>{item.label}</span>
