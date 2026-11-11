@@ -297,7 +297,15 @@ html {
 }
 
 /* Light-mode console pages use the plain white --background from :root. Dark mode
-   content is unchanged. .console-shell still scopes card hairlines to the product. */
+   content is unchanged. Boxes use a crisp, neutral --border — no violet hairlines. */
+.console-shell {
+  --border: oklch(0.84 0 0);
+  --input: oklch(0.84 0 0);
+}
+.dark .console-shell {
+  --border: oklch(1 0 0 / 18%);
+  --input: oklch(1 0 0 / 22%);
+}
 
 /* The star field lives on the sidebar itself so the mobile drawer gets it too.
    The desktop inner is the positioning context. The mobile sheet must stay
@@ -319,12 +327,15 @@ html {
   color: var(--sidebar-foreground);
 }
 .night-star,
-.night-twinkle {
+.night-plus {
   fill: currentColor;
 }
-.night-twinkle {
-  opacity: 0.55;
-  animation: night-twinkle 6s ease-in-out infinite;
+.night-star {
+  animation: night-twinkle var(--star-dur, 4s) ease-in-out var(--star-delay, 0s) infinite;
+}
+.night-plus {
+  opacity: 0;
+  animation: night-plus var(--star-dur, 4s) ease-in-out var(--star-delay, 0s) infinite;
 }
 .night-cloud-back {
   fill: color-mix(in oklab, var(--sidebar-foreground) 12%, transparent);
@@ -332,19 +343,56 @@ html {
 .night-cloud-front {
   fill: color-mix(in oklab, var(--sidebar-foreground) 20%, transparent);
 }
+.night-shoot {
+  animation: night-shoot 20s linear 3s infinite;
+}
 @keyframes night-twinkle {
   0%,
   100% {
-    opacity: 0.22;
+    opacity: var(--star-min, 0.25);
   }
   50% {
-    opacity: 0.72;
+    opacity: var(--star-max, 0.9);
+  }
+}
+@keyframes night-plus {
+  0%,
+  44%,
+  56%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@keyframes night-shoot {
+  0%,
+  6%,
+  100% {
+    opacity: 0;
+    transform: translate(18px, 48px);
+  }
+  1.5% {
+    opacity: 0.85;
+  }
+  5% {
+    opacity: 0;
+    transform: translate(128px, 118px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .night-twinkle {
+  .night-star,
+  .night-plus,
+  .night-shoot {
     animation: none;
-    opacity: 0.5;
+  }
+  .night-star {
+    opacity: 0.45;
+  }
+  .night-plus,
+  .night-shoot {
+    opacity: 0;
   }
 }
 
@@ -376,11 +424,15 @@ html {
   background: var(--brand-turquoise);
 }
 
-/* A faint primary hairline at the top of cards and list frames, like the landing
-   forge-card structure (sharp edge, no ember fill). */
+/* Visible, neutral outlines on console boxes. Cards otherwise rely on a very
+   faint ring, which disappears on the white page; give them a real border. */
 .console-shell [data-slot="card"],
 .console-shell .console-panel {
-  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--primary) 18%, transparent);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+.console-shell [data-slot="card"] {
+  --tw-ring-shadow: 0 0 #0000;
 }
 
 .page-spark {

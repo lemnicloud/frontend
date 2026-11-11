@@ -177,7 +177,7 @@ export function ServicePage() {
               {serviceTabs.filter((id) => allowed.has(id)).map((id) => {
                 const Icon = tabIcon[id];
                 return (
-                <TabsTrigger key={id} value={id} className="h-12 flex-none gap-2 px-4 focus-visible:border-transparent focus-visible:bg-muted/60 focus-visible:ring-0 focus-visible:outline-none data-active:text-primary after:bottom-0 after:bg-primary" asChild>
+                <TabsTrigger key={id} value={id} className="h-12 flex-none gap-2 px-4 focus-visible:border-transparent focus-visible:bg-muted/60 focus-visible:ring-0 focus-visible:outline-none data-active:text-primary after:bottom-0 after:bg-foreground" asChild>
                   <Link
                     to={id === "overview" ? "/ns/$ns/services/$service" : "/ns/$ns/services/$service/$tab"}
                     params={id === "overview" ? { ns, service: name } : { ns, service: name, tab: id }}
