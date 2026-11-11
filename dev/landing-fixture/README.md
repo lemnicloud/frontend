@@ -13,5 +13,5 @@ database (see `serveLanding` in `backend/main.go`). The Vite dev server has no b
 - `sizes.html`, `runtimes.html`: generated from it by the backend's own templates. Don't edit them.
   `sizes.html` is the sizes table from the backend's `pricing-table` branch; production keeps
   sending the older tier cards until that is deployed, and theme.css still styles those.
-- `npm run landing-fixture` regenerates them (Go, and `../backend` checked out).
-- `LANDING_FIXTURE=0 npm run dev` leaves the markers empty, as before.
+- `bun run landing-fixture` regenerates them (Go, and `../backend` checked out).
+- `LANDING_FIXTURE=0 bun run dev` leaves the markers empty, as before.

@@ -9,11 +9,11 @@ TMP     := /tmp/angelcloud-console-deploy
 .PHONY: all deploy
 
 all: node_modules
-	npm run build
+	bun run build
 	python3 -c 'import os, tarfile; t = tarfile.open("$(ARCHIVE)", "w:gz", format=tarfile.GNU_FORMAT); [t.add(os.path.join(d, f), arcname=os.path.relpath(os.path.join(d, f), "dist")) for d, _, fs in sorted(os.walk("dist")) for f in sorted(fs)]; t.close()'
 
-node_modules: package-lock.json
-	npm ci
+node_modules: package.json bun.lock
+	bun install --frozen-lockfile
 	touch node_modules
 
 deploy: all

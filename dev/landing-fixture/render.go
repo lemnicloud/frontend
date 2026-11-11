@@ -2,7 +2,7 @@
 
 // Writes the landing's server-rendered blocks from fixture.json with the backend's own
 // templates (platform.RenderSizes and platform.RenderRuntimes), so the dev server shows the same
-// markup production does. Run it with `npm run landing-fixture`, which compiles it inside the
+// markup production does. Run it with `bun run landing-fixture`, which compiles it inside the
 // backend module through an overlay: the platform package is internal to that module.
 package main
 

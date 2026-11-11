@@ -6,11 +6,13 @@ Design docs live in the `docs` repository (`frontend.md`).
 
 ## Develop
 
+Install Bun 1.4.4 or newer. Dependencies are pinned in `bun.lock`.
+
 ```sh
-npm install
-npm run dev        # proxies /api to a backend on 127.0.0.1:8090
-npx vite --config vite.preview.config.ts  # previews against the live console API
-npm run build      # type-checks, then writes dist/
+bun install --frozen-lockfile
+bun run dev        # proxies /api to a backend on 127.0.0.1:8090
+bun --bun vite --config vite.preview.config.ts  # previews against the live console API
+bun run build      # type-checks, then writes dist/
 ```
 
-Add shadcn components with `npx shadcn@latest add <name>`; they land in `src/components/ui`.
+Add shadcn components with `bunx --bun shadcn@latest add <name>`; they land in `src/components/ui`.
