@@ -677,14 +677,13 @@ html {
   .chart-draw { animation: chart-draw 1.4s cubic-bezier(0.3, 0.6, 0.2, 1) both; }
 }
 
-/* The landing headline (landing.html): "Ship to heaven. We'll handle the hell." One ink for
+/* The landing headline (landing.html): "Ship your app to heaven. We'll handle the hell." One ink for
    the words and two accents. "heaven" is airy: a sky gradient from the brand purple up into
    light, a soft glow, and the mascot's pixel halo bobbing over it. "hell" burns: an ember
    gradient that flickers in a few hard steps like pixel fire, and two small pixel horns on its
    ascenders. With reduced motion nothing moves. */
 .hero-title {
-  /* About 11 characters a line on phones, three lines on desktop: Ship to heaven. / We'll
-     handle / the hell. */
+  /* Four lines on phones and desktop: Ship your app / to heaven. / We'll handle / the hell. */
   font-size: clamp(2.6rem, 11.2vw, 4.5rem);
   padding-top: 0.12em;
   line-height: 1.04;
