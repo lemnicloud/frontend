@@ -600,6 +600,8 @@ export function LandingClose() {
         </div>
         <CloudSeaBand className="absolute inset-x-0 bottom-0 h-[clamp(150px,15vw,340px)] w-full" />
       </section>
+      {/* Empty, but as tall as the old footer, so the page scrolls the closing card fully under the header. */}
+      <footer className="h-[5.25rem]" aria-hidden="true" />
     </>
   );
 }
