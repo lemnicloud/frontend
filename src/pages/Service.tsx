@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, AlertTriangle, LayoutDashboard, Settings2, SlidersHorizontal, Box, ChevronDown, HardDrive, MoreHorizontal, Network as NetworkIcon, Terminal, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, Rocket, Trash2, Workflow } from "lucide-react";
+import { Activity, AlertTriangle, LayoutDashboard, Settings2, SlidersHorizontal, Box, ChevronDown, HardDrive, MoreHorizontal, Network as NetworkIcon, Terminal, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, RefreshCw, Rocket, Trash2, Workflow } from "lucide-react";
 import { DynamicIcon, iconNames, type IconName } from "lucide-react/dynamic";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -301,15 +301,15 @@ function StayCurrentCard({ service }: { service: Service }) {
     },
   });
   return (
-    <Card>
-      <CardContent className="flex items-center justify-between gap-4 py-5">
-        <div>
-          <Label htmlFor="stay-current">Stay Current</Label>
-          <p className="mt-1 text-sm text-muted-foreground">Redeploy when runtime update is available.</p>
-          {forced && <p className="mt-1 text-xs text-muted-foreground">Required by your platform administrator.</p>}
+    <Card className="min-w-0">
+      <CardHeader className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <CardTitle id="stay-current-title" className="flex items-center gap-2"><RefreshCw className="size-4 text-primary" />Stay Current</CardTitle>
+          <CardDescription id="stay-current-description" className="mt-1.5">Redeploy when runtime update is available.</CardDescription>
         </div>
-        <Switch id="stay-current" checked={forced || (save.isPending ? save.variables : service.stay_current)} disabled={info.isPending || forced || save.isPending} onCheckedChange={(checked) => save.mutate(checked)} />
-      </CardContent>
+        <Switch id="stay-current" aria-labelledby="stay-current-title" aria-describedby="stay-current-description" checked={forced || (save.isPending ? save.variables : service.stay_current)} disabled={info.isPending || forced || save.isPending} onCheckedChange={(checked) => save.mutate(checked)} />
+      </CardHeader>
+      {forced && <CardContent><p className="text-sm text-muted-foreground">Required by your platform administrator.</p></CardContent>}
     </Card>
   );
 }
