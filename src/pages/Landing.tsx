@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Activity, ArrowRight, Cloud, Copy, Database, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, Lock, Moon, Network, Package, Rocket, Route, ScrollText, Sun, Workflow } from "lucide-react";
-import { Logo, pixelRuns } from "@/components/logo";
+import { pixelRuns } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
 import { PeekingHouse, PixelMascot, PixelPuff, poseHeight, type Pose } from "@/components/pixel-scene";
@@ -583,24 +583,23 @@ export function LandingClose() {
   return (
     <>
       {/* As tall as the screen, like the hero, and heaven again: the underworld's red fades into the
-          sky at the top (AscendSeam), and the sky runs down to the clouds above the footer. */}
+          sky at the top (AscendSeam), and the sky runs down to the clouds at the bottom of the page. */}
       <section id="ascend" className="ascend-sky hop-on-link relative isolate flex min-h-[calc(100svh-3.5rem)] flex-col overflow-hidden">
         <AscendSeam />
         <AscendPillars />
         <div className="flex flex-1 items-center">
-          <div className="mx-auto grid w-full max-w-7xl items-center gap-6 px-6 pt-24 pb-[clamp(150px,13vw,300px)] sm:pt-20 md:grid-cols-[1.15fr_1fr] md:gap-10">
-            <div className="min-w-0">
+          <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-6 px-6 pt-24 pb-[clamp(150px,13vw,300px)] text-center sm:pt-20">
+            <AscendBeam />
+            <div className="flex min-w-0 flex-col items-center">
               <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-primary dark:text-brand-turquoise"><PixelPuff className="h-1.5 w-auto shrink-0" />Deployed. Rising.</p>
               <h2 className="mt-3 text-4xl font-medium tracking-tight sm:text-5xl">Your next project starts here.</h2>
               <p className="mt-4 max-w-md text-muted-foreground">Bring a repository, a source file, or a database to run.</p>
               <a href="/app/login#signup" className="ascend-cta pixel-corners mt-8 inline-flex h-11 items-center gap-3 bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/85">Start building <ArrowRight className="size-4" /></a>
             </div>
-            <AscendBeam />
           </div>
         </div>
         <CloudSeaBand className="absolute inset-x-0 bottom-0 h-[clamp(150px,15vw,340px)] w-full" />
       </section>
-      <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-xs text-muted-foreground"><a href="/" className="flex items-center gap-2 text-sm font-semibold text-foreground"><Logo className="h-5 w-auto" />angelcloud</a><nav className="flex gap-6" aria-label="Footer"><a href="#sizes" className="hover:text-foreground">Pricing</a><a href="/app" className="hover:text-foreground">Console</a><a href="https://www.freebsd.org/" className="hover:text-foreground">FreeBSD</a></nav></footer>
     </>
   );
 }
