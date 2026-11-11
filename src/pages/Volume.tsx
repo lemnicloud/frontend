@@ -101,7 +101,7 @@ export function VolumePage() {
             <TabsList variant="line" aria-label="Volume navigation" className="w-max min-w-full justify-start gap-1 p-0 group-data-horizontal/tabs:h-12">
               {tabs.map((id) => {
                 const Icon = tabIcon[id];
-                const className = "h-12 flex-none gap-2 px-4 focus-visible:border-transparent focus-visible:bg-muted/60 focus-visible:ring-0 focus-visible:outline-none data-active:text-primary after:bottom-0 after:bg-foreground";
+                const className = "h-12 flex-none gap-2 px-4 focus-visible:border-transparent focus-visible:bg-muted/60 focus-visible:ring-0 focus-visible:outline-none data-active:text-primary after:bottom-0 after:bg-primary";
                 return (
                   <TabsTrigger key={id} value={id} className={className} asChild>
                     {id === "files" ? (
