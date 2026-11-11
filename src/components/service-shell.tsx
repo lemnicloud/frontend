@@ -6,7 +6,6 @@ import { ClientResponseError } from "pocketbase";
 import { RotateCcw, Terminal as TerminalIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { pb } from "@/lib/pb";
-import { cn } from "@/lib/utils";
 
 /** A terminal on one running cell, opened only after an explicit Connect click. */
 export function ServiceShell({ serviceId }: { serviceId: string }) {
@@ -18,7 +17,6 @@ function ShellSession({ serviceId }: { serviceId: string }) {
   const host = useRef<HTMLDivElement>(null);
   const [attempt, setAttempt] = useState(0);
   const [closed, setClosed] = useState("");
-  const [live, setLive] = useState(false);
 
   useEffect(() => {
     if (attempt === 0) return;
@@ -61,7 +59,6 @@ function ShellSession({ serviceId }: { serviceId: string }) {
       finished = true;
       term.options.disableStdin = true;
       term.options.cursorBlink = false;
-      setLive(false);
       setClosed(lastError || message);
     };
 
@@ -73,7 +70,6 @@ function ShellSession({ serviceId }: { serviceId: string }) {
         socket = ws;
         ws.binaryType = "arraybuffer";
         ws.onopen = () => {
-          setLive(true);
           sendSize();
         };
         ws.onmessage = (ev) => {
@@ -100,25 +96,8 @@ function ShellSession({ serviceId }: { serviceId: string }) {
     };
   }, [serviceId, attempt]);
 
-  const state = live ? "connected" : attempt > 0 && !closed ? "connecting" : closed ? "closed" : "idle";
-
   return (
-    <div className="pixel-corners relative flex h-[max(24rem,calc(100dvh-20rem))] flex-col overflow-hidden border border-sidebar-border bg-[var(--shell-bg)] [--shell-bg:#13101c]">
-      <div className="flex h-9 shrink-0 items-center gap-2 border-b border-white/[0.06] bg-sidebar px-3 font-mono text-xs text-sidebar-foreground/80">
-        <TerminalIcon className="size-3.5 text-sidebar-primary" />
-        <span>shell</span>
-        <span className="ml-auto flex items-center gap-1.5 text-sidebar-foreground/60">
-          <span
-            className={cn(
-              "size-1.5",
-              state === "connected" && "bg-sidebar-primary shadow-[0_0_6px_var(--color-sidebar-primary)]",
-              state === "connecting" && "animate-pulse bg-amber-300",
-              (state === "closed" || state === "idle") && "bg-sidebar-foreground/30",
-            )}
-          />
-          {state}
-        </span>
-      </div>
+    <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-[var(--shell-bg)] [--shell-bg:#13101c]">
       {/* The padding sits on the frame: the fit addon sizes the terminal to fill its host. */}
       <div className="relative min-h-0 flex-1 p-3 pr-1">
         <div ref={host} className="h-full overflow-hidden" />

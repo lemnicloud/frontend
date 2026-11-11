@@ -249,7 +249,7 @@ export function ServicePage() {
           <EnvironmentCard service={s} />
         </TabsContent>
 
-        {runtime?.shell && <TabsContent value="shell" className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">{tab === "shell" && <ServiceShell serviceId={s.id} />}</TabsContent>}
+        {runtime?.shell && <TabsContent value="shell" className="min-h-0 min-w-0 flex-1">{tab === "shell" && <ServiceShell serviceId={s.id} />}</TabsContent>}
 
         <TabsContent value="settings" className="flex min-w-0 flex-col gap-8 px-4 pb-4 sm:px-6 sm:pb-6">
           <div className={cn("grid items-stretch gap-5", !runtime?.application && "xl:grid-cols-2")}>
