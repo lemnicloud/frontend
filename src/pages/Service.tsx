@@ -9,7 +9,8 @@ import { pb, currentUser, serviceHost, type MemberInfo, type Cell, type Deployme
 import { RepositorySource } from "@/components/git-credentials";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
-import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envDirty, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
+import { ActionHint, HostLine } from "@/components/console";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -68,7 +69,7 @@ const tabLabel: Record<(typeof serviceTabs)[number], string> = {
   deployments: "Deployments",
   environment: "Environment",
   shell: "Shell",
-  settings: "Configure",
+  settings: "Settings",
 };
 
 const tabIcon = { overview: LayoutDashboard, monitoring: Activity, deployments: Rocket, environment: SlidersHorizontal, shell: Terminal, domains: Globe, settings: Settings2 };
@@ -134,7 +135,7 @@ export function ServicePage() {
         <div className="flex min-w-0 items-start gap-3 sm:gap-4">
           <ServiceIcon service={s} variant="brand" className="size-12" />
           <div className="min-w-0">
-            <h1 className="text-2xl">{s.name}</h1>
+            <h1 className="text-2xl font-medium tracking-tight">{s.name}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <StatusLabel health={health} />
               {s.repo_url ? (
@@ -195,9 +196,9 @@ export function ServicePage() {
             <Card className="h-full min-w-0">
               <CardHeader><CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />Connectivity</CardTitle><CardDescription>{host ? "Your service’s public addresses" : "How other services reach this application"}</CardDescription></CardHeader>
               <CardContent className="flex flex-1 flex-col gap-4">
-                {host ? <a href={`https://${host}`} target="_blank" rel="noreferrer" className="flex items-start gap-2 border bg-muted/20 p-3 hover:bg-muted/40"><span className="min-w-0 flex-1 break-all font-mono text-xs leading-relaxed">{host}</span><ExternalLink className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" /></a> : <p className="border bg-muted/20 p-3 text-sm text-muted-foreground">{s.type === "private" ? network ? "Available inside its private network" : "Join a private network to connect to this service" : s.type === "web" ? "Public address is not available yet" : "This service runs without a public address"}</p>}
+                {host ? <div className="border bg-muted/20 p-3"><HostLine host={host} href={`https://${host}`} label="public address" /></div> : <p className="border bg-muted/20 p-3 text-sm text-muted-foreground">{s.type === "private" ? network ? "Available inside its private network" : "Join a private network to connect to this service" : s.type === "web" ? "Public address is not available yet" : "This service runs without a public address"}</p>}
                 {s.type === "web" && <CustomDomainLinks serviceId={s.id} />}
-                {network && <Field label="Private hostname"><span className="break-all font-mono text-xs">{privateName(s.name, network.name)}{s.type === "private" ? `:${s.port}` : ""}</span></Field>}
+                {network && <Field label="Private hostname"><HostLine host={`${privateName(s.name, network.name)}${s.type === "private" ? `:${s.port}` : ""}`} label="private hostname" /></Field>}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs"><span className="capitalize text-muted-foreground">{s.type} service</span><Link to="/ns/$ns/services/$service/$tab" params={{ ns, service: s.name, tab: s.type === "web" ? "domains" : "settings" }} className="font-medium hover:underline">{s.type === "web" ? "Manage domains" : "Connection settings"} →</Link></div>
               </CardContent>
             </Card>
@@ -565,11 +566,15 @@ function EnvironmentCard({ service }: { service: Service }) {
     queryFn: () => pb.send<{ vars: EnvVar[] }>(`/api/services/${service.id}/env`, {}).then((r) => r.vars),
   });
   const [rows, setRows] = useState<EnvRow[]>([]);
+  const [original, setOriginal] = useState<EnvRow[]>([]);
   useEffect(() => {
     if (vars.data) {
-      setRows(applyRequired(vars.data.filter((v) => v.stage !== "build").map((v) => ({ key: v.key, value: v.secret ? "" : v.value, secret: v.secret, stored: v.secret, immutable: v.immutable || !!required?.[v.key]?.immutable, locked: !!(v.immutable || required?.[v.key]?.immutable) })), required));
+      const next = applyRequired(vars.data.filter((v) => v.stage !== "build").map((v) => ({ key: v.key, value: v.secret ? "" : v.value, secret: v.secret, stored: v.secret, immutable: v.immutable || !!required?.[v.key]?.immutable, locked: !!(v.immutable || required?.[v.key]?.immutable) })), required);
+      setRows(next);
+      setOriginal(next);
     }
   }, [vars.data, required]);
+  const dirty = envDirty(rows, original);
   const save = useMutation({
     mutationFn: () => pb.send<{ changed: boolean }>(`/api/services/${service.id}/env`, { method: "PUT", body: envPayloadKeeping(rows, (vars.data ?? []).filter((v) => v.stage === "build")) }),
     onSuccess: (r) => {
@@ -604,9 +609,11 @@ function EnvironmentCard({ service }: { service: Service }) {
           <EnvEditor rows={rows} onChange={setRows} />
         </CardContent>
         <CardFooter className="justify-end border-t">
-          <Button onClick={() => save.mutate()} disabled={save.isPending}>
-            {save.isPending && <Loader2 className="animate-spin" />} Save and roll
-          </Button>
+          <ActionHint hint={!dirty && !save.isPending ? "No changes to save" : undefined}>
+            <Button onClick={() => save.mutate()} disabled={save.isPending || !dirty}>
+              {save.isPending && <Loader2 className="animate-spin" />} Save and roll
+            </Button>
+          </ActionHint>
         </CardFooter>
       </Card>
       <Card>
@@ -1000,7 +1007,7 @@ function NetworkCard({ ns, service }: { ns: string; service: Service }) {
             <NetworkSelect networks={networks.data} value={network} onChange={setNetwork} />
             {selected && (
               <p className="mt-2 border bg-muted/30 p-3 text-xs text-muted-foreground">
-                {network === service.network ? "Private hostname" : "Hostname after applying"}<span className="mt-1 block break-all font-mono text-foreground">{privateName(service.name, selected.name)}</span>
+                {network === service.network ? "Private hostname" : "Hostname after applying"}<HostLine className="mt-1 text-foreground" host={privateName(service.name, selected.name)} label="private hostname" />
               </p>
             )}
           </>

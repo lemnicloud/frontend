@@ -13,6 +13,7 @@ import { CopyButton } from "@/pages/Secrets";
 import { useModels, usePlatformInfo } from "@/components/service-controls";
 import { CopyText } from "@/components/service-domains";
 import { dnsLabel, S3Badge, S3LevelPicker, s3SaveLabel, type S3Level } from "@/components/s3-access";
+import { IconTile } from "@/components/icon-tile";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -81,9 +82,9 @@ export function VolumePage() {
       <Tabs value={tab} className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex min-w-0 shrink-0 flex-col gap-6 px-4 pt-4 pb-4 sm:px-6 sm:pt-6">
           <div className="flex min-w-0 items-start gap-3 sm:gap-4">
-            <div className="pixel-corners flex size-12 shrink-0 items-center justify-center border bg-muted/30"><HardDrive className="size-5 text-primary" /></div>
+            <IconTile icon={HardDrive} className="size-12 [&_svg]:size-5" />
             <div className="min-w-0">
-              <h1 className="truncate font-mono text-2xl" title={v.name}>{v.name}</h1>
+              <h1 className="truncate font-mono text-2xl font-medium tracking-tight" title={v.name}>{v.name}</h1>
               <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                 <VolumeState volume={v} />
                 <span className="font-mono text-xs">{volumeUsage(v)}</span>
@@ -177,7 +178,7 @@ function VolumeS3({ ns, nsId, slug, domain, volume: v, writer }: { ns: string; n
       </Card>
 
       {level === "off" ? (
-        <div className="border border-dashed p-6 text-center text-sm text-muted-foreground">Turn on S3 access to get this volume’s address and connect your tools.</div>
+        <div className="border border-dashed bg-card/50 p-6 text-center text-sm leading-relaxed text-muted-foreground">Turn on S3 access to get this volume’s address and connect tools such as the AWS CLI, rclone, or an SDK.</div>
       ) : (
         <div className="grid min-w-0 items-stretch gap-5 xl:grid-cols-2">
           <Card className="min-w-0">

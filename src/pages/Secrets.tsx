@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 import { useNamespace } from "@/pages/Overview";
 import { usePlatformInfo } from "@/components/service-controls";
 import { CopyText } from "@/components/service-domains";
+import { PageHeader } from "@/components/console";
+import { IconTile } from "@/components/icon-tile";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -62,14 +64,13 @@ export function SecretsPage() {
 
   return (
     <div className="flex min-w-0 w-full flex-col gap-10 p-4 sm:p-6">
-      <div>
-        <h1 className="text-2xl font-medium">Secrets</h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Credentials the platform uses for you. Values are encrypted and can't be read back.</p>
-      </div>
+      <PageHeader title="Secrets" description="Credentials the platform uses for you. Values are encrypted and can't be read back." />
 
-      {secrets.isError ? (
+      {namespace.isError ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Namespace couldn't be loaded.<Button variant="outline" size="sm" onClick={() => void namespace.refetch()}>Retry</Button></div>
+      ) : secrets.isError ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Secrets couldn't be loaded.<Button variant="outline" size="sm" onClick={() => void secrets.refetch()}>Retry</Button></div>
-      ) : !secrets.data ? (
+      ) : !nsId || secrets.isPending ? (
         <div className="flex flex-col gap-10"><Skeleton className="h-28" /><Skeleton className="h-28" /></div>
       ) : (
         available.map((k) => {
@@ -91,7 +92,7 @@ export function SecretsPage() {
               </div>
               <div className="border bg-card">
                 {rows.length === 0 ? (
-                  <p className="px-4 py-5 text-sm text-muted-foreground">{k === "s3" ? "No S3 keys yet." : `No ${kinds[k].label} secrets yet.`}</p>
+                  <p className="px-4 py-5 text-sm text-muted-foreground">{k === "s3" ? "No S3 keys yet. Add one for each app or person that needs access." : `No ${kinds[k].label} secrets yet.`}</p>
                 ) : (
                   <ul className="divide-y">
                     {rows.map((s) => <SecretRow key={s.id} secret={s} canManage={canManage} onReplace={() => setComposing({ kind: s.kind, editing: s })} onDelete={() => setDeleting(s)} />)}
@@ -126,8 +127,7 @@ export function SecretsPage() {
 }
 
 function KindTile({ kind, className }: { kind: SecretKind; className?: string }) {
-  const Icon = kinds[kind].icon;
-  return <span className={cn("pixel-corners brand-gradient flex size-9 shrink-0 items-center justify-center text-white", className)} aria-hidden="true"><Icon className="size-4" /></span>;
+  return <IconTile icon={kinds[kind].icon} className={className} />;
 }
 
 /** One secret: its name, what stays visible, when it was added, and its actions. */

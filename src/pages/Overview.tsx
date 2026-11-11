@@ -8,6 +8,7 @@ import { parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { serviceHealth, StatusLabel, type Health } from "@/components/status";
 import { ServiceIcon } from "@/components/service-icon";
 import { allRuntimes, findTier, useModels, usePlatformInfo } from "@/components/service-controls";
+import { EmptyPanel, PageHeader } from "@/components/console";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { listFrame, listHeader } from "@/components/list";
@@ -105,20 +106,19 @@ export function OverviewPage() {
 
   return (
     <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div><h1 className="text-2xl font-medium">Services</h1><p className="mt-1 text-sm text-muted-foreground">Your applications, workers, and databases in {ns}.</p></div>
+      <PageHeader title="Services" description={<>Your applications, workers, and databases in <span className="font-mono text-foreground">{ns}</span>.</>}>
         <Button asChild><Link to="/ns/$ns/new" params={{ ns }}><Plus />New service</Link></Button>
-      </div>
+      </PageHeader>
       {namespace.isError || services.isError ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Services couldn’t be loaded.<Button size="sm" variant="outline" onClick={() => { void namespace.refetch(); void services.refetch(); }}>Retry</Button></div>
       ) : !nsId || services.isLoading ? (
         <div className="flex flex-col gap-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}</div>
       ) : services.data?.length ? (
         <>
-          <div className="grid grid-cols-2 border bg-card sm:grid-cols-5">
+          <div className="flex overflow-x-auto border bg-card sm:grid sm:grid-cols-5 sm:overflow-visible">
             {serviceFilters.map((item) => (
-              <button key={item.id} type="button" aria-pressed={filter === item.id} disabled={item.id !== "all" && !healthLoaded} onClick={() => setFilter(item.id)} className={cn("relative flex min-w-0 flex-col gap-2 p-4 text-left last:col-span-2 sm:last:col-span-1 transition-colors hover:bg-muted/40 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 sm:p-5", filter === item.id && "bg-primary/5 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary")}>
-                <span className="flex items-center gap-2 text-xs text-muted-foreground"><span className={cn("size-1.5 shrink-0", item.tone)} aria-hidden />{item.label}</span>
+              <button key={item.id} type="button" aria-pressed={filter === item.id} disabled={item.id !== "all" && !healthLoaded} onClick={() => setFilter(item.id)} className={cn("relative flex min-w-[8.5rem] shrink-0 flex-col gap-2 p-4 text-left transition-colors hover:bg-muted/40 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 sm:min-w-0 sm:p-5", filter === item.id && "bg-primary/5 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary")}>
+                <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground"><span className={cn("size-1.5 shrink-0", item.tone)} aria-hidden />{item.label}</span>
                 <span className="font-mono text-2xl tabular-nums">{item.id === "all" || healthLoaded ? rows.filter((r) => matchesFilter(r.health, item.id)).length : "—"}</span>
               </button>
             ))}
@@ -217,16 +217,11 @@ function ServiceRow({ ns, service: s, cells, latest, tier, runtime, domain, heal
 
 function EmptyState({ ns, filtered }: { ns: string; filtered: boolean }) {
   return (
-    <div className="flex flex-col items-center gap-4 border border-dashed px-6 py-20 text-center">
-      <div className="pixel-corners brand-gradient flex size-12 items-center justify-center text-white">
-        <Boxes className="size-6" />
-      </div>
-      <div>
-        <h2 className="text-lg">{filtered ? "No matching services" : "Deploy your first service"}</h2>
-        <p className="mt-1 max-w-md text-sm text-muted-foreground">
-          {filtered ? "Try another search or clear your filters." : "Connect a Git repository, write a source file, or launch an application to get started."}
-        </p>
-      </div>
+    <EmptyPanel
+      icon={Boxes}
+      title={filtered ? "No matching services" : "Deploy your first service"}
+      description={filtered ? "Try another search or clear your filters." : "Connect a Git repository, write a source file, or launch an application to get started."}
+    >
       {!filtered && (
         <Button asChild>
           <Link to="/ns/$ns/new" params={{ ns }}>
@@ -234,6 +229,6 @@ function EmptyState({ ns, filtered }: { ns: string; filtered: boolean }) {
           </Link>
         </Button>
       )}
-    </div>
+    </EmptyPanel>
   );
 }

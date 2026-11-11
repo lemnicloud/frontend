@@ -141,15 +141,16 @@ function NamespaceSwitcher({ namespaces, current }: { namespaces: Namespace[]; c
   const [creating, setCreating] = useState(false);
   const user = useAccount();
   const info = usePlatformInfo();
+  const { isMobile } = useSidebar();
   // True for this user. Operators grant it, or leave creation on for everyone.
   const canCreate = info.data?.namespace_creation !== false;
   return (
     <>
       <SidebarMenu>
         <SidebarMenuItem>
-          <DropdownMenu>
+          <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent">
+              <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground" aria-label="Switch namespace">
                 <Mark
                   src={current ? namespacePicture(current, user) : fileURL(user, user?.avatar)}
                   label={current?.slug ?? user?.name ?? user?.handle ?? "a"}
@@ -165,7 +166,7 @@ function NamespaceSwitcher({ namespaces, current }: { namespaces: Namespace[]; c
                 <ChevronsUpDown className="ml-auto size-4" />
               </SidebarMenuButton>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-64" align="start" side="bottom" sideOffset={4}>
+            <DropdownMenuContent className="w-64" align="start" side={isMobile ? "bottom" : "right"} sideOffset={4}>
               <DropdownMenuLabel className="text-xs text-muted-foreground">Namespaces</DropdownMenuLabel>
               {namespaces.map((n) => (
                 <DropdownMenuItem key={n.id} onClick={() => navigate({ to: "/ns/$ns", params: { ns: n.slug } })} className="gap-2">
@@ -227,13 +228,16 @@ function CreateNamespace({ open, onOpenChange }: { open: boolean; onOpenChange: 
           <p className="text-xs text-muted-foreground">
             Slug: <span className="font-mono">{slug || "—"}</span>
           </p>
-          <DialogFooter className="mt-2">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={!SLUG.test(slug) || create.isPending}>
-              Create
-            </Button>
+          <DialogFooter className="mt-2 flex-col items-stretch sm:flex-col sm:items-end">
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={!SLUG.test(slug) || create.isPending}>
+                Create
+              </Button>
+            </div>
+            {!SLUG.test(slug) && !create.isPending && <p className="text-xs text-muted-foreground">Enter a name first.</p>}
           </DialogFooter>
         </form>
       </DialogContent>

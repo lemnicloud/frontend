@@ -32,6 +32,7 @@ import { useNamespace } from "@/pages/Overview";
 import { useVolumes } from "@/pages/Volumes";
 import { usePlatformInfo } from "@/components/service-controls";
 import { LazyCodeEditor } from "@/components/lazy-code-editor";
+import { EmptyPanel } from "@/components/console";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -731,27 +732,20 @@ export function VolumeFiles() {
           This volume is not ready for file access.
         </p>
       ) : !volume.s3 ? (
-        <div className="flex flex-col items-center gap-4 border border-dashed px-6 py-16 text-center">
-          <div className="pixel-corners flex size-12 items-center justify-center border bg-muted/30">
-            <Folder className="size-6 text-muted-foreground" />
-          </div>
-          <div>
-            <h2 className="text-lg">Files are browsed over S3</h2>
-            <p className="mt-1 max-w-md text-sm text-muted-foreground">
-              Turn on S3 access for this volume to browse, upload, and edit its
-              files here. Private access keeps it closed to everyone without a
-              key.
-            </p>
-          </div>
+        <EmptyPanel
+          icon={Folder}
+          title="Turn on S3 to browse files"
+          description="File browsing uses S3. Open the S3 tab to turn it on, then you can list, upload, and edit files here. Private access stays closed to anyone without a key."
+        >
           <Button asChild>
             <Link
               to="/ns/$ns/storage/$volume/s3"
               params={{ ns, volume: volumeName }}
             >
-              Set up S3 access
+              Open S3 settings
             </Link>
           </Button>
-        </div>
+        </EmptyPanel>
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1077,7 +1071,7 @@ export function VolumeFiles() {
                         colSpan={6}
                         className="p-10 text-center text-muted-foreground"
                       >
-                        This directory is empty.
+                        No files in this directory yet.
                       </td>
                     </tr>
                   )}

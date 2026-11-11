@@ -5,7 +5,8 @@ import { ArrowLeft, ArrowRight, Box, Check, FileCode2, HardDrive, Network as Net
 import { toast } from "sonner";
 import { pb, serviceHost, type Model, type Service, type Volume } from "@/lib/pb";
 import { RepositorySource } from "@/components/git-credentials";
-import { formatCpu, formatCredits, formatCreditsTrimmed, formatMemory, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
+import { formatCpu, formatMemory, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
+import { HostLine, Money, PageHeader } from "@/components/console";
 import { cn } from "@/lib/utils";
 import { LazyCodeEditor } from "@/components/lazy-code-editor";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
@@ -342,10 +343,7 @@ export function NewServicePage() {
   return (
     <div className="min-w-0 w-full p-4 sm:p-6">
       <div className="mb-8">
-        <h1 className="text-2xl font-medium">Create a service</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Deploy a new service to <span className="font-mono text-foreground">{ns}</span>.
-        </p>
+        <PageHeader title="Create a service" description={<>Deploy a new service to <span className="font-mono text-foreground">{ns}</span>.</>} />
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
@@ -367,9 +365,7 @@ export function NewServicePage() {
                   aria-invalid={!!name && !nameValid}
                 />
                 {host && (
-                  <p className="text-sm text-muted-foreground">
-                    <span className="break-all font-mono text-xs text-foreground">https://{host}</span>
-                  </p>
+                  <HostLine host={host} href={`https://${host}`} label="public address" className="text-muted-foreground" />
                 )}
               </div>
             </Section>
@@ -384,14 +380,18 @@ export function NewServicePage() {
                   {models.isLoading ? (
                     <Skeleton className="h-28" />
                   ) : runtimes.length ? (
-                    <RuntimePicker runtimes={runtimes} value={runtime} onChange={setRuntime} />
+                    <div className="max-h-[min(22rem,calc(100dvh-24rem))] overflow-y-auto overscroll-contain pr-0.5">
+                      <RuntimePicker runtimes={runtimes} value={runtime} onChange={setRuntime} />
+                    </div>
                   ) : (
                     <p className="text-sm text-muted-foreground">No runtimes are available yet. Contact your administrator.</p>
                   )}
                 </TabsContent>
                 <TabsContent value="application">
                   {applications.length ? (
-                    <RuntimePicker runtimes={applications} value={runtime} onChange={setRuntime} />
+                    <div className="max-h-[min(22rem,calc(100dvh-24rem))] overflow-y-auto overscroll-contain pr-0.5">
+                      <RuntimePicker runtimes={applications} value={runtime} onChange={setRuntime} />
+                    </div>
                   ) : (
                     <div className="flex flex-col items-center gap-2 border border-dashed px-6 py-10 text-center">
                       <Package className="size-6 text-muted-foreground" />
@@ -719,10 +719,10 @@ export function NewServicePage() {
           <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
             <div className="border border-primary/30 bg-primary/5 p-5" aria-live="polite" aria-atomic="true">
               <p className="text-sm font-medium">Estimated compute cost</p>
-              <div className="mt-4 flex flex-wrap items-baseline gap-2"><span className="break-all font-mono text-4xl tracking-tight">{computePerMonth === undefined ? "—" : `$${computePerMonth > 0 && computePerMonth < 10000000 ? formatCreditsTrimmed(computePerMonth) : formatCredits(computePerMonth)}`}</span><span className="text-sm text-muted-foreground">/ month</span></div>
-              <p className="mt-2 font-mono text-sm text-muted-foreground">{computePerHour === undefined ? "Select a tier to see pricing" : `$${formatCreditsTrimmed(computePerHour)} / hour`}</p>
+              <div className="mt-4 flex flex-wrap items-baseline gap-2"><span className="break-all tracking-tight">{computePerMonth === undefined ? "—" : <Money amount={computePerMonth} className="text-4xl" />}</span><span className="text-sm text-muted-foreground">/ month</span></div>
+              <p className="mt-2 text-sm text-muted-foreground">{computePerHour === undefined ? "Select a tier to see pricing" : <><Money amount={computePerHour} /> / hour</>}</p>
               <dl className="mt-5 grid gap-2 border-t border-primary/15 pt-4 text-xs">
-                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Per cell / month</dt><dd className="font-mono">{selectedTier ? `$${formatCreditsTrimmed(selectedTier.credits_per_hour * 720)}` : "—"}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Per cell / month</dt><dd>{selectedTier ? <Money amount={selectedTier.credits_per_hour * 720} /> : "—"}</dd></div>
                 <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Running cells</dt><dd className="font-mono">{cells}</dd></div>
               </dl>
               <p className="mt-4 text-xs leading-relaxed text-muted-foreground">Based on 720 hours (30 days) of continuous running. Compute charges stop when cells stop. Repository and volume storage are billed separately by data stored, including while stopped.</p>
@@ -819,13 +819,13 @@ function Step({ index, title, open, reached, problems, summaries, onOpen, childr
         disabled={!openable}
         aria-expanded={isOpen}
         onClick={() => onOpen(index)}
-        className={cn("flex w-full min-w-0 items-center gap-3 border px-5 py-4 text-left transition-colors", isOpen ? "border-primary/40 bg-primary/5" : "bg-card", openable && "hover:bg-muted/40", !openable && !isOpen && "opacity-60")}
+        className={cn("flex w-full min-w-0 items-center gap-3 border bg-card px-4 py-3 text-left transition-colors", isOpen && "border-primary/40", openable && "hover:bg-muted/40", !openable && !isOpen && "opacity-60")}
       >
         <span className={cn("flex size-6 shrink-0 items-center justify-center border", done ? "border-primary bg-primary text-primary-foreground" : isOpen ? "border-primary text-primary" : "text-muted-foreground")} aria-hidden="true">
           {done ? <Check className="size-3.5" /> : <span className={cn("size-1.5", isOpen ? "bg-primary" : "bg-muted-foreground/50")} />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-medium">{title ?? stepTitles[index]}</span>
+          <span className="block text-sm font-medium tracking-tight">{title ?? stepTitles[index]}</span>
           {!isOpen && summaries[index] && index < reached && <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">{summaries[index]}</span>}
         </span>
         {openable && <span className="shrink-0 text-xs text-muted-foreground">Edit</span>}

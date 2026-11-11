@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GitCommitHorizontal, Loader2, Search, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { currentUser, pb, type Deployment, type Member, type MemberInfo, type Namespace, type Service } from "@/lib/pb";
 import { Mark, namespacePicture, PicturePicker, useAccount } from "@/components/mark";
-import { formatCpu, formatCreditsTrimmed, formatMemory, shortSha, timeAgo } from "@/lib/format";
-import { CreditFigure, creditTone, formatRunway, runwayLabel, useCredits } from "@/components/credits";
+import { formatCpu, formatMemory, shortSha, timeAgo } from "@/lib/format";
+import { creditTone, formatRunway, runwayLabel, useCredits } from "@/components/credits";
+import { EmptyPanel, Money, PageHeader, SectionLabel, Unavailable } from "@/components/console";
 import { CopyText } from "@/components/service-domains";
 import { listFrame, listHeader } from "@/components/list";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,28 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 /** Every deployment in the namespace, newest first. */
+type ActivityItem = Deployment & { expand?: { service?: Service } };
+
+function sameFailedRetry(a: ActivityItem, b: ActivityItem) {
+  return (
+    a.status === "failed" &&
+    b.status === "failed" &&
+    a.service === b.service &&
+    a.kind === b.kind &&
+    (a.expand?.release?.commit_sha ?? "") === (b.expand?.release?.commit_sha ?? "")
+  );
+}
+
+function groupActivity(items: ActivityItem[]) {
+  const groups: ActivityItem[][] = [];
+  for (const item of items) {
+    const prev = groups.at(-1);
+    if (prev && sameFailedRetry(prev[0], item)) prev.push(item);
+    else groups.push([item]);
+  }
+  return groups;
+}
+
 export function ActivityPage() {
   const { ns } = useParams({ from: "/shell/ns/$ns/activity" });
   const namespace = useNamespace(ns);
@@ -33,61 +56,72 @@ export function ActivityPage() {
     enabled: !!nsId,
     refetchInterval: 3000,
     queryFn: () =>
-      pb.collection("deployments").getList<Deployment & { expand?: { service?: Service } }>(1, 50, {
+      pb.collection("deployments").getList<ActivityItem>(1, 50, {
         filter: pb.filter("namespace = {:n}", { n: nsId }),
         sort: "-created",
         expand: "release,service",
       }),
   });
+  const groups = groupActivity(deployments.data?.items ?? []);
   return (
     <div className="flex w-full flex-col gap-6 p-6">
-      <div>
-        <h1 className="text-2xl">Activity</h1>
-        <p className="mt-1 text-muted-foreground">Deploys and environment changes across every service in {ns}.</p>
-      </div>
-      <div className={listFrame}>
-        {deployments.data?.items.length ? (
-          <Table>
-            <TableHeader>
-              {/* The shared list bar: its padding and type live on the cells of a table. */}
-              <TableRow className={cn(listHeader, "hover:bg-muted/30 [&>th]:h-auto [&>th]:py-3 [&>th]:font-normal [&>th]:text-muted-foreground")}>
-                <TableHead className="pl-5">Service</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Change</TableHead>
-                <TableHead className="pr-5 text-right">When</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {deployments.data.items.map((d) => (
-                <TableRow key={d.id} className="hover:bg-muted/20">
-                  <TableCell className="py-3 pl-5 font-mono">
-                    {d.expand?.service ? (
-                      <Link to="/ns/$ns/services/$service" params={{ ns, service: d.expand.service.name }} className="hover:underline">
-                        {d.expand.service.name}
-                      </Link>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <DeploymentState deployment={d} />
-                  </TableCell>
-                  <TableCell>
-                    <span className="inline-flex items-center gap-2 text-sm">
-                      <GitCommitHorizontal className="size-4 text-muted-foreground" />
-                      <span className="font-mono">{shortSha(d.expand?.release?.commit_sha) || "…"}</span>
-                      <span className="text-muted-foreground">{d.kind === "env_change" ? "environment" : d.expand?.release?.ref}</span>
-                    </span>
-                  </TableCell>
-                  <TableCell className="pr-5 text-right text-sm text-muted-foreground">{timeAgo(d.created)}</TableCell>
+      <PageHeader title="Activity" description={<>Deploys and environment changes across every service in <span className="font-mono text-foreground">{ns}</span>.</>} />
+      {namespace.isError || deployments.isError ? (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Activity couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => { void namespace.refetch(); void deployments.refetch(); }}>Retry</Button></div>
+      ) : !nsId || deployments.isPending ? (
+        <Skeleton className="h-44" />
+      ) : (
+        <div className={listFrame}>
+          {groups.length ? (
+            <Table>
+              <TableHeader>
+                <TableRow className={cn(listHeader, "hover:bg-muted/30 [&>th]:h-auto [&>th]:py-3 [&>th]:font-normal [&>th]:text-muted-foreground")}>
+                  <TableHead className="pl-5">Service</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Change</TableHead>
+                  <TableHead className="pr-5 text-right">When</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        ) : (
-          <p className="py-10 text-center text-muted-foreground">Nothing has happened here yet.</p>
-        )}
-      </div>
+              </TableHeader>
+              <TableBody>
+                {groups.map((group) => {
+                  const d = group[0];
+                  const sha = shortSha(d.expand?.release?.commit_sha);
+                  const change = d.kind === "env_change" ? "environment" : d.expand?.release?.ref;
+                  return (
+                    <TableRow key={d.id} className="hover:bg-muted/20">
+                      <TableCell className="py-3 pl-5 font-mono">
+                        {d.expand?.service ? (
+                          <Link to="/ns/$ns/services/$service" params={{ ns, service: d.expand.service.name }} className="hover:underline">
+                            {d.expand.service.name}
+                          </Link>
+                        ) : (
+                          <Unavailable />
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <DeploymentState deployment={d} />
+                          {group.length > 1 && <span className="text-xs text-muted-foreground">{group.length} attempts</span>}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="inline-flex min-w-0 items-center gap-2 text-sm">
+                          <GitCommitHorizontal className="size-4 shrink-0 text-muted-foreground" />
+                          {sha ? <span className="font-mono">{sha}</span> : <Unavailable />}
+                          {change ? <span className="text-muted-foreground">{change}</span> : !sha ? null : <Unavailable />}
+                        </span>
+                      </TableCell>
+                      <TableCell className="pr-5 text-right text-sm text-muted-foreground">{timeAgo(d.created)}</TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          ) : (
+            <p className="py-10 text-center text-sm text-muted-foreground">Nothing has happened here yet.</p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -108,12 +142,23 @@ export function MembersPage() {
   const myRole = members.data?.find((m) => m.handle === me?.handle)?.role;
   const canManage = namespace.data?.kind === "shared" && (myRole === "owner" || myRole === "admin");
   const ownerCount = members.data?.filter((m) => m.role === "owner").length ?? 0;
-  if (namespace.data?.kind === "personal") return <Navigate to="/ns/$ns" params={{ ns }} replace />;
+  if (namespace.data?.kind === "personal") {
+    return (
+      <div className="flex w-full flex-col gap-6 p-4 sm:p-6">
+        <PageHeader title="Members" description={<>The people with access to <span className="font-mono text-foreground">{ns}</span> and its services.</>} />
+        <EmptyPanel
+          icon={Users}
+          title="Members aren’t used on personal accounts"
+          description={<>This personal namespace stays yours alone. Invite people by creating a shared namespace. <Link to="/ns/$ns" params={{ ns }} className="text-foreground underline-offset-4 hover:underline">Back to Services</Link></>}
+        />
+      </div>
+    );
+  }
   const list = (members.data ?? []).filter((m) => (roleFilter === "all" || m.role === roleFilter) && `${m.name} ${m.handle}`.toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div><h1 className="text-2xl font-medium">Members</h1><p className="mt-1 text-sm text-muted-foreground">The people with access to {ns} and its services.</p></div>
+        <PageHeader title="Members" description={<>The people with access to <span className="font-mono text-foreground">{ns}</span> and its services.</>} />
         {canManage && <Button onClick={() => setAdding(true)}><UserPlus />Add member</Button>}
       </div>
       {namespace.isError || members.isError ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Members couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => { void namespace.refetch(); void members.refetch(); }}>Retry</Button></div> : !nsId || members.isLoading ? <Skeleton className="h-44" /> : <>
@@ -315,8 +360,7 @@ export function SettingsPage() {
   return (
     <div className="flex min-w-0 w-full flex-col gap-8 p-4 sm:p-6">
       <div>
-        <h1 className="text-2xl font-medium">Settings</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Balance, details and limits for {ns}.</p>
+        <PageHeader title="Settings" description={<>Balance, details and limits for <span className="font-mono text-foreground">{ns}</span>.</>} />
       </div>
       <SettingsSection title="Billing" description="Your balance and estimated costs at current usage.">
         <BillingCard ns={ns} />
@@ -418,7 +462,7 @@ function SettingsSection({ id, title, description, children }: { id?: string; ti
   return (
     <section id={id} className="flex min-w-0 scroll-mt-16 flex-col gap-4">
       <div>
-        <h2 className="font-medium">{title}</h2>
+        <SectionLabel as="h2">{title}</SectionLabel>
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       </div>
       {children}
@@ -437,8 +481,8 @@ function BillingCard({ ns }: { ns: string }) {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 md:grid-cols-3">
         <div className="border bg-card p-5">
-          <p className="text-xs text-muted-foreground">Available balance</p>
-          <p className={cn("mt-3 break-all font-mono text-3xl tracking-tight tabular-nums", creditTone[c.state])}><CreditFigure stored={c.balance} /></p>
+          <SectionLabel>Available balance</SectionLabel>
+          <p className={cn("mt-3 break-all tracking-tight", creditTone[c.state])}><Money amount={c.balance} className="text-3xl" /></p>
           <p className={cn("mt-3 text-xs text-muted-foreground", creditTone[c.state])}>{runway}</p>
         </div>
         <BillingRate label="Hourly cost" total={c.perHour} storage={c.storagePerHour} />
@@ -452,18 +496,14 @@ function BillingCard({ ns }: { ns: string }) {
   );
 }
 
-function money(n: number) {
-  return `${n < 0 ? "-$" : "$"}${formatCreditsTrimmed(Math.abs(n))}`;
-}
-
 function BillingRate({ label, total, storage }: { label: string; total: number; storage: number }) {
   return (
     <div className="min-w-0 border bg-card p-5">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-3 break-all font-mono text-2xl tracking-tight tabular-nums">{money(total)}</p>
+      <SectionLabel>{label}</SectionLabel>
+      <p className="mt-3 break-all tracking-tight"><Money amount={total} className="text-2xl" /></p>
       <dl className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t pt-3 text-xs">
-        <div><dt className="text-muted-foreground">Compute</dt><dd className="mt-1 font-mono">{money(total - storage)}</dd></div>
-        <div><dt className="text-muted-foreground">Storage</dt><dd className="mt-1 font-mono">{money(storage)}</dd></div>
+        <div><dt className="text-muted-foreground">Compute</dt><dd className="mt-1"><Money amount={total - storage} /></dd></div>
+        <div><dt className="text-muted-foreground">Storage</dt><dd className="mt-1"><Money amount={storage} /></dd></div>
       </dl>
     </div>
   );

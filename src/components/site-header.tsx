@@ -34,6 +34,8 @@ import { CreditBalance } from "@/components/credits";
 export function SiteHeader() {
   const { ns, service, volume } = useParams({ strict: false }) as { ns?: string; service?: string; volume?: string };
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const user = useAccount();
+  const creditNs = ns || user?.handle;
   const crumbs: { label: string; to?: string; params?: Record<string, string> }[] = [];
   if (ns) crumbs.push({ label: ns, to: "/ns/$ns", params: { ns } });
   if (service) crumbs.push({ label: service });
@@ -41,6 +43,7 @@ export function SiteHeader() {
   else if (path.endsWith("/new")) crumbs.push({ label: "New service" });
   else if (path.endsWith("/storage") || path.endsWith("/repositories") || path.endsWith("/volumes")) crumbs.push({ label: "Storage" });
   else if (path.endsWith("/networks")) crumbs.push({ label: "Networks" });
+  else if (path.endsWith("/secrets")) crumbs.push({ label: "Secrets" });
   else if (path.endsWith("/activity")) crumbs.push({ label: "Activity" });
   else if (path.endsWith("/members")) crumbs.push({ label: "Members" });
   else if (path.endsWith("/settings")) crumbs.push({ label: "Settings" });
@@ -71,7 +74,7 @@ export function SiteHeader() {
         </BreadcrumbList>
       </Breadcrumb>
       <div className="ml-auto flex items-center gap-2">
-        {ns && <CreditBalance ns={ns} />}
+        {creditNs && <CreditBalance ns={creditNs} />}
         <AccountMenu />
       </div>
     </header>

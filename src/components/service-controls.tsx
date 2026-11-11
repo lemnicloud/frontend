@@ -523,6 +523,17 @@ export function envPayload(rows: EnvRow[]) {
   };
 }
 
+/** Whether the editor differs from the last loaded variables, ignoring blank unsaved rows. */
+export function envDirty(rows: EnvRow[], original: EnvRow[]) {
+  const fingerprint = (list: EnvRow[]) =>
+    JSON.stringify(
+      list
+        .filter((r) => r.key.trim() || r.value !== "" || r.stored || r.required)
+        .map((r) => ({ key: r.key.trim(), value: r.value, secret: !!r.secret, stored: !!r.stored, stage: r.stage ?? "run" })),
+    );
+  return fingerprint(rows) !== fingerprint(original);
+}
+
 /** The request body when one card edits some variables: the rest are sent back unchanged. */
 export function envPayloadKeeping(rows: EnvRow[], others: EnvVar[]) {
   return {

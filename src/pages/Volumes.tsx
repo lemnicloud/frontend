@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 import { listFrame, listHeader } from "@/components/list";
 import { useNamespace } from "@/pages/Overview";
 import { ModelPicker, useModels } from "@/components/service-controls";
+import { EmptyPanel } from "@/components/console";
+import { IconTile } from "@/components/icon-tile";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -115,20 +117,11 @@ export function VolumesSection({ ns }: { ns: string }) {
           </div>
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-4 border border-dashed px-6 py-20 text-center">
-          <div className="pixel-corners brand-gradient flex size-12 items-center justify-center text-white">
-            <HardDrive className="size-6" />
-          </div>
-          <div>
-            <h2 className="text-lg">No volumes yet</h2>
-            <p className="mt-1 max-w-md text-sm text-muted-foreground">
-              Create a volume for data that has to survive deploys, such as uploads or a database, then attach it to a service.
-            </p>
-          </div>
+        <EmptyPanel icon={HardDrive} title="No volumes yet" description="Create a volume for data that has to survive deploys, such as uploads or a database, then attach it to a service.">
           <Button onClick={() => setCreating(true)}>
             <Plus /> Create volume
           </Button>
-        </div>
+        </EmptyPanel>
       )}
 
       {nsId && <CreateVolume nsId={nsId} models={models.data ?? []} open={creating} onOpenChange={setCreating} />}
@@ -151,7 +144,7 @@ function VolumeRow({ ns, slug, storageDomain, volume: v, services, servicesLoade
   return (
     <div className={cn("group relative grid items-center gap-4 p-4 transition-colors hover:bg-muted/20 sm:px-5 grid-cols-[minmax(0,1fr)_auto]", volumeColumns(s3Offered), gone && "opacity-60")}>
       <div className="flex min-w-0 items-center gap-3">
-        <div className="pixel-corners flex size-9 shrink-0 items-center justify-center border bg-muted/30"><HardDrive className="size-4 text-muted-foreground" /></div>
+        <IconTile icon={HardDrive} />
         <div className="min-w-0">
           {/* The link covers the row; the service link below sits above it. */}
           <h3 className="truncate font-mono text-sm font-medium" title={v.name}><Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }} className="group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{v.name}</Link></h3>
@@ -249,13 +242,18 @@ function CreateVolume({ nsId, models, open, onOpenChange }: { nsId: string; mode
               <ModelPicker models={models} value={chosen?.id ?? ""} onChange={setModelId} />
             </div>
           )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={!VOLUME_NAME.test(name) || !sizeMB || !pool || create.isPending}>
-              {create.isPending && <Loader2 className="animate-spin" />} Create
-            </Button>
+          <DialogFooter className="flex-col items-stretch sm:flex-col sm:items-end">
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={!VOLUME_NAME.test(name) || !sizeMB || !pool || create.isPending}>
+                {create.isPending && <Loader2 className="animate-spin" />} Create
+              </Button>
+            </div>
+            {(!VOLUME_NAME.test(name) || !sizeMB || !pool) && !create.isPending && (
+              <p className="text-xs text-muted-foreground">{!VOLUME_NAME.test(name) ? "Enter a valid volume name" : !sizeMB ? "Choose a size" : "Choose a model"}</p>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

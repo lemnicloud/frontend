@@ -7,6 +7,7 @@ import { pb, type Deployment, type Service } from "@/lib/pb";
 import { ServiceIcon } from "@/components/service-icon";
 import { formatMemory, parseRepo, timeAgo } from "@/lib/format";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
+import { EmptyPanel } from "@/components/console";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -77,15 +78,7 @@ export function RepositoriesSection({ ns }: { ns: string }) {
           </div>
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-4 border border-dashed px-6 py-20 text-center">
-          <div className="pixel-corners brand-gradient flex size-12 items-center justify-center text-white">
-            <GitBranch className="size-6" />
-          </div>
-          <div>
-            <h2 className="text-lg">No repositories yet</h2>
-            <p className="mt-1 max-w-md text-sm text-muted-foreground">A repository appears here when a service is deployed from git or the editor.</p>
-          </div>
-        </div>
+        <EmptyPanel icon={GitBranch} title="No repositories yet" description="A repository appears here when a service is deployed from git or the editor." />
       )}
     </section>
   );
@@ -170,15 +163,7 @@ export function BuildCachesSection({ ns }: { ns: string }) {
           </div>
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-4 border border-dashed px-6 py-20 text-center">
-          <div className="pixel-corners brand-gradient flex size-12 items-center justify-center text-white">
-            <HardDrive className="size-6" />
-          </div>
-          <div>
-            <h2 className="text-lg">No build caches yet</h2>
-            <p className="mt-1 max-w-md text-sm text-muted-foreground">A build cache appears here after a service’s first build.</p>
-          </div>
-        </div>
+        <EmptyPanel icon={HardDrive} title="No build caches yet" description="A build cache appears here after a service’s first build." />
       )}
     </section>
   );

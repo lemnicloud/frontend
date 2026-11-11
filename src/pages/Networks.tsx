@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { pb, type Network, type Service } from "@/lib/pb";
 import { checkRange, rangesOverlap, suggestRange, toServiceName } from "@/lib/format";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
+import { EmptyPanel, PageHeader } from "@/components/console";
+import { IconTile } from "@/components/icon-tile";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -48,10 +50,7 @@ export function NetworksPage() {
   return (
     <div className="flex min-w-0 w-full flex-col gap-8 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1 basis-80">
-          <h1 className="text-2xl font-medium">Networks</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Connect services privately with internal DNS. Each network is isolated from the others.</p>
-        </div>
+        <PageHeader className="min-w-0 flex-1 basis-80" title="Networks" description="Connect services privately with internal DNS. Each network is isolated from the others." />
         <div className="flex shrink-0 flex-col gap-2 sm:items-end">
           <div className="flex flex-wrap items-center gap-3">
             {usage.data && <span className="text-xs text-muted-foreground">{networkLimit === undefined ? `${networksUsed} networks used · no limit` : `${networksUsed} of ${networkLimit} networks used`}</span>}
@@ -60,6 +59,7 @@ export function NetworksPage() {
             </Button>
           </div>
           {atNetworkLimit && <p className="text-xs text-muted-foreground">Network limit reached</p>}
+          {!canCreate && !atNetworkLimit && !usage.isError && (namespace.isLoading || networks.isLoading || usage.isLoading) && <p className="text-xs text-muted-foreground">Loading limits…</p>}
           {usage.isError && <p role="alert" className="text-xs text-destructive">Network limits couldn’t be loaded. <button className="underline" onClick={() => void usage.refetch()}>Retry</button></p>}
         </div>
       </div>
@@ -78,15 +78,9 @@ export function NetworksPage() {
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-4 border border-dashed px-6 py-16 text-center">
-          <div className="pixel-corners flex size-12 items-center justify-center border bg-muted/30">
-            <NetworkIcon className="size-5 text-muted-foreground" />
-          </div>
-          <div>
-            <h2 className="text-base font-medium">No networks yet</h2>
-            <p className="mt-1 max-w-md text-sm text-muted-foreground">Create a network to connect your API, database, and workers privately. Add services when you create them or from their settings.</p>
-          </div>
-        </div>
+        <EmptyPanel icon={NetworkIcon} title="No networks yet" description="Create a network to connect your API, database, and workers privately. Add services when you create them or from their settings.">
+          {canCreate && <Button size="sm" onClick={() => setCreating(true)}><Plus /> Create network</Button>}
+        </EmptyPanel>
       )}
 
       {nsId && <CreateNetwork nsId={nsId} existing={networks.data ?? []} open={creating} onOpenChange={setCreating} />}
@@ -119,7 +113,7 @@ function NetworkPanel({ ns, network, services, servicesLoaded, servicesError, on
     <section className="min-w-0 border bg-card" aria-labelledby={`network-${network.id}`}>
       <div className="flex items-start justify-between gap-4 border-b p-4 sm:p-5">
         <div className="flex min-w-0 items-start gap-3">
-          <div className="pixel-corners flex size-9 shrink-0 items-center justify-center border bg-muted/30"><NetworkIcon className="size-4 text-muted-foreground" /></div>
+          <IconTile icon={NetworkIcon} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 id={`network-${network.id}`} className="break-all font-mono text-sm font-medium">{network.name}</h2>
@@ -212,13 +206,16 @@ function CreateNetwork({ nsId, existing, open, onOpenChange }: { nsId: string; e
             <Input id="net-range" className="font-mono" value={range} onChange={(e) => setRange(e.target.value)} placeholder={suggested} aria-invalid={!!problem} spellCheck={false} />
             <p className={problem ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>{problem || "A private range from /8 to /28."}</p>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={!name || !!problem || create.isPending}>
-              {create.isPending && <Loader2 className="animate-spin" />} Create
-            </Button>
+          <DialogFooter className="flex-col items-stretch sm:flex-col sm:items-end">
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={!name || !!problem || create.isPending}>
+                {create.isPending && <Loader2 className="animate-spin" />} Create
+              </Button>
+            </div>
+            {(!name || !!problem) && !create.isPending && <p className="text-xs text-muted-foreground">{!name ? "Enter a name first" : problem}</p>}
           </DialogFooter>
         </form>
       </DialogContent>

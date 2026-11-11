@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { pb, type Account } from "@/lib/pb";
 import { formatCredits } from "@/lib/format";
 import { fileURL, PicturePicker, useAccount } from "@/components/mark";
+import { ActionHint, PageHeader, SectionLabel } from "@/components/console";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -43,13 +44,10 @@ export function AccountPage() {
   if (!user) return null;
   return (
     <div className="flex w-full flex-col gap-10 p-6">
-      <div>
-        <h1 className="text-2xl">Profile</h1>
-        <p className="mt-1 text-muted-foreground">Your name, picture and time zone. Your handle is your personal namespace.</p>
-      </div>
+      <PageHeader title="Profile" description="Your name, picture and time zone. Your handle is your personal namespace." />
       <section className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
         <div>
-          <h2 className="font-medium">Account</h2>
+          <SectionLabel as="h2">Account</SectionLabel>
           <p className="mt-1 text-sm text-muted-foreground">This picture is also used for your personal namespace.</p>
         </div>
         <Card>
@@ -97,12 +95,12 @@ export function AccountPage() {
                 <dt className="text-muted-foreground">Handle</dt>
                 <dd className="font-mono">@{user.handle}</dd>
               </dl>
-              <div>
+              <ActionHint hint={!name.trim() && !save.isPending ? "Enter a name first" : undefined} className="items-start">
                 <Button type="submit" disabled={save.isPending || !name.trim()}>
                   {save.isPending && <Loader2 className="animate-spin" />}
                   Save
                 </Button>
-              </div>
+              </ActionHint>
             </form>
           </CardContent>
         </Card>
@@ -128,7 +126,7 @@ function CreditsSection({ user }: { user: Account }) {
   return (
     <section className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
       <div>
-        <h2 className="font-medium">Credits</h2>
+        <SectionLabel as="h2">Credits</SectionLabel>
         <p className="mt-1 text-sm text-muted-foreground">A redeem code adds credit to your personal namespace.</p>
       </div>
       <Card>
@@ -144,14 +142,15 @@ function CreditsSection({ user }: { user: Account }) {
             >
               <div className="grid gap-1.5">
                 <Label htmlFor="redeem-code">Redeem code</Label>
-                <Input id="redeem-code" value={code} onChange={(e) => setCode(e.target.value)} maxLength={32} autoComplete="off" className="font-mono sm:max-w-xs" placeholder="WELCOME" />
+                <Input id="redeem-code" value={code} onChange={(e) => setCode(e.target.value)} maxLength={32} autoComplete="off" className="font-mono sm:max-w-xs" placeholder="Enter a code" />
+                <p className="text-xs leading-relaxed text-muted-foreground">Enter a code, then add it to your personal namespace balance.</p>
               </div>
-              <div>
+              <ActionHint hint={!code.trim() && !redeem.isPending ? "Enter a code first" : undefined} className="items-start">
                 <Button type="submit" disabled={redeem.isPending || !code.trim()}>
                   {redeem.isPending && <Loader2 className="animate-spin" />}
                   Add credits
                 </Button>
-              </div>
+              </ActionHint>
             </form>
           ) : user.pending_code ? (
             <p className="text-sm text-muted-foreground">The redeem code {user.pending_code} is applied when you confirm your email.</p>

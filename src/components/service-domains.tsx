@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, ExternalLink, Globe, Loader2, MoreHorizontal, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
+import { Copy, Globe, Loader2, MoreHorizontal, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { currentUser, pb, type CustomDomain, type Namespace, type Service } from "@/lib/pb";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { EmptyPanel, HostLine } from "@/components/console";
 import { StatusDot, type Health } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -40,8 +41,8 @@ export function CustomDomainLinks({ serviceId }: { serviceId: string }) {
       {list.map((d) => (
         <li key={d.id}>
           {d.status === "ready"
-            ? <a href={`https://${d.hostname}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 border p-3 hover:bg-muted/40"><span className="min-w-0 flex-1 break-all font-mono text-xs">{d.hostname}</span><ExternalLink className="size-3.5 shrink-0 text-muted-foreground" /></a>
-            : <div className="flex items-center gap-2 border p-3"><span className="min-w-0 flex-1 break-all font-mono text-xs text-muted-foreground">{d.hostname}</span><span className="shrink-0 text-xs text-muted-foreground">{labels[d.status]}</span></div>}
+            ? <div className="border p-3"><HostLine host={d.hostname} href={`https://${d.hostname}`} label={d.hostname} /></div>
+            : <div className="flex items-center gap-2 border p-3"><HostLine className="flex-1 text-muted-foreground" host={d.hostname} label={d.hostname} /><span className="shrink-0 text-xs text-muted-foreground">{labels[d.status]}</span></div>}
         </li>
       ))}
     </ul>
@@ -67,7 +68,7 @@ export function ServiceDomains({ service, namespace, host }: { service: Service;
     {!canManage && <p className="text-sm text-muted-foreground">Only approved namespace administrators can change domains.</p>}
     {domains.isLoading ? <Skeleton className="h-40" />
       : domains.isError ? <Card><CardContent className="flex items-center gap-3 py-6"><p>Couldn't load custom domains.</p><Button variant="outline" onClick={() => domains.refetch()}>Retry</Button></CardContent></Card>
-      : list.length === 0 ? <Card><CardContent className="flex flex-col items-center gap-3 py-10 text-center"><Globe className="size-7 text-muted-foreground" /><p>No custom domains yet.</p><p className="max-w-md text-sm text-muted-foreground">Add a domain such as app.example.com or example.com, then add its DNS records. Your default address keeps working.</p></CardContent></Card>
+      : list.length === 0 ? <EmptyPanel icon={Globe} title="No custom domains yet" description="Add a domain such as app.example.com or example.com, then add its DNS records. Your default address keeps working." />
       : <>
         {host && <DefaultAddress host={host} domains={list} serviceId={service.id} canManage={canManage} refresh={refresh} />}
         <Card className="min-w-0 gap-0 py-0"><ul className="divide-y">{list.map((domain) => <DomainRow key={domain.id} domain={domain} host={host} serviceId={service.id} canManage={canManage} refresh={refresh} />)}</ul></Card>
@@ -107,7 +108,7 @@ function DefaultAddress({ host, domains, serviceId, canManage, refresh }: { host
   });
   const paused = current && !live(current);
   return <Card className="min-w-0 py-4"><CardContent className="flex flex-wrap items-center justify-between gap-3 px-4">
-    <div className="min-w-0"><p className="text-sm font-medium">Default address</p><p className="break-all font-mono text-xs text-muted-foreground">{host}</p></div>
+    <div className="min-w-0"><p className="text-sm font-medium">Default address</p><HostLine className="mt-1 text-muted-foreground" host={host} href={`https://${host}`} label="default address" /></div>
     <div className="grid w-full gap-1 sm:w-auto sm:justify-items-end">
       <Select value={current?.id ?? "serve"} onValueChange={(value) => change.mutate(value)} disabled={!canManage || change.isPending || (choices.length === 0 && !current)}>
         <SelectTrigger className="w-full sm:w-80" aria-label="Default address behavior"><SelectValue /></SelectTrigger>
@@ -159,7 +160,7 @@ function DomainRow({ domain, host, serviceId, canManage, refresh }: { domain: Cu
     <div className="flex min-w-0 items-start gap-3">
       <StatusDot health={health[domain.status]} className="mt-1.5" />
       <div className="min-w-0 flex-1">
-        <p className="break-all font-mono text-sm font-medium">{ready ? <a href={`https://${domain.hostname}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:underline">{domain.hostname}<ExternalLink className="size-3.5 shrink-0" /></a> : domain.hostname}</p>
+        <HostLine className="font-medium" host={domain.hostname} href={ready ? `https://${domain.hostname}` : undefined} label={domain.hostname} />
         <p className="mt-0.5 text-xs text-muted-foreground" role="status">
           {labels[domain.status]}
           {" · "}{uploaded ? `Your certificate, expires ${new Date(domain.certificate_expires_at).toLocaleDateString()}` : "Automatic HTTPS"}
