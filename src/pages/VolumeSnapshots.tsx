@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, Loader2, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { History, Loader2, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Volume } from "@/lib/pb";
 import { formatCreditsTrimmed, formatMemory, timeAgo, toVolumeName, VOLUME_NAME } from "@/lib/format";
@@ -91,7 +91,7 @@ export function VolumeSnapshots({ ns, volume, writer }: { ns: string; volume: Vo
         </CardContent>
       </Card>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-sm font-medium"><Camera className="size-4" />Snapshots <span className="font-mono text-xs text-muted-foreground">{data.items.length}</span></h2>
+        <h2 className="flex items-center gap-2 text-sm font-medium"><History className="size-4" />Snapshots <span className="font-mono text-xs text-muted-foreground">{data.items.length}</span></h2>
         {writer && <Button size="sm" disabled={unavailable} onClick={() => open({ kind: "create" })}><Plus />Create snapshot</Button>}
       </div>
       {writer && unavailable && <p className="text-xs text-muted-foreground">{!ready ? "Snapshots can be created once the volume is ready." : "The volume’s runner must be connected and support snapshots to create or restore one."}</p>}

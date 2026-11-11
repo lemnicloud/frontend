@@ -2,7 +2,7 @@ import { VolumeSnapshots } from "@/pages/VolumeSnapshots";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, Cloud, Folder, HardDrive, KeyRound, Link2, Loader2, Settings, Trash2, Unlink } from "lucide-react";
+import { Cloud, Folder, HardDrive, History, KeyRound, Link2, Loader2, Settings, Trash2, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { pb, currentUser, type MemberInfo, type Secret, type Service, type Volume } from "@/lib/pb";
 import { formatMemory } from "@/lib/format";
@@ -23,7 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 type VolumeTab = "files" | "snapshots" | "s3" | "settings";
 
 const tabLabel: Record<VolumeTab, string> = { files: "Files", snapshots: "Snapshots", s3: "S3", settings: "Settings" };
-const tabIcon: Record<VolumeTab, typeof Folder> = { files: Folder, snapshots: Camera, s3: Cloud, settings: Settings };
+const tabIcon: Record<VolumeTab, typeof Folder> = { files: Folder, snapshots: History, s3: Cloud, settings: Settings };
 
 function s3Level(v: Volume): S3Level {
   return !v.s3 ? "off" : v.public ? "public" : "private";
