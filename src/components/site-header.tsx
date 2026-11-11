@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { LogOut, Monitor, Moon, Sun, User, UserRound } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -6,6 +6,7 @@ import { pb } from "@/lib/pb";
 import { fileURL, Mark, useAccount } from "@/components/mark";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -20,12 +21,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
@@ -75,6 +71,7 @@ export function SiteHeader() {
       </Breadcrumb>
       <div className="ml-auto flex items-center gap-2">
         {creditNs && <CreditBalance ns={creditNs} />}
+        <ThemeToggle />
         <AccountMenu />
       </div>
     </header>
@@ -83,7 +80,6 @@ export function SiteHeader() {
 
 function AccountMenu() {
   const navigate = useNavigate();
-  const { theme, setTheme } = useTheme();
   const user = useAccount();
   const handle: string = user?.handle ?? "";
   const name = user?.name?.trim() ?? "";
@@ -110,25 +106,6 @@ function AccountMenu() {
           <DropdownMenuItem onClick={() => navigate({ to: "/ns/$ns", params: { ns: handle } })}>
             <User /> Personal namespace
           </DropdownMenuItem>
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              <Sun className="dark:hidden" />
-              <Moon className="hidden dark:block" /> Theme
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
-                <DropdownMenuRadioItem value="light">
-                  <Sun /> Light
-                </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="dark">
-                  <Moon /> Dark
-                </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="system">
-                  <Monitor /> System
-                </DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem
@@ -142,5 +119,33 @@ function AccountMenu() {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+const THEMES = ["light", "dark", "system"] as const;
+const THEME_META = {
+  light: { icon: Sun, label: "Light" },
+  dark: { icon: Moon, label: "Dark" },
+  system: { icon: Monitor, label: "System" },
+} as const;
+
+/** A landing-style icon button that cycles Light, Dark and System. */
+function ThemeToggle() {
+  const { theme, setTheme } = useTheme();
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  const mode = theme === "dark" || theme === "system" ? theme : "light";
+  const next = THEMES[(THEMES.indexOf(mode) + 1) % THEMES.length];
+  const { icon: Icon, label } = THEME_META[mode];
+  const nextLabel = THEME_META[next].label;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={`Theme: ${label}. Switch to ${nextLabel}`} disabled={!ready} onClick={() => setTheme(next)}>
+          <Icon />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Theme: {label}</TooltipContent>
+    </Tooltip>
   );
 }
