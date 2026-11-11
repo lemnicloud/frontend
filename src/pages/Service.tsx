@@ -256,13 +256,15 @@ export function ServicePage() {
             {!runtime?.application && <BuildCard service={s} />}
             <ScaleCard service={s} />
           </div>
-          <Card className="min-w-0 gap-0 py-0">
-            <CardHeader className="border-b py-4">
-              <CardTitle>Automatic deploys</CardTitle>
+          <Card className="min-w-0">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><Rocket className="size-4 text-primary" />Automatic deploys</CardTitle>
               <CardDescription>Choose when this service redeploys automatically.</CardDescription>
             </CardHeader>
-            <StayCurrentSettings service={s} />
-            {s.repo_url && !s.source_filename && !runtime?.application && <div className="min-w-0 border-t"><WebhookCard service={s} /></div>}
+            <CardContent className="grid min-w-0 gap-3">
+              <StayCurrentSettings service={s} />
+              {s.repo_url && !s.source_filename && !runtime?.application && <WebhookCard service={s} />}
+            </CardContent>
           </Card>
           <section className="flex min-w-0 flex-col gap-4">
             <div><h2 className="text-base font-medium">Attached resources</h2><p className="mt-1 text-sm text-muted-foreground">Volumes and networks attached to this service.</p></div>
@@ -304,7 +306,7 @@ function StayCurrentSettings({ service }: { service: Service }) {
     },
   });
   return (
-      <CardHeader className="flex items-center justify-between gap-3 py-4">
+      <div className="flex min-w-0 items-center justify-between gap-3 border p-4">
         <div className="min-w-0">
           <CardTitle id="stay-current-title" className="flex items-center gap-2"><RefreshCw className="size-4 text-primary" />Stay Current</CardTitle>
           <CardDescription id="stay-current-description" className="mt-1.5">Redeploy when runtime update is available.</CardDescription>
@@ -317,7 +319,7 @@ function StayCurrentSettings({ service }: { service: Service }) {
           </TooltipTrigger>
           {forced && <TooltipContent>Required by your platform administrator.</TooltipContent>}
         </Tooltip>
-      </CardHeader>
+      </div>
   );
 }
 

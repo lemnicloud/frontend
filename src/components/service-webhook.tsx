@@ -297,7 +297,7 @@ export function WebhookCard({ service }: { service: Service }) {
   });
   const list = webhooks.data ?? [];
   return (
-    <div className="flex min-w-0 flex-col gap-4 py-4">
+    <div className="flex min-w-0 flex-col gap-4 border py-4">
       <CardHeader className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <CardTitle className="flex items-center gap-2"><Webhook className="size-4 text-primary" />Deploy webhooks</CardTitle>
