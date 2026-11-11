@@ -6,7 +6,7 @@ import { pb, type Service } from "@/lib/pb";
 import { shortSha, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -297,7 +297,7 @@ export function WebhookCard({ service }: { service: Service }) {
   });
   const list = webhooks.data ?? [];
   return (
-    <Card className="min-w-0">
+    <div className="flex min-w-0 flex-col gap-4 py-4">
       <CardHeader className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <CardTitle className="flex items-center gap-2"><Webhook className="size-4 text-primary" />Deploy webhooks</CardTitle>
@@ -323,6 +323,6 @@ export function WebhookCard({ service }: { service: Service }) {
         )}
       </CardContent>
       <WebhookReveal webhook={revealed} rotated={rotated} branch={service.ref} onDone={() => setRevealed(null)} />
-    </Card>
+    </div>
   );
 }

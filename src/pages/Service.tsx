@@ -256,11 +256,14 @@ export function ServicePage() {
             {!runtime?.application && <BuildCard service={s} />}
             <ScaleCard service={s} />
           </div>
-          <section className="flex min-w-0 flex-col gap-4">
-            <div><h2 className="text-base font-medium">Automatic deploys</h2><p className="mt-1 text-sm text-muted-foreground">Choose when this service redeploys automatically.</p></div>
-            <StayCurrentCard service={s} />
-            {s.repo_url && !s.source_filename && !runtime?.application && <WebhookCard service={s} />}
-          </section>
+          <Card className="min-w-0 gap-0 py-0">
+            <CardHeader className="border-b py-4">
+              <CardTitle>Automatic deploys</CardTitle>
+              <CardDescription>Choose when this service redeploys automatically.</CardDescription>
+            </CardHeader>
+            <StayCurrentSettings service={s} />
+            {s.repo_url && !s.source_filename && !runtime?.application && <div className="min-w-0 border-t"><WebhookCard service={s} /></div>}
+          </Card>
           <section className="flex min-w-0 flex-col gap-4">
             <div><h2 className="text-base font-medium">Attached resources</h2><p className="mt-1 text-sm text-muted-foreground">Volumes and networks attached to this service.</p></div>
             <div className="grid items-stretch gap-5 xl:grid-cols-2">
@@ -285,7 +288,7 @@ export function ServicePage() {
   );
 }
 
-function StayCurrentCard({ service }: { service: Service }) {
+function StayCurrentSettings({ service }: { service: Service }) {
   const qc = useQueryClient();
   const info = usePlatformInfo();
   const forced = !!info.data?.stay_current_required;
@@ -301,8 +304,7 @@ function StayCurrentCard({ service }: { service: Service }) {
     },
   });
   return (
-    <Card className="min-w-0">
-      <CardHeader className="flex items-center justify-between gap-3">
+      <CardHeader className="flex items-center justify-between gap-3 py-4">
         <div className="min-w-0">
           <CardTitle id="stay-current-title" className="flex items-center gap-2"><RefreshCw className="size-4 text-primary" />Stay Current</CardTitle>
           <CardDescription id="stay-current-description" className="mt-1.5">Redeploy when runtime update is available.</CardDescription>
@@ -316,7 +318,6 @@ function StayCurrentCard({ service }: { service: Service }) {
           {forced && <TooltipContent>Required by your platform administrator.</TooltipContent>}
         </Tooltip>
       </CardHeader>
-    </Card>
   );
 }
 
