@@ -148,7 +148,7 @@ function NamespaceSwitcher({ namespaces, current }: { namespaces: Namespace[]; c
     <>
       <SidebarMenu>
         <SidebarMenuItem>
-          <DropdownMenu modal={false}>
+          <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground" aria-label="Switch namespace">
                 <Mark

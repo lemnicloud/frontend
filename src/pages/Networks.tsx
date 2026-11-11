@@ -196,7 +196,7 @@ function CreateNetwork({ nsId, existing, open, onOpenChange }: { nsId: string; e
         >
           <div className="grid gap-1.5">
             <Label htmlFor="net-name">Name</Label>
-            <Input id="net-name" className="font-mono" autoFocus value={name} onChange={(e) => setName(toServiceName(e.target.value))} placeholder="backend" />
+            <Input id="net-name" className="font-mono" autoFocus value={name} onChange={(e) => setName(toServiceName(e.target.value))} placeholder="e.g. backend" />
             <p className="text-xs text-muted-foreground">
               Services get names like <span className="font-mono text-foreground">{privateName("api", name || "backend")}</span>
             </p>

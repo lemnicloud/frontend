@@ -117,7 +117,7 @@ export function OverviewPage() {
         <>
           <div className="flex overflow-x-auto border bg-card sm:grid sm:grid-cols-5 sm:overflow-visible">
             {serviceFilters.map((item) => (
-              <button key={item.id} type="button" aria-pressed={filter === item.id} disabled={item.id !== "all" && !healthLoaded} onClick={() => setFilter(item.id)} className={cn("relative flex min-w-[8.5rem] shrink-0 flex-col gap-2 p-4 text-left transition-colors hover:bg-muted/40 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 sm:min-w-0 sm:p-5", filter === item.id && "bg-primary/5 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary")}>
+              <button key={item.id} type="button" aria-pressed={filter === item.id} disabled={item.id !== "all" && !healthLoaded} onClick={() => setFilter(item.id)} className={cn("relative flex w-[33%] min-w-[33%] shrink-0 flex-col gap-2 p-4 text-left transition-colors hover:bg-muted/40 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 sm:w-auto sm:min-w-0 sm:p-5", filter === item.id && "bg-primary/5 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary")}>
                 <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground"><span className={cn("size-1.5 shrink-0", item.tone)} aria-hidden />{item.label}</span>
                 <span className="font-mono text-2xl tabular-nums">{item.id === "all" || healthLoaded ? rows.filter((r) => matchesFilter(r.health, item.id)).length : "—"}</span>
               </button>

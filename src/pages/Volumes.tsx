@@ -229,7 +229,7 @@ function CreateVolume({ nsId, models, open, onOpenChange }: { nsId: string; mode
         >
           <div className="grid gap-1.5">
             <Label htmlFor="vol-name">Name</Label>
-            <Input id="vol-name" className="font-mono" autoFocus value={name} onChange={(e) => setName(toVolumeName(e.target.value))} placeholder="uploads" aria-invalid={!!name && !VOLUME_NAME.test(name)} />
+            <Input id="vol-name" className="font-mono" autoFocus value={name} onChange={(e) => setName(toVolumeName(e.target.value))} placeholder="e.g. uploads" aria-invalid={!!name && !VOLUME_NAME.test(name)} />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="vol-size">Size</Label>
