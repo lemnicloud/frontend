@@ -19,9 +19,12 @@ export function fileURL(record: { id: string; collectionId: string; collectionNa
   return pb.files.getURL(record, filename);
 }
 
-/** Picture shown for a namespace: the account picture when it is personal, its own picture when shared. */
+/** Picture shown for a namespace: the owner’s account picture when it is personal, its own picture when shared. */
 export function namespacePicture(namespace: Namespace, user: Account | null) {
-  if (namespace.kind === "personal") return fileURL(user, user?.avatar);
+  if (namespace.kind === "personal") {
+    if (user && namespace.personal_for === user.id) return fileURL(user, user.avatar);
+    return namespace.avatar_url || "";
+  }
   if (namespace.kind === "shared") return fileURL(namespace, namespace.avatar);
   return "";
 }

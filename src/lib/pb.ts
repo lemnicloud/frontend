@@ -9,6 +9,8 @@ export interface Namespace extends RecordModel {
   display_name: string;
   kind: "personal" | "shared" | "system";
   personal_for: string;
+  /** The personal namespace owner’s picture URL, supplied by the API. */
+  avatar_url?: string;
   admins: string[];
   /** Shared namespaces only. A personal namespace shows its user's picture. */
   avatar: string;

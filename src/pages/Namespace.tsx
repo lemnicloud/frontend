@@ -375,7 +375,7 @@ export function SettingsPage() {
               <Mark src={namespacePicture(n, me)} label={n.slug} className="size-12 text-sm" />
               <div className="min-w-0">
                 <h3 className="break-words text-base font-medium">{n.display_name || n.slug}</h3>
-                <p className="mt-1 text-xs text-muted-foreground">{n.kind === "personal" ? <>Uses your account picture. <Link to="/account" className="text-foreground hover:underline">Edit profile</Link></> : n.kind === "shared" ? "Shared workspace identity" : "System namespace"}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{n.kind === "personal" ? n.personal_for === me?.id ? <>Uses your account picture. <Link to="/account" className="text-foreground hover:underline">Edit profile</Link></> : "Uses the owner’s account picture" : n.kind === "shared" ? "Shared workspace identity" : "System namespace"}</p>
               </div>
               {canEditPicture && <div className="ml-auto"><NamespacePicture key={n.id} namespace={n} /></div>}
             </div>
