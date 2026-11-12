@@ -41,8 +41,8 @@ export function CustomDomainLinks({ serviceId }: { serviceId: string }) {
       {list.map((d) => (
         <li key={d.id}>
           {d.status === "ready"
-            ? <div className="border p-3"><HostLine host={d.hostname} href={`https://${d.hostname}`} label={d.hostname} /></div>
-            : <div className="flex items-center gap-2 border p-3"><HostLine className="flex-1 text-muted-foreground" host={d.hostname} label={d.hostname} /><span className="shrink-0 text-xs text-muted-foreground">{labels[d.status]}</span></div>}
+            ? <div className="border bg-muted/20 p-3"><HostLine host={d.hostname} href={`https://${d.hostname}`} label={d.hostname} /></div>
+            : <div className="flex items-center gap-2 border bg-muted/20 p-3"><HostLine className="flex-1 text-muted-foreground" host={d.hostname} label={d.hostname} /><span className="shrink-0 text-xs text-muted-foreground">{labels[d.status]}</span></div>}
         </li>
       ))}
     </ul>
