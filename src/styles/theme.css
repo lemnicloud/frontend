@@ -26,13 +26,16 @@
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
 }
 
-.code-editor .cm-editor,
-.code-editor .cm-scroller {
-  font-family: "Geist Mono", monospace;
-}
-
-.code-editor .cm-editor {
-  font-size: 0.875rem;
+/* Monaco's widgets (find, hover, context menu, folded diff regions) with square corners. */
+.monaco-editor .find-widget,
+.monaco-editor .monaco-hover,
+.monaco-editor .monaco-inputbox,
+.monaco-editor .monaco-custom-toggle,
+.monaco-editor .monaco-action-bar .action-item .action-label,
+.monaco-editor .diff-hidden-lines .center,
+.monaco-menu-container .monaco-menu,
+.monaco-menu-container .monaco-scrollable-element {
+  border-radius: 0 !important;
 }
 
 /* shadcn/ui's regular theme with square corners. Purple is the primary color,
