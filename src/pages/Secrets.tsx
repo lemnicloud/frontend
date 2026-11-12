@@ -32,7 +32,7 @@ const kindOrder: SecretKind[] = ["git_https", "git_ssh", "s3"];
 export function useS3Credentials(nsId?: string) {
   const info = usePlatformInfo();
   const members = useQuery({ queryKey: ["members", nsId], enabled: !!nsId, queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${nsId}/members`, {}) });
-  const role = members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
+  const role = currentUser()?.superadmin ? "owner" : members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
   return { domain: info.data?.storage_domain ?? "", canManage: !!role && role !== "viewer" };
 }
 

@@ -40,7 +40,7 @@ export function VolumePage() {
   const volumes = useVolumes(nsId);
   const info = usePlatformInfo();
   const members = useQuery({ queryKey: ["members", nsId], enabled: !!nsId, queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${nsId}/members`, {}) });
-  const role = members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
+  const role = currentUser()?.superadmin ? "owner" : members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
   const writer = !!role && role !== "viewer";
   const services = useQuery({
     queryKey: ["services", nsId],

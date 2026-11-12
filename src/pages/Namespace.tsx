@@ -140,7 +140,7 @@ export function MembersPage() {
     enabled: !!nsId,
     queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${nsId}/members`, {}),
   });
-  const myRole = members.data?.find((m) => m.handle === me?.handle)?.role;
+  const myRole = me?.superadmin ? "owner" : members.data?.find((m) => m.handle === me?.handle)?.role;
   const canManage = namespace.data?.kind === "shared" && (myRole === "owner" || myRole === "admin");
   const ownerCount = members.data?.filter((m) => m.role === "owner").length ?? 0;
   if (namespace.data?.kind === "personal") {
@@ -357,7 +357,7 @@ export function SettingsPage() {
         .then((m) => m.role)
         .catch(() => null),
   });
-  const canEditPicture = n?.kind === "shared" && (role.data === "owner" || role.data === "admin");
+  const canEditPicture = n?.kind === "shared" && (me?.superadmin || role.data === "owner" || role.data === "admin");
   return (
     <div className="flex min-w-0 w-full flex-col gap-8 p-4 sm:p-6">
       <div>
@@ -545,7 +545,7 @@ function DeleteNamespace({ namespace }: { namespace: Namespace }) {
     },
     onError: (e: any) => toast.error(e?.response?.message ?? e.message),
   });
-  if (namespace.kind !== "shared" || role.data !== "owner") return null;
+  if (namespace.kind !== "shared" || (!me?.superadmin && role.data !== "owner")) return null;
   const left = counted(services.data?.length ?? 0, volumes.data?.length ?? 0);
   const loading = services.isLoading || volumes.isLoading;
   return (

@@ -49,7 +49,7 @@ function Toggle({ label, value, options, onChange }: { label: string; value: boo
     / for everything else, which stays with this service. */
 export function RoutesCard({ service, namespace, host }: { service: Service; namespace?: Namespace; host?: string }) {
   const me = currentUser();
-  const canManage = !!me?.approved && !!namespace?.admins?.includes(me.id);
+  const canManage = !!me?.approved && (!!me.superadmin || !!namespace?.admins?.includes(me.id));
   const cache = useQueryClient();
   const key = ["service-routes", service.id];
   const routes = useQuery({

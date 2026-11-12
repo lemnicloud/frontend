@@ -150,7 +150,7 @@ export function VolumeFiles() {
         {},
       ),
   });
-  const role = members.data?.find(
+  const role = currentUser()?.superadmin ? "owner" : members.data?.find(
     (m) => m.handle === currentUser()?.handle,
   )?.role;
   const writer = !!role && role !== "viewer";

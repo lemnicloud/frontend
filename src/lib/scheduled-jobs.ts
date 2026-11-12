@@ -27,7 +27,7 @@ export function useScheduleContext(ns: string) {
   const nsId = namespace.data?.id;
   const volumes = useVolumes(nsId);
   const members = useQuery({ queryKey: ["members", nsId], enabled: !!nsId, queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${nsId}/members`, {}) });
-  const role = members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
+  const role = currentUser()?.superadmin ? "owner" : members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
   return { namespace, nsId, volumes, members, writer: !!role && role !== "viewer" };
 }
 export function useScheduledJobs(nsId?: string) {

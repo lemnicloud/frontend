@@ -52,7 +52,7 @@ export function CustomDomainLinks({ serviceId }: { serviceId: string }) {
 export function ServiceDomains({ service, namespace, host }: { service: Service; namespace: Namespace; host: string }) {
   const cache = useQueryClient();
   const me = currentUser();
-  const canManage = !!me?.approved && !!namespace.admins?.includes(me.id);
+  const canManage = !!me?.approved && (!!me.superadmin || !!namespace.admins?.includes(me.id));
   const key = ["domains", service.id];
   const domains = useQuery({
     queryKey: key, refetchInterval: 5000,

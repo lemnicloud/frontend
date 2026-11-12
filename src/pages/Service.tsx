@@ -1077,7 +1077,7 @@ function VolumesCard({ ns, service }: { ns: string; service: Service }) {
     queryKey: ["members", service.namespace],
     queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${service.namespace}/members`, {}),
   });
-  const role = members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
+  const role = currentUser()?.superadmin ? "owner" : members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
   const canBrowse = !!role && role !== "viewer";
   const [attaching, setAttaching] = useState(false);
   const [detaching, setDetaching] = useState<Volume | null>(null);
