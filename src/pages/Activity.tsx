@@ -42,7 +42,7 @@ function Detail({ event }: { event: ActivityEvent }) {
   const details = Object.entries(event.details ?? {}).filter(([, value]) => value != null && (!Array.isArray(value) || value.length > 0));
   if (!details.length && !event.error_code) return null;
   return <details className="mt-1 text-xs text-muted-foreground"><summary className="w-fit cursor-pointer hover:text-foreground">Details</summary>
-    <dl className="mt-2 grid gap-1 break-words">{details.map(([key, value]) => <div key={key}><dt className="font-medium">{key.replaceAll("_", " ")}</dt><dd className="max-w-lg whitespace-pre-wrap font-mono">{typeof value === "object" ? JSON.stringify(value, null, 2) : String(value)}</dd></div>)}
+    <dl className="mt-2 grid min-w-0 gap-1 [overflow-wrap:anywhere]">{details.map(([key, value]) => <div key={key}><dt className="font-medium">{key.replaceAll("_", " ")}</dt><dd className="max-w-full whitespace-pre-wrap font-mono">{typeof value === "object" ? JSON.stringify(value, null, 2) : String(value)}</dd></div>)}
       {event.error_code && <div><dt>Error</dt><dd>{event.error_code}</dd></div>}
     </dl></details>;
 }
@@ -104,11 +104,13 @@ export function ActivityPage() {
     </div>
     {(namespace.isError || activity.isError) && <div role="alert" className="border p-4 text-sm">Activity couldn’t be loaded. <Button variant="outline" size="sm" onClick={() => { void namespace.refetch(); void activity.refetch(); }}>Retry</Button></div>}
     {(namespace.isPending || activity.isPending) && !activity.data ? <Skeleton className="h-44" /> : <div className={listFrame}>
-      {events.length ? <Table><TableHeader><TableRow className={cn(listHeader, "hover:bg-muted/30")}><TableHead>When</TableHead><TableHead>Actor</TableHead><TableHead>Action</TableHead><TableHead>Resource</TableHead><TableHead>Result</TableHead></TableRow></TableHeader>
-        <TableBody>{events.map((event) => <TableRow key={event.id}><TableCell className="whitespace-nowrap text-xs text-muted-foreground"><time dateTime={event.created.replace(" ", "T")} title={when(event.created)}>{timeAgo(event.created)}</time></TableCell>
-          <TableCell><span title={`${event.actor_kind}: ${event.actor_id}`}>{event.actor_label || event.actor_kind}</span><div className="text-xs text-muted-foreground">{event.source.replaceAll("_", " ")}</div></TableCell>
-          <TableCell className="min-w-48">{actionLabel(event.action)}<Detail event={event} /></TableCell><TableCell className="font-mono text-xs">{target(event)}</TableCell>
-          <TableCell><span className={cn("whitespace-nowrap text-xs", event.result === "failed" ? "text-destructive" : ["unknown", "pending"].includes(event.result) ? "text-warning" : "text-muted-foreground")}>{event.result === "unknown" ? "Outcome unknown" : event.result.replace(/^./, (c) => c.toUpperCase())}</span></TableCell></TableRow>)}</TableBody></Table>
+      {events.length ? <Table className="min-w-[48rem] table-fixed">
+        <colgroup><col className="w-[16%]" /><col className="w-[20%]" /><col className="w-[36%]" /><col className="w-[16%]" /><col className="w-[12%]" /></colgroup>
+        <TableHeader><TableRow className={cn(listHeader, "hover:bg-muted/30")}><TableHead>When</TableHead><TableHead>Actor</TableHead><TableHead>Action</TableHead><TableHead>Resource</TableHead><TableHead>Result</TableHead></TableRow></TableHeader>
+        <TableBody className="[&_td]:align-top">{events.map((event) => <TableRow key={event.id}><TableCell className="whitespace-nowrap text-xs text-muted-foreground"><time dateTime={event.created.replace(" ", "T")} title={when(event.created)}>{timeAgo(event.created)}</time></TableCell>
+          <TableCell className="whitespace-normal [overflow-wrap:anywhere]"><span title={`${event.actor_kind}: ${event.actor_id}`}>{event.actor_label || event.actor_kind}</span><div className="text-xs text-muted-foreground">{event.source.replaceAll("_", " ")}</div></TableCell>
+          <TableCell className="whitespace-normal [overflow-wrap:anywhere]">{actionLabel(event.action)}<Detail event={event} /></TableCell><TableCell className="whitespace-normal font-mono text-xs [overflow-wrap:anywhere]">{target(event)}</TableCell>
+          <TableCell className="whitespace-normal"><span className={cn("text-xs", event.result === "failed" ? "text-destructive" : ["unknown", "pending"].includes(event.result) ? "text-warning" : "text-muted-foreground")}>{event.result === "unknown" ? "Outcome unknown" : event.result.replace(/^./, (c) => c.toUpperCase())}</span></TableCell></TableRow>)}</TableBody></Table>
         : !activity.isError && <p className="p-8 text-center text-sm text-muted-foreground">Changes and automatic actions will appear here as they happen.</p>}
     </div>}
     {activity.hasNextPage && <Button variant="outline" disabled={activity.isFetchingNextPage} onClick={() => void activity.fetchNextPage()}>{activity.isFetchingNextPage ? "Loading…" : "Load more"}</Button>}
