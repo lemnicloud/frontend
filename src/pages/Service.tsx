@@ -195,7 +195,7 @@ export function ServicePage() {
         <TabsContent value="overview" className="flex min-w-0 flex-col gap-6 px-4 pb-4 sm:px-6 sm:pb-6">
           <div className="grid items-stretch gap-4 xl:grid-cols-3">
             <Card className="h-full min-w-0">
-              <CardHeader><CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />Connectivity<DocsLink path="domains-and-networks/" topic="Connectivity" /></CardTitle><CardDescription>{host ? "Your service’s public addresses" : "How other services reach this application"}</CardDescription></CardHeader>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />Connectivity</CardTitle><CardDescription>{host ? "Your service’s public addresses" : "How other services reach this application"}</CardDescription></CardHeader>
               <CardContent className="flex flex-1 flex-col gap-4">
                 {host ? <div className="border bg-muted/20 p-3"><HostLine host={host} href={`https://${host}`} label="public address" /></div> : <p className="border bg-muted/20 p-3 text-sm text-muted-foreground">{s.type === "private" ? network ? "Available inside its private network" : "Join a private network to connect to this service" : s.type === "web" ? "Public address is not available yet" : "This service runs without a public address"}</p>}
                 {s.type === "web" && <CustomDomainLinks serviceId={s.id} />}
@@ -218,7 +218,7 @@ export function ServicePage() {
               </CardContent>
             </Card>
             <Card className="h-full min-w-0">
-              <CardHeader><CardTitle className="flex items-center gap-2"><Box className="size-4 text-primary" />Compute<DocsLink path="services/scaling/" topic="Compute" /></CardTitle><CardDescription>{placed ? `${placed.model.name} · ` : ""}{s.cell_count} {s.cell_count === 1 ? "cell" : "cells"} × {tier?.name ?? "—"}</CardDescription></CardHeader>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Box className="size-4 text-primary" />Compute</CardTitle><CardDescription>{placed ? `${placed.model.name} · ` : ""}{s.cell_count} {s.cell_count === 1 ? "cell" : "cells"} × {tier?.name ?? "—"}</CardDescription></CardHeader>
               <CardContent className="flex flex-1 flex-col gap-4">
                 {tier ? <><div className="flex flex-wrap gap-6"><Metric label="Total CPU" value={formatCpu(tier.cpu * s.cell_count)} /><Metric label="Total memory" value={formatMemory(tier.memory_mb * s.cell_count)} /></div><div className="border-t pt-3"><p className="mb-2 text-xs text-muted-foreground">Per-cell throughput</p><TierLimits tier={tier} /></div></> : <p className="text-sm text-muted-foreground">Resource details are unavailable.</p>}
                 <div className="mt-auto flex items-center justify-between gap-2 border-t pt-3 text-xs"><span className="text-muted-foreground">Allocated resources</span><Link to="/ns/$ns/services/$service/$tab" params={{ ns, service: s.name, tab: "settings" }} className="font-medium hover:underline">Adjust scale →</Link></div>
@@ -309,7 +309,7 @@ function StayCurrentSettings({ service }: { service: Service }) {
   return (
       <div className="flex min-w-0 items-center justify-between gap-3 border p-4">
         <div className="min-w-0">
-          <CardTitle id="stay-current-title" className="flex items-center gap-2"><RefreshCw className="size-4 text-primary" />Stay Current<DocsLink path="services/scaling/#automatic-runtime-updates" topic="Stay Current" /></CardTitle>
+          <CardTitle id="stay-current-title" className="flex items-center gap-2"><RefreshCw className="size-4 text-primary" />Stay Current</CardTitle>
           <CardDescription id="stay-current-description" className="mt-1.5">Redeploy when runtime update is available.</CardDescription>
         </div>
         <Tooltip>
@@ -388,7 +388,7 @@ function EditorCard({ service }: { service: Service }) {
     <>
     <Card className="min-w-0">
       <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="flex items-center gap-2"><FileCode2 className="size-4 text-primary" />Source editor<DocsLink path="services/source-editor/" topic="Source editor" /></CardTitle><span className={cn("text-xs", dirty ? "text-warning" : "text-muted-foreground")} role="status">{dirty ? "Unsaved changes" : "All changes saved"}</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="flex items-center gap-2"><FileCode2 className="size-4 text-primary" />Source editor</CardTitle><span className={cn("text-xs", dirty ? "text-warning" : "text-muted-foreground")} role="status">{dirty ? "Unsaved changes" : "All changes saved"}</span></div>
         <CardDescription>Edit, save, and deploy your source file. Your running release changes only when you deploy.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
@@ -635,7 +635,7 @@ function EnvironmentCard({ service }: { service: Service }) {
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">Environment variables<DocsLink path="services/environment/" topic="Environment variables" /></CardTitle>
+          <CardTitle className="flex items-center gap-2">Environment variables</CardTitle>
           <CardDescription>
             {rows.some((r) => r.required)
               ? "This runtime requires some variables, listed first. Saving makes a new release of the running code and rolls the cells onto it."
@@ -998,7 +998,7 @@ function HttpCard({ service }: { service: Service }) {
   return (
     <Card className="h-full min-w-0">
       <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />Public traffic<DocsLink path="domains-and-networks/#route-a-path-to-another-service" topic="Public traffic" /></CardTitle></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />Public traffic</CardTitle></div>
         <CardDescription>Control how HTTP requests are handled before they reach your service.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3 sm:grid-cols-2">
@@ -1088,7 +1088,7 @@ function VolumesCard({ ns, service }: { ns: string; service: Service }) {
   return (
     <Card className="h-full min-w-0">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><HardDrive className="size-4 text-primary" />Persistent storage<DocsLink path="storage/" topic="Persistent storage" /></CardTitle>
+        <CardTitle className="flex items-center gap-2"><HardDrive className="size-4 text-primary" />Persistent storage</CardTitle>
         <CardDescription>
           Data that survives deploys. Attached volumes limit the service to one cell.{" "}
           <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">

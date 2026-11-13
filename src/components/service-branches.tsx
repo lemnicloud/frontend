@@ -1,4 +1,3 @@
-import { DocsLink } from "@/components/docs-link";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -68,7 +67,7 @@ export function BranchesCard({ ns, service }: { ns: string; service: Service }) 
   return (
     <Card className="min-w-0">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><GitFork className="size-4 text-primary" />Branches<DocsLink path="services/branches/" topic="Branches" /></CardTitle>
+        <CardTitle className="flex items-center gap-2"><GitFork className="size-4 text-primary" />Branches</CardTitle>
         <CardDescription>Services that deploy other branches of this repository, each with its own variables, volumes and address.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">

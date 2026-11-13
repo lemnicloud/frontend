@@ -355,7 +355,7 @@ export function NewServicePage() {
         <div className="flex min-w-0 flex-col gap-5">
           <Step index={0} {...stepProps}>
             <div className="grid items-stretch gap-5 xl:grid-cols-2">
-            <Section docs="services/create-service/#step-1-service" title="Name" description="Give this service a name. Use 3–50 lowercase letters, digits, or dashes.">
+            <Section title="Name" description="Give this service a name. Use 3–50 lowercase letters, digits, or dashes.">
               <div className="flex flex-col gap-2">
                 <Input
                   className="font-mono"
@@ -375,7 +375,7 @@ export function NewServicePage() {
               </div>
             </Section>
 
-            <Section docs="services/create-service/#step-1-service" title="Runtime / Application" description="What your service runs: your own code on a runtime, or a ready-to-use application.">
+            <Section title="Runtime / Application" description="What your service runs: your own code on a runtime, or a ready-to-use application.">
               <Tabs value={kind} onValueChange={(v) => setKind(v as Kind)} className="gap-4">
                 <TabsList>
                   <TabsTrigger value="runtime">Runtime</TabsTrigger>
@@ -424,7 +424,7 @@ export function NewServicePage() {
           </Step>
           <Step index={1} title={isApp ? "Startup" : undefined} {...stepProps}>
             {!isApp && (
-              <Section docs="services/create-service/#step-2-source" title="Source" description="Deploy a Git repository, or paste one file directly into the editor.">
+              <Section title="Source" description="Deploy a Git repository, or paste one file directly into the editor.">
                 <Tabs value={sourceMode} onValueChange={(value) => selectSourceMode(value as SourceMode)} className="gap-4">
                   <TabsList>
                     <TabsTrigger value="repository"><GitBranch /> Repository</TabsTrigger>
@@ -498,7 +498,6 @@ export function NewServicePage() {
             )}
 
             <Section
-              docs="services/build-and-run/"
               title="Entrypoint"
               description={isApp ? "The application's own command; you choose its port." : "The command that starts your service, run from the working directory."}
             >
@@ -555,7 +554,7 @@ export function NewServicePage() {
           </Step>
           <Step index={2} {...stepProps}>
             <div className="grid items-stretch gap-5 xl:grid-cols-2">
-            <Section docs="storage/" title="Volume" description="Persistent storage that keeps its data across deploys and restarts." optional>
+            <Section title="Volume" description="Persistent storage that keeps its data across deploys and restarts." optional>
               <Tabs value={volumeMode} onValueChange={(v) => setVolumeMode(v as VolumeMode)} className="gap-4">
                 <TabsList>
                   <TabsTrigger value="none">None</TabsTrigger>
@@ -664,7 +663,6 @@ export function NewServicePage() {
 
             </div>
             <Section
-              docs="services/environment/"
               title="Environment variables"
               description={
                 missingRequired || env.some((r) => r.required)
