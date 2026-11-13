@@ -331,3 +331,23 @@ export interface Model {
     env_reference?: string;
   }[];
 }
+
+/** API activity describes acceptance, not eventual runner completion. */
+export interface ActivityEvent {
+  id: string;
+  namespace: string;
+  sequence: number;
+  created: string;
+  action: string;
+  source: string;
+  actor_kind: string;
+  actor_id: string;
+  actor_label: string;
+  resource_type: string;
+  resource_id: string;
+  resource_name: string;
+  result: string;
+  error_code: string;
+  details: Record<string, unknown>;
+}
+export interface ActivityPageResult { items: ActivityEvent[]; next_cursor: string; }

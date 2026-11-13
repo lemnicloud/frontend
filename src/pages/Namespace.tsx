@@ -2,19 +2,18 @@ import { VolumeMeter } from "@/components/volume-meter";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { GitCommitHorizontal, Loader2, Search, Trash2, UserPlus, Users } from "lucide-react";
+import { Loader2, Search, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
-import { currentUser, pb, type Deployment, type Member, type MemberInfo, type Namespace, type Service } from "@/lib/pb";
+import { currentUser, pb, type Member, type MemberInfo, type Namespace, type Service } from "@/lib/pb";
 import { Mark, namespacePicture, PicturePicker, useAccount } from "@/components/mark";
-import { formatCpu, formatMemory, shortSha, timeAgo } from "@/lib/format";
+import { formatCpu, formatMemory, timeAgo } from "@/lib/format";
 import { creditTone, formatRunway, runwayLabel, useCredits } from "@/components/credits";
-import { EmptyPanel, Money, PageHeader, SectionLabel, Unavailable } from "@/components/console";
+import { EmptyPanel, Money, PageHeader, SectionLabel } from "@/components/console";
 import { CopyText } from "@/components/service-domains";
 import { listFrame, listHeader } from "@/components/list";
 import { cn } from "@/lib/utils";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { useVolumes } from "@/pages/Volumes";
-import { DeploymentState } from "@/components/status";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -25,107 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-/** Every deployment in the namespace, newest first. */
-type ActivityItem = Deployment & { expand?: { service?: Service } };
-
-function sameFailedRetry(a: ActivityItem, b: ActivityItem) {
-  return (
-    a.status === "failed" &&
-    b.status === "failed" &&
-    a.service === b.service &&
-    a.kind === b.kind &&
-    (a.expand?.release?.commit_sha ?? "") === (b.expand?.release?.commit_sha ?? "")
-  );
-}
-
-function groupActivity(items: ActivityItem[]) {
-  const groups: ActivityItem[][] = [];
-  for (const item of items) {
-    const prev = groups.at(-1);
-    if (prev && sameFailedRetry(prev[0], item)) prev.push(item);
-    else groups.push([item]);
-  }
-  return groups;
-}
-
-export function ActivityPage() {
-  const { ns } = useParams({ from: "/shell/ns/$ns/activity" });
-  const namespace = useNamespace(ns);
-  const nsId = namespace.data?.id;
-  const deployments = useQuery({
-    queryKey: ["activity", nsId],
-    enabled: !!nsId,
-    refetchInterval: 3000,
-    queryFn: () =>
-      pb.collection("deployments").getList<ActivityItem>(1, 50, {
-        filter: pb.filter("namespace = {:n}", { n: nsId }),
-        sort: "-created",
-        expand: "release,service",
-      }),
-  });
-  const groups = groupActivity(deployments.data?.items ?? []);
-  return (
-    <div className="flex w-full flex-col gap-6 p-6">
-      <PageHeader title="Activity" description={<>Deploys and environment changes across every service in <span className="font-mono text-foreground">{ns}</span>.</>} />
-      {namespace.isError || deployments.isError ? (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Activity couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => { void namespace.refetch(); void deployments.refetch(); }}>Retry</Button></div>
-      ) : !nsId || deployments.isPending ? (
-        <Skeleton className="h-44" />
-      ) : (
-        <div className={listFrame}>
-          {groups.length ? (
-            <Table>
-              <TableHeader>
-                <TableRow className={cn(listHeader, "hover:bg-muted/30 [&>th]:h-auto [&>th]:py-3 [&>th]:font-normal [&>th]:text-muted-foreground")}>
-                  <TableHead className="pl-5">Service</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Change</TableHead>
-                  <TableHead className="pr-5 text-right">When</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {groups.map((group) => {
-                  const d = group[0];
-                  const sha = shortSha(d.expand?.release?.commit_sha);
-                  const change = d.kind === "env_change" ? "environment" : d.expand?.release?.ref;
-                  return (
-                    <TableRow key={d.id} className="hover:bg-muted/20">
-                      <TableCell className="py-3 pl-5 font-mono">
-                        {d.expand?.service ? (
-                          <Link to="/ns/$ns/services/$service" params={{ ns, service: d.expand.service.name }} className="hover:underline">
-                            {d.expand.service.name}
-                          </Link>
-                        ) : (
-                          <Unavailable />
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <DeploymentState deployment={d} />
-                          {group.length > 1 && <span className="text-xs text-muted-foreground">{group.length} attempts</span>}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <span className="inline-flex min-w-0 items-center gap-2 text-sm">
-                          <GitCommitHorizontal className="size-4 shrink-0 text-muted-foreground" />
-                          {sha ? <span className="font-mono">{sha}</span> : <Unavailable />}
-                          {change ? <span className="text-muted-foreground">{change}</span> : !sha ? null : <Unavailable />}
-                        </span>
-                      </TableCell>
-                      <TableCell className="pr-5 text-right text-sm text-muted-foreground">{timeAgo(d.created)}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          ) : (
-            <p className="py-10 text-center text-sm text-muted-foreground">Nothing has happened here yet.</p>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
+export { ActivityPage } from "@/pages/Activity";
 
 export function MembersPage() {
   const { ns } = useParams({ from: "/shell/ns/$ns/members" });
