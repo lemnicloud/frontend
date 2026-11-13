@@ -1,3 +1,4 @@
+import { DocsLink } from "@/components/docs-link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, ChevronRight, Globe, Loader2, Plus, Route, Trash2, X } from "lucide-react";
@@ -88,7 +89,7 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
   return (
     <Card className="h-full min-w-0">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><Route className="size-4 text-primary" />Routes</CardTitle>
+        <CardTitle className="flex items-center gap-2"><Route className="size-4 text-primary" />Routes<DocsLink path="domains-and-networks/#route-a-path-to-another-service" topic="Routes" /></CardTitle>
         <CardDescription>Send part of this service's traffic to another service in this namespace.</CardDescription>
       </CardHeader>
       <CardContent>

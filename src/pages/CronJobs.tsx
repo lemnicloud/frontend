@@ -1,3 +1,4 @@
+import { DocsLink } from "@/components/docs-link";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
@@ -43,7 +44,7 @@ export function ScheduledJobsPanel({ ns, volume }: { ns: string; volume?: Volume
   if (!volume) return content;
   return <Card className="min-w-0">
     <CardHeader>
-      <CardTitle className="flex items-center gap-2"><Clock3 className="size-4 shrink-0" />Automatic snapshots</CardTitle>
+      <CardTitle className="flex items-center gap-2"><Clock3 className="size-4 shrink-0" />Automatic snapshots<DocsLink path="snapshots/#schedule-automatic-snapshots" topic="Automatic snapshots" /></CardTitle>
       <CardDescription>Configure snapshot schedules and retention.</CardDescription>
       {writer && volume.desired_state !== "deleted" && items.length > 0 && <CardAction>{createLink}</CardAction>}
     </CardHeader>

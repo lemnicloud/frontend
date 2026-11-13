@@ -1,3 +1,4 @@
+import { DocsLink } from "@/components/docs-link";
 import { VolumeSnapshots } from "@/pages/VolumeSnapshots";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
@@ -161,7 +162,7 @@ function VolumeS3({ ns, nsId, slug, domain, volume: v, writer }: { ns: string; n
     <div className="flex min-w-0 flex-col gap-5">
       <Card className="min-w-0">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Cloud className="size-4 text-primary" />Access</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Cloud className="size-4 text-primary" />Access<DocsLink path="storage/#use-an-s3-client" topic="Access" /></CardTitle>
           <CardDescription>Who can reach this volume with S3 tools such as the AWS CLI, rclone, or an SDK. The file browser also needs S3 on.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
@@ -280,7 +281,7 @@ function VolumeSettings({ ns, volume: v, service, services, servicesLoaded }: { 
       <div className="grid min-w-0 items-stretch gap-5 xl:grid-cols-2">
         <Card className="min-w-0">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><HardDrive className="size-4 text-primary" />Size</CardTitle>
+            <CardTitle className="flex items-center gap-2"><HardDrive className="size-4 text-primary" />Size<DocsLink path="storage/#resize-and-delete" topic="Size" /></CardTitle>
             <CardDescription>Space is used as data is written, up to the size. Volumes can grow, never shrink.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
@@ -299,7 +300,7 @@ function VolumeSettings({ ns, volume: v, service, services, servicesLoaded }: { 
 
         <Card className="min-w-0">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Link2 className="size-4 text-primary" />Attachment</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Link2 className="size-4 text-primary" />Attachment<DocsLink path="storage/#create-and-attach-a-volume" topic="Attachment" /></CardTitle>
             <CardDescription>A volume attaches to one service, at a folder under /srv.</CardDescription>
           </CardHeader>
           <CardContent className="text-sm">

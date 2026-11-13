@@ -1,3 +1,4 @@
+import { DocsLink } from "@/components/docs-link";
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -354,7 +355,7 @@ export function NewServicePage() {
         <div className="flex min-w-0 flex-col gap-5">
           <Step index={0} {...stepProps}>
             <div className="grid items-stretch gap-5 xl:grid-cols-2">
-            <Section title="Name" description="Give this service a name. Use 3–50 lowercase letters, digits, or dashes.">
+            <Section docs="services/create-service/#step-1-service" title="Name" description="Give this service a name. Use 3–50 lowercase letters, digits, or dashes.">
               <div className="flex flex-col gap-2">
                 <Input
                   className="font-mono"
@@ -374,7 +375,7 @@ export function NewServicePage() {
               </div>
             </Section>
 
-            <Section title="Runtime / Application" description="What your service runs: your own code on a runtime, or a ready-to-use application.">
+            <Section docs="services/create-service/#step-1-service" title="Runtime / Application" description="What your service runs: your own code on a runtime, or a ready-to-use application.">
               <Tabs value={kind} onValueChange={(v) => setKind(v as Kind)} className="gap-4">
                 <TabsList>
                   <TabsTrigger value="runtime">Runtime</TabsTrigger>
@@ -423,7 +424,7 @@ export function NewServicePage() {
           </Step>
           <Step index={1} title={isApp ? "Startup" : undefined} {...stepProps}>
             {!isApp && (
-              <Section title="Source" description="Deploy a Git repository, or paste one file directly into the editor.">
+              <Section docs="services/create-service/#step-2-source" title="Source" description="Deploy a Git repository, or paste one file directly into the editor.">
                 <Tabs value={sourceMode} onValueChange={(value) => selectSourceMode(value as SourceMode)} className="gap-4">
                   <TabsList>
                     <TabsTrigger value="repository"><GitBranch /> Repository</TabsTrigger>
@@ -497,6 +498,7 @@ export function NewServicePage() {
             )}
 
             <Section
+              docs="services/build-and-run/"
               title="Entrypoint"
               description={isApp ? "The application's own command; you choose its port." : "The command that starts your service, run from the working directory."}
             >
@@ -553,7 +555,7 @@ export function NewServicePage() {
           </Step>
           <Step index={2} {...stepProps}>
             <div className="grid items-stretch gap-5 xl:grid-cols-2">
-            <Section title="Volume" description="Persistent storage that keeps its data across deploys and restarts." optional>
+            <Section docs="storage/" title="Volume" description="Persistent storage that keeps its data across deploys and restarts." optional>
               <Tabs value={volumeMode} onValueChange={(v) => setVolumeMode(v as VolumeMode)} className="gap-4">
                 <TabsList>
                   <TabsTrigger value="none">None</TabsTrigger>
@@ -639,7 +641,7 @@ export function NewServicePage() {
               )}
             </Section>
 
-            <Section title="Private network" description="Lets this service reach other services in the network by name." optional>
+            <Section docs="domains-and-networks/#connect-services-privately" title="Private network" description="Lets this service reach other services in the network by name." optional>
               {networks.data?.length ? (
                 <div className="flex flex-col gap-2">
                   <NetworkSelect networks={networks.data} value={networkId} onChange={setNetworkId} />
@@ -662,6 +664,7 @@ export function NewServicePage() {
 
             </div>
             <Section
+              docs="services/environment/"
               title="Environment variables"
               description={
                 missingRequired || env.some((r) => r.required)
@@ -677,7 +680,7 @@ export function NewServicePage() {
             </Section>
           </Step>
           <Step index={3} {...stepProps}>
-            <Section title="Tier" description="The resources each cell gets. Scale out by adding cells.">
+            <Section docs="services/scaling/" title="Tier" description="The resources each cell gets. Scale out by adding cells.">
               {models.isLoading ? (
                 <Skeleton className="h-40" />
               ) : !models.data?.length ? (
@@ -862,7 +865,7 @@ function Step({ index, title, open, reached, problems, summaries, onOpen, childr
   );
 }
 
-function Section({ title, description, optional, children }: { title: string; description: string; optional?: boolean; children: React.ReactNode }) {
+function Section({ title, description, optional, docs, children }: { title: string; description: string; optional?: boolean; docs?: string; children: React.ReactNode }) {
   const Icon = title === "Name" ? Settings2 : title === "Runtime / Application" ? Package : title === "Source" ? GitBranch : title === "Entrypoint" ? Workflow : title === "Tier" ? Box : title === "Volume" ? HardDrive : title === "Private network" ? NetworkIcon : KeyRound;
   const heading = title === "Runtime / Application" ? "Runtime or application" : title === "Tier" ? "Compute & scale" : title === "Entrypoint" ? "Start command" : title === "Volume" ? "Persistent storage" : title === "Name" ? "Service identity" : title;
   return (
@@ -871,6 +874,7 @@ function Section({ title, description, optional, children }: { title: string; de
         <CardTitle className="flex flex-wrap items-center gap-2">
           <Icon className="size-4 text-primary" />{heading}
           {optional && <span className="text-xs font-normal text-muted-foreground">Optional</span>}
+          {docs && <DocsLink path={docs} topic={heading} />}
         </CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>

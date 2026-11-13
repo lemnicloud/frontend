@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, ArrowLeft, Boxes, Check, ChevronsUpDown, Clock3, HardDrive, KeyRound, Network, Plus, Settings, UserRound, Users } from "lucide-react";
+import { Activity, ArrowLeft, BookOpen, Boxes, Check, ChevronsUpDown, Clock3, HardDrive, KeyRound, Network, Plus, Settings, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Namespace } from "@/lib/pb";
 import { fileURL, Mark, namespacePicture, useAccount } from "@/components/mark";
@@ -12,6 +12,7 @@ import { usePlatformInfo } from "@/components/service-controls";
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -129,6 +130,18 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+      <SidebarFooter onClickCapture={closeOnLink}>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Documentation (opens in a new tab)">
+              <a href="/docs/" target="_blank" rel="noopener noreferrer" aria-label="Documentation (opens in a new tab)">
+                <BookOpen />
+                <span>Documentation</span>
+              </a>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );

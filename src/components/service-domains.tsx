@@ -1,3 +1,4 @@
+import { DocsLink } from "@/components/docs-link";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Globe, Loader2, MoreHorizontal, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
@@ -62,7 +63,7 @@ export function ServiceDomains({ service, namespace, host }: { service: Service;
   const list = domains.data ?? [];
   return <div className="flex min-w-0 flex-col gap-6">
     <div className="flex flex-wrap items-start justify-between gap-4">
-      <div><h2 className="text-lg font-medium">Custom Domains</h2><p className="mt-1 text-sm text-muted-foreground">Serve this service on your own domains, with HTTPS.</p></div>
+      <div><h2 className="flex flex-wrap items-center gap-3 text-lg font-medium">Custom Domains<DocsLink path="domains-and-networks/#add-a-custom-domain" topic="Custom domains" /></h2><p className="mt-1 text-sm text-muted-foreground">Serve this service on your own domains, with HTTPS.</p></div>
       {canManage && <AddDomain serviceId={service.id} host={host} refresh={refresh} />}
     </div>
     {!canManage && <p className="text-sm text-muted-foreground">Only approved namespace administrators can change domains.</p>}

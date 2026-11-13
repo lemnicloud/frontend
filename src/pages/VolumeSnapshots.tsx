@@ -1,3 +1,4 @@
+import { DocsLink } from "@/components/docs-link";
 import { ScheduledJobsPanel } from "@/pages/CronJobs";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -84,7 +85,7 @@ export function VolumeSnapshots({ ns, volume, writer }: { ns: string; volume: Vo
     <div className="flex min-w-0 flex-col gap-5">
       <Card>
         <CardHeader>
-          <CardTitle>Snapshot storage</CardTitle>
+          <CardTitle className="flex items-center gap-2">Snapshot storage<DocsLink path="snapshots/" topic="Snapshots" /></CardTitle>
           <CardDescription>Snapshots share unchanged data. Additional storage they retain counts toward allocated namespace capacity and is included in your storage bill.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-5 sm:grid-cols-2">
