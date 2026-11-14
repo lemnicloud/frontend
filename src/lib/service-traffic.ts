@@ -29,7 +29,7 @@ export function creationRoutesProblem(routes: CreationRoute[], ports: Additional
     const key = `${lower}:${route.exact}`;
     if (seen.has(key)) return `${path} already has ${route.exact ? "an exact" : "a prefix"} route.`;
     seen.add(key);
-    if (!route.target || !Number.isInteger(route.target_port) || route.target_port < 0 || route.target_port > 9 || (route.target !== ownServiceTarget && route.target_port !== 0) || (route.target === ownServiceTarget && route.target_port !== 0 && !ports.some((p) => p.slot === route.target_port))) return `Choose a configured destination port for ${path}.`;
+    if (!route.target || !Number.isInteger(route.target_port) || route.target_port < 0 || route.target_port > 9 || (route.target !== ownServiceTarget && route.target_port !== 0) || (route.target === ownServiceTarget && !ports.some((p) => p.slot === route.target_port))) return `Choose a configured destination port for ${path}.`;
   }
   return "";
 }

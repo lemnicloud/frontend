@@ -45,22 +45,30 @@ export function AdditionalPortsEditor({ ports, onChange, disabled, children, rou
     const slot = Array.from({ length: 9 }, (_, i) => i + 1).find((n) => !ports.some((p) => p.slot === n));
     if (slot) onChange([...ports, { slot, port: 0, label: "" }].sort((a, b) => a.slot - b.slot));
   };
-  return <div className="grid gap-1.5">
-    <button type="button" className="flex w-full items-center gap-2 text-left text-sm font-medium" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-      Additional ports <span className="text-xs font-normal text-muted-foreground">{routeCount ? `${ports.length} ports · ${routeCount} routes` : ports.length ? `${ports.length} set` : "Optional"}</span>
+  const count = `${ports.length} / 9`;
+  return <div className="overflow-hidden border bg-muted/10">
+    <button type="button" className="flex w-full items-center gap-3 p-4 text-left text-sm font-medium transition-colors hover:bg-muted/30" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      <Network className="size-4 text-primary" />
+      <span>Additional ports</span>
+      <span className="border bg-background px-1.5 py-0.5 font-mono text-[10px] font-normal text-muted-foreground">{count}</span>
+      {routeCount > 0 && <span className="text-xs font-normal text-muted-foreground">{routeCount} {routeCount === 1 ? "route" : "routes"}</span>}
       <ChevronDown className={cn("ml-auto size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
     </button>
-    {open && <div id={id} className="grid gap-3 pt-2">
-      <p className="text-xs text-muted-foreground">Add up to nine HTTP ports. Each slot keeps its environment variable when other ports are removed. Route a path to a port to expose it publicly.</p>
-      {ports.map((p) => <div key={p.slot} className="grid gap-3 border p-3 sm:grid-cols-[minmax(0,1fr)_8rem_auto] sm:items-end">
-        <div className="grid gap-1.5"><Label htmlFor={`${id}-label-${p.slot}`}>Label <span className="text-xs font-normal text-muted-foreground">Optional</span></Label><Input id={`${id}-label-${p.slot}`} value={p.label ?? ""} maxLength={64} placeholder="Metrics" onChange={(e) => update(p.slot, { label: e.target.value })} disabled={disabled} /><code className="text-xs text-muted-foreground">ADDITIONAL_PORT_{p.slot}</code></div>
-        <div className="grid gap-1.5"><Label htmlFor={`${id}-port-${p.slot}`}>Port</Label><Input id={`${id}-port-${p.slot}`} inputMode="numeric" className="font-mono" placeholder="9090" value={p.port || ""} onChange={(e) => update(p.slot, { port: Number(e.target.value.replace(/\D/g, "").slice(0, 5)) })} aria-invalid={p.port < 1 || p.port > 65535} disabled={disabled} /></div>
-        <Button type="button" variant="ghost" size="icon" aria-label={`Remove additional port ${p.slot}`} onClick={() => onChange(ports.filter((v) => v.slot !== p.slot))} disabled={disabled}><Trash2 /></Button>
-      </div>)}
-      <Button type="button" variant="outline" size="sm" className="w-fit" onClick={add} disabled={disabled || ports.length >= 9}><Plus />Add port</Button>
+    {open && <div id={id} className="grid gap-4 border-t p-4">
+      <p className="text-xs text-muted-foreground">Extra listeners for paths that need their own destination.</p>
+      <div className="grid gap-2">
+        {ports.map((p) => <div key={p.slot} className="group grid grid-cols-[2rem_minmax(0,1fr)_5.5rem_2rem] items-start gap-2 border bg-background p-3 sm:grid-cols-[2rem_minmax(0,1fr)_7rem_2rem] sm:gap-3">
+          <span className="flex size-8 items-center justify-center border border-primary/20 bg-primary/8 font-mono text-xs text-primary" aria-label={`Slot ${p.slot}`}>{String(p.slot).padStart(2, "0")}</span>
+          <div className="grid min-w-0 gap-1.5"><Label htmlFor={`${id}-label-${p.slot}`} className="sr-only">Label for additional port {p.slot} (optional)</Label><Input id={`${id}-label-${p.slot}`} className="h-8" value={p.label ?? ""} maxLength={64} placeholder="Listener name (optional)" onChange={(e) => update(p.slot, { label: e.target.value })} disabled={disabled} /><code className="truncate text-[10px] text-muted-foreground">ADDITIONAL_PORT_{p.slot}</code></div>
+          <div className="grid gap-1.5"><Label htmlFor={`${id}-port-${p.slot}`} className="sr-only">Port number for additional port {p.slot}</Label><Input id={`${id}-port-${p.slot}`} inputMode="numeric" className="h-8 font-mono" placeholder="9090" value={p.port || ""} onChange={(e) => update(p.slot, { port: Number(e.target.value.replace(/\D/g, "").slice(0, 5)) })} aria-invalid={p.port < 1 || p.port > 65535} disabled={disabled} /><span className="text-[10px] text-muted-foreground">HTTP listener</span></div>
+          <Button type="button" variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-destructive" aria-label={`Remove additional port ${p.slot}`} onClick={() => onChange(ports.filter((v) => v.slot !== p.slot))} disabled={disabled}><Trash2 className="size-3.5" /></Button>
+        </div>)}
+      </div>
+      <Button type="button" variant="outline" size="sm" className="w-fit border-dashed" onClick={add} disabled={disabled || ports.length >= 9}><Plus />Add port</Button>
       {children}
     </div>}
   </div>;
+
 }
 
 export function PortsCard({ service, namespace }: { service: Service; namespace?: Namespace }) {

@@ -13,8 +13,9 @@ describe("legacy port records", () => {
 });
 
 describe("creation route destinations", () => {
-  test("supports own ports and another service's primary port", () => {
-    expect(creationRoutesProblem([route(), route({ path: "/health", target_port: 0 }), route({ path: "/api", target: "other", target_port: 0 })], ports)).toBe("");
+  test("supports own additional ports and another service's primary port", () => {
+    expect(creationRoutesProblem([route(), route({ path: "/api", target: "other", target_port: 0 })], ports)).toBe("");
+    expect(creationRoutesProblem([route({ target_port: 0 })], ports)).toContain("destination port");
     expect(creationRoutesProblem([route({ target: "other" })], ports)).toContain("destination port");
     expect(creationRoutesProblem([route()], [])).toContain("destination port");
   });

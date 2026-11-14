@@ -1,4 +1,5 @@
 import { DestinationPortSelect } from "@/components/route-destination-port";
+import { fetchRouteServices } from "@/lib/route-services";
 import { portLabel } from "@/components/service-ports";
 import { DocsLink } from "@/components/docs-link";
 import { useState } from "react";
@@ -60,11 +61,12 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
     queryFn: () => pb.collection("service_routes").getFullList<ServiceRoute>({ filter: pb.filter("service = {:id}", { id: service.id }), sort: "path" }),
   });
   const services = useQuery({
-    queryKey: ["services", service.namespace, "web"],
-    queryFn: () => pb.collection("services").getFullList<Service>({ filter: pb.filter("namespace = {:n} && type = 'web'", { n: service.namespace }), sort: "name" }),
+    queryKey: ["services", service.namespace, "route-targets"],
+    queryFn: () => fetchRouteServices(service.namespace),
   });
-  const targets = [service, ...(services.data ?? []).filter((s) => s.id !== service.id)];
-  const nameOf = (id: string) => targets.find((s) => s.id === id)?.name ?? "…";
+  const targets = [...((service.additional_ports ?? []).length ? [service] : []), ...(services.data ?? []).filter((s) => s.id !== service.id)];
+  const serviceById = (id: string) => id === service.id ? service : services.data?.find((s) => s.id === id);
+  const nameOf = (id: string) => serviceById(id)?.name ?? "…";
   const [adding, setAdding] = useState(false);
   const [path, setPath] = useState("");
   const [target, setTarget] = useState("");
@@ -94,7 +96,7 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
     <Card className="h-full min-w-0">
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><Route className="size-4 text-primary" />Routes<DocsLink path="domains-and-networks/#route-a-path-to-another-service" topic="Routes" /></CardTitle>
-        <CardDescription>Route paths to this service’s ports or another web service’s primary port in this namespace.</CardDescription>
+        <CardDescription>Route paths to additional ports here, or another web service’s primary port.</CardDescription>
       </CardHeader>
       <CardContent>
         {routes.isError ? <p className="text-sm text-muted-foreground">Couldn't load routes.</p> : (
@@ -112,7 +114,7 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
                         <PathLink host={host} path={route.path} exact={route.exact} />
                         <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                         <span className="min-w-0 truncate font-medium">{nameOf(route.target)}</span>
-                        <span className="text-xs text-muted-foreground">{targets.find((s) => s.id === route.target) ? portLabel(targets.find((s) => s.id === route.target)!, route.target_port ?? 0) : "Primary"}</span>
+                        <span className="text-xs text-muted-foreground">{serviceById(route.target) ? portLabel(serviceById(route.target)!, route.target_port ?? 0) : "Primary"}</span>
                         {(route.exact || route.strip_path) && <span className="shrink-0 text-xs text-muted-foreground">{[route.exact && "Exact", route.strip_path && "Strip path"].filter(Boolean).join(" · ")}</span>}
                       </div>
                     </div>
@@ -126,7 +128,7 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
                     <div className="flex min-w-0 flex-wrap items-start gap-2">
                       <Input className="h-8 w-full bg-background font-mono sm:w-40" value={path} onChange={(event) => setPath(event.target.value)} placeholder="/api" aria-label="Path" autoFocus autoCapitalize="none" autoCorrect="off" spellCheck={false} />
                       <ArrowRight className="hidden size-3.5 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
-                      <Select value={target} onValueChange={(value) => { setTarget(value); setTargetPort("0"); }}>
+                      <Select value={target} onValueChange={(value) => { setTarget(value); setTargetPort(String(value === service.id ? service.additional_ports?.[0]?.slot ?? -1 : 0)); }}>
                         <SelectTrigger size="sm" className="w-full bg-background sm:w-48" aria-label="Service"><SelectValue placeholder="Choose a service" /></SelectTrigger>
                         <SelectContent>{targets.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}{s.id === service.id ? " (this service)" : ""}</SelectItem>)}</SelectContent>
                       </Select>
@@ -148,7 +150,7 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
                     <div className="flex flex-wrap items-center justify-end gap-2">
                       <p className="mr-auto min-w-0 text-xs text-muted-foreground">{exact ? <>Matches <span className="font-mono">{shown}</span> only.</> : <>Matches <span className="font-mono">{shown}</span> and everything under it.</>}</p>
                       <Button type="button" variant="ghost" size="sm" onClick={close}><X /> Cancel</Button>
-                      <Button type="submit" size="sm" disabled={!path.trim() || !target || add.isPending}>{add.isPending && <Loader2 className="animate-spin" />} Add route</Button>
+                      <Button type="submit" size="sm" disabled={!path.trim() || !target || (target === service.id && !(service.additional_ports ?? []).some((p) => p.slot === Number(targetPort))) || add.isPending}>{add.isPending && <Loader2 className="animate-spin" />} Add route</Button>
                     </div>
                   </form>
                 </Branch>
@@ -160,11 +162,12 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
                     <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <span className="min-w-0 truncate">{service.name}</span><span className="text-xs text-muted-foreground">{portLabel(service)}</span>
                   </div>
-                  {canManage && !adding && <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Plus /> Add route</Button>}
+                  {canManage && !adding && <Button variant="outline" size="sm" disabled={targets.length === 0} onClick={() => setAdding(true)}><Plus /> Add route</Button>}
                 </div>
               </Branch>
             </ul>
             {!canManage && <p className="mt-2 text-sm text-muted-foreground">Only approved namespace administrators can change routes.</p>}
+            {canManage && !services.isLoading && targets.length === 0 && <p className="mt-2 text-xs text-muted-foreground">Add an additional port here or create another public web service to add a path route.</p>}
           </>
         )}
       </CardContent>
