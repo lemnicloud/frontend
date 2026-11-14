@@ -524,7 +524,7 @@ export function NewServicePage() {
                 <Switch id="public-http" checked={isWeb} disabled={isApp || create.isPending} onCheckedChange={setPublicHTTP} />
               </div>
               {isWeb ? <div className="grid gap-5 pt-5">
-                <div className="overflow-hidden border border-primary/20 bg-linear-to-br from-primary/8 via-background to-background">
+                <div className="overflow-hidden border border-primary/20 bg-primary/5">
                   <div className="flex items-center gap-2 border-b border-primary/10 px-4 py-2.5"><Globe className="size-3.5 text-primary" /><span className="text-[10px] font-medium uppercase tracking-wider text-primary">Default route</span><span className="ml-auto text-[10px] text-muted-foreground">All unmatched paths</span></div>
                   <div className="grid items-center gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_1.5rem_10rem] sm:p-5">
                     <div className="min-w-0"><p className="mb-1.5 text-xs font-medium text-muted-foreground">Your public address</p><p className="truncate font-mono text-sm" title={host || name}>{host || name || "Your service"}<span className="text-primary"> /</span></p><p className="mt-2 text-xs leading-relaxed text-muted-foreground">The main entrance. Path rules below can branch off to other listeners.</p></div>

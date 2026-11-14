@@ -78,3 +78,42 @@ test("a service with no additional ports cannot offer its primary port as a rout
   expect(html).toContain('disabled=""');
   expect(html).toContain("Add an additional port");
 });
+
+const { RoutesCard } = await import("../src/components/service-routes");
+const { RouteRuleCard } = await import("../src/components/route-rule-card");
+
+test("Traffic tab displays saved routes with the creation card layout and exact-path links", () => {
+  const service = { id: "app", namespace: "ns", name: "hello", port: 3000, additional_ports: [{ slot: 1, port: 4000, label: "metrics" }] } as Service;
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(["service-routes", service.id], [{ id: "route", path: "/events", target: service.id, target_port: 1, exact: true, strip_path: true }]);
+  client.setQueryData(["services", service.namespace, "route-targets"], []);
+  const html = renderToStaticMarkup(<QueryClientProvider client={client}><RoutesCard service={service} host="hello.example.com" /></QueryClientProvider>);
+  expect(html).toContain("Default route");
+  expect(html).toContain("All unmatched paths");
+  expect(html).toContain("When the path matches");
+  expect(html).toContain("Send to service");
+  expect(html).toContain("metrics · 4000");
+  expect(html).toContain('href="https://hello.example.com/events"');
+  expect(html).not.toContain('href="https://hello.example.com/events/"');
+  expect(html).toContain("Strip path");
+  expect(html).toContain("bg-primary/5");
+  expect(html).not.toContain("bg-linear");
+});
+
+test("shared editable route cards retain path options and restrict own primary port", () => {
+  const html = renderToStaticMarkup(<RouteRuleCard rule={{ path: "/events", target: "self", target_port: 0, exact: false, strip_path: true }} index={0} ownId="self" targets={[{ id: "self", name: "hello", port: 3000, additional_ports: [{ slot: 1, port: 4000 }] }]} onChange={() => {}} />);
+  expect(html).toContain("New path rule");
+  expect(html).toContain("Choose additional port");
+  expect(html).not.toContain("Primary · 3000");
+  expect(html).toContain("Strip path");
+  expect(html).toContain("Prefix");
+  expect(html).toContain("Exact");
+});
+
+test("saved prefix routes retain slash links and legacy primary destinations remain readable", () => {
+  const html = renderToStaticMarkup(<RouteRuleCard rule={{ path: "/legacy", target: "app", target_port: 0, exact: false, strip_path: false }} index={0} ownId="app" targets={[{ id: "app", name: "hello", port: 3000, additional_ports: null }]} host="hello.example.com" />);
+  expect(html).toContain('href="https://hello.example.com/legacy/"');
+  expect(html).toContain("Primary · 3000");
+  expect(html).toContain("Keep path");
+  expect(html).not.toContain("Remove the route");
+});
