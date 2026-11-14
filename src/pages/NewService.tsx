@@ -1,11 +1,13 @@
 import { AdditionalPortsEditor, PrimaryPortInput, portsProblem } from "@/components/service-ports";
+import { CreationRoutesEditor } from "@/components/creation-routes";
+import { creationRoutesProblem, saveCreationRoutes, type CreationRoute } from "@/lib/service-traffic";
 import { DocsLink } from "@/components/docs-link";
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Box, Check, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
 import { toast } from "sonner";
-import { pb, serviceHost, type AdditionalPort, type Model, type Service, type Volume } from "@/lib/pb";
+import { pb, currentUser, serviceHost, type AdditionalPort, type Model, type Service, type Volume } from "@/lib/pb";
 import { RepositorySource } from "@/components/git-credentials";
 import { formatCpu, formatMemory, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { HostLine, Money, PageHeader } from "@/components/console";
@@ -60,6 +62,9 @@ export function NewServicePage() {
   const [entrypoint, setEntrypoint] = useState("");
   const suggestedPort = "3000";
   const [additionalPorts, setAdditionalPorts] = useState<AdditionalPort[]>([]);
+  const [routes, setRoutes] = useState<CreationRoute[]>([]);
+  const me = currentUser();
+  const canManageRoutes = !!me?.approved && (!!me.superadmin || !!namespace.data?.admins?.includes(me.id));
   const [port, setPort] = useState(suggestedPort);
   const [modelId, setModelId] = useState("");
   const [tier, setTier] = useState("");
@@ -112,6 +117,7 @@ export function NewServicePage() {
   // Start with the runtime’s default port; users can configure a public listener.
   useEffect(() => {
     setAdditionalPorts([]);
+    setRoutes([]);
     setPort(isApp ? (selectedRuntime?.default_port ? String(selectedRuntime.default_port) : "") : suggestedPort);
   }, [isApp, selectedRuntime?.id, suggestedPort]);
   // Each runtime owns the starter file for the editor. Changing runtimes starts from that
@@ -228,6 +234,8 @@ export function NewServicePage() {
       if (!isApp && !entrypoint.trim()) return "Set an entrypoint.";
       if (!portValid) return "Use a port between 1 and 65535.";
       if (isWeb && portsProblem(portNumber, additionalPorts)) return portsProblem(portNumber, additionalPorts);
+      if (isWeb && creationRoutesProblem(routes, additionalPorts)) return creationRoutesProblem(routes, additionalPorts);
+      if (isWeb && routes.length && !canManageRoutes) return "Only namespace administrators can configure routes.";
       return "";
     })(),
     (() => {
@@ -292,6 +300,16 @@ export function NewServicePage() {
         cell_count: cells,
         network: networkId,
       });
+      // Configure routes before resources and deployment. A rejected route removes the
+      // newly created service (and any routes already saved) so retrying is safe.
+      if (isWeb && routes.length) {
+        try {
+          await saveCreationRoutes(svc.id, routes, (path, options) => pb.send(path, options));
+        } catch (error) {
+          await pb.collection("services").delete(svc.id).catch(() => {});
+          throw error;
+        }
+      }
       // The volume goes on before the first deploy, so the first cell starts with it. If it
       // can't, the service is removed again rather than left half set up.
       if (hasVolume) {
@@ -500,7 +518,9 @@ export function NewServicePage() {
                 </div>
                 {(!isApp || (!!selectedRuntime?.default_port && !selectedRuntime?.private)) && <PrimaryPortInput value={port} onChange={setPort} allowEmpty={!isApp} />}
               </div>
-              {isWeb && <div className="mt-4"><AdditionalPortsEditor ports={additionalPorts} onChange={setAdditionalPorts} /></div>}
+              {isWeb && <div className="mt-4"><AdditionalPortsEditor ports={additionalPorts} onChange={setAdditionalPorts} routeCount={routes.length} disabled={create.isPending}>
+                {canManageRoutes ? <CreationRoutesEditor namespaceId={namespace.data?.id} name={name} primary={portNumber} ports={additionalPorts} routes={routes} onChange={setRoutes} disabled={create.isPending} /> : <p className="border-t pt-3 text-xs text-muted-foreground">Only namespace administrators can configure routes.</p>}
+              </AdditionalPortsEditor></div>}
               <div className={cn("mt-4 flex items-start gap-3 border p-3 text-sm transition-colors", isWeb ? "border-primary/40 bg-primary/5" : "bg-muted/40")}>
                 {isWeb ? <Globe className="mt-0.5 size-4 shrink-0 text-primary" /> : isPrivate ? <Lock className="mt-0.5 size-4 shrink-0" /> : <Workflow className="mt-0.5 size-4 shrink-0" />}
                 <div>

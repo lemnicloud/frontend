@@ -77,7 +77,7 @@ export interface Service extends RecordModel {
   stay_current: boolean;
   entrypoint: string;
   port: number;
-  additional_ports?: AdditionalPort[];
+  additional_ports?: AdditionalPort[] | null;
   tier: string;
   cell_count: number;
   desired_state: "running" | "stopped";
@@ -191,7 +191,7 @@ export interface EnvVar {
 
 interface Release extends RecordModel {
   port: number;
-  additional_ports?: AdditionalPort[];
+  additional_ports?: AdditionalPort[] | null;
   version: number;
   reason: "deploy" | "env";
   ref: string;
