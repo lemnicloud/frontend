@@ -103,6 +103,9 @@ test("Traffic tab displays saved routes with the creation card layout and exact-
 test("shared editable route cards retain path options and restrict own primary port", () => {
   const html = renderToStaticMarkup(<RouteRuleCard rule={{ path: "/events", target: "self", target_port: 0, exact: false, strip_path: true }} index={0} ownId="self" targets={[{ id: "self", name: "hello", port: 3000, additional_ports: [{ slot: 1, port: 4000 }] }]} onChange={() => {}} />);
   expect(html).toContain("New path rule");
+  expect(html).toContain("/events/*");
+  expect(html).toContain("/*");
+  expect(html).not.toContain("/events/…");
   expect(html).toContain("Choose additional port");
   expect(html).not.toContain("Primary · 3000");
   expect(html).toContain("Strip path");
@@ -115,5 +118,7 @@ test("saved prefix routes retain slash links and legacy primary destinations rem
   expect(html).toContain('href="https://hello.example.com/legacy/"');
   expect(html).toContain("Primary · 3000");
   expect(html).toContain("Keep path");
+  expect(html).toContain("/legacy/*");
+  expect(html).not.toContain("/legacy/…");
   expect(html).not.toContain("Remove the route");
 });

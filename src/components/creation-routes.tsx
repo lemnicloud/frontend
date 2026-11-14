@@ -17,11 +17,11 @@ export function CreationRoutesEditor({ namespaceId, name, primary, ports, routes
   };
   return <div className="@container grid gap-4 border-t pt-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h3 className="flex items-center gap-2 text-sm font-medium"><Route className="size-4 text-primary" />Path routes <span className="font-mono text-[10px] font-normal text-muted-foreground">{routes.length} / 20</span></h3><p className="mt-1 text-xs text-muted-foreground">Give a path its own destination. Everything else stays on primary.</p></div>
+      <div><h3 className="flex items-center gap-2 text-sm font-medium"><Route className="size-4 text-primary" />Path routes <span className="text-xs font-normal text-muted-foreground">{routes.length} / 20</span></h3><p className="mt-1 text-xs text-muted-foreground">Give a path its own destination. Everything else stays on primary.</p></div>
       <Button type="button" variant="outline" size="sm" onClick={add} disabled={disabled || routes.length >= 20 || targets.length === 0}><Plus />Add route</Button>
     </div>
     {services.isError && <p role="alert" className="text-xs text-destructive">Other services couldn’t be loaded. You can still route to an additional port here.</p>}
-    {routes.length === 0 && <div className="flex items-start gap-3 border border-dashed bg-background/60 p-4"><Route className="mt-0.5 size-5 shrink-0 text-primary/60" /><div><p className="text-sm font-medium">One address, more destinations</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Send <code>/events</code> to a streaming listener, or <code>/api</code> to another service.{targets.length === 0 && " Add a listener above to get started."}</p></div></div>}
+    {routes.length === 0 && <div className="flex items-start gap-3 border border-dashed bg-background/60 p-4"><Route className="mt-0.5 size-5 shrink-0 text-primary/60" /><div><p className="text-sm font-medium">One address, more destinations</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Send <span>/events</span> to a streaming listener, or <span>/api</span> to another service.{targets.length === 0 && " Add a listener above to get started."}</p></div></div>}
     {routes.map((route, index) => <RouteRuleCard key={index} rule={route} index={index} targets={[own, ...(services.data ?? [])]} ownId={ownServiceTarget} onChange={(patch) => update(index, patch)} onRemove={() => onChange(routes.filter((_, at) => at !== index))} disabled={disabled} />)}
   </div>;
 }

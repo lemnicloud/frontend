@@ -24,6 +24,7 @@
    turquoise the focus ring and a night-sky accent. The console sidebar is a deep
    violet night in both themes; light-mode pages stay on the plain white background. */
 :root {
+  --surface-shadow: 0 1px 2px rgb(0 0 0 / 4%), 0 3px 6px -3px rgb(0 0 0 / 3%);
   --radius: 0rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -178,6 +179,24 @@
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+}
+
+/* One quiet elevation for boxed surfaces, including custom bordered panels.
+   Keep Tailwind's ring layers so focus and validation indicators still work.
+   A select trigger is a field even though Radix renders it as a button. */
+.dark,
+.hell {
+  --surface-shadow: 0 1px 2px rgb(0 0 0 / 18%), 0 3px 6px -3px rgb(0 0 0 / 12%);
+}
+
+:where(.border, [data-slot="card"], [data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], .code-editor):not(:where(button:not([role="combobox"]), [role="button"], [data-slot="button"], .group\/button, .pixel-join)) {
+  --tw-shadow: var(--surface-shadow);
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+/* Action buttons stay flat, including links rendered through Button's asChild. */
+:where(button:not([role="combobox"]), [role="button"], [data-slot="button"], .group\/button, .pixel-join) {
+  --tw-shadow: 0 0 #0000;
 }
 
 /* Buttons are found by .group/button, a class every Button has: a wrapper such as a tooltip
