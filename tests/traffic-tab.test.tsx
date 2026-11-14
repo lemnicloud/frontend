@@ -21,3 +21,21 @@ test("Traffic ports still identify saved ports awaiting deployment", () => {
   const html = renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}><PortsCard service={service} /></QueryClientProvider>);
   expect(html).toContain("Saved ports differ");
 });
+
+const { DestinationPortSelect } = await import("../src/components/route-destination-port");
+
+test("another service locks its destination to primary with an explanation", () => {
+  const html = renderToStaticMarkup(<DestinationPortSelect target={{ port: 8080, additional_ports: [{ slot: 2, port: 9090 }] }} slot={2} own={false} onChange={() => {}} />);
+  expect(html).toContain("Primary · 8080");
+  expect(html).toContain('disabled=""');
+  expect(html).toContain("bg-muted/60");
+  expect(html).toContain("Only the primary port can be reached on another service.");
+  expect(html).not.toContain("Additional port 2");
+});
+
+test("own service destination stays editable and shows its selected additional port", () => {
+  const html = renderToStaticMarkup(<DestinationPortSelect target={{ port: 3000, additional_ports: [{ slot: 2, port: 9090, label: "Metrics" }] }} slot={2} own={true} onChange={() => {}} />);
+  expect(html).toContain("Metrics · Additional port 2 · 9090");
+  expect(html).not.toContain('disabled=""');
+  expect(html).not.toContain("Only the primary port");
+});

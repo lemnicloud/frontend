@@ -1,11 +1,11 @@
 import { AdditionalPortsEditor, PrimaryPortInput, portsProblem } from "@/components/service-ports";
 import { CreationRoutesEditor } from "@/components/creation-routes";
-import { creationRoutesProblem, saveCreationRoutes, type CreationRoute } from "@/lib/service-traffic";
+import { creationRoutesProblem, creationStepTitles, saveCreationRoutes, type CreationRoute } from "@/lib/service-traffic";
 import { DocsLink } from "@/components/docs-link";
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Box, Check, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
+import { ArrowLeft, ArrowRight, Box, Check, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Package, Rocket, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { pb, currentUser, serviceHost, type AdditionalPort, type Model, type Service, type Volume } from "@/lib/pb";
 import { RepositorySource } from "@/components/git-credentials";
@@ -66,6 +66,7 @@ export function NewServicePage() {
   const me = currentUser();
   const canManageRoutes = !!me?.approved && (!!me.superadmin || !!namespace.data?.admins?.includes(me.id));
   const [port, setPort] = useState(suggestedPort);
+  const [publicHTTP, setPublicHTTP] = useState(true);
   const [modelId, setModelId] = useState("");
   const [tier, setTier] = useState("");
   const [runtime, setRuntime] = useState("");
@@ -118,6 +119,7 @@ export function NewServicePage() {
   useEffect(() => {
     setAdditionalPorts([]);
     setRoutes([]);
+    setPublicHTTP(true);
     setPort(isApp ? (selectedRuntime?.default_port ? String(selectedRuntime.default_port) : "") : suggestedPort);
   }, [isApp, selectedRuntime?.id, suggestedPort]);
   // Each runtime owns the starter file for the editor. Changing runtimes starts from that
@@ -192,13 +194,17 @@ export function NewServicePage() {
     if (hasVolume) setCells(1);
   }, [hasVolume]);
 
-  // An empty port means a background worker: no URL, no inbound traffic. An application's
-  // port can be private: reachable only from its network, with no public URL.
-  const hasPort = port.trim() !== "";
+  // Keep the listener value when switching to a worker, so toggling HTTP back on
+  // restores it. Packaged applications determine their own exposure type.
+  const hasPort = (isApp || publicHTTP) && port.trim() !== "";
   const isPrivate = hasPort && isApp && !!selectedRuntime?.private;
-  const isWeb = hasPort && !isPrivate;
+  const isWeb = !isPrivate && (isApp ? hasPort : publicHTTP);
   const portNumber = Number(port);
-  const portValid = !hasPort || (Number.isInteger(portNumber) && portNumber >= 1 && portNumber <= 65535);
+  const hasTrafficStep = !isApp || (!selectedRuntime?.private && !!selectedRuntime?.default_port);
+  const stepTitles = creationStepTitles(hasTrafficStep);
+  const resourcesStep = hasTrafficStep ? 3 : 2;
+  const computeStep = resourcesStep + 1;
+  const portValid = (!isWeb && !hasPort) || (hasPort && Number.isInteger(portNumber) && portNumber >= 1 && portNumber <= 65535);
   const nameValid = SERVICE_NAME.test(name);
   const selectedTier = model?.tiers.find((t) => t.id === tier);
   const computePerHour = selectedTier ? selectedTier.credits_per_hour * cells : undefined;
@@ -232,12 +238,15 @@ export function NewServicePage() {
       if (!isApp && sourceMode === "editor" && new TextEncoder().encode(sourceCode).length > 512000) return "Source code must be 512 KB or smaller.";
       if (!isApp && compiled && !targetBinary.trim()) return "Add the binary path.";
       if (!isApp && !entrypoint.trim()) return "Set an entrypoint.";
+      return "";
+    })(),
+    ...(hasTrafficStep ? [(() => {
       if (!portValid) return "Use a port between 1 and 65535.";
       if (isWeb && portsProblem(portNumber, additionalPorts)) return portsProblem(portNumber, additionalPorts);
       if (isWeb && creationRoutesProblem(routes, additionalPorts)) return creationRoutesProblem(routes, additionalPorts);
       if (isWeb && routes.length && !canManageRoutes) return "Only namespace administrators can configure routes.";
       return "";
-    })(),
+    })()] : []),
     (() => {
       if (volumeMode === "new" && !VOLUME_NAME.test(volumeName)) return "Choose a valid volume name.";
       if (volumeMode === "new" && volumeNameTaken) return `A volume named ${volumeName} already exists.`;
@@ -274,11 +283,12 @@ export function NewServicePage() {
   const variableCount = env.filter((r) => r.key.trim()).length;
   const summaries = [
     [name, selectedRuntime?.name].filter(Boolean).join(" · "),
-    isApp ? (hasPort ? `Port ${port}` : "No port") : [sourceMode === "editor" ? sourceFilename : repo ? `${repo.host}/${repo.path}` : "", entrypoint.trim()].filter(Boolean).join(" · "),
+    isApp ? selectedRuntime?.entrypoint ?? "Application command" : [sourceMode === "editor" ? sourceFilename : repo ? `${repo.host}/${repo.path}` : "", entrypoint.trim()].filter(Boolean).join(" · "),
+    ...(hasTrafficStep ? [isWeb ? [`Primary :${port}`, additionalPorts.length ? `${additionalPorts.length} additional ports` : "", routes.length ? `${routes.length} routes` : "Default route"].filter(Boolean).join(" · ") : "Worker · no public traffic"] : []),
     [volumeMode === "new" ? `Volume ${volumeName}` : volumeMode === "existing" && existingVolume ? `Volume ${existingVolume.name}` : "No volume", network ? `Network ${network.name}` : "", variableCount ? `${variableCount} ${variableCount === 1 ? "variable" : "variables"}` : ""].filter(Boolean).join(" · "),
     "",
   ];
-  const stepProps = { open: step, reached, problems: stepProblems, summaries, onOpen: goTo };
+  const stepProps = { titles: stepTitles, open: step, reached, problems: stepProblems, summaries, onOpen: goTo };
 
   const create = useMutation({
     mutationFn: async () => {
@@ -499,54 +509,36 @@ export function NewServicePage() {
               </Section>
             )}
 
-            <Section
-              title="Entrypoint"
-              description={isApp ? selectedRuntime?.private ? "The application’s own command and internal listener." : "The application’s own command; you choose its port." : "The command that starts your service, run from the working directory."}
-            >
-              <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
-                <div className="grid gap-1.5">
-                  <Label htmlFor="entry">Command</Label>
-                  <Input
-                    id="entry"
-                    className="font-mono"
-                    placeholder={isApp ? "Set by the application" : selectedRuntime?.example_entrypoint || "./start.sh"}
-                    value={isApp ? (selectedRuntime?.entrypoint ?? "") : entrypoint}
-                    onChange={(e) => setEntrypoint(e.target.value)}
-                    disabled={isApp}
-                    spellCheck={false}
-                  />
-                </div>
-                {(!isApp || (!!selectedRuntime?.default_port && !selectedRuntime?.private)) && <PrimaryPortInput value={port} onChange={setPort} allowEmpty={!isApp} />}
+            <Section title="Entrypoint" description={isApp ? "The application provides its start command." : "The command that starts your service, run from the working directory."}>
+              <div className="grid gap-1.5">
+                <Label htmlFor="entry">Command</Label>
+                <Input id="entry" className="font-mono" placeholder={isApp ? "Set by the application" : selectedRuntime?.example_entrypoint || "./start.sh"} value={isApp ? (selectedRuntime?.entrypoint ?? "") : entrypoint} onChange={(e) => setEntrypoint(e.target.value)} disabled={isApp} spellCheck={false} />
               </div>
-              {isWeb && <div className="mt-4"><AdditionalPortsEditor ports={additionalPorts} onChange={setAdditionalPorts} routeCount={routes.length} disabled={create.isPending}>
-                {canManageRoutes ? <CreationRoutesEditor namespaceId={namespace.data?.id} name={name} primary={portNumber} ports={additionalPorts} routes={routes} onChange={setRoutes} disabled={create.isPending} /> : <p className="border-t pt-3 text-xs text-muted-foreground">Only namespace administrators can configure routes.</p>}
-              </AdditionalPortsEditor></div>}
-              <div className={cn("mt-4 flex items-start gap-3 border p-3 text-sm transition-colors", isWeb ? "border-primary/40 bg-primary/5" : "bg-muted/40")}>
-                {isWeb ? <Globe className="mt-0.5 size-4 shrink-0 text-primary" /> : isPrivate ? <Lock className="mt-0.5 size-4 shrink-0" /> : <Workflow className="mt-0.5 size-4 shrink-0" />}
-                <div>
-                  <div className="font-medium">{isWeb ? "Web service" : isPrivate ? "Private service" : "Worker"}</div>
-                  <div className="text-muted-foreground">
-                    {isWeb ? (
-                      <>
-                        Receives HTTPS traffic on <span className="font-mono text-foreground">$PORT</span>. Leave the port empty for a background worker.
-                      </>
-                    ) : isPrivate ? (
-                      network ? (
-                        <>
-                          Reachable only inside its network, at <span className="font-mono text-foreground">{privateName(name || "my-app", network.name)}:{port}</span>. No public URL.
-                        </>
-                      ) : (
-                        "Reachable only inside its network, with no public URL. Pick a private network below so your other services can reach it."
-                      )
-                    ) : (
-                      "Runs in the background with no public URL, for queue consumers, bots and scheduled work."
-                    )}
-                  </div>
-                </div>
-              </div>
+              {isPrivate && <p className="mt-3 text-xs text-muted-foreground">This application listens privately on port <span className="font-mono">{port}</span>. Choose its network in Resources.</p>}
             </Section>
           </Step>
-          <Step index={2} {...stepProps}>
+          {hasTrafficStep && <Step index={2} {...stepProps}>
+            <Section title="Traffic" description="Give requests a way in. Choose your listener, then decide where each path goes.">
+              <div className="flex items-center justify-between gap-4 border-b pb-5">
+                <div><Label htmlFor="public-http" className="text-sm font-medium">Public HTTP</Label><p className="mt-1 text-xs text-muted-foreground">{isWeb ? "Your service gets a public address with HTTPS." : "Run as a background worker with no public address."}</p></div>
+                <Switch id="public-http" checked={isWeb} disabled={isApp || create.isPending} onCheckedChange={setPublicHTTP} />
+              </div>
+              {isWeb ? <div className="grid gap-5 pt-5">
+                <div className="grid items-start gap-5 sm:grid-cols-[12rem_minmax(0,1fr)]">
+                  <PrimaryPortInput value={port} onChange={setPort} disabled={create.isPending} />
+                  <div className="min-w-0 border border-primary/20 bg-primary/5 p-4">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-primary">Default destination</p>
+                    <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2 text-sm"><Globe className="size-4 shrink-0 text-primary" /><span className="min-w-0 break-all font-mono text-xs">{host || name || "Your service"}</span><ArrowRight className="size-3.5 shrink-0 text-muted-foreground" /><span className="font-mono text-xs">:{port || "—"}</span></div>
+                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Requests land on your primary port unless a path route sends them elsewhere.</p>
+                  </div>
+                </div>
+                <AdditionalPortsEditor ports={additionalPorts} onChange={setAdditionalPorts} routeCount={routes.length} disabled={create.isPending}>
+                  {canManageRoutes ? <CreationRoutesEditor namespaceId={namespace.data?.id} name={name} primary={portNumber} ports={additionalPorts} routes={routes} onChange={setRoutes} disabled={create.isPending} /> : <p className="border-t pt-3 text-xs text-muted-foreground">Only namespace administrators can configure routes.</p>}
+                </AdditionalPortsEditor>
+              </div> : <div className="mt-5 flex items-start gap-3 border border-dashed bg-muted/30 p-4"><Workflow className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><div><p className="text-sm font-medium">A worker, behind the scenes</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Ideal for queues, bots, and scheduled work. Turn on Public HTTP when your code needs to receive requests.</p></div></div>}
+            </Section>
+          </Step>}
+          <Step index={resourcesStep} {...stepProps}>
             <div className="grid items-stretch gap-5 xl:grid-cols-2">
             <Section title="Volume" description="Persistent storage that keeps its data across deploys and restarts." optional>
               <Tabs value={volumeMode} onValueChange={(v) => setVolumeMode(v as VolumeMode)} className="gap-4">
@@ -671,7 +663,7 @@ export function NewServicePage() {
               </div>
             </Section>
           </Step>
-          <Step index={3} {...stepProps}>
+          <Step index={computeStep} {...stepProps}>
             <Section docs="services/scaling/" title="Tier" description="The resources each cell gets. Scale out by adding cells.">
               {models.isLoading ? (
                 <Skeleton className="h-40" />
@@ -816,15 +808,14 @@ export function NewServicePage() {
   );
 }
 
-const stepTitles = ["Service", "Source", "Resources", "Compute"];
 
 /** One step of the page: its title, then its sections while open, or a summary once filled in. */
-function Step({ index, title, open, reached, problems, summaries, onOpen, children }: { index: number; title?: string; open: number; reached: number; problems: string[]; summaries: string[]; onOpen: (index: number) => void; children: React.ReactNode }) {
+function Step({ index, title, titles, open, reached, problems, summaries, onOpen, children }: { index: number; title?: string; titles: string[]; open: number; reached: number; problems: string[]; summaries: string[]; onOpen: (index: number) => void; children: React.ReactNode }) {
   const isOpen = open === index;
   const done = index < reached && !problems[index];
   // A step can be opened when it has been reached and every step before it is filled in.
   const openable = !isOpen && index <= reached && problems.slice(0, index).every((p) => !p);
-  const last = index === stepTitles.length - 1;
+  const last = index === titles.length - 1;
   return (
     <section id={`step-${index}`} className="flex min-w-0 scroll-mt-20 flex-col gap-5">
       <button
@@ -838,7 +829,7 @@ function Step({ index, title, open, reached, problems, summaries, onOpen, childr
           {done ? <Check className="size-3.5" /> : <span className={cn("size-1.5", isOpen ? "bg-primary" : "bg-muted-foreground/50")} />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium tracking-tight">{title ?? stepTitles[index]}</span>
+          <span className="block text-sm font-medium tracking-tight">{title ?? titles[index]}</span>
           {!isOpen && summaries[index] && index < reached && <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">{summaries[index]}</span>}
         </span>
         {openable && <span className="shrink-0 text-xs text-muted-foreground">Edit</span>}
@@ -858,7 +849,7 @@ function Step({ index, title, open, reached, problems, summaries, onOpen, childr
 }
 
 function Section({ title, description, optional, docs, children }: { title: string; description: string; optional?: boolean; docs?: string; children: React.ReactNode }) {
-  const Icon = title === "Name" ? Settings2 : title === "Runtime / Application" ? Package : title === "Source" ? GitBranch : title === "Entrypoint" ? Workflow : title === "Tier" ? Box : title === "Volume" ? HardDrive : title === "Private network" ? NetworkIcon : KeyRound;
+  const Icon = title === "Name" ? Settings2 : title === "Runtime / Application" ? Package : title === "Source" ? GitBranch : title === "Entrypoint" ? Workflow : title === "Traffic" ? Globe : title === "Tier" ? Box : title === "Volume" ? HardDrive : title === "Private network" ? NetworkIcon : KeyRound;
   const heading = title === "Runtime / Application" ? "Runtime or application" : title === "Tier" ? "Compute & scale" : title === "Entrypoint" ? "Start command" : title === "Volume" ? "Persistent storage" : title === "Name" ? "Service identity" : title;
   return (
     <Card className="h-full min-w-0">

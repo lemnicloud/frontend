@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Plus, Route, Trash2 } from "lucide-react";
 import { pb, type AdditionalPort, type Service } from "@/lib/pb";
 import { ownServiceTarget, type CreationRoute } from "@/lib/service-traffic";
-import { portLabel } from "@/components/service-ports";
+import { DestinationPortSelect } from "@/components/route-destination-port";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -24,12 +24,11 @@ export function CreationRoutesEditor({ namespaceId, name, primary, ports, routes
     {services.isError && <p role="alert" className="text-xs text-destructive">Other services couldn’t be loaded. You can still route to this service’s ports.</p>}
     {routes.map((route, index) => {
       const target = targets.find((s) => s.id === route.target);
-      const slots = route.target === ownServiceTarget ? [0, ...ports.map((p) => p.slot)] : [0];
       return <div key={index} className="grid gap-3 border p-3">
         <div className="flex items-end gap-2"><div className="grid min-w-0 flex-1 gap-1.5"><Label htmlFor={`${id}-path-${index}`}>Path</Label><Input id={`${id}-path-${index}`} className="font-mono" placeholder="/metrics" value={route.path} onChange={(e) => update(index, { path: e.target.value })} disabled={disabled} autoCapitalize="none" autoCorrect="off" spellCheck={false} /></div><Button type="button" variant="ghost" size="icon" aria-label={`Remove route ${index + 1}`} onClick={() => onChange(routes.filter((_, at) => at !== index))} disabled={disabled}><Trash2 /></Button></div>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid items-start gap-3 sm:grid-cols-2">
           <div className="grid gap-1.5"><Label htmlFor={`${id}-target-${index}`}>Service</Label><Select value={route.target} onValueChange={(value) => update(index, { target: value, target_port: 0 })} disabled={disabled}><SelectTrigger id={`${id}-target-${index}`} className="w-full"><SelectValue placeholder="Choose a service" /></SelectTrigger><SelectContent>{targets.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}{s.id === ownServiceTarget ? " (this service)" : ""}</SelectItem>)}</SelectContent></Select></div>
-          <div className="grid gap-1.5"><Label htmlFor={`${id}-port-${index}`}>Destination port</Label><Select value={slots.includes(route.target_port) ? String(route.target_port) : ""} onValueChange={(value) => update(index, { target_port: Number(value) })} disabled={disabled}><SelectTrigger id={`${id}-port-${index}`} className="w-full"><SelectValue placeholder="Choose a port" /></SelectTrigger><SelectContent>{target && slots.map((slot) => <SelectItem key={slot} value={String(slot)}>{portLabel(target, slot)}</SelectItem>)}</SelectContent></Select></div>
+          <div className="grid gap-1.5"><Label htmlFor={`${id}-port-${index}`}>Destination port</Label>{target && <DestinationPortSelect id={`${id}-port-${index}`} target={target} slot={route.target_port} own={route.target === ownServiceTarget} onChange={(target_port) => update(index, { target_port })} disabled={disabled} />}</div>
         </div>
         <div className="flex flex-wrap gap-x-5 gap-y-2"><Label className="flex items-center gap-2"><Checkbox checked={route.exact} onCheckedChange={(value) => update(index, { exact: value === true })} disabled={disabled} />Exact path</Label><Label className="flex items-center gap-2"><Checkbox checked={route.strip_path} onCheckedChange={(value) => update(index, { strip_path: value === true })} disabled={disabled} />Strip path</Label></div>
       </div>;

@@ -39,3 +39,8 @@ export async function saveCreationRoutes(serviceId: string, routes: CreationRout
     await send(`/api/services/${serviceId}/routes`, { method: "POST", body: { ...route, path: routePath(route.path), target: route.target === ownServiceTarget ? serviceId : route.target } });
   }
 }
+
+/** A runtime's Traffic step also lets its owner choose a worker instead of HTTP. */
+export function creationStepTitles(traffic: boolean) {
+  return ["Service", "Source", ...(traffic ? ["Traffic"] : []), "Resources", "Compute"];
+}

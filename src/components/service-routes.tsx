@@ -1,3 +1,4 @@
+import { DestinationPortSelect } from "@/components/route-destination-port";
 import { portLabel } from "@/components/service-ports";
 import { DocsLink } from "@/components/docs-link";
 import { useState } from "react";
@@ -69,7 +70,6 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
   const [target, setTarget] = useState("");
   const [targetPort, setTargetPort] = useState("0");
   const destination = targets.find((s) => s.id === target);
-  const destinationSlots = target === service.id ? [0, ...(service.additional_ports ?? []).map((p) => p.slot)] : [0];
   const [strip, setStrip] = useState(false);
   const [exact, setExact] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
@@ -123,17 +123,14 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
               {adding && (
                 <Branch active>
                   <form className="grid grid-cols-[minmax(0,1fr)] gap-3 border border-dashed border-primary/50 bg-primary/5 p-3" onSubmit={(event) => { event.preventDefault(); add.mutate(); }}>
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <div className="flex min-w-0 flex-wrap items-start gap-2">
                       <Input className="h-8 w-full bg-background font-mono sm:w-40" value={path} onChange={(event) => setPath(event.target.value)} placeholder="/api" aria-label="Path" autoFocus autoCapitalize="none" autoCorrect="off" spellCheck={false} />
                       <ArrowRight className="hidden size-3.5 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
                       <Select value={target} onValueChange={(value) => { setTarget(value); setTargetPort("0"); }}>
                         <SelectTrigger size="sm" className="w-full bg-background sm:w-48" aria-label="Service"><SelectValue placeholder="Choose a service" /></SelectTrigger>
                         <SelectContent>{targets.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}{s.id === service.id ? " (this service)" : ""}</SelectItem>)}</SelectContent>
                       </Select>
-                      {destination && <Select value={targetPort} onValueChange={setTargetPort}>
-                        <SelectTrigger size="sm" className="w-full bg-background sm:w-64" aria-label="Destination port"><SelectValue /></SelectTrigger>
-                        <SelectContent>{destinationSlots.map((slot) => <SelectItem key={slot} value={String(slot)}>{portLabel(destination, slot)}</SelectItem>)}</SelectContent>
-                      </Select>}
+                      {destination && <div className="w-full sm:w-64"><DestinationPortSelect target={destination} slot={Number(targetPort)} own={target === service.id} onChange={(slot) => setTargetPort(String(slot))} disabled={add.isPending} /></div>}
                     </div>
                     <div className="min-w-0">
                       <button type="button" aria-expanded={showOptions} aria-controls="route-options" onClick={() => setShowOptions(!showOptions)} className="group/options flex max-w-full items-center gap-1.5 text-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
