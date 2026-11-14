@@ -32,6 +32,7 @@ import { formatRepoBytes } from "@/pages/Repositories";
 import { AttachVolume, DetachVolume, useVolumes, VolumeState, volumeUsage } from "@/pages/Volumes";
 import { ServiceShell } from "@/components/service-shell";
 import { ServiceMonitoring } from "@/components/service-monitoring";
+import { PortsCard } from "@/components/service-ports";
 import { RoutesCard } from "@/components/service-routes";
 import { WebhookCard } from "@/components/service-webhook";
 import { ServiceIcon } from "@/components/service-icon";
@@ -62,10 +63,11 @@ function writeSourceDraft(key: string, value: SourceDraft) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* The editor remains usable without draft storage. */ }
 }
 
-const serviceTabs = ["overview", "monitoring", "deployments", "environment", "shell", "domains", "settings"] as const;
+const serviceTabs = ["overview", "monitoring", "deployments", "environment", "shell", "domains", "traffic", "settings"] as const;
 const tabLabel: Record<(typeof serviceTabs)[number], string> = {
   overview: "Overview",
   domains: "Custom Domains",
+  traffic: "Traffic",
   monitoring: "Logs & Monitoring",
   deployments: "Deployments",
   environment: "Environment",
@@ -73,7 +75,7 @@ const tabLabel: Record<(typeof serviceTabs)[number], string> = {
   settings: "Settings",
 };
 
-const tabIcon = { overview: LayoutDashboard, monitoring: Activity, deployments: Rocket, environment: SlidersHorizontal, shell: Terminal, domains: Globe, settings: Settings2 };
+const tabIcon = { overview: LayoutDashboard, monitoring: Activity, deployments: Rocket, environment: SlidersHorizontal, shell: Terminal, domains: Globe, traffic: NetworkIcon, settings: Settings2 };
 
 export function ServicePage() {
   const { ns, service: name, tab: tabParam } = useParams({ strict: false }) as { ns: string; service: string; tab?: string };
@@ -106,7 +108,7 @@ export function ServicePage() {
   useEffect(() => {
     if (!svc.data || !info.isFetched || !models.isFetched) return;
     const runtimeOk = allRuntimes(models.data).some((r) => r.id === svc.data.runtime && r.shell);
-    const ok = (requested === "domains" && svc.data.type === "web") || requested === "overview" || requested === "deployments" || requested === "environment" || requested === "settings" || (requested === "monitoring" && !!info.data?.monitoring_url) || (requested === "shell" && runtimeOk);
+    const ok = ((requested === "domains" || requested === "traffic") && svc.data.type === "web") || requested === "overview" || requested === "deployments" || requested === "environment" || requested === "settings" || (requested === "monitoring" && !!info.data?.monitoring_url) || (requested === "shell" && runtimeOk);
     if (!ok) navigate({ to: "/ns/$ns/services/$service", params: { ns, service: name }, replace: true });
   }, [svc.data, info.isFetched, info.data?.monitoring_url, models.isFetched, models.data, requested, ns, name, navigate]);
 
@@ -123,7 +125,7 @@ export function ServicePage() {
   const runtime = allRuntimes(models.data).find((r) => r.id === s.runtime);
   const network = networks.data?.find((n) => n.id === s.network);
   const allowed = new Set<string>(["overview", "deployments", "environment", "settings"]);
-  if (s.type === "web") allowed.add("domains");
+  if (s.type === "web") { allowed.add("domains"); allowed.add("traffic"); }
   if (monitoringUrl) allowed.add("monitoring");
   if (runtime?.shell) allowed.add("shell");
   const tab = info.isFetched && models.isFetched && !allowed.has(requested) ? "overview" : requested;
@@ -252,6 +254,14 @@ export function ServicePage() {
 
         {runtime?.shell && <TabsContent value="shell" className="min-h-0 min-w-0 flex-1">{tab === "shell" && <ServiceShell serviceId={s.id} />}</TabsContent>}
 
+        {s.type === "web" && <TabsContent value="traffic" className="flex min-w-0 flex-col gap-5 px-4 pb-4 sm:px-6 sm:pb-6">
+          <PortsCard service={s} namespace={namespace.data} />
+          <div className="grid items-stretch gap-5 xl:grid-cols-2 [&>*:only-child]:col-span-full">
+            <RoutesCard service={s} namespace={namespace.data} host={host} />
+            <HttpCard service={s} />
+          </div>
+        </TabsContent>}
+
         <TabsContent value="settings" className="flex min-w-0 flex-col gap-8 px-4 pb-4 sm:px-6 sm:pb-6">
           <div className={cn("grid items-stretch gap-5", !runtime?.application && "xl:grid-cols-2")}>
             {!runtime?.application && <BuildCard service={s} />}
@@ -274,16 +284,6 @@ export function ServicePage() {
               <NetworkCard ns={ns} service={s} />
             </div>
           </section>
-          {s.type === "web" && (
-            <section className="flex min-w-0 flex-col gap-4">
-              <div><h2 className="text-base font-medium">Traffic</h2><p className="mt-1 text-sm text-muted-foreground">How requests reach your service.</p></div>
-              {/* Side by side when wide. With no edge configs, Public traffic renders nothing and Routes takes the row. */}
-              <div className="grid items-stretch gap-5 xl:grid-cols-2 [&>*:only-child]:col-span-full">
-                <RoutesCard service={s} namespace={namespace.data} host={host} />
-                <HttpCard service={s} />
-              </div>
-            </section>
-          )}
           <DangerZone ns={ns} service={s} />
         </TabsContent>
       </Tabs>
@@ -623,7 +623,8 @@ function EnvironmentCard({ service }: { service: Service }) {
     onError: (e: any) => toast.error(e.message),
   });
   const platform: [string, string][] = [
-    ...(service.type === "web" ? ([["PORT", String(service.port)]] as [string, string][]) : []),
+    ...(service.port ? ([["PORT", String(service.port)]] as [string, string][]) : []),
+    ...(service.additional_ports ?? []).map((p): [string, string] => [`ADDITIONAL_PORT_${p.slot}`, String(p.port)]),
     ["ANGEL_SERVICE_ID", "the service's ID"],
     ["ANGEL_SERVICE_NAME", service.name],
     ["ANGEL_RELEASE_VERSION", "the release's version"],

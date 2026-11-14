@@ -55,6 +55,8 @@ export interface CustomDomain extends RecordModel {
   redirect_default: boolean;
 }
 
+export interface AdditionalPort { slot: number; port: number; label?: string }
+
 export interface Service extends RecordModel {
   namespace: string;
   name: string;
@@ -75,6 +77,7 @@ export interface Service extends RecordModel {
   stay_current: boolean;
   entrypoint: string;
   port: number;
+  additional_ports?: AdditionalPort[];
   tier: string;
   cell_count: number;
   desired_state: "running" | "stopped";
@@ -153,6 +156,8 @@ export interface ServiceRoute extends RecordModel {
   service: string;
   path: string;
   target: string;
+  /** Zero is primary; 1–9 are this service’s additional port slots. */
+  target_port?: number;
   strip_path: boolean;
   /** Matches the path alone, not the paths under it. */
   exact: boolean;
@@ -185,6 +190,8 @@ export interface EnvVar {
 }
 
 interface Release extends RecordModel {
+  port: number;
+  additional_ports?: AdditionalPort[];
   version: number;
   reason: "deploy" | "env";
   ref: string;

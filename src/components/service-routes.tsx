@@ -1,3 +1,4 @@
+import { portLabel } from "@/components/service-ports";
 import { DocsLink } from "@/components/docs-link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -45,7 +46,7 @@ function Toggle({ label, value, options, onChange }: { label: string; value: boo
   );
 }
 
-/** Paths on this service's addresses that go to another web service in its namespace, drawn as
+/** Paths on this service's addresses that go to its own ports or another web service, drawn as
     a map: the address at the top, a branch per path, longest first as they're matched, and
     / for everything else, which stays with this service. */
 export function RoutesCard({ service, namespace, host }: { service: Service; namespace?: Namespace; host?: string }) {
@@ -61,11 +62,14 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
     queryKey: ["services", service.namespace, "web"],
     queryFn: () => pb.collection("services").getFullList<Service>({ filter: pb.filter("namespace = {:n} && type = 'web'", { n: service.namespace }), sort: "name" }),
   });
-  const targets = (services.data ?? []).filter((s) => s.id !== service.id);
-  const nameOf = (id: string) => services.data?.find((s) => s.id === id)?.name ?? "…";
+  const targets = [service, ...(services.data ?? []).filter((s) => s.id !== service.id)];
+  const nameOf = (id: string) => targets.find((s) => s.id === id)?.name ?? "…";
   const [adding, setAdding] = useState(false);
   const [path, setPath] = useState("");
   const [target, setTarget] = useState("");
+  const [targetPort, setTargetPort] = useState("0");
+  const destination = targets.find((s) => s.id === target);
+  const destinationSlots = target === service.id ? [0, ...(service.additional_ports ?? []).map((p) => p.slot)] : [0];
   const [strip, setStrip] = useState(false);
   const [exact, setExact] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
@@ -73,9 +77,9 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
   const trimmed = path.trim().replace(/^\/+|\/+$/g, "");
   const shown = `/${trimmed || "api"}`;
   const refresh = () => cache.invalidateQueries({ queryKey: key });
-  const close = () => { setAdding(false); setPath(""); setTarget(""); setStrip(false); setExact(false); setShowOptions(false); };
+  const close = () => { setAdding(false); setPath(""); setTarget(""); setTargetPort("0"); setStrip(false); setExact(false); setShowOptions(false); };
   const add = useMutation({
-    mutationFn: () => pb.send<ServiceRoute>(`/api/services/${service.id}/routes`, { method: "POST", body: { path, target, strip_path: strip, exact } }),
+    mutationFn: () => pb.send<ServiceRoute>(`/api/services/${service.id}/routes`, { method: "POST", body: { path, target, target_port: Number(targetPort), strip_path: strip, exact } }),
     onSuccess: () => { close(); refresh(); toast.success("Route added."); },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -90,7 +94,7 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
     <Card className="h-full min-w-0">
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><Route className="size-4 text-primary" />Routes<DocsLink path="domains-and-networks/#route-a-path-to-another-service" topic="Routes" /></CardTitle>
-        <CardDescription>Send part of this service's traffic to another service in this namespace.</CardDescription>
+        <CardDescription>Route paths to this service’s ports or another web service’s primary port in this namespace.</CardDescription>
       </CardHeader>
       <CardContent>
         {routes.isError ? <p className="text-sm text-muted-foreground">Couldn't load routes.</p> : (
@@ -108,6 +112,7 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
                         <PathLink host={host} path={route.path} exact={route.exact} />
                         <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
                         <span className="min-w-0 truncate font-medium">{nameOf(route.target)}</span>
+                        <span className="text-xs text-muted-foreground">{targets.find((s) => s.id === route.target) ? portLabel(targets.find((s) => s.id === route.target)!, route.target_port ?? 0) : "Primary"}</span>
                         {(route.exact || route.strip_path) && <span className="shrink-0 text-xs text-muted-foreground">{[route.exact && "Exact", route.strip_path && "Strip path"].filter(Boolean).join(" · ")}</span>}
                       </div>
                     </div>
@@ -121,10 +126,14 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
                     <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <Input className="h-8 w-full bg-background font-mono sm:w-40" value={path} onChange={(event) => setPath(event.target.value)} placeholder="/api" aria-label="Path" autoFocus autoCapitalize="none" autoCorrect="off" spellCheck={false} />
                       <ArrowRight className="hidden size-3.5 shrink-0 text-muted-foreground sm:block" aria-hidden="true" />
-                      <Select value={target} onValueChange={setTarget}>
+                      <Select value={target} onValueChange={(value) => { setTarget(value); setTargetPort("0"); }}>
                         <SelectTrigger size="sm" className="w-full bg-background sm:w-48" aria-label="Service"><SelectValue placeholder="Choose a service" /></SelectTrigger>
-                        <SelectContent>{targets.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent>
+                        <SelectContent>{targets.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}{s.id === service.id ? " (this service)" : ""}</SelectItem>)}</SelectContent>
                       </Select>
+                      {destination && <Select value={targetPort} onValueChange={setTargetPort}>
+                        <SelectTrigger size="sm" className="w-full bg-background sm:w-64" aria-label="Destination port"><SelectValue /></SelectTrigger>
+                        <SelectContent>{destinationSlots.map((slot) => <SelectItem key={slot} value={String(slot)}>{portLabel(destination, slot)}</SelectItem>)}</SelectContent>
+                      </Select>}
                     </div>
                     <div className="min-w-0">
                       <button type="button" aria-expanded={showOptions} aria-controls="route-options" onClick={() => setShowOptions(!showOptions)} className="group/options flex max-w-full items-center gap-1.5 text-xs focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
@@ -152,14 +161,13 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                     <PathLink host={host} path="/" />
                     <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    <span className="min-w-0 truncate">{service.name}</span>
+                    <span className="min-w-0 truncate">{service.name}</span><span className="text-xs text-muted-foreground">{portLabel(service)}</span>
                   </div>
-                  {canManage && !adding && targets.length > 0 && <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Plus /> Add route</Button>}
+                  {canManage && !adding && <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Plus /> Add route</Button>}
                 </div>
               </Branch>
             </ul>
-            {!canManage ? <p className="mt-2 text-sm text-muted-foreground">Only approved namespace administrators can change routes.</p>
-              : targets.length === 0 && !services.isLoading && <p className="mt-2 text-sm text-muted-foreground">Create another web service in this namespace to add a route.</p>}
+            {!canManage && <p className="mt-2 text-sm text-muted-foreground">Only approved namespace administrators can change routes.</p>}
           </>
         )}
       </CardContent>

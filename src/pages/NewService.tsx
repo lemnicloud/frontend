@@ -1,10 +1,11 @@
+import { AdditionalPortsEditor, PrimaryPortInput, portsProblem } from "@/components/service-ports";
 import { DocsLink } from "@/components/docs-link";
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Box, Check, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Lock, Package, Rocket, Workflow } from "lucide-react";
 import { toast } from "sonner";
-import { pb, serviceHost, type Model, type Service, type Volume } from "@/lib/pb";
+import { pb, serviceHost, type AdditionalPort, type Model, type Service, type Volume } from "@/lib/pb";
 import { RepositorySource } from "@/components/git-credentials";
 import { formatCpu, formatMemory, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { HostLine, Money, PageHeader } from "@/components/console";
@@ -27,29 +28,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-// Your own code on a runtime, or a ready-to-use application (coming later: its command is its
-// own, so only the port is set).
+// Deploy your own code on a runtime or configure a packaged application.
 
-/** Well-known listeners from 1025 to 9999. A new service should not land on one of these. */
-const reservedPorts = new Set([
-  1080, 1099, 1194, 1433, 1434, 1521, 1723, 1812, 1813, 1883, 2049, 2082, 2083, 2086, 2087, 2095, 2096, 2181, 2222, 2375, 2376, 2379, 2380,
-  2483, 2484, 3000, 3001, 3050, 3128, 3260, 3306, 3307, 3389, 3478, 3690, 4000, 4040, 4200, 4369, 4444, 4500, 4567, 4848, 5000, 5001, 5060, 5061,
-  5222, 5223, 5269, 5353, 5355, 5432, 5433, 5555, 5601, 5671, 5672, 5984, 5985, 5986, 6379, 6380, 6443, 6697, 6969, 7000, 7001, 7070, 7199, 7474,
-  7687, 8000, 8005, 8008, 8009, 8010, 8042, 8060, 8069, 8161, 8181, 8200, 8222, 8333, 8443, 8500, 8529, 8530, 8600, 8686, 8761, 8834, 8880, 8883,
-  8888, 8983, 9000, 9001, 9042, 9090, 9092, 9093, 9100, 9160, 9200, 9300, 9418, 9443, 9999,
-  ...Array.from({ length: 11 }, (_, i) => 5900 + i), // VNC
-  ...Array.from({ length: 64 }, (_, i) => 6000 + i), // X11
-  ...Array.from({ length: 10 }, (_, i) => 6660 + i), // IRC
-  ...Array.from({ length: 9 }, (_, i) => 6881 + i), // BitTorrent
-  ...Array.from({ length: 11 }, (_, i) => 8080 + i),
-]);
-
-function randomServicePort() {
-  for (;;) {
-    const port = 1025 + Math.floor(Math.random() * (9999 - 1025 + 1));
-    if (!reservedPorts.has(port)) return String(port);
-  }
-}
 type Kind = "runtime" | "application";
 type SourceMode = "repository" | "editor";
 
@@ -78,7 +58,8 @@ export function NewServicePage() {
   const [name, setName] = useState("");
   const [nameTouched, setNameTouched] = useState(false);
   const [entrypoint, setEntrypoint] = useState("");
-  const [suggestedPort] = useState(randomServicePort);
+  const suggestedPort = "3000";
+  const [additionalPorts, setAdditionalPorts] = useState<AdditionalPort[]>([]);
   const [port, setPort] = useState(suggestedPort);
   const [modelId, setModelId] = useState("");
   const [tier, setTier] = useState("");
@@ -128,8 +109,9 @@ export function NewServicePage() {
   useEffect(() => {
     if (!choices.some((r) => r.id === runtime)) setRuntime(choices[0]?.id ?? "");
   }, [choices, runtime]);
-  // An application keeps the port it listens on. Your own code gets one random port for this form.
+  // Start with the runtime’s default port; users can configure a public listener.
   useEffect(() => {
+    setAdditionalPorts([]);
     setPort(isApp ? (selectedRuntime?.default_port ? String(selectedRuntime.default_port) : "") : suggestedPort);
   }, [isApp, selectedRuntime?.id, suggestedPort]);
   // Each runtime owns the starter file for the editor. Changing runtimes starts from that
@@ -245,6 +227,7 @@ export function NewServicePage() {
       if (!isApp && compiled && !targetBinary.trim()) return "Add the binary path.";
       if (!isApp && !entrypoint.trim()) return "Set an entrypoint.";
       if (!portValid) return "Use a port between 1 and 65535.";
+      if (isWeb && portsProblem(portNumber, additionalPorts)) return portsProblem(portNumber, additionalPorts);
       return "";
     })(),
     (() => {
@@ -302,6 +285,7 @@ export function NewServicePage() {
             ? { source_filename: sourceFilename.trim(), source_code: sourceCode, build_script: buildScript.trim(), entrypoint: entrypoint.trim(), compiled, target_binary: compiled ? targetBinary.trim() : "" }
             : { repo_url: repoUrl.trim(), git_secret: gitSecret, ref: ref.trim() || "master", root_dir: workDir.trim().replace(/^\/+/, ""), build_script: buildScript.trim(), entrypoint: entrypoint.trim(), compiled, target_binary: compiled ? targetBinary.trim() : "" }),
         port: hasPort ? portNumber : 0,
+        additional_ports: isWeb ? additionalPorts : [],
         tier,
         runtime,
         stay_current: !!info.data?.stay_current_required || stayCurrent,
@@ -499,7 +483,7 @@ export function NewServicePage() {
 
             <Section
               title="Entrypoint"
-              description={isApp ? "The application's own command; you choose its port." : "The command that starts your service, run from the working directory."}
+              description={isApp ? selectedRuntime?.private ? "The application’s own command and internal listener." : "The application’s own command; you choose its port." : "The command that starts your service, run from the working directory."}
             >
               <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
                 <div className="grid gap-1.5">
@@ -514,19 +498,9 @@ export function NewServicePage() {
                     spellCheck={false}
                   />
                 </div>
-                <div className="grid gap-1.5">
-                  <Label htmlFor="port">Port</Label>
-                  <Input
-                    id="port"
-                    className="font-mono"
-                    inputMode="numeric"
-                    placeholder="None"
-                    value={port}
-                    onChange={(e) => setPort(e.target.value.replace(/\D/g, "").slice(0, 5))}
-                    aria-invalid={!portValid}
-                  />
-                </div>
+                {(!isApp || (!!selectedRuntime?.default_port && !selectedRuntime?.private)) && <PrimaryPortInput value={port} onChange={setPort} allowEmpty={!isApp} />}
               </div>
+              {isWeb && <div className="mt-4"><AdditionalPortsEditor ports={additionalPorts} onChange={setAdditionalPorts} /></div>}
               <div className={cn("mt-4 flex items-start gap-3 border p-3 text-sm transition-colors", isWeb ? "border-primary/40 bg-primary/5" : "bg-muted/40")}>
                 {isWeb ? <Globe className="mt-0.5 size-4 shrink-0 text-primary" /> : isPrivate ? <Lock className="mt-0.5 size-4 shrink-0" /> : <Workflow className="mt-0.5 size-4 shrink-0" />}
                 <div>
