@@ -24,7 +24,6 @@
    turquoise the focus ring and a night-sky accent. The console sidebar is a deep
    violet night in both themes; light-mode pages stay on the plain white background. */
 :root {
-  --surface-shadow: 0 1px 2px rgb(0 0 0 / 4%), 0 3px 6px -3px rgb(0 0 0 / 3%);
   --radius: 0rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -179,24 +178,6 @@
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
   }
-}
-
-/* One quiet elevation for structural surfaces: cards, panels, and table wrappers.
-   Shadow the scrolling wrapper rather than the table rows or cells. Keep Tailwind's
-   ring layers so focus and validation indicators still work. */
-.dark,
-.hell {
-  --surface-shadow: 0 1px 2px rgb(0 0 0 / 18%), 0 3px 6px -3px rgb(0 0 0 / 12%);
-}
-
-:where(.border, [data-slot="card"], [data-slot="table-container"], div:has(> table), section:has(> table)):not(:where(button, [role="button"], [role="combobox"], [data-slot="button"], input, textarea, [data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="field-value"], .code-editor, .group\/button, .pixel-join, table, thead, tbody, tfoot, tr, th, td)) {
-  --tw-shadow: var(--surface-shadow);
-  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
-}
-
-/* Form controls and action buttons stay flat; focus rings are separate layers. */
-:where(button, [role="button"], [role="combobox"], [data-slot="button"], input, textarea, [data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="field-value"], .code-editor, .group\/button, .pixel-join) {
-  --tw-shadow: 0 0 #0000;
 }
 
 /* Buttons are found by .group/button, a class every Button has: a wrapper such as a tooltip
