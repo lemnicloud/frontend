@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { generatePassword, isPasswordField, type OperationField } from "../src/lib/operation-fields";
+import { generatePassword, isPasswordField, valuesWithDefaults, type OperationField } from "../src/lib/operation-fields";
 const field: OperationField = { type: "password_random", label: "Password", password_charset: "abcABC012!@#", min_length: 12, max_length: 72 };
 describe("password generation", () => {
   test("uses exactly the configured characters and defaults to 20 characters", () => {
@@ -30,4 +30,22 @@ describe("password generation", () => {
     expect(() => generatePassword({ ...field, min_length: 30, max_length: 20 })).toThrow();
   });
   test("both password types receive secret handling", () => { expect(isPasswordField(field)).toBe(true); expect(isPasswordField({ ...field, type: "password" })).toBe(true); expect(isPasswordField({ type: "text", label: "Text" })).toBe(false); });
+});
+
+
+describe("operation defaults", () => {
+  test("blank and absent values use defaults while explicit zero, false and null survive", () => {
+    const fields: Record<string, OperationField> = {
+      username: { type: "text", label: "Username", default: "postgres", placeholder: "postgres" },
+      count: { type: "integer", label: "Count", default: 42 },
+      enabled: { type: "boolean", label: "Enabled", default: true },
+      note: { type: "text", label: "Note", default: "fallback" },
+      password: { type: "password_random", label: "Password", default: "never-use-secret-default" },
+    };
+    const submitted = { username: "", count: 0, enabled: false, note: null, password: "" };
+    expect(valuesWithDefaults(fields, submitted)).toEqual({ ...submitted, username: "postgres" });
+    expect(submitted.username).toBe("");
+    expect(valuesWithDefaults(fields, {})).toEqual({ username: "postgres", count: 42, enabled: true, note: "fallback" });
+    expect(valuesWithDefaults(fields, { username: "custom" }).username).toBe("custom");
+  });
 });

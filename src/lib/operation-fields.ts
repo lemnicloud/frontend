@@ -3,6 +3,7 @@ export type OperationField = {
   type: "text" | "textarea" | "password" | "password_random" | "email" | "url" | "integer" | "number" | "boolean" | "select" | "multiselect";
   label: string;
   description?: string;
+  placeholder?: string;
   required?: boolean;
   default?: OperationValue;
   min_length?: number;
@@ -15,6 +16,15 @@ export type OperationField = {
 };
 
 export const isPasswordField = (field: OperationField) => field.type === "password" || field.type === "password_random";
+
+/** Empty non-secret strings with defaults use those defaults when submitted. */
+export function valuesWithDefaults(fields: Record<string, OperationField>, values: Record<string, OperationValue>) {
+  const resolved = { ...values };
+  for (const [key, field] of Object.entries(fields)) {
+    if (!isPasswordField(field) && field.default !== undefined && (resolved[key] === undefined || resolved[key] === "")) resolved[key] = field.default;
+  }
+  return resolved;
+}
 
 /** The charset governs generation only; users can still type another password. */
 export function generatePassword(field: OperationField): string {

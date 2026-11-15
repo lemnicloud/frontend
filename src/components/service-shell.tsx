@@ -7,7 +7,7 @@ import { RotateCcw, Terminal as TerminalIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { pb } from "@/lib/pb";
 
-/** A terminal on one running cell, opened only after an explicit Connect click. */
+/** A terminal on one starting or running cell, opened only after an explicit Connect click. */
 export function ServiceShell({ serviceId }: { serviceId: string }) {
   // A different service always starts disconnected, even if this component is reused.
   return <ShellSession key={serviceId} serviceId={serviceId} />;
@@ -103,7 +103,7 @@ function ShellSession({ serviceId }: { serviceId: string }) {
         <div ref={host} className="h-full overflow-hidden" />
         {(attempt === 0 || closed) && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[var(--shell-bg)]/85 p-6 text-center backdrop-blur-[2px]">
-            <p className="text-sm text-[#e9e4f5]">{closed || "Connect to open a shell on a running cell."}</p>
+            <p className="text-sm text-[#e9e4f5]">{closed || "Connect to open a shell on a starting or running cell."}</p>
             <Button type="button" onClick={() => setAttempt((n) => n + 1)}>
               {attempt === 0 ? <TerminalIcon /> : <RotateCcw />} {attempt === 0 ? "Connect" : "Reconnect"}
             </Button>
