@@ -39,8 +39,9 @@ export function ServiceOperations({ service, postInstall = false }: { service: S
 
 export function prefillOperationValues(operation: Operation, fetched: Record<string, Value>) { return { ...operationDefaults(operation), ...Object.fromEntries(Object.entries(fetched).filter(([key]) => operation.fields[key] && !isPasswordField(operation.fields[key]))) }; }
 
-function OperationForm({ serviceId, operationKey, operation, digest, version, available, reason, onResult, onBusyChange, locked = false }: { serviceId: string; operationKey: string; operation: Operation; digest: string; version: string; available: boolean; reason: string; onResult?: (status: Run["status"]) => void; onBusyChange?: (busy: boolean) => void; locked?: boolean }) {
+function OperationForm({ serviceId, operationKey, operation, digest, version, available, reason, onResult, onBusyChange, locked = false, renderFooter }: { serviceId: string; operationKey: string; operation: Operation; digest: string; version: string; available: boolean; reason: string; onResult?: (status: Run["status"]) => void; onBusyChange?: (busy: boolean) => void; locked?: boolean; renderFooter?: (submitButton: ReactNode) => ReactNode }) {
   const qc = useQueryClient(); const prefix = useId();
+  const formId = `${prefix}-operation`;
   const [values, setValues] = useState<Record<string, Value>>(() => operationDefaults(operation));
   const [fieldNotice, setFieldNotice] = useState<Record<string, string>>({});
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
@@ -69,10 +70,11 @@ function OperationForm({ serviceId, operationKey, operation, digest, version, av
   const randomize = (key: string, field: Field) => { try { change(key, generatePassword(field)); setFieldNotice((old) => ({ ...old, [key]: "Save this password before running the action. It won’t be shown afterward." })); } catch { setFieldNotice((old) => ({ ...old, [key]: "Could not generate a password securely. You can enter one yourself." })); } };
   const copy = async (key: string) => { try { await navigator.clipboard.writeText(String(values[key] ?? "")); setFieldNotice((old) => ({ ...old, [key]: "Password copied. Store it somewhere safe before continuing." })); } catch { setFieldNotice((old) => ({ ...old, [key]: "Copy is unavailable. Use Show to copy the password yourself." })); } };
   const readBlocked = operation.read && (!read.data || read.isError);
-  if (locked && !run.data) return <Card><CardHeader><CardTitle>{operation.title}</CardTitle></CardHeader><CardContent><p className="flex items-center gap-2 text-sm"><Check className="size-4 text-primary" />This action is complete. Continue when you’re ready.</p></CardContent></Card>;
+  if (locked && !run.data) return <><Card><CardHeader><CardTitle>{operation.title}</CardTitle></CardHeader><CardContent><p className="flex items-center gap-2 text-sm"><Check className="size-4 text-primary" />This action is complete. Continue when you’re ready.</p></CardContent></Card>{renderFooter?.(null)}</>;
   const fieldErrors = [...(run.data?.events ?? [])].reverse().find((event) => event.type === "error")?.fields;
-  return <Card className="min-w-0"><CardHeader><CardTitle>{operation.title}</CardTitle>{operation.description && <CardDescription>{operation.description}</CardDescription>}</CardHeader><CardContent>
-    <form onSubmit={submit} className="grid gap-4">
+  const submitButton = <Button className="justify-self-start" form={formId} type="submit" disabled={!available || busy || !!readBlocked || locked}>{busy ? "Running…" : operation.submit_label || "Run operation"}{renderFooter && <ArrowRight className="size-4" />}</Button>;
+  return <><Card className="min-w-0"><CardHeader><CardTitle>{operation.title}</CardTitle>{operation.description && <CardDescription>{operation.description}</CardDescription>}</CardHeader><CardContent>
+    <form id={formId} onSubmit={submit} className="grid gap-4">
       <fieldset disabled={!available || busy || !!readBlocked || locked} className="grid min-w-0 gap-4">
         {ordered(operation.fields, operation.field_order).map((key) => { const field = operation.fields[key]; const value = values[key]; const id = `${prefix}-${key}`; return <div key={key} className="grid min-w-0 gap-1.5"><Label htmlFor={id}>{field.label}{field.required && " *"}</Label>
           {field.type === "boolean" ? <input id={id} type="checkbox" checked={value === true} onChange={(e) => change(key, e.target.checked)} />
@@ -89,9 +91,9 @@ function OperationForm({ serviceId, operationKey, operation, digest, version, av
       {invoke.isError && <p role="alert" className="text-sm text-destructive">{message(invoke.error)}</p>}
       {run.isError && <p role="alert" className="text-sm text-destructive">Execution status could not be loaded. Do not resubmit until its outcome is known.</p>}
       {run.data && <div aria-live="polite" className="grid gap-1 border p-3 text-sm"><p className="font-medium capitalize">{run.data.status}</p>{(run.data.events ?? []).map((event, i) => <p key={i}>{event.message}</p>)}{run.data.status === "unknown" && <p>Check the application before retrying; it may have completed.</p>}</div>}
-      <Button className="justify-self-start" type="submit" disabled={!available || busy || !!readBlocked || locked}>{busy ? "Running…" : operation.submit_label || "Run operation"}</Button>
+      {!renderFooter && submitButton}
     </form>
-  </CardContent></Card>;
+  </CardContent></Card>{renderFooter?.(submitButton)}</>;
 }
 
 
@@ -159,11 +161,10 @@ export function PostInstallPage({ service, onFinish }: { service: Service; onFin
     {step === 1 && data && currentKey && <div className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span className="font-mono">Step {currentStep + 1} of {steps.length}</span><span>You can skip this and return from Actions.</span></div>
       {inspection.isError && <p role="alert" className="border p-3 text-sm">Application state could not be checked. <Button size="sm" variant="outline" onClick={() => void inspection.refetch()}>Retry</Button></p>}
-      <OperationForm key={`${currentKey}:${data.runtime_version}:${data.descriptor_hash}`} serviceId={service.id} operationKey={currentKey} operation={data.descriptor.operations[currentKey]} digest={data.descriptor_hash} version={data.runtime_version} available={inspection.data?.operations[currentKey]?.available === true && inspection.data.status === "ready"} reason={inspection.data?.operations[currentKey]?.reason ?? "This action is not available yet."} onResult={result} onBusyChange={setBusy} locked={outcomes[currentKey] === "succeeded"} />
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+      <OperationForm key={`${currentKey}:${data.runtime_version}:${data.descriptor_hash}`} serviceId={service.id} operationKey={currentKey} operation={data.descriptor.operations[currentKey]} digest={data.descriptor_hash} version={data.runtime_version} available={inspection.data?.operations[currentKey]?.available === true && inspection.data.status === "ready"} reason={inspection.data?.operations[currentKey]?.reason ?? "This action is not available yet."} onResult={result} onBusyChange={setBusy} locked={outcomes[currentKey] === "succeeded"} renderFooter={(submitButton) => <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
         <Button variant="ghost" disabled={busy || index === 0} onClick={() => setIndex(index - 1)}><ArrowLeft className="size-4" />Back</Button>
-        <div className="flex items-center gap-2"><Button variant="outline" disabled={busy} onClick={() => next(true)}>Skip for now</Button><Button disabled={busy || outcomes[currentKey] !== "succeeded"} onClick={() => next(false)}>{index + 1 < keys.length ? "Next action" : "Finish setup"}<ArrowRight className="size-4" /></Button></div>
-      </div>
+        <div className="flex flex-wrap items-center gap-2"><Button variant="outline" disabled={busy} onClick={() => next(true)}>Skip for now</Button>{outcomes[currentKey] === "succeeded" ? <Button disabled={busy} onClick={() => next(false)}>{index + 1 < keys.length ? "Next action" : "Finish setup"}<ArrowRight className="size-4" /></Button> : submitButton}</div>
+      </div>} />
     </div>}
     {step === 2 && <Card><CardContent className="flex flex-col items-center gap-5 py-12 text-center"><div className="grid size-12 place-items-center border border-primary/20 bg-primary/5 text-primary"><Rocket className="size-5" /></div><div><h2 className="text-lg font-medium">Meet {service.name}</h2><p className="mt-1 max-w-md text-sm text-muted-foreground">Your service has a place of its own. Head over to see its status, logs, and actions.</p></div>{keys.length > 0 && <ul className="grid w-full max-w-sm gap-2 text-left text-sm">{keys.map((key) => <li key={key} className="flex items-start gap-2 border-t pt-2">{outcomes[key] === "succeeded" ? <Check className="mt-0.5 size-4 shrink-0 text-primary" /> : <ArrowRight className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}<span className="flex-1">{data?.descriptor.operations[key].title}</span><span className="text-xs text-muted-foreground">{outcomes[key] === "succeeded" ? "Done" : "For later"}</span></li>)}</ul>}<Button size="lg" onClick={onFinish}>Go to service<ArrowRight className="size-4" /></Button></CardContent></Card>}
     <p className="text-center text-xs leading-relaxed text-muted-foreground">You can revisit these actions any time from your service.</p>

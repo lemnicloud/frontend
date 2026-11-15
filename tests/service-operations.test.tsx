@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 if (typeof window === "undefined") Object.assign(globalThis, { window: { location: { origin: "http://localhost" } } });
 const { ServiceOperations, PostInstallPage, PostInstallProgress, operationDefaults, prefillOperationValues } = await import("../src/components/service-operations");
 const fields = { enabled: { type: "boolean" as const, label: "Enabled", required: true }, interval: { type: "integer" as const, label: "Interval", default: 120 }, password: { type: "password_random" as const, label: "Password", password_charset: "abcABC123!@" }, title: { type: "text" as const, label: "Title", default: "Default title" } };
-const setup = { title: "Create administrator", fields, post_install: true };
+const setup = { title: "Create administrator", submit_label: "Create administrator", fields, post_install: true };
 const manage = { title: "Change site settings", fields };
 function render(postInstall: boolean, page = false, ready = true, extraSetup = false, hasDescriptor = true) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
@@ -26,6 +26,14 @@ describe("runtime operation forms", () => {
     expect(html).toContain("Step 2 of 3"); expect(html).toContain("Skip for now");
     expect(html).not.toContain("Change site settings"); expect(html).not.toContain('role="dialog"');
     expect(html).toContain("Generate password"); expect(html).toContain('type="password"');
+    const form = html.match(/<form\b[^>]*id="([^"]+)"[^>]*>([\s\S]*?)<\/form>/)!;
+    const submits = html.match(/<button\b[^>]*type="submit"[^>]*>[\s\S]*?<\/button>/g)!;
+    expect(submits).toHaveLength(1);
+    expect(form[2]).not.toContain('type="submit"');
+    expect(submits[0]).toContain(`form="${form[1]}"`);
+    expect(submits[0]).toContain("Create administrator");
+    expect(html.indexOf(submits[0])).toBeGreaterThan(html.indexOf("Skip for now"));
+    expect(html).not.toContain("Next action"); expect(html).not.toContain("Finish setup");
   });
   test("deployment stays in a waiting stage until inspection is ready", () => {
     const html = render(true, true, false);
