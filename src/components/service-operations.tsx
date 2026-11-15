@@ -95,18 +95,19 @@ function OperationForm({ serviceId, operationKey, operation, digest, version, av
 }
 
 
-export function PostInstallProgress({ step, steps, skippedSteps = [], completedSteps }: { step: number; steps: string[]; skippedSteps?: number[]; completedSteps?: number[] }) {
+export function PostInstallProgress({ step, steps, skippedSteps = [], completedSteps, loading = false }: { step: number; steps: string[]; skippedSteps?: number[]; completedSteps?: number[]; loading?: boolean }) {
   return <div className="w-full overflow-x-auto pb-2"><ol aria-label="Service setup progress" className="flex min-w-full">
     {steps.map((label, index) => {
-      const state = index === step ? "current" : skippedSteps.includes(index) ? "skipped" : (completedSteps ? completedSteps.includes(index) : index < step) ? "complete" : "upcoming";
+      const placeholder = loading && index === steps.length - 1;
+      const state = placeholder ? "loading" : index === step ? "current" : skippedSteps.includes(index) ? "skipped" : (completedSteps ? completedSteps.includes(index) : index < step) ? "complete" : "upcoming";
       return <li key={`${index}:${label}`} aria-current={state === "current" ? "step" : undefined} data-state={state} className={cn("flex flex-1 flex-col items-center gap-2 text-center", steps.length <= 3 ? "min-w-0" : "min-w-32")}>
         <div className="relative flex w-full justify-center">
           {index > 0 && <span aria-hidden className={cn("absolute right-1/2 top-4 h-px w-1/2", index <= step ? "bg-primary" : "bg-border")} />}
           {index < steps.length - 1 && <span aria-hidden className={cn("absolute left-1/2 top-4 h-px w-1/2", index < step ? "bg-primary" : "bg-border")} />}
-          <span className={cn("relative z-10 grid size-8 place-items-center rounded-full border font-mono text-xs transition-colors", state === "complete" ? "border-primary bg-primary text-primary-foreground" : state === "current" ? "border-primary bg-background text-primary ring-4 ring-primary/10" : "border-border bg-background text-muted-foreground")}>{state === "complete" ? <Check aria-hidden className="size-4" /> : state === "skipped" ? <span aria-hidden>–</span> : index + 1}</span>
+          <span className={cn("relative z-10 grid size-8 place-items-center rounded-full border font-mono text-xs transition-colors", state === "complete" ? "border-primary bg-primary text-primary-foreground" : state === "current" ? "border-primary bg-background text-primary ring-4 ring-primary/10" : "border-border bg-background text-muted-foreground")}>{placeholder ? <Loader2 aria-hidden className="size-3.5 animate-spin" /> : state === "complete" ? <Check aria-hidden className="size-4" /> : state === "skipped" ? <span aria-hidden>–</span> : index + 1}</span>
         </div>
-        <span className={cn("max-w-40 px-2 text-xs sm:text-sm", state === "current" ? "font-medium text-foreground" : "text-muted-foreground")}>{label}</span>
-        <span className="sr-only">Step {index + 1}{state === "complete" ? ", complete" : state === "skipped" ? ", skipped" : ""}</span>
+        <span className={cn("max-w-40 px-2 text-xs sm:text-sm", state === "current" ? "font-medium text-foreground" : "text-muted-foreground")}>{placeholder ? "Loading setup steps…" : label}</span>
+        <span className="sr-only">{placeholder ? "Your setup steps will appear once the service is running." : `Step ${index + 1}${state === "complete" ? ", complete" : state === "skipped" ? ", skipped" : ""}`}</span>
       </li>;
     })}
   </ol></div>;
@@ -148,7 +149,7 @@ export function PostInstallPage({ service, onFinish }: { service: Service; onFin
       {step !== 2 && <Button variant="ghost" size="sm" disabled={busy} onClick={onFinish}><ArrowLeft className="size-3.5" />I’ll do this later</Button>}
     </div>
     <PageHeader title={step === 0 ? "A new home for your application" : step === 1 ? "A few finishing touches" : "You’re ready to go"} description={step === 0 ? "We’re getting your service ready. Your setup actions will appear here as soon as it starts." : step === 1 ? "Set things up now, or come back to these actions whenever you need them." : skipped ? "Your service is ready. The actions you skipped are waiting in Actions." : "Setup is complete. You can run these actions again from the Actions tab."} />
-    <PostInstallProgress step={currentStep} steps={steps} completedSteps={completedSteps} skippedSteps={skippedSteps} />
+    <PostInstallProgress step={currentStep} steps={steps} completedSteps={completedSteps} skippedSteps={skippedSteps} loading={!data} />
     {step === 0 && <Card><CardContent className="flex flex-col items-center gap-4 py-12 text-center"><div className="grid size-12 place-items-center border bg-muted/30"><Loader2 className="size-5 animate-spin text-primary" /></div><div><h2 className="text-base font-medium">Getting {service.name} ready</h2><p className="mt-1 text-sm text-muted-foreground">Waiting for the first running service and its available actions.</p></div>{(descriptor.isError || inspection.isError) && <p role="status" className="max-w-md text-sm text-muted-foreground">{message(descriptor.error ?? inspection.error)}</p>}<Button variant="outline" size="sm" onClick={() => { void descriptor.refetch(); if (data) void inspection.refetch(); }}>Check again</Button></CardContent></Card>}
     {step === 1 && data && currentKey && <div className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span className="font-mono">Step {currentStep + 1} of {steps.length}</span><span>You can skip this and return from Actions.</span></div>

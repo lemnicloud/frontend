@@ -8,10 +8,10 @@ const { ServiceOperations, PostInstallPage, PostInstallProgress, operationDefaul
 const fields = { enabled: { type: "boolean" as const, label: "Enabled", required: true }, interval: { type: "integer" as const, label: "Interval", default: 120 }, password: { type: "password_random" as const, label: "Password", password_charset: "abcABC123!@" }, title: { type: "text" as const, label: "Title", default: "Default title" } };
 const setup = { title: "Create administrator", fields, post_install: true };
 const manage = { title: "Change site settings", fields };
-function render(postInstall: boolean, page = false, ready = true, extraSetup = false) {
+function render(postInstall: boolean, page = false, ready = true, extraSetup = false, hasDescriptor = true) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  client.setQueryData(["service-operations", "svc"], { descriptor: { protocol: 1, operations: { setup, ...(extraSetup ? { mail: { ...setup, title: "Configure email" } } : {}), settings: manage } }, descriptor_hash: "digest", runtime_version: "v2" });
-  if (ready) client.setQueryData(["service-operation-inspection", "svc", "v2", "digest"], { status: "ready", operations: { setup: { available: true }, settings: { available: true } } });
+  if (hasDescriptor) client.setQueryData(["service-operations", "svc"], { descriptor: { protocol: 1, operations: { setup, ...(extraSetup ? { mail: { ...setup, title: "Configure email" } } : {}), settings: manage } }, descriptor_hash: "digest", runtime_version: "v2" });
+  if (ready && hasDescriptor) client.setQueryData(["service-operation-inspection", "svc", "v2", "digest"], { status: "ready", operations: { setup: { available: true }, settings: { available: true } } });
   return renderToStaticMarkup(createElement(QueryClientProvider, { client }, page ? createElement(PostInstallPage, { service: { id: "svc", name: "pocketbase" } as any, onFinish: () => {} }) : createElement(ServiceOperations, { service: { id: "svc" } as any, postInstall })));
 }
 describe("runtime operation forms", () => {
@@ -31,6 +31,14 @@ describe("runtime operation forms", () => {
     const html = render(true, true, false);
     expect(html).toContain("Getting pocketbase ready");
     expect(html).not.toContain("Generate password");
+  });
+  test("unknown operations show an unnumbered loading placeholder instead of Ready", () => {
+    const html = render(true, true, false, false, false);
+    expect(html).toContain("Loading setup steps…");
+    expect(html).toContain('data-state="loading"');
+    expect(html).not.toContain(">Ready<");
+    expect(html).not.toContain("Step 2");
+    expect(html).not.toContain(">2</span>");
   });
   test("progress marks completed, current and upcoming stages", () => {
     const html = renderToStaticMarkup(createElement(PostInstallProgress, { step: 1, steps: ["Deploy", "Create administrator", "Ready"] }));
