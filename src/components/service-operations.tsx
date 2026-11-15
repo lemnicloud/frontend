@@ -132,7 +132,12 @@ export function PostInstallPage({ service, onFinish }: { service: Service; onFin
     identity.current = nextIdentity;
   }, [data]);
   useEffect(() => { if (step === 0 && ready) setStep(keys.length ? 1 : 2); }, [step, ready, keys.length]);
-  const result = useCallback((status: Run["status"]) => { if (status === "succeeded" && currentKey) setOutcomes((old) => ({ ...old, [currentKey]: "succeeded" })); }, [currentKey]);
+  const result = useCallback((status: Run["status"]) => {
+    if (status !== "succeeded" || !currentKey) return;
+    setOutcomes((old) => ({ ...old, [currentKey]: "succeeded" }));
+    setBusy(false);
+    if (index + 1 < keys.length) setIndex(index + 1); else setStep(2);
+  }, [currentKey, index, keys.length]);
   const next = (skip: boolean) => {
     if (busy) return;
     if (skip && currentKey && outcomes[currentKey] !== "succeeded") setOutcomes((old) => ({ ...old, [currentKey]: "skipped" }));
