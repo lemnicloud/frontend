@@ -430,7 +430,7 @@ export function NewServicePage() {
                       <Switch id="stay-current" className={info.data?.stay_current_required ? "pointer-events-none" : undefined} checked={!!info.data?.stay_current_required || stayCurrent} disabled={info.isPending || !!info.data?.stay_current_required} onCheckedChange={setStayCurrent} />
                     </span>
                   </TooltipTrigger>
-                  {info.data?.stay_current_required && <TooltipContent>Required by your platform administrator.</TooltipContent>}
+                  {info.data?.stay_current_required && <TooltipContent>Required during testing phase.</TooltipContent>}
                 </Tooltip>
               </div>
             </Section>

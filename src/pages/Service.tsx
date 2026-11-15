@@ -324,7 +324,7 @@ function StayCurrentSettings({ service }: { service: Service }) {
               <Switch id="stay-current" className={forced ? "pointer-events-none" : undefined} aria-labelledby="stay-current-title" aria-describedby="stay-current-description" checked={forced || (save.isPending ? save.variables : service.stay_current)} disabled={info.isPending || forced || save.isPending} onCheckedChange={(checked) => save.mutate(checked)} />
             </span>
           </TooltipTrigger>
-          {forced && <TooltipContent>Required by your platform administrator.</TooltipContent>}
+          {forced && <TooltipContent>Required during testing phase.</TooltipContent>}
         </Tooltip>
       </div>
   );
