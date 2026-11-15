@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 type Value = OperationValue;
 type Field = OperationField;
-export type Operation = { table_only?: boolean; destructive?: boolean; title: string; description?: string; post_install?: boolean; read?: boolean; fields: Record<string, Field>; field_order?: string[]; submit_label?: string };
+export type Operation = { hidden?: boolean; destructive?: boolean; title: string; description?: string; post_install?: boolean; read?: boolean; fields: Record<string, Field>; field_order?: string[]; submit_label?: string };
 export type Descriptor = { descriptor: { tables?: Record<string, OperationTable>; table_order?: string[]; protocol: number; operations: Record<string, Operation>; operation_order?: string[] }; descriptor_hash: string; runtime_version: string };
 type Event = { type: "progress" | "result" | "error"; success?: boolean; message?: string; fields?: Record<string, string> };
 type Run = { id: string; operation: string; status: "queued" | "running" | "succeeded" | "failed" | "unknown"; events?: Event[]; created: string };
@@ -31,7 +31,7 @@ export function ServiceOperations({ service, postInstall = false }: { service: S
   const inspection = useQuery({ queryKey: ["service-operation-inspection", service.id, descriptor.data?.runtime_version, descriptor.data?.descriptor_hash], enabled: !!descriptor.data, queryFn: () => pb.send<Inspection>(`/api/services/${service.id}/operations/inspect`, { method: "POST", body: {} }), retry: false, refetchInterval: 5000 });
   if (!descriptor.data) return <div className="grid gap-3 border p-4" role="status"><p className="text-sm">{descriptor.isError ? message(descriptor.error) : "Loading actions…"}</p><Button variant="outline" size="sm" onClick={() => void descriptor.refetch()}>Retry</Button></div>;
   const data = descriptor.data;
-  const keys = ordered(data.descriptor.operations, data.descriptor.operation_order).filter((key) => !data.descriptor.operations[key].table_only && (!postInstall || data.descriptor.operations[key].post_install));
+  const keys = ordered(data.descriptor.operations, data.descriptor.operation_order).filter((key) => !data.descriptor.operations[key].hidden && (!postInstall || data.descriptor.operations[key].post_install));
   return <OperationBusyProvider><div className="grid min-w-0 gap-4">
     {!keys.length && !Object.keys(data.descriptor.tables ?? {}).length && <p className="text-sm text-muted-foreground">{postInstall ? "This runtime has no post-install operations. All available operations are in Actions." : "This runtime has no actions."}</p>}
     {inspection.isError && <div role="alert" className="border p-4 text-sm">Application state could not be read. <Button size="sm" variant="outline" onClick={() => void inspection.refetch()}>Retry</Button></div>}
@@ -132,7 +132,7 @@ export function PostInstallPage({ service, onFinish }: { service: Service; onFin
   const descriptor = useQuery({ queryKey: ["service-operations", service.id], queryFn: () => pb.send<Descriptor>(`/api/services/${service.id}/operations`, {}), retry: false, refetchInterval: 5000, refetchOnWindowFocus: false });
   const inspection = useQuery({ queryKey: ["service-operation-inspection", service.id, descriptor.data?.runtime_version, descriptor.data?.descriptor_hash], enabled: !!descriptor.data, queryFn: () => pb.send<Inspection>(`/api/services/${service.id}/operations/inspect`, { method: "POST", body: {} }), retry: false, refetchInterval: 3000 });
   const data = descriptor.data;
-  const keys = data ? ordered(data.descriptor.operations, data.descriptor.operation_order).filter((key) => data.descriptor.operations[key].post_install && !data.descriptor.operations[key].table_only) : [];
+  const keys = data ? ordered(data.descriptor.operations, data.descriptor.operation_order).filter((key) => data.descriptor.operations[key].post_install && !data.descriptor.operations[key].hidden) : [];
   const ready = !!data && inspection.data?.status === "ready";
   const [step, setStep] = useState(() => ready ? keys.length ? 1 : 2 : 0);
   const [index, setIndex] = useState(0);

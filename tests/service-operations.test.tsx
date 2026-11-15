@@ -80,7 +80,7 @@ describe("runtime operation forms", () => {
 });
 
 describe("read-only operation tables", () => {
-  const userOperation = { title: "Change user password", table_only: true, fields: { username: { type: "text" as const, label: "Username", required: true, default: "untrusted-default" }, password: { type: "password_random" as const, label: "New password", required: true, password_charset: "abcABC123!" } } };
+  const userOperation = { title: "Change user password", hidden: true, fields: { username: { type: "text" as const, label: "Username", required: true, default: "untrusted-default" }, password: { type: "password_random" as const, label: "New password", required: true, password_charset: "abcABC123!" } } };
   const table = { title: "Database users", row_key: "id", columns: { username: { label: "Username", type: "text" } }, actions: { "user.create": { label: "Create user" } }, row_actions: { "password.change": { label: "Change password", bind: { username: "username" } } } };
   test("only standalone operations are forms; table actions stay in the table", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
