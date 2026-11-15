@@ -19,7 +19,7 @@ describe("runtime operation forms", () => {
   test("post-install filters without changing Actions", () => { const html = render(true); expect(html).toContain("Create administrator"); expect(html).not.toContain("Change site settings"); expect(render(false)).toContain("Change site settings"); });
   test("full-page setup uses connected steps and only flagged forms", () => {
     const html = render(true, true);
-    expect(html).toContain("A few finishing touches");
+    expect(html).toContain("Configuring application");
     expect(html).toContain('aria-label="Service setup progress"');
     expect(html).toContain('aria-current="step"');
     expect(html).toContain("Deploy"); expect(html).not.toContain(">Set up<"); expect(html).toContain("Ready");
@@ -39,6 +39,7 @@ describe("runtime operation forms", () => {
   test("deployment stays in a waiting stage until inspection is ready", () => {
     const html = render(true, true, false);
     expect(html).toContain("Getting pocketbase ready");
+    expect(html).toContain("Configuring application");
     expect(html).not.toContain("Generate password");
   });
   test("unknown operations show an unnumbered loading placeholder instead of Ready", () => {
