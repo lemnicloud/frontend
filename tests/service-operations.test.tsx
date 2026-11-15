@@ -8,9 +8,9 @@ const { ServiceOperations, PostInstallPage, PostInstallProgress, operationDefaul
 const fields = { enabled: { type: "boolean" as const, label: "Enabled", required: true }, interval: { type: "integer" as const, label: "Interval", default: 120 }, password: { type: "password_random" as const, label: "Password", password_charset: "abcABC123!@" }, title: { type: "text" as const, label: "Title", default: "Default title" } };
 const setup = { title: "Create administrator", fields, post_install: true };
 const manage = { title: "Change site settings", fields };
-function render(postInstall: boolean, page = false, ready = true) {
+function render(postInstall: boolean, page = false, ready = true, extraSetup = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  client.setQueryData(["service-operations", "svc"], { descriptor: { protocol: 1, operations: { setup, settings: manage } }, descriptor_hash: "digest", runtime_version: "v2" });
+  client.setQueryData(["service-operations", "svc"], { descriptor: { protocol: 1, operations: { setup, ...(extraSetup ? { mail: { ...setup, title: "Configure email" } } : {}), settings: manage } }, descriptor_hash: "digest", runtime_version: "v2" });
   if (ready) client.setQueryData(["service-operation-inspection", "svc", "v2", "digest"], { status: "ready", operations: { setup: { available: true }, settings: { available: true } } });
   return renderToStaticMarkup(createElement(QueryClientProvider, { client }, page ? createElement(PostInstallPage, { service: { id: "svc", name: "pocketbase" } as any, onFinish: () => {} }) : createElement(ServiceOperations, { service: { id: "svc" } as any, postInstall })));
 }
@@ -22,21 +22,39 @@ describe("runtime operation forms", () => {
     expect(html).toContain("A few finishing touches");
     expect(html).toContain('aria-label="Service setup progress"');
     expect(html).toContain('aria-current="step"');
-    expect(html).toContain("Deploy"); expect(html).toContain("Set up"); expect(html).toContain("Ready");
-    expect(html).toContain("Action 1 of 1"); expect(html).toContain("Skip for now");
+    expect(html).toContain("Deploy"); expect(html).not.toContain(">Set up<"); expect(html).toContain("Ready");
+    expect(html).toContain("Step 2 of 3"); expect(html).toContain("Skip for now");
     expect(html).not.toContain("Change site settings"); expect(html).not.toContain('role="dialog"');
     expect(html).toContain("Generate password"); expect(html).toContain('type="password"');
   });
   test("deployment stays in a waiting stage until inspection is ready", () => {
     const html = render(true, true, false);
     expect(html).toContain("Getting pocketbase ready");
-    expect(html).not.toContain("Create administrator");
+    expect(html).not.toContain("Generate password");
   });
   test("progress marks completed, current and upcoming stages", () => {
-    const html = renderToStaticMarkup(createElement(PostInstallProgress, { step: 1 }));
+    const html = renderToStaticMarkup(createElement(PostInstallProgress, { step: 1, steps: ["Deploy", "Create administrator", "Ready"] }));
     expect(html.match(/data-state="complete"/g)?.length).toBe(1);
     expect(html.match(/data-state="current"/g)?.length).toBe(1);
     expect(html.match(/data-state="upcoming"/g)?.length).toBe(1);
+  });
+  test("each flagged operation gets its own numbered timeline step", () => {
+    const html = render(true, true, true, true);
+    expect(html).toContain("Step 2 of 4");
+    expect(html).toContain("Configure email");
+    expect(html).toContain("Create administrator");
+    expect(html).not.toContain("Change site settings");
+    expect(html.match(/data-state=/g)?.length).toBe(4);
+    // Only the active operation has a form; later actions are timeline steps.
+    expect(html.match(/<form/g)?.length).toBe(1);
+  });
+  test("advancing selects the next operation and preserves skipped status", () => {
+    const html = renderToStaticMarkup(createElement(PostInstallProgress, { step: 2, steps: ["Deploy", "Create administrator", "Configure email", "Ready"], completedSteps: [0], skippedSteps: [1] }));
+    expect(html.match(/data-state="complete"/g)?.length).toBe(1);
+    expect(html.match(/data-state="skipped"/g)?.length).toBe(1);
+    expect(html).toContain('data-state="current"');
+    expect(html).toContain("Step 3");
+    expect(html).toContain("Configure email");
   });
   test("prefill never hydrates password fields", () => { expect(prefillOperationValues(setup, { password: "never-prefill-a-secret" })).toEqual(operationDefaults(setup)); });
   test("false defaults and passwords are handled explicitly", () => { expect(operationDefaults(setup)).toEqual({ enabled: false, interval: 120, title: "Default title" }); });
