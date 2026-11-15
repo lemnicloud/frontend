@@ -7,6 +7,11 @@ describe("password generation", () => {
     expect(result.length).toBe(20);
     expect([...result].every((character) => field.password_charset!.includes(character))).toBe(true);
   });
+  test("random_length chooses the exact generated length", () => {
+    expect(generatePassword({ ...field, random_length: 32 }).length).toBe(32);
+    expect(generatePassword({ ...field, random_length: 12 }).length).toBe(12);
+    for (const random_length of [0, -1, 8, 73, 1.5, 1025]) expect(() => generatePassword({ ...field, random_length })).toThrow();
+  });
   test("respects smaller maximum and larger minimum lengths", () => {
     expect(generatePassword({ ...field, min_length: 8, max_length: 10 }).length).toBe(10);
     expect(generatePassword({ ...field, min_length: 32 }).length).toBe(32);
