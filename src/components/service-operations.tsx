@@ -96,7 +96,7 @@ function OperationForm({ serviceId, operationKey, operation, digest, version, av
 
 
 export function PostInstallProgress({ step, steps, skippedSteps = [], completedSteps, loading = false }: { step: number; steps: string[]; skippedSteps?: number[]; completedSteps?: number[]; loading?: boolean }) {
-  return <div className="w-full overflow-x-auto pb-2"><ol aria-label="Service setup progress" className="flex min-w-full">
+  return <div className="w-full overflow-x-auto py-2"><ol aria-label="Service setup progress" className="flex min-w-full">
     {steps.map((label, index) => {
       const placeholder = loading && index === steps.length - 1;
       const state = placeholder ? "loading" : index === step ? "current" : skippedSteps.includes(index) ? "skipped" : (completedSteps ? completedSteps.includes(index) : index < step) ? "complete" : "upcoming";
