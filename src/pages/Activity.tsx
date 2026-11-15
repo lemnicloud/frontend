@@ -17,6 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import type { ActivityEvent, ActivityPageResult } from "@/lib/pb";
 
 const actionLabels: Record<string, string> = {
+  "service.operation_requested": "Requested application operation",
   "deployment.requested": "Requested deployment", "environment.updated": "Updated environment variables",
   "service.branch_created": "Created branch service", "service.runtime_upgrade_requested": "Requested automatic runtime upgrade",
   "service.created": "Created service", "service.updated": "Updated service", "service.deleted": "Deleted service",

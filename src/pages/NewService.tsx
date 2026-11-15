@@ -5,6 +5,7 @@ import { DocsLink } from "@/components/docs-link";
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { postInstallKey } from "@/components/service-operations";
 import { ArrowLeft, ArrowRight, Box, Check, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Package, Rocket, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { pb, currentUser, serviceHost, type AdditionalPort, type Model, type Service, type Volume } from "@/lib/pb";
@@ -348,6 +349,7 @@ export function NewServicePage() {
       qc.invalidateQueries({ queryKey: ["services"] });
       qc.invalidateQueries({ queryKey: ["volumes"] });
       toast.success(`Deploying ${svc.name}`);
+      if (selectedRuntime?.rpc) { try { sessionStorage.setItem(postInstallKey(svc.id), "pending"); } catch { /* Optional setup reminder. */ } }
       navigate({ to: "/ns/$ns/services/$service", params: { ns, service: svc.name } });
     },
     onError: (e: any) => {
