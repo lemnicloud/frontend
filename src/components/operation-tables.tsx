@@ -17,7 +17,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, RefreshCw, Table2 } from "lucide-react";
+import { MoreHorizontal, RefreshCw } from "lucide-react";
 import {
   OperationForm,
   type Descriptor,
@@ -304,30 +304,21 @@ function OperationTableCard({
                           </DropdownMenuTrigger>
                           <DropdownMenuContent
                             align="end"
-                            className="w-72 max-w-[calc(100vw-2rem)]"
+                            className="w-max min-w-0 max-w-[calc(100vw-2rem)]"
                           >
                             {Object.entries(table.row_actions ?? {}).map(
                               ([key, ref]) => (
                                 <DropdownMenuItem
                                   key={key}
-                                  className="flex-col items-start gap-1 py-2.5"
+                                  className="whitespace-nowrap font-normal"
                                   disabled={
                                     row.actions?.[key]?.available !== true ||
                                     inspection?.operations[key]?.available !==
                                       true
                                   }
-                                  title={row.actions?.[key]?.reason}
                                   onSelect={() => open(key, row)}
                                 >
-                                  <span className="font-medium">
-                                    {ref.label}
-                                  </span>
-                                  {row.actions?.[key]?.available !== true &&
-                                    row.actions?.[key]?.reason && (
-                                      <span className="whitespace-normal text-xs leading-relaxed text-muted-foreground">
-                                        {row.actions[key].reason}
-                                      </span>
-                                    )}
+                                  {ref.label}
                                 </DropdownMenuItem>
                               ),
                             )}
@@ -381,15 +372,9 @@ function OperationTableCard({
             }}
           >
             <DialogHeader>
-              <div className="flex items-center gap-3 pr-6">
-                <div className="flex size-10 shrink-0 items-center justify-center border bg-muted/30">
-                  <Table2 className="size-4 text-muted-foreground" />
-                </div>
-                <div className="grid gap-1.5">
-                  <p className="text-xs text-muted-foreground">{table.title}</p>
-                  <DialogTitle>{selected?.title}</DialogTitle>
-                </div>
-              </div>
+              <DialogTitle className="pr-6 font-normal">
+                {selected?.title}
+              </DialogTitle>
               <DialogDescription>
                 {selected?.description ||
                   (selected?.destructive
