@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useOperationBusy } from "@/components/operation-busy";
 import { pb } from "@/lib/pb";
@@ -101,6 +101,9 @@ function OperationTableCard({
   inspection?: Inspection;
 }) {
   const globalBusy = useOperationBusy().busy;
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const tableRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const qc = useQueryClient();
   const [cursors, setCursors] = useState<string[]>([""]);
   const cursor = cursors.at(-1)!;
@@ -154,7 +157,16 @@ function OperationTableCard({
       });
   }, [page.isError, page.error, qc, serviceId]);
   const columns = table.column_order ?? Object.keys(table.columns).sort();
-  const open = (action: string, row?: TableRow) => {
+  const close = () => {
+    // Release secure-input focus before React removes the password field.
+    const dialog = dialogRef.current;
+    const focused = dialog?.ownerDocument.activeElement;
+    if (focused instanceof HTMLElement && dialog?.contains(focused))
+      focused.blur();
+    setSelection(undefined);
+  };
+  const open = (action: string, row?: TableRow, opener?: HTMLElement) => {
+    if (opener) openerRef.current = opener;
     setSelection({ action, row });
     setNotice("");
   };
@@ -165,7 +177,7 @@ function OperationTableCard({
     if (status !== "succeeded") return;
     setNotice("Changes saved.");
     setBusy(false);
-    setSelection(undefined);
+    close();
     refresh();
   };
   const selected = selection
@@ -181,7 +193,7 @@ function OperationTableCard({
       }
     : undefined;
   return (
-    <Card className="min-w-0">
+    <Card ref={tableRef} tabIndex={-1} className="min-w-0 outline-none">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
         <CardTitle>{table.title}</CardTitle>
         <div className="flex flex-wrap gap-2">
@@ -204,7 +216,7 @@ function OperationTableCard({
                 globalBusy ||
                 inspection?.operations[key]?.available !== true
               }
-              onClick={() => open(key)}
+              onClick={(event) => open(key, undefined, event.currentTarget)}
             >
               {ref.label}
             </Button>
@@ -297,6 +309,12 @@ function OperationTableCard({
                               variant="ghost"
                               size="icon-sm"
                               disabled={busy || globalBusy}
+                              onPointerDown={(event) => {
+                                openerRef.current = event.currentTarget;
+                              }}
+                              onKeyDown={(event) => {
+                                openerRef.current = event.currentTarget;
+                              }}
                               aria-label={`Actions for ${String(row.values[columns[0]] ?? row.id)}`}
                             >
                               <MoreHorizontal />
@@ -358,10 +376,20 @@ function OperationTableCard({
         <Dialog
           open={!!selection}
           onOpenChange={(open) => {
-            if (!open && !busy) setSelection(undefined);
+            if (!open && !busy) close();
           }}
         >
           <DialogContent
+            ref={dialogRef}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              const opener = openerRef.current;
+              const target =
+                opener?.isConnected && !opener.matches(":disabled")
+                  ? opener
+                  : tableRef.current;
+              target?.focus({ preventScroll: true });
+            }}
             className="sm:max-w-2xl max-h-[90dvh] gap-6 overflow-y-auto p-6"
             showCloseButton={!busy}
             onInteractOutside={(e) => {
@@ -386,7 +414,7 @@ function OperationTableCard({
               <OperationForm
                 key={`${selection.action}:${selection.row?.id ?? "header"}:${selection.row?.revision ?? ""}`}
                 presentation="dialog"
-                onCancel={() => setSelection(undefined)}
+                onCancel={close}
                 serviceId={serviceId}
                 operationKey={selection.action}
                 operation={selected}
