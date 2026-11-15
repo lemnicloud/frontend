@@ -17,7 +17,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, RefreshCw } from "lucide-react";
+import { MoreHorizontal, RefreshCw, Table2 } from "lucide-react";
 import {
   OperationForm,
   type Descriptor,
@@ -302,11 +302,15 @@ function OperationTableCard({
                               <MoreHorizontal />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
+                          <DropdownMenuContent
+                            align="end"
+                            className="w-72 max-w-[calc(100vw-2rem)]"
+                          >
                             {Object.entries(table.row_actions ?? {}).map(
                               ([key, ref]) => (
                                 <DropdownMenuItem
                                   key={key}
+                                  className="flex-col items-start gap-1 py-2.5"
                                   disabled={
                                     row.actions?.[key]?.available !== true ||
                                     inspection?.operations[key]?.available !==
@@ -315,12 +319,13 @@ function OperationTableCard({
                                   title={row.actions?.[key]?.reason}
                                   onSelect={() => open(key, row)}
                                 >
-                                  {ref.label}
+                                  <span className="font-medium">
+                                    {ref.label}
+                                  </span>
                                   {row.actions?.[key]?.available !== true &&
                                     row.actions?.[key]?.reason && (
-                                      <span className="text-xs text-muted-foreground">
-                                        {" "}
-                                        — {row.actions[key].reason}
+                                      <span className="whitespace-normal text-xs leading-relaxed text-muted-foreground">
+                                        {row.actions[key].reason}
                                       </span>
                                     )}
                                 </DropdownMenuItem>
@@ -366,7 +371,7 @@ function OperationTableCard({
           }}
         >
           <DialogContent
-            className="sm:max-w-lg max-h-[90dvh] overflow-y-auto"
+            className="sm:max-w-2xl max-h-[90dvh] gap-6 overflow-y-auto p-6"
             showCloseButton={!busy}
             onInteractOutside={(e) => {
               if (busy) e.preventDefault();
@@ -376,16 +381,27 @@ function OperationTableCard({
             }}
           >
             <DialogHeader>
-              <DialogTitle>{selected?.title}</DialogTitle>
+              <div className="flex items-center gap-3 pr-6">
+                <div className="flex size-10 shrink-0 items-center justify-center border bg-muted/30">
+                  <Table2 className="size-4 text-muted-foreground" />
+                </div>
+                <div className="grid gap-1.5">
+                  <p className="text-xs text-muted-foreground">{table.title}</p>
+                  <DialogTitle>{selected?.title}</DialogTitle>
+                </div>
+              </div>
               <DialogDescription>
-                {selected?.destructive
-                  ? "Confirm the selected row below. This action cannot be undone."
-                  : "Changes apply when the operation completes."}
+                {selected?.description ||
+                  (selected?.destructive
+                    ? "Confirm the selected row below. This action cannot be undone."
+                    : "Changes apply when the operation completes.")}
               </DialogDescription>
             </DialogHeader>
             {selected && selection && context && (
               <OperationForm
                 key={`${selection.action}:${selection.row?.id ?? "header"}:${selection.row?.revision ?? ""}`}
+                presentation="dialog"
+                onCancel={() => setSelection(undefined)}
                 serviceId={serviceId}
                 operationKey={selection.action}
                 operation={selected}

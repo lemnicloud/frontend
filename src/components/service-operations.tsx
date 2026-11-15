@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { pb, type Service } from "@/lib/pb";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, ArrowRight, Check, Copy, Loader2, RefreshCw, Rocket } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Copy, Loader2, LockKeyhole, RefreshCw, Rocket } from "lucide-react";
 import { PageHeader } from "@/components/console";
 import { cn } from "@/lib/utils";
 import { generatePassword, isPasswordField, valuesWithDefaults, type OperationField, type OperationValue } from "@/lib/operation-fields";
@@ -44,7 +44,7 @@ export function editableOperationValues(operation: Operation, values: Record<str
 
 export function prefillOperationValues(operation: Operation, fetched: Record<string, Value>) { return { ...operationDefaults(operation), ...Object.fromEntries(Object.entries(fetched).filter(([key]) => operation.fields[key] && !isPasswordField(operation.fields[key]))) }; }
 
-export function OperationForm({ serviceId, operationKey, operation, digest, version, available, reason, onResult, onBusyChange, locked = false, renderFooter, context, boundValues = {} }: { serviceId: string; operationKey: string; operation: Operation; digest: string; version: string; available: boolean; reason: string; onResult?: (status: Run["status"]) => void; onBusyChange?: (busy: boolean) => void; locked?: boolean; renderFooter?: (submitButton: ReactNode) => ReactNode; context?: TableContext; boundValues?: Record<string, Value> }) {
+export function OperationForm({ serviceId, operationKey, operation, digest, version, available, reason, onResult, onBusyChange, locked = false, renderFooter, context, boundValues = {}, presentation = "card", onCancel }: { serviceId: string; operationKey: string; operation: Operation; digest: string; version: string; available: boolean; reason: string; onResult?: (status: Run["status"]) => void; onBusyChange?: (busy: boolean) => void; locked?: boolean; renderFooter?: (submitButton: ReactNode) => ReactNode; context?: TableContext; boundValues?: Record<string, Value>; presentation?: "card" | "dialog"; onCancel?: () => void }) {
   const qc = useQueryClient(); const prefix = useId();
   const sharedBusy=useOperationBusy();
   const formId = `${prefix}-operation`;
@@ -83,11 +83,13 @@ export function OperationForm({ serviceId, operationKey, operation, digest, vers
   if (locked && !run.data) return <><Card><CardHeader><CardTitle>{operation.title}</CardTitle></CardHeader><CardContent><p className="flex items-center gap-2 text-sm"><Check className="size-4 text-primary" />This action is complete. Continue when you’re ready.</p></CardContent></Card>{renderFooter?.(null)}</>;
   const fieldErrors = [...(run.data?.events ?? [])].reverse().find((event) => event.type === "error")?.fields;
   const submitButton = <Button variant={operation.destructive ? "destructive" : "default"} className="justify-self-start" form={formId} type="submit" disabled={!available || busy || sharedBusy.busy || !!readBlocked || locked}>{busy ? "Running…" : operation.submit_label || "Run operation"}{renderFooter && <ArrowRight className="size-4" />}</Button>;
-  return <><Card className="min-w-0"><CardHeader><CardTitle>{operation.title}</CardTitle>{operation.description && <CardDescription>{operation.description}</CardDescription>}</CardHeader><CardContent>
+  const Container = presentation === "dialog" ? "div" : Card;
+  const Content = presentation === "dialog" ? "div" : CardContent;
+  return <><Container className="min-w-0">{presentation === "card" && <CardHeader><CardTitle>{operation.title}</CardTitle>{operation.description && <CardDescription>{operation.description}</CardDescription>}</CardHeader>}<Content>
     <form id={formId} onSubmit={submit} className="grid gap-4">
       <fieldset disabled={!available || busy || sharedBusy.busy || !!readBlocked || locked} className="grid min-w-0 gap-4">
-        {ordered(operation.fields, operation.field_order).map((key) => { const field = operation.fields[key]; const value = values[key]; const id = `${prefix}-${key}`; return <div key={key} className="grid min-w-0 gap-1.5"><Label htmlFor={id}>{field.label}{field.required && " *"}</Label>
-          {Object.hasOwn(boundValues, key) ? <p className="rounded border bg-muted/30 px-3 py-2 text-sm">{String(boundValues[key] ?? "—")}</p> : field.type === "boolean" ? <input id={id} type="checkbox" checked={value === true} onChange={(e) => change(key, e.target.checked)} />
+        {ordered(operation.fields, operation.field_order).map((key) => { const field = operation.fields[key]; const value = values[key]; const id = `${prefix}-${key}`; return <div key={key} className="grid min-w-0 gap-1.5">{!Object.hasOwn(boundValues, key) && <Label htmlFor={id}>{field.label}{field.required && " *"}</Label>}
+          {Object.hasOwn(boundValues, key) ? <div className="flex items-center gap-3 border bg-muted/30 px-4 py-3"><LockKeyhole className="size-4 shrink-0 text-muted-foreground"/><span className="text-sm text-muted-foreground">{field.label}</span><span className="ml-auto break-all font-mono text-sm">{String(boundValues[key] ?? "—")}</span></div> : field.type === "boolean" ? <input id={id} type="checkbox" checked={value === true} onChange={(e) => change(key, e.target.checked)} />
           : field.type === "textarea" ? <Textarea id={id} placeholder={field.placeholder} value={typeof value === "string" ? value : ""} required={field.required && field.default === undefined} minLength={field.min_length} maxLength={field.max_length} onChange={(e) => change(key, e.target.value)} />
           : field.type === "select" || field.type === "multiselect" ? <select id={id} className="min-h-9 w-full border bg-background px-3 py-2 text-sm" multiple={field.type === "multiselect"} value={field.type === "multiselect" ? Array.isArray(value) ? value : [] : typeof value === "string" ? value : ""} required={field.required && field.default === undefined} onChange={(e) => change(key, field.type === "multiselect" ? Array.from(e.target.selectedOptions, (option) => option.value) : e.target.value)}>{field.type === "select" && <option value="" disabled>Choose…</option>}{Object.entries(field.options ?? {}).map(([choice, label]) => <option key={choice} value={choice}>{label}</option>)}</select>
           : <div className="flex gap-2"><Input id={id} placeholder={field.placeholder} type={isPasswordField(field) ? revealed[key] ? "text" : "password" : field.type === "integer" || field.type === "number" ? "number" : field.type} step={field.type === "integer" ? 1 : field.type === "number" ? "any" : undefined} value={typeof value === "string" || typeof value === "number" ? value : ""} required={field.required && field.default === undefined} minLength={field.min_length} maxLength={field.max_length} min={field.minimum} max={field.maximum} autoComplete={isPasswordField(field) ? "new-password" : "off"} onChange={(e) => change(key, field.type === "number" || field.type === "integer" ? e.target.value === "" ? null : Number(e.target.value) : e.target.value)} />{isPasswordField(field) && <Button type="button" variant="outline" aria-label={`${revealed[key] ? "Hide" : "Show"} ${field.label}`} onClick={() => setRevealed((old) => ({ ...old, [key]: !old[key] }))}>{revealed[key] ? "Hide" : "Show"}</Button>}</div>}
@@ -101,9 +103,9 @@ export function OperationForm({ serviceId, operationKey, operation, digest, vers
       {invoke.isError && <p role="alert" className="text-sm text-destructive">{message(invoke.error)}</p>}
       {run.isError && <p role="alert" className="text-sm text-destructive">Execution status could not be loaded. Do not resubmit until its outcome is known.</p>}
       {run.data && <div aria-live="polite" className="grid gap-1 border p-3 text-sm"><p className="font-medium capitalize">{run.data.status}</p>{(run.data.events ?? []).map((event, i) => <p key={i}>{event.message}</p>)}{run.data.status === "unknown" && <p>Check the application before retrying; it may have completed.</p>}</div>}
-      {!renderFooter && submitButton}
+      {!renderFooter && (presentation === "dialog" ? <div className="flex justify-end gap-2 border-t pt-4">{onCancel && <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>Cancel</Button>}{submitButton}</div> : submitButton)}
     </form>
-  </CardContent></Card>{renderFooter?.(submitButton)}</>;
+  </Content></Container>{renderFooter?.(submitButton)}</>;
 }
 
 

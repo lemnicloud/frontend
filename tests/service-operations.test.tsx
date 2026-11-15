@@ -102,9 +102,11 @@ describe("read-only operation tables", () => {
     expect(bound).toEqual({ username: 'fixed " user' });
     expect(editableOperationValues(userOperation, { password: "new-secret" }, bound)).toEqual({ password: "new-secret" });
     const client = new QueryClient();
-    const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(OperationForm, { serviceId: "svc", operationKey: "password.change", operation: userOperation, digest: "digest", version: "v2", available: true, reason: "", context: { table: "users", action: "password.change", row_key: row.id, row_revision: row.revision }, boundValues: bound })));
+    const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(OperationForm, { serviceId: "svc", operationKey: "password.change", operation: userOperation, digest: "digest", version: "v2", available: true, reason: "", context: { table: "users", action: "password.change", row_key: row.id, row_revision: row.revision }, boundValues: bound, presentation: "dialog", onCancel: () => {} })));
     expect(html).toContain("fixed &quot; user"); expect(html).not.toContain('value="untrusted-default"');
     expect(html.match(/<input/g)).toHaveLength(1); expect(html).toContain('type="password"');
+    expect(html).not.toContain('data-slot="card"'); expect(html).not.toContain('data-slot="card-title"');
+    expect(html).toContain("Cancel");
   });
   test("matching database defaults true while explicit false survives submission", async () => {
     const { editableOperationValues } = await import("../src/components/service-operations");
