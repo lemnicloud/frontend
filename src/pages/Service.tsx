@@ -64,7 +64,7 @@ function writeSourceDraft(key: string, value: SourceDraft) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* The editor remains usable without draft storage. */ }
 }
 
-const serviceTabs = ["overview", "monitoring", "deployments", "environment", "manage", "shell", "domains", "traffic", "settings"] as const;
+const serviceTabs = ["overview", "monitoring", "deployments", "environment", "actions", "shell", "domains", "traffic", "settings"] as const;
 const tabLabel: Record<(typeof serviceTabs)[number], string> = {
   overview: "Overview",
   domains: "Custom Domains",
@@ -72,12 +72,12 @@ const tabLabel: Record<(typeof serviceTabs)[number], string> = {
   monitoring: "Logs & Monitoring",
   deployments: "Deployments",
   environment: "Environment",
-  manage: "Manage",
+  actions: "Actions",
   shell: "Shell",
   settings: "Settings",
 };
 
-const tabIcon = { overview: LayoutDashboard, monitoring: Activity, deployments: Rocket, environment: SlidersHorizontal, manage: Settings2, shell: Terminal, domains: Globe, traffic: NetworkIcon, settings: Settings2 };
+const tabIcon = { overview: LayoutDashboard, monitoring: Activity, deployments: Rocket, environment: SlidersHorizontal, actions: Workflow, shell: Terminal, domains: Globe, traffic: NetworkIcon, settings: Settings2 };
 
 export function ServicePage() {
   const { ns, service: name, tab: tabParam } = useParams({ strict: false }) as { ns: string; service: string; tab?: string };
@@ -105,12 +105,13 @@ export function ServicePage() {
   const info = usePlatformInfo();
   const models = useModels();
   const networks = useNetworks(svc.data?.namespace);
-  const requested = tabParam ?? "overview";
+  const requested = tabParam === "manage" ? "actions" : tabParam ?? "overview";
+  useEffect(() => { if (tabParam === "manage") void navigate({ to: "/ns/$ns/services/$service/$tab", params: { ns, service: name, tab: "actions" }, replace: true }); }, [tabParam, ns, name, navigate]);
 
   useEffect(() => {
     if (!svc.data || !info.isFetched || !models.isFetched) return;
     const runtimeOk = allRuntimes(models.data).some((r) => r.id === svc.data.runtime && r.shell);
-    const ok = ((requested === "domains" || requested === "traffic") && svc.data.type === "web") || requested === "overview" || requested === "deployments" || requested === "environment" || requested === "settings" || requested === "manage" || (requested === "monitoring" && !!info.data?.monitoring_url) || (requested === "shell" && runtimeOk);
+    const ok = ((requested === "domains" || requested === "traffic") && svc.data.type === "web") || requested === "overview" || requested === "deployments" || requested === "environment" || requested === "settings" || requested === "actions" || (requested === "monitoring" && !!info.data?.monitoring_url) || (requested === "shell" && runtimeOk);
     if (!ok) navigate({ to: "/ns/$ns/services/$service", params: { ns, service: name }, replace: true });
   }, [svc.data, info.isFetched, info.data?.monitoring_url, models.isFetched, models.data, requested, ns, name, navigate]);
 
@@ -130,12 +131,11 @@ export function ServicePage() {
   if (s.type === "web") { allowed.add("domains"); allowed.add("traffic"); }
   if (monitoringUrl) allowed.add("monitoring");
   if (runtime?.shell) allowed.add("shell");
-  if (runtime?.rpc || requested === "manage") allowed.add("manage");
+  if (runtime?.rpc || requested === "actions") allowed.add("actions");
   const tab = info.isFetched && models.isFetched && !allowed.has(requested) ? "overview" : requested;
 
   return (
-    <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col">
-      <ServicePostInstall key={s.id} service={s} />
+    <ServicePostInstall key={s.id} service={s}><div className="flex min-h-0 min-w-0 w-full flex-1 flex-col">
       <Tabs value={tab} className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex min-w-0 shrink-0 flex-col gap-6 px-4 pt-4 pb-4 sm:px-6 sm:pt-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -256,7 +256,7 @@ export function ServicePage() {
           <EnvironmentCard service={s} />
         </TabsContent>
 
-        <TabsContent value="manage" className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">{tab === "manage" && <ServiceOperations key={s.id} service={s} />}</TabsContent>
+        <TabsContent value="actions" className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">{tab === "actions" && <ServiceOperations key={s.id} service={s} />}</TabsContent>
 
         {runtime?.shell && <TabsContent value="shell" className="min-h-0 min-w-0 flex-1">{tab === "shell" && <ServiceShell serviceId={s.id} />}</TabsContent>}
 
@@ -293,7 +293,7 @@ export function ServicePage() {
           <DangerZone ns={ns} service={s} />
         </TabsContent>
       </Tabs>
-    </div>
+    </div></ServicePostInstall>
   );
 }
 

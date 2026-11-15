@@ -1,15 +1,18 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { pb, type Service } from "@/lib/pb";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ArrowLeft, ArrowRight, Check, Copy, Loader2, RefreshCw, Rocket } from "lucide-react";
+import { PageHeader } from "@/components/console";
+import { cn } from "@/lib/utils";
+import { generatePassword, isPasswordField, type OperationField, type OperationValue } from "@/lib/operation-fields";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-type Value = string | number | boolean | string[] | null;
-type Field = { type: "text" | "textarea" | "password" | "email" | "url" | "integer" | "number" | "boolean" | "select" | "multiselect"; label: string; description?: string; required?: boolean; default?: Value; min_length?: number; max_length?: number; minimum?: number; maximum?: number; options?: Record<string, string> };
+type Value = OperationValue;
+type Field = OperationField;
 type Operation = { title: string; description?: string; post_install?: boolean; read?: boolean; fields: Record<string, Field>; field_order?: string[]; submit_label?: string };
 type Descriptor = { descriptor: { protocol: number; operations: Record<string, Operation>; operation_order?: string[] }; descriptor_hash: string; runtime_version: string };
 type Event = { type: "progress" | "result" | "error"; success?: boolean; message?: string; fields?: Record<string, string> };
@@ -19,28 +22,27 @@ const active = (run?: Run) => run?.status === "queued" || run?.status === "runni
 const message = (error: unknown) => error instanceof Error ? error.message : "The request failed.";
 export const postInstallKey = (id: string) => `service-post-install:${id}`;
 const ordered = (items: Record<string, unknown>, order?: string[]) => order ?? Object.keys(items).sort();
-export function operationDefaults(operation: Operation) { return Object.fromEntries(Object.entries(operation.fields).filter(([, f]) => f.type !== "password" && (f.default !== undefined || f.type === "boolean")).map(([key, f]) => [key, f.default ?? false])) as Record<string, Value>; }
+export function operationDefaults(operation: Operation) { return Object.fromEntries(Object.entries(operation.fields).filter(([, f]) => !isPasswordField(f) && (f.default !== undefined || f.type === "boolean")).map(([key, f]) => [key, f.default ?? false])) as Record<string, Value>; }
 
 export function ServiceOperations({ service, postInstall = false }: { service: Service; postInstall?: boolean }) {
   const descriptor = useQuery({ queryKey: ["service-operations", service.id], queryFn: () => pb.send<Descriptor>(`/api/services/${service.id}/operations`, {}), retry: false, refetchInterval: postInstall ? 5000 : false, refetchOnWindowFocus: false });
-  const inspection = useQuery({ queryKey: ["service-operation-inspection", service.id, descriptor.data?.descriptor_hash], enabled: !!descriptor.data, queryFn: () => pb.send<Inspection>(`/api/services/${service.id}/operations/inspect`, { method: "POST", body: {} }), retry: false, refetchInterval: 5000 });
-  const history = useQuery({ queryKey: ["service-operation-runs", service.id], enabled: !postInstall, queryFn: () => pb.send<{ items: Run[] }>(`/api/services/${service.id}/operation-runs`, {}), refetchInterval: 3000 });
-  if (!descriptor.data) return <div className="grid gap-3 border p-4" role="status"><p className="text-sm">{descriptor.isError ? message(descriptor.error) : "Loading management operations…"}</p><Button variant="outline" size="sm" onClick={() => void descriptor.refetch()}>Retry</Button></div>;
+  const inspection = useQuery({ queryKey: ["service-operation-inspection", service.id, descriptor.data?.runtime_version, descriptor.data?.descriptor_hash], enabled: !!descriptor.data, queryFn: () => pb.send<Inspection>(`/api/services/${service.id}/operations/inspect`, { method: "POST", body: {} }), retry: false, refetchInterval: 5000 });
+  if (!descriptor.data) return <div className="grid gap-3 border p-4" role="status"><p className="text-sm">{descriptor.isError ? message(descriptor.error) : "Loading actions…"}</p><Button variant="outline" size="sm" onClick={() => void descriptor.refetch()}>Retry</Button></div>;
   const data = descriptor.data;
   const keys = ordered(data.descriptor.operations, data.descriptor.operation_order).filter((key) => !postInstall || data.descriptor.operations[key].post_install);
   return <div className="grid min-w-0 gap-4">
-    {!keys.length && <p className="text-sm text-muted-foreground">{postInstall ? "This runtime has no post-install operations. All available operations are in Manage." : "This runtime has no management operations."}</p>}
+    {!keys.length && <p className="text-sm text-muted-foreground">{postInstall ? "This runtime has no post-install operations. All available operations are in Actions." : "This runtime has no actions."}</p>}
     {inspection.isError && <div role="alert" className="border p-4 text-sm">Application state could not be read. <Button size="sm" variant="outline" onClick={() => void inspection.refetch()}>Retry</Button></div>}
     {keys.map((key) => { const available = inspection.data?.operations[key]; return <OperationForm key={`${key}:${data.runtime_version}:${data.descriptor_hash}`} serviceId={service.id} operationKey={key} operation={data.descriptor.operations[key]} digest={data.descriptor_hash} version={data.runtime_version} available={available?.available === true && inspection.data?.status === "ready"} reason={available?.reason || (inspection.isFetching && !inspection.data ? "Checking application state…" : "This operation is not available yet.")} />; })}
-    {!postInstall && !!history.data?.items.length && <Card><CardHeader><CardTitle>Recent operations</CardTitle><CardDescription>Execution results are kept for seven days.</CardDescription></CardHeader><CardContent className="grid gap-3">{history.data.items.map((run) => <div key={run.id} className="border-t pt-3 text-sm"><div className="flex flex-wrap justify-between gap-2"><span>{data.descriptor.operations[run.operation]?.title ?? run.operation}</span><span className="capitalize">{run.status}</span></div><p className="text-xs text-muted-foreground">{new Date(run.created).toLocaleString()}</p>{(run.events ?? []).slice(-1).map((event, i) => <p key={i} className="mt-1 text-sm">{event.message}</p>)}{run.status === "unknown" && <p className="mt-1 text-sm text-warning">The outcome could not be established. Check application state before retrying.</p>}</div>)}</CardContent></Card>}
   </div>;
 }
 
-export function prefillOperationValues(operation: Operation, fetched: Record<string, Value>) { return { ...operationDefaults(operation), ...fetched }; }
+export function prefillOperationValues(operation: Operation, fetched: Record<string, Value>) { return { ...operationDefaults(operation), ...Object.fromEntries(Object.entries(fetched).filter(([key]) => operation.fields[key] && !isPasswordField(operation.fields[key]))) }; }
 
-function OperationForm({ serviceId, operationKey, operation, digest, version, available, reason }: { serviceId: string; operationKey: string; operation: Operation; digest: string; version: string; available: boolean; reason: string }) {
+function OperationForm({ serviceId, operationKey, operation, digest, version, available, reason, onResult, onBusyChange, locked = false }: { serviceId: string; operationKey: string; operation: Operation; digest: string; version: string; available: boolean; reason: string; onResult?: (status: Run["status"]) => void; onBusyChange?: (busy: boolean) => void; locked?: boolean }) {
   const qc = useQueryClient(); const prefix = useId();
   const [values, setValues] = useState<Record<string, Value>>(() => operationDefaults(operation));
+  const [fieldNotice, setFieldNotice] = useState<Record<string, string>>({});
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const [dirty, setDirty] = useState(false); const [runId, setRunId] = useState<string>();
   const requestKey = useRef<string | undefined>(undefined);
@@ -52,26 +54,33 @@ function OperationForm({ serviceId, operationKey, operation, digest, version, av
     if (!run.data || active(run.data) || appliedRun.current === run.data.id) return;
     appliedRun.current = run.data.id;
     setRevealed({});
-    setValues((old) => Object.fromEntries(Object.entries(old).filter(([key]) => operation.fields[key].type !== "password")));
+    setFieldNotice({});
+    onResult?.(run.data.status);
+    setValues((old) => Object.fromEntries(Object.entries(old).filter(([key]) => !isPasswordField(operation.fields[key]))));
     requestKey.current = undefined;
     if (run.data.status === "succeeded") { setDirty(false); if (operation.read) void read.refetch(); }
     void qc.invalidateQueries({ queryKey: ["service-operation-inspection", serviceId] });
-    void qc.invalidateQueries({ queryKey: ["service-operation-runs", serviceId] });
-  }, [run.data, operation, serviceId, qc]);
+  }, [run.data, operation, serviceId, qc, onResult]);
   const invoke = useMutation({ mutationFn: () => pb.send<Run>(`/api/services/${serviceId}/operations/${operationKey}/invoke`, { method: "POST", body: { values, runtime_version: version, descriptor_hash: digest, request_key: requestKey.current } }), onSuccess: (result) => { setRunId(result.id); }, onError: (error: any) => { if (error?.status === 409) void qc.invalidateQueries({ queryKey: ["service-operations", serviceId] }); } });
-  const change = (key: string, value: Value) => { setDirty(true); requestKey.current = undefined; setValues((old) => { const next = { ...old, [key]: value }; if (operation.fields[key].type === "password" && !operation.fields[key].required && value === "") delete next[key]; return next; }); };
+  const change = (key: string, value: Value) => { setDirty(true); requestKey.current = undefined; setValues((old) => { const next = { ...old, [key]: value }; if (isPasswordField(operation.fields[key]) && !operation.fields[key].required && value === "") delete next[key]; return next; }); };
   const submit = (event: FormEvent) => { event.preventDefault(); requestKey.current ??= `r${crypto.randomUUID()}`; invoke.mutate(); };
   const busy = invoke.isPending || active(run.data) || (!!runId && !run.data);
+  useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
+  const randomize = (key: string, field: Field) => { try { change(key, generatePassword(field)); setFieldNotice((old) => ({ ...old, [key]: "Save this password before running the action. It won’t be shown afterward." })); } catch { setFieldNotice((old) => ({ ...old, [key]: "Could not generate a password securely. You can enter one yourself." })); } };
+  const copy = async (key: string) => { try { await navigator.clipboard.writeText(String(values[key] ?? "")); setFieldNotice((old) => ({ ...old, [key]: "Password copied. Store it somewhere safe before continuing." })); } catch { setFieldNotice((old) => ({ ...old, [key]: "Copy is unavailable. Use Show to copy the password yourself." })); } };
   const readBlocked = operation.read && (!read.data || read.isError);
+  if (locked && !run.data) return <Card><CardHeader><CardTitle>{operation.title}</CardTitle></CardHeader><CardContent><p className="flex items-center gap-2 text-sm"><Check className="size-4 text-primary" />This action is complete. Continue when you’re ready.</p></CardContent></Card>;
   const fieldErrors = [...(run.data?.events ?? [])].reverse().find((event) => event.type === "error")?.fields;
   return <Card className="min-w-0"><CardHeader><CardTitle>{operation.title}</CardTitle>{operation.description && <CardDescription>{operation.description}</CardDescription>}</CardHeader><CardContent>
     <form onSubmit={submit} className="grid gap-4">
-      <fieldset disabled={!available || busy || !!readBlocked} className="grid min-w-0 gap-4">
+      <fieldset disabled={!available || busy || !!readBlocked || locked} className="grid min-w-0 gap-4">
         {ordered(operation.fields, operation.field_order).map((key) => { const field = operation.fields[key]; const value = values[key]; const id = `${prefix}-${key}`; return <div key={key} className="grid min-w-0 gap-1.5"><Label htmlFor={id}>{field.label}{field.required && " *"}</Label>
           {field.type === "boolean" ? <input id={id} type="checkbox" checked={value === true} onChange={(e) => change(key, e.target.checked)} />
           : field.type === "textarea" ? <Textarea id={id} value={typeof value === "string" ? value : ""} required={field.required} minLength={field.min_length} maxLength={field.max_length} onChange={(e) => change(key, e.target.value)} />
           : field.type === "select" || field.type === "multiselect" ? <select id={id} className="min-h-9 w-full border bg-background px-3 py-2 text-sm" multiple={field.type === "multiselect"} value={field.type === "multiselect" ? Array.isArray(value) ? value : [] : typeof value === "string" ? value : ""} required={field.required} onChange={(e) => change(key, field.type === "multiselect" ? Array.from(e.target.selectedOptions, (option) => option.value) : e.target.value)}>{field.type === "select" && <option value="" disabled>Choose…</option>}{Object.entries(field.options ?? {}).map(([choice, label]) => <option key={choice} value={choice}>{label}</option>)}</select>
-          : <div className="flex gap-2"><Input id={id} type={field.type === "password" && revealed[key] ? "text" : field.type === "integer" || field.type === "number" ? "number" : field.type} step={field.type === "integer" ? 1 : field.type === "number" ? "any" : undefined} value={typeof value === "string" || typeof value === "number" ? value : ""} required={field.required} minLength={field.min_length} maxLength={field.max_length} min={field.minimum} max={field.maximum} autoComplete={field.type === "password" ? "new-password" : "off"} onChange={(e) => change(key, field.type === "number" || field.type === "integer" ? e.target.value === "" ? null : Number(e.target.value) : e.target.value)} />{field.type === "password" && <Button type="button" variant="outline" aria-label={`${revealed[key] ? "Hide" : "Show"} ${field.label}`} onClick={() => setRevealed((old) => ({ ...old, [key]: !old[key] }))}>{revealed[key] ? "Hide" : "Show"}</Button>}</div>}
+          : <div className="flex gap-2"><Input id={id} type={isPasswordField(field) ? revealed[key] ? "text" : "password" : field.type === "integer" || field.type === "number" ? "number" : field.type} step={field.type === "integer" ? 1 : field.type === "number" ? "any" : undefined} value={typeof value === "string" || typeof value === "number" ? value : ""} required={field.required} minLength={field.min_length} maxLength={field.max_length} min={field.minimum} max={field.maximum} autoComplete={isPasswordField(field) ? "new-password" : "off"} onChange={(e) => change(key, field.type === "number" || field.type === "integer" ? e.target.value === "" ? null : Number(e.target.value) : e.target.value)} />{isPasswordField(field) && <Button type="button" variant="outline" aria-label={`${revealed[key] ? "Hide" : "Show"} ${field.label}`} onClick={() => setRevealed((old) => ({ ...old, [key]: !old[key] }))}>{revealed[key] ? "Hide" : "Show"}</Button>}</div>}
+          {field.type === "password_random" && <div className="flex flex-wrap items-center gap-2"><Button type="button" size="sm" variant="outline" onClick={() => randomize(key, field)}><RefreshCw className="size-3.5" />Generate password</Button><Button type="button" size="sm" variant="ghost" aria-label={`Copy ${field.label}`} disabled={!values[key]} onClick={() => void copy(key)}><Copy className="size-3.5" />Copy</Button></div>}
+          {fieldNotice[key] && <p aria-live="polite" className="text-xs text-muted-foreground">{fieldNotice[key]}</p>}
           {field.description && <p className="text-xs text-muted-foreground">{field.description}</p>}{read.data?.fields?.[key]?.is_set && <p className="text-xs text-muted-foreground">Already set. Leave blank to keep it.</p>}{fieldErrors?.[key] && <p role="alert" className="text-sm text-destructive">{fieldErrors[key]}</p>}
         </div>; })}
       </fieldset>
@@ -80,16 +89,76 @@ function OperationForm({ serviceId, operationKey, operation, digest, version, av
       {invoke.isError && <p role="alert" className="text-sm text-destructive">{message(invoke.error)}</p>}
       {run.isError && <p role="alert" className="text-sm text-destructive">Execution status could not be loaded. Do not resubmit until its outcome is known.</p>}
       {run.data && <div aria-live="polite" className="grid gap-1 border p-3 text-sm"><p className="font-medium capitalize">{run.data.status}</p>{(run.data.events ?? []).map((event, i) => <p key={i}>{event.message}</p>)}{run.data.status === "unknown" && <p>Check the application before retrying; it may have completed.</p>}</div>}
-      <Button className="justify-self-start" type="submit" disabled={!available || busy || !!readBlocked}>{busy ? "Running…" : operation.submit_label || "Run operation"}</Button>
+      <Button className="justify-self-start" type="submit" disabled={!available || busy || !!readBlocked || locked}>{busy ? "Running…" : operation.submit_label || "Run operation"}</Button>
     </form>
   </CardContent></Card>;
 }
 
-export function ServicePostInstall({ service }: { service: Service }) {
-  const [open, setOpen] = useState(() => { try { return sessionStorage.getItem(postInstallKey(service.id)) === "pending"; } catch { return false; } });
-  const descriptor = useQuery({ queryKey: ["service-operations", service.id], enabled: open, queryFn: () => pb.send<Descriptor>(`/api/services/${service.id}/operations`, {}), retry: false, refetchInterval: open ? 5000 : false });
-  const close = () => { setOpen(false); try { sessionStorage.removeItem(postInstallKey(service.id)); } catch { /* Storage can be disabled. */ } };
-  useEffect(() => { if (descriptor.data && !Object.values(descriptor.data.descriptor.operations).some((operation) => operation.post_install)) close(); }, [descriptor.data]);
-  if (!open) return null;
-  return <Dialog open onOpenChange={(value) => { if (!value) close(); }}><DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>Set up {service.name}</DialogTitle><DialogDescription>These operations are also available in Manage. You can finish setup later.</DialogDescription></DialogHeader>{descriptor.data ? <ServiceOperations service={service} postInstall /> : <p className="text-sm">Waiting for a running service and its management operations…</p>}<Button variant="outline" onClick={close}>Done</Button></DialogContent></Dialog>;
+
+export function PostInstallProgress({ step }: { step: number }) {
+  return <ol aria-label="Service setup progress" className="flex w-full items-start">
+    {["Deploy", "Set up", "Ready"].map((label, index) => <li key={label} aria-current={index === step ? "step" : undefined} data-state={index < step ? "complete" : index === step ? "current" : "upcoming"} className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
+      <div className="relative flex w-full justify-center">
+        {index > 0 && <span aria-hidden className={cn("absolute right-1/2 top-4 h-px w-1/2", index <= step ? "bg-primary" : "bg-border")} />}
+        {index < 2 && <span aria-hidden className={cn("absolute left-1/2 top-4 h-px w-1/2", index < step ? "bg-primary" : "bg-border")} />}
+        <span className={cn("relative z-10 grid size-8 place-items-center rounded-full border font-mono text-xs transition-colors", index < step ? "border-primary bg-primary text-primary-foreground" : index === step ? "border-primary bg-background text-primary ring-4 ring-primary/10" : "border-border bg-background text-muted-foreground")}>{index < step ? <Check aria-hidden className="size-4" /> : index + 1}</span>
+      </div>
+      <span className={cn("text-xs sm:text-sm", index === step ? "font-medium text-foreground" : "text-muted-foreground")}>{label}</span>
+      <span className="sr-only">Step {index + 1}{index < step ? ", complete" : ""}</span>
+    </li>)}
+  </ol>;
+}
+
+/** A page within the normal console shell, not a modal over the service page. */
+export function PostInstallPage({ service, onFinish }: { service: Service; onFinish: () => void }) {
+  const descriptor = useQuery({ queryKey: ["service-operations", service.id], queryFn: () => pb.send<Descriptor>(`/api/services/${service.id}/operations`, {}), retry: false, refetchInterval: 5000, refetchOnWindowFocus: false });
+  const inspection = useQuery({ queryKey: ["service-operation-inspection", service.id, descriptor.data?.runtime_version, descriptor.data?.descriptor_hash], enabled: !!descriptor.data, queryFn: () => pb.send<Inspection>(`/api/services/${service.id}/operations/inspect`, { method: "POST", body: {} }), retry: false, refetchInterval: 3000 });
+  const data = descriptor.data;
+  const keys = data ? ordered(data.descriptor.operations, data.descriptor.operation_order).filter((key) => data.descriptor.operations[key].post_install) : [];
+  const ready = !!data && inspection.data?.status === "ready";
+  const [step, setStep] = useState(() => ready ? keys.length ? 1 : 2 : 0);
+  const [index, setIndex] = useState(0);
+  const [outcomes, setOutcomes] = useState<Record<string, "succeeded" | "skipped">>({});
+  const [busy, setBusy] = useState(false);
+  const identity = useRef<string | undefined>(undefined);
+  const currentKey = keys[index];
+  useEffect(() => {
+    const nextIdentity = data ? `${data.runtime_version}:${data.descriptor_hash}` : undefined;
+    if (identity.current && nextIdentity && identity.current !== nextIdentity) { setStep(0); setIndex(0); setOutcomes({}); setBusy(false); }
+    identity.current = nextIdentity;
+  }, [data]);
+  useEffect(() => { if (step === 0 && ready) setStep(keys.length ? 1 : 2); }, [step, ready, keys.length]);
+  const result = useCallback((status: Run["status"]) => { if (status === "succeeded" && currentKey) setOutcomes((old) => ({ ...old, [currentKey]: "succeeded" })); }, [currentKey]);
+  const next = (skip: boolean) => {
+    if (busy) return;
+    if (skip && currentKey) setOutcomes((old) => ({ ...old, [currentKey]: "skipped" }));
+    if (index + 1 < keys.length) { setIndex(index + 1); setBusy(false); } else setStep(2);
+  };
+  const skipped = Object.values(outcomes).filter((state) => state === "skipped").length;
+  return <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">New service · {service.name}</span>
+      {step !== 2 && <Button variant="ghost" size="sm" disabled={busy} onClick={onFinish}><ArrowLeft className="size-3.5" />I’ll do this later</Button>}
+    </div>
+    <PageHeader title={step === 0 ? "A new home for your application" : step === 1 ? "A few finishing touches" : "You’re ready to go"} description={step === 0 ? "We’re getting your service ready. Your setup actions will appear here as soon as it starts." : step === 1 ? "Set things up now, or come back to these actions whenever you need them." : skipped ? "Your service is ready. The actions you skipped are waiting in Actions." : "Setup is complete. You can run these actions again from the Actions tab."} />
+    <PostInstallProgress step={step} />
+    {step === 0 && <Card><CardContent className="flex flex-col items-center gap-4 py-12 text-center"><div className="grid size-12 place-items-center border bg-muted/30"><Loader2 className="size-5 animate-spin text-primary" /></div><div><h2 className="text-base font-medium">Getting {service.name} ready</h2><p className="mt-1 text-sm text-muted-foreground">Waiting for the first running service and its available actions.</p></div>{(descriptor.isError || inspection.isError) && <p role="status" className="max-w-md text-sm text-muted-foreground">{message(descriptor.error ?? inspection.error)}</p>}<Button variant="outline" size="sm" onClick={() => { void descriptor.refetch(); if (data) void inspection.refetch(); }}>Check again</Button></CardContent></Card>}
+    {step === 1 && data && currentKey && <div className="grid gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span className="font-mono">Action {index + 1} of {keys.length}</span><span>You can skip this and return from Actions.</span></div>
+      {inspection.isError && <p role="alert" className="border p-3 text-sm">Application state could not be checked. <Button size="sm" variant="outline" onClick={() => void inspection.refetch()}>Retry</Button></p>}
+      <OperationForm key={`${currentKey}:${data.runtime_version}:${data.descriptor_hash}`} serviceId={service.id} operationKey={currentKey} operation={data.descriptor.operations[currentKey]} digest={data.descriptor_hash} version={data.runtime_version} available={inspection.data?.operations[currentKey]?.available === true && inspection.data.status === "ready"} reason={inspection.data?.operations[currentKey]?.reason ?? "This action is not available yet."} onResult={result} onBusyChange={setBusy} locked={outcomes[currentKey] === "succeeded"} />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+        <Button variant="ghost" disabled={busy || index === 0} onClick={() => setIndex(index - 1)}><ArrowLeft className="size-4" />Back</Button>
+        <div className="flex items-center gap-2"><Button variant="outline" disabled={busy} onClick={() => next(true)}>Skip for now</Button><Button disabled={busy || outcomes[currentKey] !== "succeeded"} onClick={() => next(false)}>{index + 1 < keys.length ? "Next action" : "Finish setup"}<ArrowRight className="size-4" /></Button></div>
+      </div>
+    </div>}
+    {step === 2 && <Card><CardContent className="flex flex-col items-center gap-5 py-12 text-center"><div className="grid size-12 place-items-center border border-primary/20 bg-primary/5 text-primary"><Rocket className="size-5" /></div><div><h2 className="text-lg font-medium">Meet {service.name}</h2><p className="mt-1 max-w-md text-sm text-muted-foreground">Your service has a place of its own. Head over to see its status, logs, and actions.</p></div>{keys.length > 0 && <ul className="grid w-full max-w-sm gap-2 text-left text-sm">{keys.map((key) => <li key={key} className="flex items-start gap-2 border-t pt-2">{outcomes[key] === "succeeded" ? <Check className="mt-0.5 size-4 shrink-0 text-primary" /> : <ArrowRight className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}<span className="flex-1">{data?.descriptor.operations[key].title}</span><span className="text-xs text-muted-foreground">{outcomes[key] === "succeeded" ? "Done" : "For later"}</span></li>)}</ul>}<Button size="lg" onClick={onFinish}>Go to service<ArrowRight className="size-4" /></Button></CardContent></Card>}
+    <p className="text-center text-xs leading-relaxed text-muted-foreground">You can revisit these actions any time from your service.</p>
+  </div>;
+}
+
+export function ServicePostInstall({ service, children }: { service: Service; children: ReactNode }) {
+  const [pending, setPending] = useState(() => { try { return sessionStorage.getItem(postInstallKey(service.id)) === "pending"; } catch { return false; } });
+  const finish = () => { setPending(false); try { sessionStorage.removeItem(postInstallKey(service.id)); } catch { /* Storage can be disabled. */ } };
+  return pending ? <PostInstallPage service={service} onFinish={finish} /> : <>{children}</>;
 }
