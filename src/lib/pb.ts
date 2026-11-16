@@ -94,7 +94,7 @@ export interface Service extends RecordModel {
   expand?: { release?: Release };
 }
 
-/** An operator-owned Caddy handler a web service can turn on. */
+/** An operator-owned traffic profile. Legacy payloads are not executable. */
 export interface EdgeConfig extends RecordModel {
   name: string;
   description: string;
@@ -366,3 +366,20 @@ export interface ActivityEvent {
   details: Record<string, unknown>;
 }
 export interface ActivityPageResult { items: ActivityEvent[]; next_cursor: string; }
+
+export interface TrafficConfig {
+  hidden: boolean;
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  kind: string;
+  selected: boolean;
+  available: boolean;
+  reason: string;
+}
+export interface ServiceTrafficConfigs {
+  can_write: boolean;
+  items: TrafficConfig[];
+  selected: string[];
+}
