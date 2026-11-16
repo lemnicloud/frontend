@@ -661,7 +661,7 @@ export function NewServicePage() {
             >
               <div className="flex flex-col gap-4">
                 <EnvReference href={selectedRuntime?.env_reference} />
-                <EnvEditor rows={env} onChange={setEnv} />
+                <EnvEditor rows={env} onChange={setEnv} namespace={namespace.data?.id} network={networkId} />
               </div>
             </Section>
           </Step>

@@ -254,7 +254,7 @@ function NewBranchDialog({ ns, parent, open, onOpenChange }: { ns: string; paren
           <section className="flex flex-col gap-3">
             <div><h3 className="text-sm font-medium">Environment variables</h3><p className="mt-1 text-xs text-muted-foreground">Copied from {parent.name}. Change what this branch needs, like its database. A secret left empty keeps {parent.name}’s value.</p></div>
             {vars.isError ? <p className="text-sm text-destructive">The variables couldn’t be loaded.</p> : !envReady ? <p className="text-sm text-muted-foreground">Loading variables…</p> : <>
-              <EnvEditor rows={runRows} onChange={setRunRows} />
+              <EnvEditor rows={runRows} onChange={setRunRows} namespace={parent.namespace} network={parent.network} />
               <BuildVariables rows={buildRows} onChange={setBuildRows} />
             </>}
           </section>

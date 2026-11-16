@@ -326,7 +326,7 @@ export interface Model {
     default_port?: number;
     private: boolean;
     /** Variables a service must set. `secret` stores the value as a secret. `immutable` locks it after the service is created. `default` is filled in on the new-service form. */
-    required_envs?: Record<string, { secret: boolean; description?: string; immutable?: boolean; default?: string }>;
+    required_envs?: Record<string, { type?: "service"; runtime?: string; secret: boolean; description?: string; immutable?: boolean; default?: string }>;
     /** Smallest tier this runtime accepts. Zero or absent means no minimum. */
     min_cpu?: number;
     min_memory_mb?: number;

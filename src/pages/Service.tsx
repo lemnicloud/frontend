@@ -651,7 +651,7 @@ function EnvironmentCard({ service }: { service: Service }) {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <EnvReference href={allRuntimes(models.data).find((r) => r.id === service.runtime)?.env_reference} />
-          <EnvEditor rows={rows} onChange={setRows} />
+          <EnvEditor rows={rows} onChange={setRows} namespace={service.namespace} network={service.network} serviceId={service.id} />
         </CardContent>
         <CardFooter className="justify-end border-t">
           <ActionHint hint={!dirty && !save.isPending ? "No changes to save" : undefined}>

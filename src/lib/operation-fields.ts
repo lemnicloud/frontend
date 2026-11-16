@@ -1,6 +1,7 @@
 export type OperationValue = string | number | boolean | string[] | null;
 export type OperationField = {
-  type: "text" | "textarea" | "password" | "password_random" | "email" | "url" | "integer" | "number" | "boolean" | "select" | "multiselect";
+  type: "text" | "textarea" | "password" | "password_random" | "email" | "url" | "integer" | "number" | "boolean" | "select" | "multiselect" | "service";
+  runtime?: string;
   label: string;
   description?: string;
   placeholder?: string;

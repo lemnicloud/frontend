@@ -1,3 +1,4 @@
+import { ServiceSelector, type ServiceSelectorScope } from "@/components/service-selector";
 import { SelectionCard } from "@/components/selection-card";
 import { Fragment, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -303,6 +304,8 @@ export function RuntimePicker({ runtimes, value, onChange }: { runtimes: Runtime
 }
 
 export interface EnvRow {
+  type?: "service";
+  runtime?: string;
   key: string;
   value: string;
   secret: boolean;
@@ -333,6 +336,8 @@ export function applyRequired(rows: EnvRow[], required?: RequiredEnvs): EnvRow[]
     const prev = rows.find((r) => r.key === key);
     head.push({
       key,
+      type: s.type,
+      runtime: s.runtime,
       // A row the user already has keeps its value, including a stored secret's blank.
       // A new row starts from the runtime's default.
       value: prev?.value ?? s.default ?? "",
@@ -353,7 +358,7 @@ export function applyRequired(rows: EnvRow[], required?: RequiredEnvs): EnvRow[]
 }
 
 /** Edits a set of environment variables, with .env pasting and secrets. */
-export function EnvEditor({ rows, onChange, stage }: { rows: EnvRow[]; onChange: (rows: EnvRow[]) => void; /** The stage of every row added here. */ stage?: "run" | "build" }) {
+export function EnvEditor({ rows, onChange, stage, namespace, network, serviceId }: ServiceSelectorScope & { rows: EnvRow[]; onChange: (rows: EnvRow[]) => void; /** The stage of every row added here. */ stage?: "run" | "build" }) {
   const [pasting, setPasting] = useState(false);
   const [paste, setPaste] = useState("");
   const [revealed, setRevealed] = useState<Record<number, boolean>>({});
@@ -386,7 +391,7 @@ export function EnvEditor({ rows, onChange, stage }: { rows: EnvRow[]; onChange:
             <div className="col-span-2 min-w-0 @xl/env:col-span-1">
               <span className="mb-1 block text-xs uppercase tracking-wide text-muted-foreground @xl/env:hidden">Value</span>
               <div className="relative min-w-0">
-                <Input
+                {r.type === "service" ? <ServiceSelector namespace={namespace} network={network} serviceId={serviceId} runtime={r.runtime} value={r.value} onChange={(value) => update(i, { value })} disabled={r.locked} required={r.required} label={`Value of ${r.key}`} /> : <Input
                   className="pr-9 font-mono"
                   type={r.secret && !revealed[i] ? "password" : "text"}
                   placeholder={r.stored ? "•••••••• (unchanged)" : "value"}
@@ -394,7 +399,7 @@ export function EnvEditor({ rows, onChange, stage }: { rows: EnvRow[]; onChange:
                   disabled={r.locked}
                   onChange={(e) => update(i, { value: e.target.value })}
                   aria-label={`Value of ${r.key || "variable"}`}
-                />
+                />}
                 {r.secret && (
                   <button
                     type="button"
@@ -410,7 +415,7 @@ export function EnvEditor({ rows, onChange, stage }: { rows: EnvRow[]; onChange:
             <Tooltip>
               <TooltipTrigger asChild>
                 <span className="flex items-center gap-1.5 px-1">
-                  <Switch checked={r.secret} disabled={r.stored || r.lockSecret || r.locked || r.immutable} onCheckedChange={(v) => update(i, { secret: v })} aria-label={`Secret ${r.key}`} />
+                  <Switch checked={r.secret} disabled={r.type === "service" || r.stored || r.lockSecret || r.locked || r.immutable} onCheckedChange={(v) => update(i, { secret: v })} aria-label={`Secret ${r.key}`} />
                   <Lock className={cn("size-3.5", r.secret ? "text-foreground" : "text-muted-foreground/40")} />
                   <span className="text-xs text-muted-foreground @xl/env:hidden">Secret</span>
                 </span>
