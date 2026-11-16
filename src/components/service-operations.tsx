@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ComponentProps, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { pb, type Service } from "@/lib/pb";
 import { Button } from "@/components/ui/button";
@@ -11,11 +11,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { OperationBusyProvider, useOperationBusy } from "@/components/operation-busy";
 import { OperationTables, type OperationTable, type TableContext } from "@/components/operation-tables";
+import { OperationMessage } from "@/components/operation-message";
 import { Textarea } from "@/components/ui/textarea";
 
 type Value = OperationValue;
 type Field = OperationField;
-export type Operation = { hidden?: boolean; destructive?: boolean; title: string; description?: string; post_install?: boolean; read?: boolean; fields: Record<string, Field>; field_order?: string[]; submit_label?: string };
+export type Operation = { type?: "form" | "message"; link?: { label: string; path: string }; hidden?: boolean; destructive?: boolean; title: string; description?: string; post_install?: boolean; read?: boolean; fields: Record<string, Field>; field_order?: string[]; submit_label?: string };
 export type Descriptor = { descriptor: { tables?: Record<string, OperationTable>; table_order?: string[]; protocol: number; operations: Record<string, Operation>; operation_order?: string[] }; descriptor_hash: string; runtime_version: string };
 type Event = { type: "progress" | "result" | "error"; success?: boolean; message?: string; fields?: Record<string, string> };
 type Run = { id: string; operation: string; status: "queued" | "running" | "succeeded" | "failed" | "unknown"; events?: Event[]; created: string };
@@ -35,9 +36,13 @@ export function ServiceOperations({ service, postInstall = false }: { service: S
   return <OperationBusyProvider><div className="grid min-w-0 gap-4">
     {!keys.length && !Object.keys(data.descriptor.tables ?? {}).length && <p className="text-sm text-muted-foreground">{postInstall ? "This runtime has no post-install operations. All available operations are in Actions." : "This runtime has no actions."}</p>}
     {inspection.isError && <div role="alert" className="border p-4 text-sm">Application state could not be read. <Button size="sm" variant="outline" onClick={() => void inspection.refetch()}>Retry</Button></div>}
-    {keys.map((key) => { const available = inspection.data?.operations[key]; return <OperationForm key={`${key}:${data.runtime_version}:${data.descriptor_hash}`} serviceId={service.id} operationKey={key} operation={data.descriptor.operations[key]} digest={data.descriptor_hash} version={data.runtime_version} available={available?.available === true && inspection.data?.status === "ready"} reason={available?.reason || (inspection.isFetching && !inspection.data ? "Checking application state…" : "This operation is not available yet.")} />; })}
+    {keys.map((key) => { const available = inspection.data?.operations[key]; return <OperationContent service={service} key={`${key}:${data.runtime_version}:${data.descriptor_hash}`} serviceId={service.id} operationKey={key} operation={data.descriptor.operations[key]} digest={data.descriptor_hash} version={data.runtime_version} available={available?.available === true && inspection.data?.status === "ready"} reason={available?.reason || (inspection.isFetching && !inspection.data ? "Checking application state…" : "This operation is not available yet.")} />; })}
     {!postInstall && <OperationTables serviceId={service.id} data={data} inspection={inspection.data} />}
   </div></OperationBusyProvider>;
+}
+
+export function OperationContent({ service, onAcknowledge, ...props }: {service: Service; onAcknowledge?: () => void} & ComponentProps<typeof OperationForm>) {
+  return props.operation.type === "message" ? <OperationMessage service={service} operation={props.operation} available={props.available} reason={props.reason} renderFooter={props.renderFooter} onContinue={onAcknowledge}/> : <OperationForm {...props}/>;
 }
 
 export function editableOperationValues(operation: Operation, values: Record<string, Value>, bound: Record<string, Value>) { return Object.fromEntries(Object.entries(valuesWithDefaults(operation.fields, values)).filter(([key]) => !Object.hasOwn(bound, key))); }
@@ -136,7 +141,7 @@ export function PostInstallPage({ service, onFinish }: { service: Service; onFin
   const ready = !!data && inspection.data?.status === "ready";
   const [step, setStep] = useState(() => ready ? keys.length ? 1 : 2 : 0);
   const [index, setIndex] = useState(0);
-  const [outcomes, setOutcomes] = useState<Record<string, "succeeded" | "skipped">>({});
+  const [outcomes, setOutcomes] = useState<Record<string, "succeeded" | "acknowledged" | "skipped">>({});
   const [busy, setBusy] = useState(false);
   const identity = useRef<string | undefined>(undefined);
   const currentKey = keys[index];
@@ -146,12 +151,13 @@ export function PostInstallPage({ service, onFinish }: { service: Service; onFin
     identity.current = nextIdentity;
   }, [data]);
   useEffect(() => { if (step === 0 && ready) setStep(keys.length ? 1 : 2); }, [step, ready, keys.length]);
-  const result = useCallback((status: Run["status"]) => {
-    if (status !== "succeeded" || !currentKey) return;
-    setOutcomes((old) => ({ ...old, [currentKey]: "succeeded" }));
+  const complete = useCallback((outcome: "succeeded" | "acknowledged") => {
+    if (!currentKey) return;
+    setOutcomes((old) => ({ ...old, [currentKey]: outcome }));
     setBusy(false);
     if (index + 1 < keys.length) setIndex(index + 1); else setStep(2);
   }, [currentKey, index, keys.length]);
+  const result = useCallback((status: Run["status"]) => { if (status === "succeeded") complete("succeeded"); }, [complete]);
   const next = (skip: boolean) => {
     if (busy) return;
     if (skip && currentKey && outcomes[currentKey] !== "succeeded") setOutcomes((old) => ({ ...old, [currentKey]: "skipped" }));
@@ -159,7 +165,7 @@ export function PostInstallPage({ service, onFinish }: { service: Service; onFin
   };
   const steps = ["Deploy", ...keys.map((key) => data!.descriptor.operations[key].title), "Ready"];
   const currentStep = step === 0 ? 0 : step === 1 ? index + 1 : steps.length - 1;
-  const completedSteps = [...(step > 0 ? [0] : []), ...keys.flatMap((key, position) => outcomes[key] === "succeeded" ? [position + 1] : [])];
+  const completedSteps = [...(step > 0 ? [0] : []), ...keys.flatMap((key, position) => (outcomes[key] === "succeeded" || outcomes[key] === "acknowledged") ? [position + 1] : [])];
   const skippedSteps = keys.flatMap((key, position) => outcomes[key] === "skipped" ? [position + 1] : []);
   const skipped = Object.values(outcomes).filter((state) => state === "skipped").length;
   return <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
@@ -167,18 +173,18 @@ export function PostInstallPage({ service, onFinish }: { service: Service; onFin
       <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">New service · {service.name}</span>
       {step !== 2 && <Button variant="ghost" size="sm" disabled={busy} onClick={onFinish}><ArrowLeft className="size-3.5" />I’ll do this later</Button>}
     </div>
-    <PageHeader title={step === 2 ? "You’re ready to go" : "Configuring application"} description={step === 0 ? "We’re getting your service ready. Your setup actions will appear here as soon as it starts." : step === 1 ? "Set things up now, or come back to these actions whenever you need them." : skipped ? "Your service is ready. The actions you skipped are waiting in Actions." : "Setup is complete. You can run these actions again from the Actions tab."} />
+    <PageHeader title={step === 2 ? "You’re ready to go" : "Configuring application"} description={step === 0 ? "We’re getting your service ready. Your setup actions will appear here as soon as it starts." : step === 1 ? "Set things up now, or come back to these actions whenever you need them." : skipped ? "Your service is ready. The actions you skipped are waiting in Actions." : Object.values(outcomes).includes("acknowledged") ? "You’ve reviewed the setup instructions. You can revisit instructions and actions from Actions." : "Setup is complete. You can run these actions again from the Actions tab."} />
     <PostInstallProgress step={currentStep} steps={steps} completedSteps={completedSteps} skippedSteps={skippedSteps} loading={!data} />
     {step === 0 && <Card><CardContent className="flex flex-col items-center gap-4 py-12 text-center"><div className="grid size-12 place-items-center border bg-muted/30"><Loader2 className="size-5 animate-spin text-primary" /></div><div><h2 className="text-base font-medium">Getting {service.name} ready</h2><p className="mt-1 text-sm text-muted-foreground">Waiting for your service and its setup actions.</p></div>{(descriptor.isError || inspection.isError) && <p role="status" className="max-w-md text-sm text-muted-foreground">{message(descriptor.error ?? inspection.error)}</p>}<Button variant="outline" size="sm" onClick={() => { void descriptor.refetch(); if (data) void inspection.refetch(); }}>Check again</Button></CardContent></Card>}
     {step === 1 && data && currentKey && <div className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span className="font-mono">Step {currentStep + 1} of {steps.length}</span><span>You can skip this and return from Actions.</span></div>
       {inspection.isError && <p role="alert" className="border p-3 text-sm">Application state could not be checked. <Button size="sm" variant="outline" onClick={() => void inspection.refetch()}>Retry</Button></p>}
-      <OperationForm key={`${currentKey}:${data.runtime_version}:${data.descriptor_hash}`} serviceId={service.id} operationKey={currentKey} operation={data.descriptor.operations[currentKey]} digest={data.descriptor_hash} version={data.runtime_version} available={inspection.data?.operations[currentKey]?.available === true && inspection.data.status === "ready"} reason={inspection.data?.operations[currentKey]?.reason ?? "This action is not available yet."} onResult={result} onBusyChange={setBusy} locked={outcomes[currentKey] === "succeeded"} renderFooter={(submitButton) => <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+      <OperationContent service={service} onAcknowledge={() => complete("acknowledged")} key={`${currentKey}:${data.runtime_version}:${data.descriptor_hash}`} serviceId={service.id} operationKey={currentKey} operation={data.descriptor.operations[currentKey]} digest={data.descriptor_hash} version={data.runtime_version} available={inspection.data?.operations[currentKey]?.available === true && inspection.data.status === "ready"} reason={inspection.data?.operations[currentKey]?.reason ?? "This action is not available yet."} onResult={result} onBusyChange={setBusy} locked={outcomes[currentKey] === "succeeded"} renderFooter={(submitButton) => <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
         <Button variant="ghost" disabled={busy || index === 0} onClick={() => setIndex(index - 1)}><ArrowLeft className="size-4" />Back</Button>
         <div className="flex flex-wrap items-center gap-2"><Button variant="outline" disabled={busy} onClick={() => next(true)}>Skip for now</Button>{outcomes[currentKey] === "succeeded" ? <Button disabled={busy} onClick={() => next(false)}>{index + 1 < keys.length ? "Next action" : "Finish setup"}<ArrowRight className="size-4" /></Button> : submitButton}</div>
       </div>} />
     </div>}
-    {step === 2 && <Card><CardContent className="flex flex-col items-center gap-5 py-12 text-center"><div className="grid size-12 place-items-center border border-primary/20 bg-primary/5 text-primary"><Rocket className="size-5" /></div><div><h2 className="text-lg font-medium">Meet {service.name}</h2><p className="mt-1 max-w-md text-sm text-muted-foreground">Your service has a place of its own. Head over to see its status, logs, and actions.</p></div>{keys.length > 0 && <ul className="grid w-full max-w-sm gap-2 text-left text-sm">{keys.map((key) => <li key={key} className="flex items-start gap-2 border-t pt-2">{outcomes[key] === "succeeded" ? <Check className="mt-0.5 size-4 shrink-0 text-primary" /> : <ArrowRight className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}<span className="flex-1">{data?.descriptor.operations[key].title}</span><span className="text-xs text-muted-foreground">{outcomes[key] === "succeeded" ? "Done" : "For later"}</span></li>)}</ul>}<Button size="lg" onClick={onFinish}>Go to service<ArrowRight className="size-4" /></Button></CardContent></Card>}
+    {step === 2 && <Card><CardContent className="flex flex-col items-center gap-5 py-12 text-center"><div className="grid size-12 place-items-center border border-primary/20 bg-primary/5 text-primary"><Rocket className="size-5" /></div><div><h2 className="text-lg font-medium">Meet {service.name}</h2><p className="mt-1 max-w-md text-sm text-muted-foreground">Your service has a place of its own. Head over to see its status, logs, and actions.</p></div>{keys.length > 0 && <ul className="grid w-full max-w-sm gap-2 text-left text-sm">{keys.map((key) => <li key={key} className="flex items-start gap-2 border-t pt-2">{(outcomes[key] === "succeeded" || outcomes[key] === "acknowledged") ? <Check className="mt-0.5 size-4 shrink-0 text-primary" /> : <ArrowRight className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}<span className="flex-1">{data?.descriptor.operations[key].title}</span><span className="text-xs text-muted-foreground">{outcomes[key] === "acknowledged" ? "Acknowledged" : outcomes[key] === "succeeded" ? "Done" : "For later"}</span></li>)}</ul>}<Button size="lg" onClick={onFinish}>Go to service<ArrowRight className="size-4" /></Button></CardContent></Card>}
     <p className="text-center text-xs leading-relaxed text-muted-foreground">You can revisit these actions any time from your service.</p>
   </div>;
 }
