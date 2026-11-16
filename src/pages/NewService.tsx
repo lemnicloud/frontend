@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { postInstallKey } from "@/components/service-operations";
-import { ArrowLeft, ArrowRight, Box, Check, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Package, Rocket, Workflow } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Box, Check, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Package, Rocket, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { pb, currentUser, serviceHost, type AdditionalPort, type Model, type Service, type Volume } from "@/lib/pb";
 import { RepositorySource } from "@/components/git-credentials";
@@ -369,9 +369,12 @@ export function NewServicePage() {
   });
 
   const requirementNotice = requirementText && !requirementCheck.pending && (requirementCheck.unmet || requirementCheck.failed) ? (
-    <div className="flex flex-col gap-2">
-      <p className="text-sm text-muted-foreground" role="status">{requirementCheck.failed ? "Runtime requirements could not be checked." : requirementText}</p>
-      <Label htmlFor="ignore-requirements" className="flex items-center gap-2 text-sm">
+    <div className="flex flex-col gap-2 border border-warning/40 bg-warning/10 px-3 py-2 text-sm" role="status">
+      <p className="flex items-start gap-2">
+        <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" />
+        <span>{requirementCheck.failed ? "Runtime requirements could not be checked." : requirementText}</span>
+      </p>
+      <Label htmlFor="ignore-requirements" className="flex items-center gap-2">
         <Checkbox id="ignore-requirements" checked={ignoreRequirements} onCheckedChange={(checked) => setIgnoreRequirements(checked === true)} />
         Ignore requirements
       </Label>
