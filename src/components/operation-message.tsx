@@ -1,12 +1,7 @@
 import type { ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
-import {
-  pb,
-  serviceHost,
-  type Namespace,
-  type PlatformInfo,
-  type Service,
-} from "@/lib/pb";
+import { type Service } from "@/lib/pb";
+import { useOperationURL } from "@/hooks/use-operation-url";
+import { serviceOperationLink } from "@/lib/operation-url";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -17,29 +12,7 @@ import {
 } from "@/components/ui/card";
 import type { Operation } from "@/components/service-operations";
 
-export function serviceOperationLink(host: string, path?: string) {
-  if (!host || !path || !path.startsWith("/") || path.length > 2048)
-    return undefined;
-  try {
-    const decoded = decodeURIComponent(path);
-    if (decoded.startsWith("//") || /[\\\s\x00-\x1f\x7f]/.test(decoded))
-      return undefined;
-    const origin = new URL(`https://${host}`);
-    if (
-      origin.host !== host ||
-      origin.pathname !== "/" ||
-      origin.search ||
-      origin.hash ||
-      origin.username ||
-      origin.password
-    )
-      return undefined;
-    const url = new URL(path, origin);
-    return url.origin === origin.origin ? url.href : undefined;
-  } catch {
-    return undefined;
-  }
-}
+export { serviceOperationLink } from "@/lib/operation-url";
 
 export function OperationMessage({
   service,
@@ -56,25 +29,7 @@ export function OperationMessage({
   renderFooter?: (button: ReactNode) => ReactNode;
   onContinue?: () => void;
 }) {
-  const namespace = useQuery({
-    queryKey: ["operation-namespace", service.namespace],
-    enabled: !!service.namespace,
-    queryFn: () =>
-      pb.collection("namespaces").getOne<Namespace>(service.namespace),
-    staleTime: 60_000,
-    retry: false,
-  });
-  const info = useQuery({
-    queryKey: ["info"],
-    queryFn: () => pb.send<PlatformInfo>("/api/platform/info", {}),
-    staleTime: 30_000,
-    retry: false,
-  });
-  const host = serviceHost(
-    service,
-    namespace.data?.slug,
-    info.data?.services_domain,
-  );
+  const { host, error } = useOperationURL(service.id, service);
   const href = serviceOperationLink(host, operation.link?.path);
   return (
     <>
@@ -96,7 +51,7 @@ export function OperationMessage({
             <p role="status" className="text-sm text-muted-foreground">
               {service.type !== "web"
                 ? "This service has no public web address."
-                : namespace.isError || info.isError
+                : error
                   ? "The public address could not be loaded. Refresh to try again."
                   : "The public address is not available yet."}
             </p>

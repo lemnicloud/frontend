@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ArrowLeft, ArrowRight, Check, Copy, Loader2, RefreshCw, Rocket } from "lucide-react";
 import { PageHeader } from "@/components/console";
 import { cn } from "@/lib/utils";
-import { generatePassword, isPasswordField, valuesWithDefaults, type OperationField, type OperationValue } from "@/lib/operation-fields";
+import { generatePassword, hasOperationURL, isPasswordField, resolveOperationValue, resolveOperationValues, valuesWithDefaults, type OperationField, type OperationValue } from "@/lib/operation-fields";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { OperationBusyProvider, useOperationBusy } from "@/components/operation-busy";
@@ -14,6 +14,7 @@ import { OperationTables, type OperationTable, type TableContext } from "@/compo
 import { OperationMessage } from "@/components/operation-message";
 import { ServiceSelector } from "@/components/service-selector";
 import { Textarea } from "@/components/ui/textarea";
+import { useOperationURL } from "@/hooks/use-operation-url";
 
 type Value = OperationValue;
 type Field = OperationField;
@@ -43,18 +44,25 @@ export function ServiceOperations({ service, postInstall = false }: { service: S
 }
 
 export function OperationContent({ service, onAcknowledge, ...props }: {service: Service; onAcknowledge?: () => void} & ComponentProps<typeof OperationForm>) {
-  return props.operation.type === "message" ? <OperationMessage service={service} operation={props.operation} available={props.available} reason={props.reason} renderFooter={props.renderFooter} onContinue={onAcknowledge}/> : <OperationForm {...props}/>;
+  return props.operation.type === "message" ? <OperationMessage service={service} operation={props.operation} available={props.available} reason={props.reason} renderFooter={props.renderFooter} onContinue={onAcknowledge}/> : <OperationForm service={service} {...props}/>;
 }
 
-export function editableOperationValues(operation: Operation, values: Record<string, Value>, bound: Record<string, Value>) { return Object.fromEntries(Object.entries(valuesWithDefaults(operation.fields, values)).filter(([key]) => !Object.hasOwn(bound, key))); }
+export function editableOperationValues(operation: Operation, values: Record<string, Value>, bound: Record<string, Value>, url?: string) { return Object.fromEntries(Object.entries(valuesWithDefaults(operation.fields, values, url)).filter(([key]) => !Object.hasOwn(bound, key))); }
 
 export function prefillOperationValues(operation: Operation, fetched: Record<string, Value>) { return { ...operationDefaults(operation), ...Object.fromEntries(Object.entries(fetched).filter(([key]) => operation.fields[key] && !isPasswordField(operation.fields[key]))) }; }
 
-export function OperationForm({ serviceId, operationKey, operation, digest, version, available, reason, onResult, onBusyChange, locked = false, renderFooter, context, boundValues = {}, presentation = "card", onCancel }: { serviceId: string; operationKey: string; operation: Operation; digest: string; version: string; available: boolean; reason: string; onResult?: (status: Run["status"]) => void; onBusyChange?: (busy: boolean) => void; locked?: boolean; renderFooter?: (submitButton: ReactNode) => ReactNode; context?: TableContext; boundValues?: Record<string, Value>; presentation?: "card" | "dialog"; onCancel?: () => void }) {
+export function OperationForm({ service, serviceId, operationKey, operation, digest, version, available, reason, onResult, onBusyChange, locked = false, renderFooter, context, boundValues = {}, presentation = "card", onCancel }: { service?: Service; serviceId: string; operationKey: string; operation: Operation; digest: string; version: string; available: boolean; reason: string; onResult?: (status: Run["status"]) => void; onBusyChange?: (busy: boolean) => void; locked?: boolean; renderFooter?: (submitButton: ReactNode) => ReactNode; context?: TableContext; boundValues?: Record<string, Value>; presentation?: "card" | "dialog"; onCancel?: () => void }) {
   const qc = useQueryClient(); const prefix = useId();
   const sharedBusy=useOperationBusy();
   const formId = `${prefix}-operation`;
-  const [values, setValues] = useState<Record<string, Value>>(() => operationDefaults(operation));
+  const [inputValues, setValues] = useState<Record<string, Value>>(() => {
+    const cached = operation.read ? qc.getQueryData<{ values: Record<string, Value> }>(["service-operation-values", serviceId, operationKey, version, digest]) : undefined;
+    return prefillOperationValues(operation, cached?.values ?? {});
+  });
+  const editedFields = useRef(new Set<string>());
+  const needsURL = Object.entries(operation.fields).some(([key, field]) => hasOperationURL(field, field.default) || (!editedFields.current.has(key) && hasOperationURL(field, inputValues[key])));
+  const publicAddress = useOperationURL(serviceId, service, needsURL);
+  const values = resolveOperationValues(operation.fields, inputValues, publicAddress.url, editedFields.current);
   const valuesRef=useRef(values); valuesRef.current=values;
   useEffect(()=>()=>{valuesRef.current={};},[]);
   const [fieldNotice, setFieldNotice] = useState<Record<string, string>>({});
@@ -74,11 +82,11 @@ export function OperationForm({ serviceId, operationKey, operation, digest, vers
     onResult?.(run.data.status);
     setValues((old) => Object.fromEntries(Object.entries(old).filter(([key]) => !isPasswordField(operation.fields[key]))));
     requestKey.current = undefined;
-    if (run.data.status === "succeeded") { setDirty(false); if (operation.read) void read.refetch(); }
+    if (run.data.status === "succeeded") { setDirty(false); editedFields.current.clear(); if (operation.read) void read.refetch(); }
     void qc.invalidateQueries({ queryKey: ["service-operation-inspection", serviceId] });
   }, [run.data, operation, serviceId, qc, onResult]);
-  const invoke = useMutation({ gcTime:0, mutationFn: () => pb.send<Run>(`/api/services/${serviceId}/operations/${operationKey}/invoke`, { method: "POST", body: { context, values: editableOperationValues(operation, valuesRef.current, boundValues), runtime_version: version, descriptor_hash: digest, request_key: requestKey.current } }), onSuccess: (result) => { setRunId(result.id); }, onError: (error: any) => { if (error?.status === 409) void qc.invalidateQueries({ queryKey: ["service-operations", serviceId] }); } });
-  const change = (key: string, value: Value) => { setDirty(true); requestKey.current = undefined; setValues((old) => { const next = { ...old, [key]: value }; if (isPasswordField(operation.fields[key]) && !operation.fields[key].required && value === "") delete next[key]; return next; }); };
+  const invoke = useMutation({ gcTime:0, mutationFn: () => pb.send<Run>(`/api/services/${serviceId}/operations/${operationKey}/invoke`, { method: "POST", body: { context, values: editableOperationValues(operation, valuesRef.current, boundValues, publicAddress.url), runtime_version: version, descriptor_hash: digest, request_key: requestKey.current } }), onSuccess: (result) => { setRunId(result.id); }, onError: (error: any) => { if (error?.status === 409) void qc.invalidateQueries({ queryKey: ["service-operations", serviceId] }); } });
+  const change = (key: string, value: Value) => { editedFields.current.add(key); setDirty(true); requestKey.current = undefined; setValues((old) => { const next = { ...old, [key]: value }; if (isPasswordField(operation.fields[key]) && !operation.fields[key].required && value === "") delete next[key]; return next; }); };
   const submit = (event: FormEvent) => { event.preventDefault(); requestKey.current ??= `r${crypto.randomUUID()}`; invoke.mutate(); };
   const busy = invoke.isPending || active(run.data) || (!!runId && !run.data);
   useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
@@ -94,17 +102,18 @@ export function OperationForm({ serviceId, operationKey, operation, digest, vers
   return <><Container className="min-w-0">{presentation === "card" && <CardHeader><CardTitle>{operation.title}</CardTitle>{operation.description && <CardDescription>{operation.description}</CardDescription>}</CardHeader>}<Content>
     <form id={formId} onSubmit={submit} className="grid gap-4">
       <fieldset disabled={!available || busy || sharedBusy.busy || !!readBlocked || locked} className="grid min-w-0 gap-4">
-        {ordered(operation.fields, operation.field_order).map((key) => { const field = operation.fields[key]; const value = values[key]; const id = `${prefix}-${key}`; return <div key={key} className="grid min-w-0 gap-1.5">{!Object.hasOwn(boundValues, key) && field.type !== "boolean" && <Label htmlFor={id}>{field.label}{field.required && " *"}</Label>}
+        {ordered(operation.fields, operation.field_order).map((key) => { const field = operation.fields[key]; const value = values[key]; const id = `${prefix}-${key}`; const hasDefault = resolveOperationValue(field, field.default, publicAddress.url) !== undefined; return <div key={key} className="grid min-w-0 gap-1.5">{!Object.hasOwn(boundValues, key) && field.type !== "boolean" && <Label htmlFor={id}>{field.label}{field.required && " *"}</Label>}
           {Object.hasOwn(boundValues, key) ? <div className="flex items-center gap-3 border bg-muted/30 px-4 py-3"><span className="text-sm text-muted-foreground">{field.label}</span><span className="ml-auto break-all font-mono text-sm">{String(boundValues[key] ?? "—")}</span></div> : field.type === "boolean" ? <Label htmlFor={id} className="flex w-fit items-center gap-2 font-normal"><input id={id} type="checkbox" className="size-4 shrink-0 accent-primary" checked={value === true} onChange={(e) => change(key, e.target.checked)} /><span>{field.label}{field.required && " *"}</span></Label>
           : field.type === "service" ? <ServiceSelector id={id} serviceId={serviceId} runtime={field.runtime} label={field.label} required={field.required} value={typeof value === "string" ? value : ""} onChange={(next) => change(key, next)} />
-          : field.type === "textarea" ? <Textarea id={id} placeholder={field.placeholder} value={typeof value === "string" ? value : ""} required={field.required && field.default === undefined} minLength={field.min_length} maxLength={field.max_length} onChange={(e) => change(key, e.target.value)} />
-          : field.type === "select" || field.type === "multiselect" ? <select id={id} className="min-h-9 w-full border bg-background px-3 py-2 text-sm" multiple={field.type === "multiselect"} value={field.type === "multiselect" ? Array.isArray(value) ? value : [] : typeof value === "string" ? value : ""} required={field.required && field.default === undefined} onChange={(e) => change(key, field.type === "multiselect" ? Array.from(e.target.selectedOptions, (option) => option.value) : e.target.value)}>{field.type === "select" && <option value="" disabled>Choose…</option>}{Object.entries(field.options ?? {}).map(([choice, label]) => <option key={choice} value={choice}>{label}</option>)}</select>
-          : <div className="flex gap-2"><Input id={id} placeholder={field.placeholder} type={isPasswordField(field) ? revealed[key] ? "text" : "password" : field.type === "integer" || field.type === "number" ? "number" : field.type} step={field.type === "integer" ? 1 : field.type === "number" ? "any" : undefined} value={typeof value === "string" || typeof value === "number" ? value : ""} required={field.required && field.default === undefined} minLength={field.min_length} maxLength={field.max_length} min={field.minimum} max={field.maximum} autoComplete={isPasswordField(field) ? "new-password" : "off"} onChange={(e) => change(key, field.type === "number" || field.type === "integer" ? e.target.value === "" ? null : Number(e.target.value) : e.target.value)} />{isPasswordField(field) && <Button type="button" variant="outline" aria-label={`${revealed[key] ? "Hide" : "Show"} ${field.label}`} onClick={() => setRevealed((old) => ({ ...old, [key]: !old[key] }))}>{revealed[key] ? "Hide" : "Show"}</Button>}</div>}
+          : field.type === "textarea" ? <Textarea id={id} placeholder={field.placeholder} value={typeof value === "string" ? value : ""} required={field.required && !hasDefault} minLength={field.min_length} maxLength={field.max_length} onChange={(e) => change(key, e.target.value)} />
+          : field.type === "select" || field.type === "multiselect" ? <select id={id} className="min-h-9 w-full border bg-background px-3 py-2 text-sm" multiple={field.type === "multiselect"} value={field.type === "multiselect" ? Array.isArray(value) ? value : [] : typeof value === "string" ? value : ""} required={field.required && !hasDefault} onChange={(e) => change(key, field.type === "multiselect" ? Array.from(e.target.selectedOptions, (option) => option.value) : e.target.value)}>{field.type === "select" && <option value="" disabled>Choose…</option>}{Object.entries(field.options ?? {}).map(([choice, label]) => <option key={choice} value={choice}>{label}</option>)}</select>
+          : <div className="flex gap-2"><Input id={id} placeholder={field.placeholder} type={isPasswordField(field) ? revealed[key] ? "text" : "password" : field.type === "integer" || field.type === "number" ? "number" : field.type} step={field.type === "integer" ? 1 : field.type === "number" ? "any" : undefined} value={typeof value === "string" || typeof value === "number" ? value : ""} required={field.required && !hasDefault} minLength={field.min_length} maxLength={field.max_length} min={field.minimum} max={field.maximum} autoComplete={isPasswordField(field) ? "new-password" : "off"} onChange={(e) => change(key, field.type === "number" || field.type === "integer" ? e.target.value === "" ? null : Number(e.target.value) : e.target.value)} />{isPasswordField(field) && <Button type="button" variant="outline" aria-label={`${revealed[key] ? "Hide" : "Show"} ${field.label}`} onClick={() => setRevealed((old) => ({ ...old, [key]: !old[key] }))}>{revealed[key] ? "Hide" : "Show"}</Button>}</div>}
           {field.type === "password_random" && <div className="flex flex-wrap items-center gap-2"><Button type="button" size="sm" variant="outline" onClick={() => randomize(key, field)}><RefreshCw className="size-3.5" />Generate password</Button><Button type="button" size="sm" variant="ghost" aria-label={`Copy ${field.label}`} disabled={!values[key]} onClick={() => void copy(key)}><Copy className="size-3.5" />Copy</Button></div>}
           {fieldNotice[key] && <p aria-live="polite" className="text-xs text-muted-foreground">{fieldNotice[key]}</p>}
           {field.description && <p className="text-xs text-muted-foreground">{field.description}</p>}{read.data?.fields?.[key]?.is_set && <p className="text-xs text-muted-foreground">Already set. Leave blank to keep it.</p>}{fieldErrors?.[key] && <p role="alert" className="text-sm text-destructive">{fieldErrors[key]}</p>}
         </div>; })}
       </fieldset>
+      {needsURL && !publicAddress.url && <p role="status" className="text-xs text-muted-foreground">{publicAddress.loading ? "Loading the service address…" : "The public service address is unavailable. You can enter an address manually."}{publicAddress.error && <Button type="button" size="sm" variant="ghost" onClick={publicAddress.retry}>Retry address</Button>}</p>}
       {!available && <p className="text-sm text-muted-foreground">{reason}</p>}
       {operation.read && !read.data && <div className="text-sm">{read.isError ? "Current values could not be loaded." : "Loading current values…"}{read.isError && <Button type="button" size="sm" variant="outline" onClick={() => void read.refetch()}>Retry</Button>}</div>}
       {invoke.isError && <p role="alert" className="text-sm text-destructive">{message(invoke.error)}</p>}

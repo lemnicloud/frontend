@@ -18,11 +18,30 @@ export type OperationField = {
 
 export const isPasswordField = (field: OperationField) => field.type === "password" || field.type === "password_random";
 
+export function hasOperationURL(field: OperationField, value: OperationValue | undefined) {
+  return ["text", "textarea", "url"].includes(field.type) && typeof value === "string" && value.includes("{url}");
+}
+
+/** Only RPC-provided non-secret text is templated; never execute expressions. */
+export function resolveOperationValue(field: OperationField, value: OperationValue | undefined, url?: string) {
+  return hasOperationURL(field, value) ? url ? (value as string).replaceAll("{url}", url) : undefined : value;
+}
+
+export function resolveOperationValues(fields: Record<string, OperationField>, values: Record<string, OperationValue>, url?: string, literalFields?: ReadonlySet<string>) {
+  return Object.fromEntries(Object.entries(values).flatMap(([key, value]) => {
+    const resolved = fields[key] && !literalFields?.has(key) ? resolveOperationValue(fields[key], value, url) : value;
+    return resolved === undefined ? [] : [[key, resolved]];
+  })) as Record<string, OperationValue>;
+}
+
 /** Empty non-secret strings with defaults use those defaults when submitted. */
-export function valuesWithDefaults(fields: Record<string, OperationField>, values: Record<string, OperationValue>) {
+export function valuesWithDefaults(fields: Record<string, OperationField>, values: Record<string, OperationValue>, url?: string) {
   const resolved = { ...values };
   for (const [key, field] of Object.entries(fields)) {
-    if (!isPasswordField(field) && field.default !== undefined && (resolved[key] === undefined || resolved[key] === "")) resolved[key] = field.default;
+    if (!isPasswordField(field) && field.default !== undefined && (resolved[key] === undefined || resolved[key] === "")) {
+      const value = resolveOperationValue(field, field.default, url);
+      if (value !== undefined) resolved[key] = value;
+    }
   }
   return resolved;
 }
