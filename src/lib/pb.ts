@@ -305,6 +305,8 @@ export interface Model {
   runtimes: {
     id: string;
     name: string;
+    /** The runtime's record name, for example `mariadb`. `name` is the display name. */
+    slug?: string;
     description: string;
     icon: string;
     example_entrypoint: string;
@@ -337,6 +339,11 @@ export interface Model {
     required_mount_path?: string;
     /** A link to the runtime's documentation of its environment variables. */
     env_reference?: string;
+    /** Advisory needs for this creation. The API still accepts the service without them. */
+    requirements?: {
+      private_network?: boolean;
+      services?: { runtime: string }[];
+    };
   }[];
 }
 

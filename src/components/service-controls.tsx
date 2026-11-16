@@ -1,7 +1,7 @@
 import { ServiceSelector, type ServiceSelectorScope } from "@/components/service-selector";
 import { SelectionCard } from "@/components/selection-card";
 import { Fragment, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { Boxes, Check, ChevronDown, ClipboardPaste, ExternalLink, Eye, EyeOff, Lock, Minus, Plus, Trash2 } from "lucide-react";
 import { pb, type EnvVar, type Model, type Network, type PlatformInfo } from "@/lib/pb";
 import { formatCpu, formatMemory, parseDotenv } from "@/lib/format";
@@ -515,6 +515,41 @@ export function EnvReference({ href }: { href?: string }) {
       Variable reference <ExternalLink className="size-3.5" aria-hidden="true" />
     </a>
   );
+}
+
+/** The sentence shown when a runtime's advisory requirements are not met. */
+export function runtimeRequirementText(requirements: RuntimeOption["requirements"], label: (runtime: string) => string) {
+  const names = (requirements?.services ?? []).map((item) => label(item.runtime)).filter(Boolean);
+  if (requirements?.private_network && names.length) return `Requires a private network containing ${joinNames(names)}.`;
+  if (requirements?.private_network) return "Requires a private network.";
+  if (names.length) return `Requires ${joinNames(names)}.`;
+  return "";
+}
+
+function joinNames(names: string[]) {
+  if (names.length < 2) return names[0] ?? "";
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/** Whether the selected network already satisfies a runtime's advisory requirements. */
+export function useRuntimeRequirementCheck(namespaceId: string | undefined, networkId: string, requirements: RuntimeOption["requirements"]) {
+  const services = (requirements?.services ?? []).map((item) => item.runtime).filter(Boolean);
+  const needsNetwork = !!requirements?.private_network || services.length > 0;
+  const results = useQueries({
+    queries: services.map((runtime) => ({
+      queryKey: ["runtime-requirement", namespaceId, networkId, runtime],
+      enabled: !!namespaceId && !!networkId,
+      retry: false,
+      staleTime: 10_000,
+      queryFn: () => pb.send<{ items: { id: string }[] }>(`/api/namespaces/${namespaceId}/service-options`, { query: { network: networkId, runtime, page: 1 } }),
+    })),
+  });
+  const failed = results.some((result) => result.isError);
+  const missing = !!networkId && results.some((result) => result.isSuccess && (result.data?.items.length ?? 0) === 0);
+  const pending = needsNetwork && !!networkId && !failed && !missing && results.some((result) => result.isPending);
+  const unmet = needsNetwork && (!networkId || failed || missing);
+  return { pending, failed, unmet };
 }
 
 /** The request body for PUT /api/services/{id}/env. */

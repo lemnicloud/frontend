@@ -17,7 +17,7 @@ import { LazyCodeEditor } from "@/components/lazy-code-editor";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { privateName, useNetworks } from "@/pages/Networks";
 import { SizeInput, toMB, useVolumes, type Unit } from "@/pages/Volumes";
-import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, runtimeMinimum, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, runtimeMinimum, runtimeRequirementText, tierFits, useModels, usePlatformInfo, useRuntimeRequirementCheck, TierSlider, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -76,6 +76,7 @@ export function NewServicePage() {
   const [env, setEnv] = useState<EnvRow[]>([]);
   const [buildEnv, setBuildEnv] = useState<EnvRow[]>([]);
   const [networkId, setNetworkId] = useState("");
+  const [ignoreRequirements, setIgnoreRequirements] = useState(false);
   const [kind, setKind] = useState<Kind>("runtime");
   const [buildScript, setBuildScript] = useState("");
   const [compiled, setCompiled] = useState(false);
@@ -100,6 +101,8 @@ export function NewServicePage() {
   const applications = everything.filter((r) => r.application);
   const choices = kind === "application" ? applications : runtimes;
   const selectedRuntime = choices.find((r) => r.id === runtime);
+  const requirementText = runtimeRequirementText(selectedRuntime?.requirements, (slug) => everything.find((item) => item.slug === slug)?.name || slug);
+  const requirementCheck = useRuntimeRequirementCheck(namespace.data?.id, networkId, selectedRuntime?.requirements);
   const isApp = kind === "application";
   const hasEditorTemplate = !!selectedRuntime?.example_source_filename && !!selectedRuntime?.example_source_code;
   const fixedMount = selectedRuntime?.required_mount_path ?? "";
@@ -107,6 +110,9 @@ export function NewServicePage() {
   useEffect(() => {
     if (!selectedRuntime) return;
     setEnv(applyRequired([], selectedRuntime.required_envs));
+  }, [selectedRuntime?.id]);
+  useEffect(() => {
+    setIgnoreRequirements(false);
   }, [selectedRuntime?.id]);
   const offers = (m: { runtimes: { id: string }[] }) => m.runtimes.some((r) => r.id === runtime);
   // A model suits the runtime when it offers it and has a tier at least the runtime's minimum.
@@ -255,6 +261,9 @@ export function NewServicePage() {
       if (volumeMode === "new" && storageLeft !== undefined && volumeSizeMB > storageLeft) return `This namespace has ${formatMemory(storageLeft)} of volume space left.`;
       if (volumeMode === "existing" && !existingVolume) return "Choose a volume to attach.";
       if (hasVolume && !mountPath.trim()) return "Choose where to mount the volume.";
+      if (requirementText && !ignoreRequirements && requirementCheck.pending) return "Checking requirements…";
+      if (requirementText && !ignoreRequirements && requirementCheck.failed) return "Runtime requirements could not be checked.";
+      if (requirementText && !ignoreRequirements && requirementCheck.unmet) return requirementText;
       if (missingRequired) return `Set ${missingRequired.key}.`;
       return "";
     })(),
@@ -358,6 +367,16 @@ export function NewServicePage() {
       toast.error(field ? data[field].message : e.message);
     },
   });
+
+  const requirementNotice = requirementText && !requirementCheck.pending && (requirementCheck.unmet || requirementCheck.failed) ? (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-muted-foreground" role="status">{requirementCheck.failed ? "Runtime requirements could not be checked." : requirementText}</p>
+      <Label htmlFor="ignore-requirements" className="flex items-center gap-2 text-sm">
+        <Checkbox id="ignore-requirements" checked={ignoreRequirements} onCheckedChange={(checked) => setIgnoreRequirements(checked === true)} />
+        Ignore requirements
+      </Label>
+    </div>
+  ) : null;
 
   return (
     <div className="min-w-0 w-full p-4 sm:p-6">
@@ -628,7 +647,7 @@ export function NewServicePage() {
               )}
             </Section>
 
-            <Section docs="domains-and-networks/#connect-services-privately" title="Private network" description="Lets this service reach other services in the network by name." optional>
+            <Section docs="domains-and-networks/#connect-services-privately" title="Private network" description="Lets this service reach other services in the network by name." optional={!requirementText || ignoreRequirements}>
               {networks.data?.length ? (
                 <div className="flex flex-col gap-2">
                   <NetworkSelect networks={networks.data} value={networkId} onChange={setNetworkId} />
@@ -637,15 +656,19 @@ export function NewServicePage() {
                       Reachable at <span className="font-mono text-foreground">{privateName(name || "my-app", network.name)}</span> from the network's other services.
                     </p>
                   )}
+                  {requirementNotice}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">
-                  This namespace has no networks.{" "}
-                  <Link to="/ns/$ns/networks" params={{ ns }} className="text-foreground underline underline-offset-4">
-                    Create one
-                  </Link>{" "}
-                  to connect services privately.
-                </p>
+                <div className="flex flex-col gap-2">
+                  <p className="text-sm text-muted-foreground">
+                    This namespace has no networks.{" "}
+                    <Link to="/ns/$ns/networks" params={{ ns }} className="text-foreground underline underline-offset-4">
+                      Create one
+                    </Link>{" "}
+                    to connect services privately.
+                  </p>
+                  {requirementNotice}
+                </div>
               )}
             </Section>
 
