@@ -369,15 +369,15 @@ export function NewServicePage() {
   });
 
   const requirementNotice = requirementText && !requirementCheck.pending && (requirementCheck.unmet || requirementCheck.failed) ? (
-    <div className="flex flex-col gap-2 border border-warning/40 bg-warning/10 px-3 py-2 text-sm" role="status">
-      <p className="flex items-start gap-2">
+    <div className="flex flex-col gap-2">
+      <div className="flex items-start gap-2 border border-warning/40 bg-warning/10 px-3 py-2 text-sm" role="status">
         <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" />
         <span>{requirementCheck.failed ? "Runtime requirements could not be checked." : requirementText}</span>
-      </p>
-      <Label htmlFor="ignore-requirements" className="flex items-center gap-2">
+      </div>
+      <label htmlFor="ignore-requirements" className="flex items-center gap-2 text-sm font-normal text-muted-foreground">
         <Checkbox id="ignore-requirements" checked={ignoreRequirements} onCheckedChange={(checked) => setIgnoreRequirements(checked === true)} />
         Ignore requirements
-      </Label>
+      </label>
     </div>
   ) : null;
 
