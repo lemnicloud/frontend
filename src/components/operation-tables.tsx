@@ -171,14 +171,17 @@ function OperationTableCard({
     setNotice("");
   };
   const refresh = () => {
-    void qc.invalidateQueries({ queryKey: ["operation-table", serviceId] });
+    void qc.invalidateQueries({
+      queryKey: ["operation-table", serviceId, tableKey, data.runtime_version, data.descriptor_hash],
+    });
   };
   const complete = (status: string) => {
     if (status !== "succeeded") return;
     setNotice("Changes saved.");
     setBusy(false);
     close();
-    refresh();
+    // An action can affect multiple tables, such as creating a user and database.
+    void qc.invalidateQueries({ queryKey: ["operation-table", serviceId] });
   };
   const selected = selection
     ? data.descriptor.operations[selection.action]
