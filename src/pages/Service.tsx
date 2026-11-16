@@ -1020,7 +1020,7 @@ function HttpCard({ service }: { service: Service }) {
           const enabled = on.has(c.id);
           const pending = save.isPending && save.variables?.id === c.id;
           return (
-            <div key={c.id} className={cn("flex items-center gap-3 border p-4", enabled && c.available && "border-primary")}>
+            <div key={c.id} className={cn("flex items-center gap-3 border p-4", enabled && c.available && "border-primary bg-primary/5")}>
               {pending ? <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" /> : iconNames.includes(c.icon as IconName) ? <DynamicIcon name={c.icon as IconName} className={cn("size-4 shrink-0", enabled && c.available ? "text-primary" : "text-muted-foreground")} /> : <Globe className="size-4 shrink-0 text-muted-foreground" />}
               <div className="min-w-0 flex-1"><Label htmlFor={`edge-${c.id}`} className="text-sm">{c.name}</Label>{c.description && <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{c.description}</p>}{!c.available && <p className="mt-1 text-xs text-muted-foreground"><span className="font-medium">Unavailable.</span> {c.reason}{enabled && " Remove this selection to turn it off."}</p>}</div>
               <Switch id={`edge-${c.id}`} checked={enabled} disabled={!configs.data?.can_write || save.isPending || (!c.available && !enabled)} onCheckedChange={(v) => toggle(c.id, v)} />
