@@ -188,7 +188,7 @@ function DomainRow({ domain, host, serviceId, canManage, refresh }: { domain: Cu
     {(!ready || showDNS) && <div className="grid min-w-0 gap-3 sm:pl-5">
       {!ready && <p className="text-sm font-medium">1. Add {domain.verification_method === "txt" ? "these DNS records" : "this DNS record"} at your DNS provider</p>}
       {!live(domain) && canManage && !domain.apex && <Tabs value={domain.verification_method || "cname"} onValueChange={(value) => method.mutate(value as CustomDomain["verification_method"])}>
-        <TabsList><TabsTrigger value="cname" disabled={method.isPending}>CNAME</TabsTrigger><TabsTrigger value="txt" disabled={method.isPending}>CNAME + TXT (Cloudflare)</TabsTrigger></TabsList>
+        <TabsList><TabsTrigger value="cname" disabled={method.isPending}>CNAME</TabsTrigger><TabsTrigger value="txt" disabled={method.isPending}>CNAME + TXT (Cloudflare Proxy)</TabsTrigger></TabsList>
       </Tabs>}
       <DNSRecords domain={domain} host={host} />
       {domain.apex ? <div className="grid gap-1 text-xs text-muted-foreground">
