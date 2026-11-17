@@ -85,7 +85,6 @@ export interface Service extends RecordModel {
   env_version: number;
   network: string;
   edge_configs?: string[];
-  anubis_enabled?: boolean;
   /** Set on a branch: the service whose repository it deploys another branch of. */
   parent?: string;
   /** When the service's Git branch was found gone from its repository, if it is. */

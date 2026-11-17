@@ -997,11 +997,6 @@ function HttpCard({ service }: { service: Service }) {
       toast.error(e?.response?.data?.edge_configs?.message ?? e.message);
     },
   });
-  const anubis = useMutation({
-    mutationFn: (enabled: boolean) => pb.collection("services").update(service.id, { anubis_enabled: enabled }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["service"] }),
-    onError: (e: Error) => toast.error(e.message),
-  });
   const rows = (configs.data?.items ?? []).filter((c) => !c.hidden);
   if (configs.isPending) return <Card><CardContent className="flex items-center gap-2 p-6"><Loader2 className="size-4 animate-spin" />Loading public traffic configurations…</CardContent></Card>;
   if (configs.isError) return <Card><CardHeader><CardTitle>Public traffic</CardTitle><CardDescription>Could not load traffic configurations.</CardDescription></CardHeader><CardContent><Button variant="outline" onClick={() => configs.refetch()}>Retry</Button></CardContent></Card>;
@@ -1020,11 +1015,6 @@ function HttpCard({ service }: { service: Service }) {
         <CardDescription>Control how HTTP requests are handled before they reach your service.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3 sm:grid-cols-2">
-        <div className={cn("flex items-center gap-3 border p-4", service.anubis_enabled && "border-primary bg-primary/5")}>
-          <Globe className="size-4 shrink-0 text-muted-foreground" />
-          <div className="min-w-0 flex-1"><p id="anubis-name" className="text-sm font-medium">Anubis bot protection</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Challenge bots before they reach your service. Applies to all public hostnames.</p></div>
-          <Switch aria-labelledby="anubis-name" checked={anubis.isPending ? anubis.variables : !!service.anubis_enabled} disabled={!configs.data?.can_write || anubis.isPending} onCheckedChange={(enabled) => anubis.mutate(enabled)} />
-        </div>
         {rows.length === 0 && <p className="text-sm text-muted-foreground">No public traffic configurations are available.</p>}
         {rows.map((c) => {
           const enabled = on.has(c.id);
