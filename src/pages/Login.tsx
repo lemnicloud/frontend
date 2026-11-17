@@ -76,11 +76,11 @@ export function Login() {
       <main className="relative flex flex-1 flex-col items-center justify-center px-5 py-12 sm:px-8">
         <div className="relative w-full max-w-sm">
           <div className={cn("calm-card relative border bg-card p-6 text-card-foreground shadow-sm transition-opacity duration-300 sm:p-8", welcomed && "opacity-0")}>
-            <div className="mb-7 flex border bg-muted/30 p-1" aria-label="Account access">
+            {/*<div className="mb-7 flex border bg-muted/30 p-1" aria-label="Account access">
               <button type="button" aria-pressed={mode === "login"} disabled={busy} className={`flex-1 px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${mode === "login" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`} onClick={() => switchMode("login")}>Sign in</button>
               <button type="button" aria-pressed={mode === "signup"} disabled={busy} className={`flex-1 px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${mode === "signup" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`} onClick={() => switchMode("signup")}>Create account</button>
-            </div>
-            <div className="mb-7"><h1 className="text-2xl font-medium tracking-tight">{mode === "login" ? "Welcome back" : "Make yourself at home"}</h1><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{mode === "login" ? "Sign in to your console. Your projects are waiting." : "Create your account and a personal namespace."}</p></div>
+            </div>*/}
+            <div className="mb-7"><h1 className="text-2xl font-medium tracking-tight">{mode === "login" ? "Welcome back!" : "Welcome!"}</h1><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{mode === "login" ? "Sign in to your console." : "Create your account and a personal namespace."}</p></div>
             <form onSubmit={submit}>
               <fieldset disabled={busy} className="flex min-w-0 flex-col gap-5 disabled:opacity-70">
                 {mode === "signup" && <div className="grid gap-2"><Label htmlFor="name">Full name</Label><Input id="name" className="h-11" autoComplete="name" placeholder="Your name" required maxLength={255} value={name} onChange={(e) => setName(e.target.value)} /></div>}
