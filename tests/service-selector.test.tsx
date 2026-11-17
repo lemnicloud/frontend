@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 if (typeof window === "undefined") Object.assign(globalThis, { window: { location: { origin: "http://localhost" } } });
 const { TooltipProvider } = await import("../src/components/ui/tooltip");
-const { ServiceSelector } = await import("../src/components/service-selector");
+const { ServiceSelector, customEndpointValid } = await import("../src/components/service-selector");
 const { EnvEditor, applyRequired } = await import("../src/components/service-controls");
 const { OperationForm } = await import("../src/components/service-operations");
 const endpoint = "database.default.internal:3306";
@@ -16,6 +16,16 @@ function client(value = endpoint, selected: typeof choice | null = choice) {
 }
 function render(node: any, qc=client()) {return renderToStaticMarkup(createElement(QueryClientProvider,{client:qc},createElement(TooltipProvider,{},node)));}
 describe("service selectors",()=>{
+ test("offers custom mode inside the selector and renders external prefills as an input",()=>{
+  const normal=render(createElement(ServiceSelector,{serviceId:"app",value:"",onChange:()=>{}}));
+  expect(normal).toContain('Advanced - Use custom endpoint</option>');
+  const custom=render(createElement(ServiceSelector,{namespace:"ns",network:"",value:"db.example.com:3306",onChange:()=>{}}));
+  expect(custom).toContain('<input');expect(custom).toContain('value="db.example.com:3306"');expect(custom).toContain('Choose a service instead');expect(custom).not.toContain('<select');expect(custom).not.toContain('Choose a private network');
+ });
+ test("validates hostname, IPv4 and bracketed IPv6 endpoints",()=>{
+  for(const value of ["db:3306","db.example.com:5432","192.0.2.1:3306","[2001:db8::1]:3306"]) expect(customEndpointValid(value)).toBe(true);
+  for(const value of ["http://db:3306","db:0","db:65536","db:03306","db:3306/path","[bad]:3306","user@db:3306"]) expect(customEndpointValid(value)).toBe(false);
+ });
  test("shows private endpoint and stopped state with a scalar choice value",()=>{
   const html=render(createElement(ServiceSelector,{serviceId:"app",runtime:"mariadb",value:endpoint,onChange:()=>{}}));
   expect(html).toContain(`value="${endpoint}"`);expect(html).toContain("database · database.default.internal:3306 · stopped");expect(html).not.toContain('type="service"');
