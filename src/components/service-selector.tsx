@@ -53,7 +53,7 @@ export function ServiceSelector({ namespace, network, serviceId, runtime, id, la
     {!custom && (search || items.length > 10 || choices.hasNextPage) && <Input aria-label={`Search ${label}`} placeholder="Search services…" value={search} onChange={(event) => setSearch(event.target.value)} disabled={disabled} />}
     {custom ? <>
       <Input ref={customInput} id={id} aria-label={label} aria-invalid={!!problem || undefined} value={value} required={required} disabled={disabled} placeholder="db.example.com:3306" autoCapitalize="none" spellCheck={false} onChange={event => onChange(event.target.value)} />
-      <Button type="button" variant="ghost" size="sm" className="justify-self-start" disabled={disabled} onClick={() => { setCustom(false); onChange(previousChoice.current); }}>Choose a service instead</Button>
+      <Button type="button" variant="outline" size="sm" className="justify-self-start" disabled={disabled} onClick={() => { setCustom(false); onChange(previousChoice.current); }}>Choose a service instead</Button>
     </> : <select ref={select} id={id} aria-label={label} aria-invalid={stale || undefined} className="min-h-9 w-full border bg-background px-3 py-2 text-sm disabled:opacity-50" value={value} required={required} disabled={disabled} onChange={(event) => {
       if (event.target.value === CUSTOM_ENDPOINT) { previousChoice.current = value; setCustom(true); }
       else onChange(event.target.value);
