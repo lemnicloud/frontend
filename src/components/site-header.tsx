@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { LogOut, Monitor, Moon, Sun, User, UserRound } from "lucide-react";
 import { useTheme } from "next-themes";
+import { nextTheme, readThemeChoice } from "@/lib/theme-cycle";
 import { pb } from "@/lib/pb";
 import { fileURL, Mark, useAccount } from "@/components/mark";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -130,7 +131,6 @@ function AccountMenu() {
   );
 }
 
-const THEMES = ["light", "dark", "system"] as const;
 const THEME_META = {
   light: { icon: Sun, label: "Light" },
   dark: { icon: Moon, label: "Dark" },
@@ -142,14 +142,23 @@ function ThemeToggle() {
   const { theme, setTheme } = useTheme();
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
-  const mode = theme === "dark" || theme === "system" ? theme : "light";
-  const next = THEMES[(THEMES.indexOf(mode) + 1) % THEMES.length];
+  // The live localStorage choice is the source of truth. useTheme().theme can
+  // stay on "dark" after the choice has already become "system", which made
+  // the next click call setTheme("system") again and appear stuck.
+  const mode = ready ? readThemeChoice() : theme === "dark" || theme === "system" ? theme : "light";
+  const next = nextTheme(mode);
   const { icon: Icon, label } = THEME_META[mode];
   const nextLabel = THEME_META[next].label;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={`Theme: ${label}. Switch to ${nextLabel}`} disabled={!ready} onClick={() => setTheme(next)}>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`Theme: ${label}. Switch to ${nextLabel}`}
+          disabled={!ready}
+          onClick={() => setTheme(nextTheme(readThemeChoice()))}
+        >
           <Icon />
         </Button>
       </TooltipTrigger>
