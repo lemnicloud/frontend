@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Loader2, MoreHorizontal, Pencil, Plus, RefreshCw, ShieldAlert, Trash2, Webhook, X } from "lucide-react";
 import { toast } from "sonner";
+import { DocsLink } from "@/components/docs-link";
 import { pb, type Service } from "@/lib/pb";
 import { shortSha, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -300,7 +301,7 @@ export function WebhookCard({ service }: { service: Service }) {
     <div className="flex min-w-0 flex-col gap-4 border py-4">
       <CardHeader className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <CardTitle className="flex items-center gap-2"><Webhook className="size-4 text-primary" />Webhooks</CardTitle>
+          <CardTitle className="flex items-center gap-2"><Webhook className="size-4 text-primary" />Webhooks<DocsLink path="services/webhooks/" topic="Webhooks" /></CardTitle>
           <CardDescription className="mt-1.5">Deploy this service automatically when <span className="font-mono">{service.ref}</span> is pushed.</CardDescription>
         </div>
         {canManage && webhooks.isSuccess && !adding && <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Plus /> Add webhook</Button>}

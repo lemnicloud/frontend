@@ -64,7 +64,7 @@ export function SecretsPage() {
 
   return (
     <div className="flex min-w-0 w-full flex-col gap-10 p-4 sm:p-6">
-      <PageHeader title="Secrets" description="Credentials the platform uses for you. Values are encrypted and can't be read back." />
+      <PageHeader title="Secrets" description="Credentials the platform uses for you. Values are encrypted and can't be read back." docs="secrets/" docsTopic="Secrets" />
 
       {namespace.isError ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Namespace couldn't be loaded.<Button variant="outline" size="sm" onClick={() => void namespace.refetch()}>Retry</Button></div>

@@ -1,7 +1,7 @@
 import { AdditionalPortsEditor, PrimaryPortInput, portsProblem } from "@/components/service-ports";
 import { CreationRoutesEditor } from "@/components/creation-routes";
 import { creationRoutesProblem, creationStepTitles, saveCreationRoutes, type CreationRoute } from "@/lib/service-traffic";
-import { DocsLink } from "@/components/docs-link";
+import { DocsLink, runtimeDocsPath } from "@/components/docs-link";
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -411,7 +411,7 @@ export function NewServicePage() {
               </div>
             </Section>
 
-            <Section title="Runtime / Application" description="What your service runs: your own code on a runtime, or a ready-to-use application.">
+            <Section title="Runtime / Application" docs={runtimeDocsPath(selectedRuntime)} description="What your service runs: your own code on a runtime, or a ready-to-use application.">
               <Tabs value={kind} onValueChange={(v) => setKind(v as Kind)} className="gap-4">
                 <TabsList>
                   <TabsTrigger value="runtime">Runtime</TabsTrigger>

@@ -17,7 +17,7 @@ export function StoragePage() {
   const usage = useNamespaceUsage(namespace.data?.id);
   return (
     <div className="flex min-w-0 w-full flex-col gap-8 p-4 sm:p-6">
-      <PageHeader title="Storage" description="Manage your source files and persistent data." />
+      <PageHeader title="Storage" description="Manage your source files and persistent data." docs="storage/" docsTopic="Storage" />
       {namespace.isError || usage.isError ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">
           Storage usage couldn’t be loaded.

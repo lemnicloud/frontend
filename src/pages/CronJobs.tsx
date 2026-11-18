@@ -23,7 +23,7 @@ export function RunStatus({ status }: { status: string }) {
 export function CronJobsPage() {
   const { ns } = useParams({ from: "/shell/ns/$ns/cron" });
   const { writer } = useScheduleContext(ns);
-  return <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6"><PageHeader title="Scheduled jobs" description="Manage recurring platform tasks.">{writer && <Button size="sm" asChild><Link to="/ns/$ns/cron/new" params={{ ns }} search={{}}><Plus />Create a schedule</Link></Button>}</PageHeader><ScheduledJobsPanel ns={ns} /></div>;
+  return <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6"><PageHeader title="Scheduled jobs" description="Manage recurring platform tasks." docs="scheduled-jobs/" docsTopic="Scheduled jobs">{writer && <Button size="sm" asChild><Link to="/ns/$ns/cron/new" params={{ ns }} search={{}}><Plus />Create a schedule</Link></Button>}</PageHeader><ScheduledJobsPanel ns={ns} /></div>;
 }
 export function ScheduledJobsPanel({ ns, volume }: { ns: string; volume?: Volume }) {
   const { namespace, nsId, volumes, writer } = useScheduleContext(ns);
