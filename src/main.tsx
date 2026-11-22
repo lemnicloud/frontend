@@ -1,3 +1,4 @@
+import { GoogleDriveCallback } from "@/components/backup-providers/google-drive";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -29,6 +30,7 @@ import type { SecretKind } from "@/lib/pb";
 
 const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFoundPage });
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/login", component: Login });
+const driveCallbackRoute = createRoute({ getParentRoute: () => rootRoute, path: "/google-drive/callback", component: GoogleDriveCallback });
 const confirmRoute = createRoute({ getParentRoute: () => rootRoute, path: "/confirm-verification", component: ConfirmVerification });
 const shellRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -98,7 +100,7 @@ const serviceRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/
 const serviceTabRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/services/$service/$tab", component: ServicePage });
 
 const router = createRouter({
-  routeTree: rootRoute.addChildren([
+  routeTree: rootRoute.addChildren([driveCallbackRoute,
     loginRoute,
     confirmRoute,
     shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, cronJobsRoute, cronJobNewRoute, cronJobDetailRoute, cronJobEditRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSnapshotsRoute, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, secretsRoute, membersRoute, settingsRoute, accountRoute, serviceRoute, serviceTabRoute]),

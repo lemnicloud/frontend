@@ -1,3 +1,4 @@
+import { BackupDestination } from "@/components/backup-destination";
 import { SelectionCard } from "@/components/selection-card";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useBlocker, useNavigate, useParams, useSearch } from "@tanstack/react-router";
@@ -28,7 +29,7 @@ export function ScheduleEditorPage() {
   if (namespace.isError || members.isError || volumes.isError || id && job.isError) return <div className="grid gap-4 p-6"><p role="alert">The schedule editor couldn’t be loaded.</p><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => { void namespace.refetch(); void members.refetch(); void volumes.refetch(); if (id) void job.refetch(); }}>Retry</Button><Button variant="outline" asChild><Link to="/ns/$ns/cron" params={{ ns }}>Back to scheduled jobs</Link></Button></div></div>;
   if (!nsId || members.isPending || volumes.isPending || id && job.isPending) return <div className="grid gap-6 p-6"><Skeleton className="h-20" /><Skeleton className="h-96" /></div>;
   if (!writer) return <div className="grid gap-4 p-6"><p role="alert">Only namespace owners, admins, and developers can create or change schedules.</p><Button className="w-fit" variant="outline" asChild><Link to="/ns/$ns/cron" params={{ ns }}>Back to scheduled jobs</Link></Button></div>;
-  if (job.data && job.data.kind !== "volume.snapshot") return <div className="grid gap-4 p-6"><p>Editing is not available for this job type.</p><Button className="w-fit" variant="outline" asChild><Link to="/ns/$ns/cron/$job" params={{ ns, job: job.data.id }}>View schedule</Link></Button></div>;
+  if (job.data && !["volume.snapshot", "volume.export"].includes(job.data.kind)) return <div className="grid gap-4 p-6"><p>Editing is not available for this job type.</p><Button className="w-fit" variant="outline" asChild><Link to="/ns/$ns/cron/$job" params={{ ns, job: job.data.id }}>View schedule</Link></Button></div>;
   return <ScheduleForm key={`${nsId}:${id ?? "new"}`} ns={ns} nsId={nsId} volumes={volumes.data ?? []} job={id ? job.data : undefined} initialVolume={volumes.data?.find((v) => v.id === search.volume && v.desired_state !== "deleted")} />;
 }
 
@@ -105,7 +106,8 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
   const target = volumes.find((v) => v.id === draft.target_id);
   const sourceValid = !!target && target.desired_state !== "deleted" || !!job && !draft.enabled;
   const retentionValid = retention === "all" || /^\d+$/.test(keepCount) && keepLast >= 1 && keepLast <= 10000;
-  const valid = sourceValid && draft.name.trim().length > 0 && draft.name.trim().length <= 60 && retentionValid && !!previewValid;
+  const destinationValid = draft.kind !== "volume.export" || !!draft.config.connection;
+  const valid = destinationValid && sourceValid && draft.name.trim().length > 0 && draft.name.trim().length <= 60 && retentionValid && !!previewValid;
   const save = useMutation({
     mutationFn: () => pb.send<ScheduledJob>(`/api/namespaces/${nsId}/scheduled-jobs${job ? `/${job.id}` : ""}`, { method: job ? "PUT" : "POST", body: payload }),
     onSuccess: async (result) => { didSave.current = true; await refresh(); toast.success(job ? "Schedule updated" : result.enabled ? "Schedule created" : "Schedule saved paused"); if (mounted.current) void navigate({ to: "/ns/$ns/cron/$job", params: { ns, job: result.id } }); },
@@ -118,6 +120,7 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
     },
     enableBeforeUnload: (dirty || save.isPending) && !didSave.current,
   });
+  const chooseKind = (kind: string) => setDraft({ ...draft, kind, ...(!nameEdited ? { name: target ? `${target.name} ${kind === "volume.export" ? "backups" : "snapshots"}`.slice(0, 60) : "" } : {}) });
   const back = () => job ? void navigate({ to: "/ns/$ns/cron/$job", params: { ns, job: job.id } }) : void navigate({ to: "/ns/$ns/cron", params: { ns } });
   const setMode = (mode: TimingMode) => setTiming({ ...timing, mode, custom: timing.mode === "custom" ? timing.custom : expression });
   const [step, setStep] = useState(0);
@@ -128,7 +131,7 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
     requestAnimationFrame(() => document.getElementById(`schedule-step-${next}`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
   };
   const problems = [
-    !job && !sourceValid ? "Select an available volume." : "",
+    !job && !sourceValid ? "Select an available volume." : !destinationValid ? "Connect and select a storage account." : "",
     previewChanging || preview.isPending ? "Validating schedule…" : !previewValid ? "Enter a valid schedule." : "",
     !retentionValid ? "Enter a retention count between 1 and 10000." : "",
     !draft.name.trim() ? "Enter a schedule name." : !sourceValid ? "Save paused while the volume is unavailable." : "",
@@ -149,9 +152,10 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
       <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
         <fieldset disabled={save.isPending} className="grid min-w-0 gap-5 disabled:opacity-70">
           <ScheduleStep index={0} {...stepProps}>
-          <GuideSection id="task" title="Action" description="Select a volume to snapshot.">
-            <div className="mb-5 flex gap-3 border border-primary/30 bg-primary/5 p-4"><IconTile icon={History} /><div><p className="text-sm font-medium">Volume snapshot</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Restore snapshots into a new volume.</p></div><Check className="ml-auto size-4 shrink-0 text-primary" /></div>
-            {job ? <div className="space-y-2"><SectionLabel>Volume</SectionLabel><p className="flex items-center gap-2 font-mono text-sm"><HardDrive className="size-4 text-muted-foreground" />{target?.name ?? "Volume unavailable"}</p><p className="text-xs text-muted-foreground">To use a different volume, create another schedule.</p>{(!target || target.desired_state === "deleted") && <p className="text-xs text-warning">Volume unavailable. Save paused or create a schedule for another volume.</p>}</div> : <div className="grid gap-2"><Label htmlFor="schedule-volume">Volume</Label><Select value={draft.target_id} onValueChange={(target_id) => { const selected = volumes.find((v) => v.id === target_id); setDraft({ ...draft, target_id, ...(!nameEdited ? { name: selected ? `${selected.name} snapshots`.slice(0, 60) : "" } : {}) }); }}><SelectTrigger id="schedule-volume" className="w-full"><SelectValue placeholder="Choose a volume" /></SelectTrigger><SelectContent>{volumes.filter((v) => v.desired_state !== "deleted").map((v) => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}</SelectContent></Select>{!volumes.some((v) => v.desired_state !== "deleted") ? <p className="text-sm text-muted-foreground">Create a volume before adding a snapshot schedule. <Link to="/ns/$ns/storage" params={{ ns }} className="text-primary underline underline-offset-4">Go to storage</Link></p> : null}</div>}
+          <GuideSection id="task" title="Action" description="Choose a recovery task and its source volume.">
+            <div className="mb-5 grid gap-3 sm:grid-cols-2"><Choice group="task" value="volume.snapshot" selected={draft.kind === "volume.snapshot"} disabled={!!job} onChange={() => chooseKind("volume.snapshot")} icon={History} title="Volume snapshot" description="Keep recovery points on the volume's runner." /><Choice group="task" value="volume.export" selected={draft.kind === "volume.export"} disabled={!!job} onChange={() => chooseKind("volume.export")} icon={HardDrive} title="Volume export" description="Back up to an external storage account." /></div>
+            {job ? <div className="space-y-2"><SectionLabel>Volume</SectionLabel><p className="flex items-center gap-2 font-mono text-sm"><HardDrive className="size-4 text-muted-foreground" />{target?.name ?? "Volume unavailable"}</p><p className="text-xs text-muted-foreground">To use a different volume, create another schedule.</p>{(!target || target.desired_state === "deleted") && <p className="text-xs text-warning">Volume unavailable. Save paused or create a schedule for another volume.</p>}</div> : <div className="grid gap-2"><Label htmlFor="schedule-volume">Volume</Label><Select value={draft.target_id} onValueChange={(target_id) => { const selected = volumes.find((v) => v.id === target_id); setDraft({ ...draft, target_id, ...(!nameEdited ? { name: selected ? `${selected.name} ${draft.kind === "volume.export" ? "backups" : "snapshots"}`.slice(0, 60) : "" } : {}) }); }}><SelectTrigger id="schedule-volume" className="w-full"><SelectValue placeholder="Choose a volume" /></SelectTrigger><SelectContent>{volumes.filter((v) => v.desired_state !== "deleted").map((v) => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}</SelectContent></Select>{!volumes.some((v) => v.desired_state !== "deleted") ? <p className="text-sm text-muted-foreground">Create a volume before adding a recovery schedule. <Link to="/ns/$ns/storage" params={{ ns }} className="text-primary underline underline-offset-4">Go to storage</Link></p> : null}</div>}
+            {draft.kind === "volume.export" && <BackupDestination namespace={nsId} value={draft.config.connection ?? ""} onChange={(connection) => setDraft((old) => ({ ...old, config: { ...old.config, connection } }))} />}
           </GuideSection>
           </ScheduleStep>
           <ScheduleStep index={1} {...stepProps}>
@@ -171,10 +175,10 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
           </GuideSection>
           </ScheduleStep>
           <ScheduleStep index={2} {...stepProps}>
-          <GuideSection id="retention" title="Snapshot retention" description="Choose which scheduled snapshots to retain.">
-            <div role="radiogroup" aria-label="Snapshot retention" className="grid gap-3 sm:grid-cols-2"><Choice group="retention" value="all" selected={retention === "all"} onChange={() => setRetention("all")} icon={Infinity} title="Keep all" description="Delete snapshots manually." /><Choice group="retention" value="limited" selected={retention === "limited"} onChange={() => setRetention("limited")} icon={Layers} title="Keep latest" description="Remove older snapshots automatically." /></div>
-            {retention === "limited" && <div className="mt-5 grid gap-2"><Label htmlFor="schedule-keep">Snapshots to keep</Label><Input id="schedule-keep" className="max-w-40" type="number" min={1} max={10000} step={1} value={keepCount} onChange={(event) => setKeepCount(event.target.value)} /><p className="text-xs leading-relaxed text-muted-foreground">Only completed snapshots from this schedule are removed. Snapshots used by unfinished restores are retained.</p>{!retentionValid && <p role="alert" className="text-xs text-destructive">Choose a number between 1 and 10000.</p>}</div>}
-            <p className="mt-5 border-l-2 border-primary/30 pl-3 text-xs leading-relaxed text-muted-foreground">Snapshot storage counts toward namespace capacity.</p>
+          <GuideSection id="retention" title={draft.kind === "volume.export" ? "Backup retention" : "Snapshot retention"} description={draft.kind === "volume.export" ? "Retain completed exports in the selected destination." : "Choose which scheduled snapshots to retain."}>
+            <div role="radiogroup" aria-label="Recovery point retention" className="grid gap-3 sm:grid-cols-2"><Choice group="retention" value="all" selected={retention === "all"} onChange={() => setRetention("all")} icon={Infinity} title="Keep all" description={draft.kind === "volume.export" ? "Remove exports from the destination yourself." : "Delete snapshots manually."} /><Choice group="retention" value="limited" selected={retention === "limited"} onChange={() => setRetention("limited")} icon={Layers} title="Keep latest" description={draft.kind === "volume.export" ? "Delete older exports from this schedule after a successful backup." : "Remove older snapshots automatically."} /></div>
+            {retention === "limited" && <div className="mt-5 grid gap-2"><Label htmlFor="schedule-keep">Recovery points to keep</Label><Input id="schedule-keep" className="max-w-40" type="number" min={1} max={10000} step={1} value={keepCount} onChange={(event) => setKeepCount(event.target.value)} /><p className="text-xs leading-relaxed text-muted-foreground">{draft.kind === "volume.export" ? "Only completed exports created by this schedule in the selected destination are removed." : "Only completed snapshots from this schedule are removed. Snapshots used by unfinished restores are retained."}</p>{!retentionValid && <p role="alert" className="text-xs text-destructive">Choose a number between 1 and 10000.</p>}</div>}
+            <p className="mt-5 border-l-2 border-primary/30 pl-3 text-xs leading-relaxed text-muted-foreground">{draft.kind === "volume.export" ? "A temporary local snapshot is held during upload. Export storage uses your destination’s quota." : "Snapshot storage counts toward namespace capacity."}</p>
           </GuideSection>
           </ScheduleStep>
           <ScheduleStep index={3} {...stepProps}>

@@ -6,14 +6,14 @@ import { useVolumes } from "@/pages/Volumes";
 export type ScheduledJob = {
   id: string; name: string; kind: string; target_id: string;
   expression: string; timezone: "UTC"; enabled: boolean;
-  config: { keep_last?: number };
+  config: { keep_last?: number; connection?: string };
   next_run: string; last_run: string; last_status: string;
   last_error: string; maintenance_error: string;
 };
 export type JobRun = {
   id: string; scheduled_for: string; started_at: string; finished_at: string;
   status: "running" | "succeeded" | "failed" | "skipped";
-  message: string; result_id: string;
+  message: string; result_id: string; backup?: { filename: string; file_id: string; file_url: string; bytes: number };
 };
 export type JobDraft = Pick<ScheduledJob, "name" | "kind" | "target_id" | "expression" | "timezone" | "enabled" | "config">;
 export function jobPayload(job: ScheduledJob): JobDraft {
