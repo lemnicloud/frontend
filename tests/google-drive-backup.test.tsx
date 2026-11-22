@@ -18,6 +18,9 @@ test("schedule destination only selects an account and links to integrations wit
   expect(html).toContain('href="/app/ns/my-team/settings/integrations"');
   expect(html).toContain('target="_blank"');
   expect(html).toContain("Manage integrations");
+  expect(html).not.toContain("opens in a new tab");
+  expect(html).not.toContain("Each export is a full");
+  expect(html).not.toContain("storage quota applies");
   expect(html).not.toContain("Connect Google Drive");
   expect(html).not.toContain("Disconnect");
   expect(html).not.toContain("New connection name");

@@ -21,8 +21,7 @@ export function GoogleDriveDestination({ namespace, namespaceSlug, value, onChan
     {value && !choices.some((item) => item.id === value) && connections.isSuccess && <p role="alert" className="text-sm text-destructive">This connection is unavailable. Choose another account or manage integrations.</p>}
     {connections.isSuccess && !choices.length && <p className="text-sm text-muted-foreground">Connect a Google Drive account in Settings → Integrations, then return here to select it.</p>}
     {connections.isError && <p role="alert" className="text-sm text-destructive">Accounts could not be loaded. <button type="button" className="underline" onClick={() => void connections.refetch()}>Retry</button></p>}
-    <a className="w-fit text-sm underline" href={`/app/ns/${encodeURIComponent(namespaceSlug)}/settings/integrations`} target="_blank" rel="noopener noreferrer">Manage integrations (opens in a new tab)</a>
-    <p className="text-xs text-muted-foreground">Each export is a full .tar.gz archive. Your Google Drive storage quota applies. Database files may require crash recovery.</p>
+    <a className="w-fit text-sm underline" href={`/app/ns/${encodeURIComponent(namespaceSlug)}/settings/integrations`} target="_blank" rel="noopener noreferrer">Manage integrations</a>
   </div>;
 }
 
