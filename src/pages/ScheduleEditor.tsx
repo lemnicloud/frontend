@@ -193,7 +193,7 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
           {step === stepTitles.length - 1 && <div className="border border-primary/30 bg-primary/5 p-5">
             <SectionLabel>Summary</SectionLabel>
             <dl className="mt-4 grid gap-3 text-xs">
-              <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Action</dt><dd>Volume snapshot</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Action</dt><dd>{draft.kind === "volume.export" ? "Volume export" : "Volume snapshot"}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Volume</dt><dd className="min-w-0 break-all font-mono text-right">{target?.name ?? "—"}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Schedule</dt><dd className="text-right">{timingLabel(timing)}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Timezone</dt><dd className="font-mono">{timezone || "—"}</dd></div>
