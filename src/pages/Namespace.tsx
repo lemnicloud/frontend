@@ -1,3 +1,4 @@
+import { NamespaceSettingsNav } from "@/components/namespace-settings-nav";
 import { VolumeMeter } from "@/components/volume-meter";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
@@ -262,6 +263,7 @@ export function SettingsPage() {
       <div>
         <PageHeader title="Settings" description={<>Balance, details and limits for <span className="font-mono text-foreground">{ns}</span>.</>} />
       </div>
+      <NamespaceSettingsNav ns={ns} active="general" />
       <SettingsSection title="Billing" description="Your balance and estimated costs at current usage.">
         <BillingCard ns={ns} />
       </SettingsSection>

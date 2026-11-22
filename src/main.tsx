@@ -25,6 +25,7 @@ import { VolumePage } from "@/pages/Volume";
 import { ScheduleEditorPage } from "@/pages/ScheduleEditor";
 import { CronJobsPage, ScheduledJobPage } from "@/pages/CronJobs";
 import { StoragePage } from "@/pages/Storage";
+import { IntegrationsPage } from "@/pages/Integrations";
 import { SecretsPage } from "@/pages/Secrets";
 import type { SecretKind } from "@/lib/pb";
 
@@ -95,6 +96,7 @@ const secretsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/
 const networksRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/networks", component: NetworksPage });
 const membersRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/members", component: MembersPage });
 const settingsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/settings", component: SettingsPage });
+const integrationsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/settings/integrations", component: IntegrationsPage });
 const accountRoute = createRoute({ getParentRoute: () => shellRoute, path: "/account", component: AccountPage });
 const serviceRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/services/$service", component: ServicePage });
 const serviceTabRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/services/$service/$tab", component: ServicePage });
@@ -103,7 +105,7 @@ const router = createRouter({
   routeTree: rootRoute.addChildren([driveCallbackRoute,
     loginRoute,
     confirmRoute,
-    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, cronJobsRoute, cronJobNewRoute, cronJobDetailRoute, cronJobEditRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSnapshotsRoute, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, secretsRoute, membersRoute, settingsRoute, accountRoute, serviceRoute, serviceTabRoute]),
+    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, cronJobsRoute, cronJobNewRoute, cronJobDetailRoute, cronJobEditRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSnapshotsRoute, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, secretsRoute, membersRoute, settingsRoute, integrationsRoute, accountRoute, serviceRoute, serviceTabRoute]),
   ]),
   basepath: "/app",
 });

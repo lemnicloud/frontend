@@ -86,7 +86,7 @@ export function AppSidebar() {
     { label: "Activity", icon: Activity, to: "/ns/$ns/activity" as const, match: () => here === `${root}/activity` || here.startsWith(`${root}/activity/`) },
     ...(current && current.kind !== "personal" ? [{ label: "Members", icon: Users, to: "/ns/$ns/members" as const, match: () => here === `${root}/members` || here.startsWith(`${root}/members/`) }] : []),
     // Namespace settings only — not a service's Settings tab.
-    { label: "Settings", icon: Settings, to: "/ns/$ns/settings" as const, match: () => here === `${root}/settings` },
+    { label: "Settings", icon: Settings, to: "/ns/$ns/settings" as const, match: () => here === `${root}/settings` || here.startsWith(`${root}/settings/`) },
   ];
 
   return (
