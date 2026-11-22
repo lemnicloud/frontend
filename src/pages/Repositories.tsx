@@ -1,9 +1,10 @@
+import { useNamespaceServices, useLatestDeployments, type LatestDeployment } from "@/hooks/use-namespace-services";
 import { Link } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ChevronRight, ExternalLink, FileCode2, GitBranch, HardDrive, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { pb, type Deployment, type Service } from "@/lib/pb";
+import { pb, type Service } from "@/lib/pb";
 import { ServiceIcon } from "@/components/service-icon";
 import { formatMemory, parseRepo, timeAgo } from "@/lib/format";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
@@ -29,23 +30,11 @@ export function RepositoriesSection({ ns }: { ns: string }) {
   const namespace = useNamespace(ns);
   const nsId = namespace.data?.id;
   const usage = useNamespaceUsage(nsId);
-  const services = useQuery({
-    queryKey: ["services", nsId],
-    enabled: !!nsId,
-    queryFn: () => pb.collection("services").getFullList<Service>({ filter: pb.filter("namespace = {:n}", { n: nsId }), sort: "name" }),
-  });
-  const deployments = useQuery({
-    queryKey: ["deployments", nsId],
-    enabled: !!nsId,
-    queryFn: () => pb.collection("deployments").getList<Deployment>(1, 100, { filter: pb.filter("namespace = {:n}", { n: nsId }), sort: "-created" }),
-  });
+  const services = useNamespaceServices(nsId);
+  const deployments = useLatestDeployments(nsId, true);
   const bytes = new Map((usage.data?.used.repos ?? []).map((r) => [r.service_id, r.bytes]));
   const rows = (services.data ?? []).filter(hasRepo).sort((a, b) => (bytes.get(b.id) ?? 0) - (bytes.get(a.id) ?? 0) || a.name.localeCompare(b.name));
-  const latest = new Map<string, Deployment>();
-  for (const d of deployments.data?.items ?? []) {
-    if (d.kind === "env_change" || latest.has(d.service)) continue;
-    latest.set(d.service, d);
-  }
+  const latest = new Map((deployments.data ?? []).map((d) => [d.service, d]));
 
   return (
     <section className="flex flex-col gap-4">
@@ -87,7 +76,7 @@ export function RepositoriesSection({ ns }: { ns: string }) {
 /** The columns, shared by the header and every row. Last activity shows from lg. */
 const repoColumns = "sm:grid-cols-[minmax(0,1fr)_8rem_6rem] lg:grid-cols-[minmax(0,1fr)_10rem_10rem_6rem]";
 
-function RepoRow({ ns, service: s, bytes, deployed }: { ns: string; service: Service; bytes?: number; deployed?: Deployment }) {
+function RepoRow({ ns, service: s, bytes, deployed }: { ns: string; service: Service; bytes?: number; deployed?: LatestDeployment }) {
   const repo = s.repo_url ? parseRepo(s.repo_url) : null;
   return (
     // The name's link covers the row, so the whole row opens the service; the repository link sits above it.
@@ -124,11 +113,7 @@ export function BuildCachesSection({ ns }: { ns: string }) {
   const namespace = useNamespace(ns);
   const nsId = namespace.data?.id;
   const usage = useNamespaceUsage(nsId);
-  const services = useQuery({
-    queryKey: ["services", nsId],
-    enabled: !!nsId,
-    queryFn: () => pb.collection("services").getFullList<Service>({ filter: pb.filter("namespace = {:n}", { n: nsId }), sort: "name" }),
-  });
+  const services = useNamespaceServices(nsId);
   const byId = new Map((services.data ?? []).map((s) => [s.id, s]));
   const branchCount = new Map<string, number>();
   for (const s of services.data ?? []) {

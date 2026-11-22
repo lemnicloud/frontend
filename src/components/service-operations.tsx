@@ -29,16 +29,24 @@ export const postInstallKey = (id: string) => `service-post-install:${id}`;
 const ordered = (items: Record<string, unknown>, order?: string[]) => order ?? Object.keys(items).sort();
 export function operationDefaults(operation: Operation) { return Object.fromEntries(Object.entries(operation.fields).filter(([, f]) => !isPasswordField(f) && (f.default !== undefined || f.type === "boolean")).map(([key, f]) => [key, f.default ?? false])) as Record<string, Value>; }
 
+export function inspectionInterval(inspection?: Inspection) { return inspection?.status === "ready" ? false : 5000; }
+
+function useServiceOperations(service: Service) {
+  const descriptor = useQuery({ queryKey: ["service-operations", service.id, service.release], queryFn: () => pb.send<Descriptor>(`/api/services/${service.id}/operations`, {}), retry: false, refetchInterval: (query) => query.state.data ? false : 5000, refetchOnWindowFocus: false });
+  const inspection = useQuery({ queryKey: ["service-operation-inspection", service.id, service.release, descriptor.data?.runtime_version, descriptor.data?.descriptor_hash], enabled: !!descriptor.data, queryFn: () => pb.send<Inspection>(`/api/services/${service.id}/operations/inspect`, { method: "POST", body: {} }), retry: false, refetchInterval: (query) => inspectionInterval(query.state.data) });
+  return { descriptor, inspection };
+}
+
 export function ServiceOperations({ service, postInstall = false }: { service: Service; postInstall?: boolean }) {
-  const descriptor = useQuery({ queryKey: ["service-operations", service.id], queryFn: () => pb.send<Descriptor>(`/api/services/${service.id}/operations`, {}), retry: false, refetchInterval: postInstall ? 5000 : false, refetchOnWindowFocus: false });
-  const inspection = useQuery({ queryKey: ["service-operation-inspection", service.id, descriptor.data?.runtime_version, descriptor.data?.descriptor_hash], enabled: !!descriptor.data, queryFn: () => pb.send<Inspection>(`/api/services/${service.id}/operations/inspect`, { method: "POST", body: {} }), retry: false, refetchInterval: 5000 });
+  const { descriptor, inspection } = useServiceOperations(service);
   if (!descriptor.data) return <div className="grid gap-3 border p-4" role="status"><p className="text-sm">{descriptor.isError ? message(descriptor.error) : "Loading actions…"}</p><Button variant="outline" size="sm" onClick={() => void descriptor.refetch()}>Retry</Button></div>;
   const data = descriptor.data;
   const keys = ordered(data.descriptor.operations, data.descriptor.operation_order).filter((key) => !data.descriptor.operations[key].hidden && (!postInstall || data.descriptor.operations[key].post_install));
   return <OperationBusyProvider><div className="grid min-w-0 gap-4">
     {!keys.length && !Object.keys(data.descriptor.tables ?? {}).length && <p className="text-sm text-muted-foreground">{postInstall ? "This runtime has no post-install operations. All available operations are in Actions." : "This runtime has no actions."}</p>}
+    <Button variant="outline" size="sm" className="justify-self-start" disabled={descriptor.isFetching || inspection.isFetching} onClick={() => { void descriptor.refetch(); void inspection.refetch(); }}>Refresh actions</Button>
     {inspection.isError && <div role="alert" className="border p-4 text-sm">Application state could not be read. <Button size="sm" variant="outline" onClick={() => void inspection.refetch()}>Retry</Button></div>}
-    {keys.map((key) => { const available = inspection.data?.operations[key]; return <OperationContent service={service} key={`${key}:${data.runtime_version}:${data.descriptor_hash}`} serviceId={service.id} operationKey={key} operation={data.descriptor.operations[key]} digest={data.descriptor_hash} version={data.runtime_version} available={available?.available === true && inspection.data?.status === "ready"} reason={available?.reason || (inspection.isFetching && !inspection.data ? "Checking application state…" : "This operation is not available yet.")} />; })}
+    {keys.map((key) => { const available = inspection.data?.operations[key]; return <OperationContent service={service} key={`${key}:${service.release}:${data.runtime_version}:${data.descriptor_hash}`} serviceId={service.id} operationKey={key} operation={data.descriptor.operations[key]} digest={data.descriptor_hash} version={data.runtime_version} available={available?.available === true && inspection.data?.status === "ready"} reason={available?.reason || (inspection.isFetching && !inspection.data ? "Checking application state…" : "This operation is not available yet.")} />; })}
     {!postInstall && <OperationTables serviceId={service.id} data={data} inspection={inspection.data} />}
   </div></OperationBusyProvider>;
 }
@@ -145,8 +153,7 @@ export function PostInstallProgress({ step, steps, skippedSteps = [], completedS
 
 /** A page within the normal console shell, not a modal over the service page. */
 export function PostInstallPage({ service, onFinish }: { service: Service; onFinish: () => void }) {
-  const descriptor = useQuery({ queryKey: ["service-operations", service.id], queryFn: () => pb.send<Descriptor>(`/api/services/${service.id}/operations`, {}), retry: false, refetchInterval: 5000, refetchOnWindowFocus: false });
-  const inspection = useQuery({ queryKey: ["service-operation-inspection", service.id, descriptor.data?.runtime_version, descriptor.data?.descriptor_hash], enabled: !!descriptor.data, queryFn: () => pb.send<Inspection>(`/api/services/${service.id}/operations/inspect`, { method: "POST", body: {} }), retry: false, refetchInterval: 3000 });
+  const { descriptor, inspection } = useServiceOperations(service);
   const data = descriptor.data;
   const keys = data ? ordered(data.descriptor.operations, data.descriptor.operation_order).filter((key) => data.descriptor.operations[key].post_install && !data.descriptor.operations[key].hidden) : [];
   const ready = !!data && inspection.data?.status === "ready";

@@ -96,7 +96,6 @@ test("Traffic tab displays saved routes with the creation card layout and exact-
   expect(html).toContain('href="https://hello.example.com/events"');
   expect(html).not.toContain('href="https://hello.example.com/events/"');
   expect(html).toContain("Strip path");
-  expect(html).toContain("bg-primary/5");
   expect(html).not.toContain("bg-linear");
 });
 

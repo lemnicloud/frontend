@@ -14,7 +14,7 @@ const styles: Record<Health, { dot: string; label: string }> = {
 };
 
 /** A service's health from its cells and its latest deployment. unpaid means the namespace balance is below zero and this tier has a price. */
-export function serviceHealth(service: Service, cells: Cell[], latest?: Deployment, unpaid = false): Health {
+export function serviceHealth(service: Service, cells: Cell[], latest?: Pick<Deployment, "status">, unpaid = false): Health {
   if (unpaid && service.cell_count > 0) return "unpaid";
   if (!service.release) return latest?.status === "failed" ? "failed" : latest ? "deploying" : "idle";
   if (service.desired_state === "stopped" || service.cell_count === 0) return "stopped";

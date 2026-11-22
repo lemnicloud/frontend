@@ -1,3 +1,4 @@
+import { finishServiceSetup, type PendingServiceSetup } from "@/lib/service-setup";
 import { AdditionalPortsEditor, PrimaryPortInput, portsProblem } from "@/components/service-ports";
 import { CreationRoutesEditor } from "@/components/creation-routes";
 import { creationRoutesProblem, creationStepTitles, saveCreationRoutes, type CreationRoute } from "@/lib/service-traffic";
@@ -300,8 +301,10 @@ export function NewServicePage() {
   ];
   const stepProps = { titles: stepTitles, open: step, reached, problems: stepProblems, summaries, onOpen: goTo };
 
+  const [pendingSetup, setPendingSetup] = useState<PendingServiceSetup>();
   const create = useMutation({
     mutationFn: async () => {
+      if (pendingSetup) return finishServiceSetup(pendingSetup, pb.send.bind(pb));
       const svc = await pb.collection("services").create<Service>({
         namespace: namespace.data!.id,
         name,
@@ -347,11 +350,9 @@ export function NewServicePage() {
       }
       // An application has no build, so nothing typed for one before switching to it is sent.
       const vars = isApp ? env : [...env, ...buildEnv];
-      if (vars.some((r) => r.key.trim())) {
-        await pb.send(`/api/services/${svc.id}/env`, { method: "PUT", body: envPayload(vars) });
-      }
-      await pb.send(`/api/services/${svc.id}/deploy`, { method: "POST", body: {} });
-      return svc;
+      const setup = { service: svc, environment: vars.some((r) => r.key.trim()) ? envPayload(vars) : undefined };
+      setPendingSetup(setup);
+      return finishServiceSetup(setup, pb.send.bind(pb));
     },
     onSuccess: (svc) => {
       editorTouched.current = false;
@@ -380,6 +381,12 @@ export function NewServicePage() {
       </label>
     </div>
   ) : null;
+
+  if (pendingSetup) return <div className="flex flex-col gap-5 p-4 sm:p-6">
+    <PageHeader title={`${pendingSetup.service.name} is created`} description="Its routes and storage are saved. Finish saving its environment and starting the first deployment." />
+    {create.isError && <p role="alert">{create.error instanceof Error ? create.error.message : "Setup could not complete."} Retry finishes this service without creating another service or volume.</p>}
+    <div className="flex gap-3"><Button disabled={create.isPending} onClick={() => create.mutate()}>{create.isPending ? "Finishing setup…" : "Retry setup"}</Button><Button variant="outline" disabled={create.isPending} onClick={() => { editorTouched.current = false; void navigate({ to: "/ns/$ns/services/$service", params: { ns, service: pendingSetup.service.name } }); }}>Open service</Button></div>
+  </div>;
 
   return (
     <div className="min-w-0 w-full p-4 sm:p-6">

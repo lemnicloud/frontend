@@ -1,3 +1,4 @@
+import { useNamespaceServices } from "@/hooks/use-namespace-services";
 import { formatStored } from "@/components/volume-meter";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -65,11 +66,7 @@ export function VolumesSection({ ns }: { ns: string }) {
   const nsId = namespace.data?.id;
   const volumes = useVolumes(nsId);
   const models = useModels();
-  const services = useQuery({
-    queryKey: ["services", nsId],
-    enabled: !!nsId,
-    queryFn: () => pb.collection("services").getFullList<Service>({ filter: pb.filter("namespace = {:n}", { n: nsId }), sort: "name" }),
-  });
+  const services = useNamespaceServices(nsId);
   const info = usePlatformInfo();
   const s3 = useS3Credentials(nsId);
   const [creating, setCreating] = useState(false);

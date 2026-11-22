@@ -10,8 +10,8 @@ const setup = { title: "Create administrator", submit_label: "Create administrat
 const manage = { title: "Change site settings", fields };
 function render(postInstall: boolean, page = false, ready = true, extraSetup = false, hasDescriptor = true) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  if (hasDescriptor) client.setQueryData(["service-operations", "svc"], { descriptor: { protocol: 1, operations: { setup, ...(extraSetup ? { mail: { ...setup, title: "Configure email" } } : {}), settings: manage } }, descriptor_hash: "digest", runtime_version: "v2" });
-  if (ready && hasDescriptor) client.setQueryData(["service-operation-inspection", "svc", "v2", "digest"], { status: "ready", operations: { setup: { available: true }, settings: { available: true } } });
+  if (hasDescriptor) client.setQueryData(["service-operations", "svc", undefined], { descriptor: { protocol: 1, operations: { setup, ...(extraSetup ? { mail: { ...setup, title: "Configure email" } } : {}), settings: manage } }, descriptor_hash: "digest", runtime_version: "v2" });
+  if (ready && hasDescriptor) client.setQueryData(["service-operation-inspection", "svc", undefined, "v2", "digest"], { status: "ready", operations: { setup: { available: true }, settings: { available: true } } });
   return renderToStaticMarkup(createElement(QueryClientProvider, { client }, page ? createElement(PostInstallPage, { service: { id: "svc", name: "pocketbase" } as any, onFinish: () => {} }) : createElement(ServiceOperations, { service: { id: "svc" } as any, postInstall })));
 }
 describe("runtime operation forms", () => {
@@ -84,8 +84,8 @@ describe("read-only operation tables", () => {
   const table = { title: "Database users", row_key: "id", columns: { username: { label: "Username", type: "text" } }, actions: { "user.create": { label: "Create user" } }, row_actions: { "password.change": { label: "Change password", bind: { username: "username" } } } };
   test("only standalone operations are forms; table actions stay in the table", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-    client.setQueryData(["service-operations", "svc"], { descriptor: { protocol: 1, operations: { admin: setup, "password.change": userOperation, "user.create": { ...userOperation, title: "Create database user" } }, tables: { users: table } }, descriptor_hash: "digest", runtime_version: "v2" });
-    client.setQueryData(["service-operation-inspection", "svc", "v2", "digest"], { status: "ready", operations: { admin: { available: true }, "user.create": { available: true } }, tables: { users: { available: true } } });
+    client.setQueryData(["service-operations", "svc", undefined], { descriptor: { protocol: 1, operations: { admin: setup, "password.change": userOperation, "user.create": { ...userOperation, title: "Create database user" } }, tables: { users: table } }, descriptor_hash: "digest", runtime_version: "v2" });
+    client.setQueryData(["service-operation-inspection", "svc", undefined, "v2", "digest"], { status: "ready", operations: { admin: { available: true }, "user.create": { available: true } }, tables: { users: { available: true } } });
     client.setQueryData(["operation-table", "svc", "users", "v2", "digest", ""], { rows: [{ id: "123", revision: "r1", values: { username: '<script>alert("x")</script>' } }] });
     const html = renderToStaticMarkup(createElement(QueryClientProvider, { client }, createElement(ServiceOperations, { service: { id: "svc" } as any })));
     expect(html).toContain("Database users"); expect(html).toContain("Create user");

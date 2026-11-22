@@ -1,9 +1,10 @@
+import { useNamespaceServices, useLatestDeployments, type LatestDeployment } from "@/hooks/use-namespace-services";
 import { useRef, useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Boxes, ChevronDown, ChevronRight, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Package, Plus, Search } from "lucide-react";
 import { MissingRefNotice } from "@/components/service-branches";
-import { pb, serviceHost, type Cell, type Deployment, type Namespace, type NamespaceUsage, type Model, type Service } from "@/lib/pb";
+import { pb, serviceHost, type Cell, type Namespace, type NamespaceUsage, type Model, type Service } from "@/lib/pb";
 import { parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { serviceHealth, StatusLabel, type Health } from "@/components/status";
 import { ServiceIcon } from "@/components/service-icon";
@@ -45,28 +46,20 @@ export function OverviewPage() {
   const [folded, setFolded] = useState<Set<string>>(new Set());
   const nsId = namespace.data?.id;
   const live = { enabled: !!nsId, refetchInterval: 3000 };
-  const services = useQuery({
-    queryKey: ["services", nsId],
-    ...live,
-    queryFn: () => pb.collection("services").getFullList<Service>({ filter: pb.filter("namespace = {:n}", { n: nsId }), sort: "-updated", expand: "release" }),
-  });
+  const services = useNamespaceServices(nsId, true);
   const cells = useQuery({
     queryKey: ["cells", nsId],
     ...live,
     queryFn: () => pb.collection("cells").getFullList<Cell>({ filter: pb.filter("namespace = {:n}", { n: nsId }) }),
   });
-  const deployments = useQuery({
-    queryKey: ["deployments", nsId],
-    ...live,
-    queryFn: () => pb.collection("deployments").getList<Deployment>(1, 100, { filter: pb.filter("namespace = {:n}", { n: nsId }), sort: "-created", expand: "release" }),
-  });
+  const deployments = useLatestDeployments(nsId, false, true);
   const models = useModels();
   const info = usePlatformInfo();
 
   const healthLoaded = cells.isSuccess && deployments.isSuccess && models.isSuccess;
   const rows = (services.data ?? []).map((s) => {
     const serviceCells = (cells.data ?? []).filter((c) => c.service === s.id);
-    const latest = deployments.data?.items.find((d) => d.service === s.id);
+    const latest = deployments.data?.find((d) => d.service === s.id);
     const tier = findTier(models.data, s.tier)?.tier;
     const runtime = allRuntimes(models.data).find((r) => r.id === s.runtime);
     const health = serviceHealth(s, serviceCells, latest, (namespace.data?.credits ?? 0) < 0 && (tier?.credits_per_hour ?? 0) > 0);
@@ -175,7 +168,7 @@ function HostLink({ host }: { host: string }) {
   );
 }
 
-function ServiceRow({ ns, service: s, cells, latest, tier, runtime, domain, health, healthLoaded, cellsLoaded, deploymentsLoaded, branch, last, branches, folded, onToggle }: { ns: string; service: Service; cells: Cell[]; latest?: Deployment; tier?: Model["tiers"][number]; runtime?: string; domain?: string; health: Health; healthLoaded: boolean; cellsLoaded: boolean; deploymentsLoaded: boolean; /** Listed under its parent. */ branch?: boolean; last?: boolean; /** How many branches it has. */ branches?: number; folded?: boolean; onToggle?: () => void }) {
+function ServiceRow({ ns, service: s, cells, latest, tier, runtime, domain, health, healthLoaded, cellsLoaded, deploymentsLoaded, branch, last, branches, folded, onToggle }: { ns: string; service: Service; cells: Cell[]; latest?: LatestDeployment; tier?: Model["tiers"][number]; runtime?: string; domain?: string; health: Health; healthLoaded: boolean; cellsLoaded: boolean; deploymentsLoaded: boolean; /** Listed under its parent. */ branch?: boolean; last?: boolean; /** How many branches it has. */ branches?: number; folded?: boolean; onToggle?: () => void }) {
   const host = serviceHost(s, ns, domain);
   const repo = parseRepo(s.repo_url);
   const running = cells.filter((c) => c.desired_state === "running" && c.actual_state === "running").length;
@@ -208,7 +201,7 @@ function ServiceRow({ ns, service: s, cells, latest, tier, runtime, domain, heal
       </div>
       <div className="min-w-0"><p className="font-mono text-xs">{cellsLoaded ? running : "—"}<span className="text-muted-foreground">/{s.cell_count} cells</span></p><p className="mt-1 text-xs text-muted-foreground">{tier?.name || "Tier unavailable"}</p></div>
       <div className="min-w-0 text-right sm:text-left">
-        {latest ? <><p className="flex items-center justify-end gap-1.5 text-xs sm:justify-start">{s.repo_url && latest.expand?.release?.commit_sha ? <><GitCommitHorizontal className="size-3.5 text-muted-foreground" /><span className="font-mono">{shortSha(latest.expand.release.commit_sha)}</span></> : <><Activity className="size-3.5 text-muted-foreground" /><span>{latest.kind === "env_change" ? "Env change" : "Deployment"}</span></>}</p><p className="mt-1 text-xs text-muted-foreground">{timeAgo(latest.created)}</p></> : <p className="text-xs text-muted-foreground">{deploymentsLoaded ? "No recent activity" : "Activity unavailable"}</p>}
+        {latest ? <><p className="flex items-center justify-end gap-1.5 text-xs sm:justify-start">{s.repo_url && latest.commit_sha ? <><GitCommitHorizontal className="size-3.5 text-muted-foreground" /><span className="font-mono">{shortSha(latest.commit_sha)}</span></> : <><Activity className="size-3.5 text-muted-foreground" /><span>{latest.kind === "env_change" ? "Env change" : "Deployment"}</span></>}</p><p className="mt-1 text-xs text-muted-foreground">{timeAgo(latest.created)}</p></> : <p className="text-xs text-muted-foreground">{deploymentsLoaded ? "No recent activity" : "Activity unavailable"}</p>}
       </div>
       <ChevronRight aria-hidden className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground xl:right-5" />
     </li>

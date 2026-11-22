@@ -26,12 +26,12 @@ function render(page = false, host = true, available = true) {
   });
   client.setQueryData(["info"], { services_domain: host ? "apps.test" : "" });
   client.setQueryData(["operation-namespace", "ns-id"], { slug: "personal" });
-  client.setQueryData(["service-operations", "svc"], {
+  client.setQueryData(["service-operations", "svc", undefined], {
     descriptor: { protocol: 1, operations: { "setup.open": op } },
     runtime_version: "v1",
     descriptor_hash: "digest",
   });
-  client.setQueryData(["service-operation-inspection", "svc", "v1", "digest"], {
+  client.setQueryData(["service-operation-inspection", "svc", undefined, "v1", "digest"], {
     status: available ? "ready" : "starting",
     operations: { "setup.open": { available } },
   });

@@ -1,3 +1,4 @@
+import { useNamespaceServices } from "@/hooks/use-namespace-services";
 import { useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -38,11 +39,7 @@ export function NetworksPage() {
   const networkLimit = usage.data?.limits.networks;
   const networksUsed = usage.data?.used.networks ?? networks.data?.length ?? 0;
   const atNetworkLimit = networkLimit !== undefined && networksUsed >= networkLimit;
-  const services = useQuery({
-    queryKey: ["services", nsId],
-    enabled: !!nsId,
-    queryFn: () => pb.collection("services").getFullList<Service>({ filter: pb.filter("namespace = {:n}", { n: nsId }), sort: "name" }),
-  });
+  const services = useNamespaceServices(nsId);
   const [creating, setCreating] = useState(false);
 
   const canCreate = !!nsId && networks.isSuccess && usage.isSuccess && !atNetworkLimit;

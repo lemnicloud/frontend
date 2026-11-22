@@ -1,3 +1,4 @@
+import { useNamespaceServices } from "@/hooks/use-namespace-services";
 import { VolumeSnapshots } from "@/pages/VolumeSnapshots";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
@@ -42,11 +43,7 @@ export function VolumePage() {
   const members = useQuery({ queryKey: ["members", nsId], enabled: !!nsId, queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${nsId}/members`, {}) });
   const role = currentUser()?.superadmin ? "owner" : members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
   const writer = !!role && role !== "viewer";
-  const services = useQuery({
-    queryKey: ["services", nsId],
-    enabled: !!nsId,
-    queryFn: () => pb.collection("services").getFullList<Service>({ filter: pb.filter("namespace = {:n}", { n: nsId }), sort: "name" }),
-  });
+  const services = useNamespaceServices(nsId);
   const v = volumes.data?.find((x) => x.name === name);
   const domain = info.data?.storage_domain ?? "";
   const s3Offered = !!domain && !!namespace.data;
