@@ -35,7 +35,7 @@ export function GoogleDriveIntegration({ namespace, canManage }: { namespace: st
     const receive = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.source !== popup.current || event.data?.type !== "angelcloud-drive-connected" || event.data?.namespace !== namespace) return;
       void connections.refetch();
-      setNotice("Google Drive connected. New connections use the Angelcloud  exports folder.");
+      setNotice("Google Drive connected. New connections use the Angelcloud exports folder.");
     };
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
