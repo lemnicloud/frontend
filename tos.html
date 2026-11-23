@@ -20,8 +20,9 @@
     <meta name="twitter:description" content="The terms for using angelcloud, a small, independently run project: accounts, acceptable use, your content and backups, credits, and termination." />
     <meta name="twitter:image" content="https://angelcloud.lemniskett.moe/social-card.png" />
   </head>
-  <body>
-    <!-- Legal page: static content, so it reads without JavaScript. src/legal.tsx only adds the theme toggle. -->
+  <body class="legal-page">
+    <!-- Legal page: all text is static HTML, so it reads without JavaScript. src/legal.tsx only adds the theme toggle, scroll spy and reveal motion. -->
+    <a class="legal-skip" href="#content">Skip to content</a>
     <div class="flex min-h-svh flex-col">
       <header class="sticky top-0 z-40 border-b border-border bg-background text-foreground">
         <div class="mx-auto flex h-14 w-full min-w-0 max-w-7xl items-center gap-3 px-4 sm:gap-8 sm:px-6">
@@ -86,8 +87,77 @@
       </header>
 
       <main class="flex-1">
-        <article class="legal mx-auto w-full max-w-3xl px-6 py-14 sm:py-20">
-        <h1>Terms of Service</h1>
+        <section class="legal-hero heaven-sky calm-sky relative isolate overflow-hidden border-b border-border">
+          <div class="heaven-rays pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
+          <div class="legal-hero-grid pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
+          <span class="legal-puff legal-puff-a sky-puff" aria-hidden="true"><svg viewBox="0 0 9 3" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="3" height="1" fill="currentColor"/><rect x="1" y="1" width="7" height="1" fill="currentColor"/><rect x="0" y="2" width="9" height="1" fill="currentColor"/></svg></span>
+          <span class="legal-puff legal-puff-b sky-puff" aria-hidden="true"><svg viewBox="0 0 9 3" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="3" height="1" fill="currentColor"/><rect x="1" y="1" width="7" height="1" fill="currentColor"/><rect x="0" y="2" width="9" height="1" fill="currentColor"/></svg></span>
+          <span class="legal-puff legal-puff-c sky-puff" aria-hidden="true"><svg viewBox="0 0 9 3" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="3" height="1" fill="currentColor"/><rect x="1" y="1" width="7" height="1" fill="currentColor"/><rect x="0" y="2" width="9" height="1" fill="currentColor"/></svg></span>
+          <div class="relative mx-auto w-full max-w-6xl px-6 py-16 sm:py-24">
+            <p class="legal-eyebrow"><svg viewBox="0 0 9 3" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="3" height="1" fill="currentColor"/><rect x="1" y="1" width="7" height="1" fill="currentColor"/><rect x="0" y="2" width="9" height="1" fill="currentColor"/></svg>Legal</p>
+            <h1 class="legal-title">Terms of Service</h1>
+            <p class="legal-tagline">The ground rules for using angelcloud, a small project run with care by one person.</p>
+            <nav class="legal-switch" aria-label="Legal pages"><a href="/privacy">Privacy Policy</a><a href="/tos" aria-current="page">Terms of Service</a></nav>
+          </div>
+        </section>
+
+        <section class="mx-auto w-full max-w-6xl px-6 pt-14" aria-labelledby="short-version">
+          <h2 id="short-version" class="legal-summary-title">The short version</h2>
+          <ul class="legal-cards">
+          <li class="legal-card" data-reveal>
+            <span class="legal-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span>
+            <h3>A one-person project</h3>
+            <p>angelcloud is built and run independently by Syahrial Agni (lemniskett).</p>
+          </li>
+          <li class="legal-card" data-reveal>
+            <span class="legal-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="m4.93 4.93 4.24 4.24"></path><path d="m14.83 9.17 4.24-4.24"></path><path d="m14.83 14.83 4.24 4.24"></path><path d="m9.17 14.83-4.24 4.24"></path><circle cx="12" cy="12" r="4"></circle></svg></span>
+            <h3>Best effort</h3>
+            <p>Support is best effort and there is no uptime guarantee. It is not meant for critical production workloads.</p>
+          </li>
+          <li class="legal-card" data-reveal>
+            <span class="legal-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"></path><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"></circle></svg></span>
+            <h3>Your content stays yours</h3>
+            <p>You own what you deploy. Keep your own copies of your files outside the platform.</p>
+          </li>
+          <li class="legal-card" data-reveal>
+            <span class="legal-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19.414 14.414C21 12.828 22 11.5 22 9.5a5.5 5.5 0 0 0-9.591-3.676.6.6 0 0 1-.818.001A5.5 5.5 0 0 0 2 9.5c0 2.3 1.5 4 3 5.5l5.535 5.362a2 2 0 0 0 2.879.052 2.12 2.12 0 0 0-.004-3 2.124 2.124 0 1 0 3-3 2.124 2.124 0 0 0 3.004 0 2 2 0 0 0 0-2.828l-1.881-1.882a2.41 2.41 0 0 0-3.409 0l-1.71 1.71a2 2 0 0 1-2.828 0 2 2 0 0 1 0-2.828l2.823-2.762"></path></svg></span>
+            <h3>Be a good neighbor</h3>
+            <p>The platform is shared. No malware, spam, attacks or crypto mining.</p>
+          </li>
+          <li class="legal-card" data-reveal>
+            <span class="legal-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.744 17.736a6 6 0 1 1-7.48-7.48"></path><path d="M15 6h1v4"></path><path d="m6.134 14.768.866-.5 2 3.464"></path><circle cx="16" cy="8" r="6"></circle></svg></span>
+            <h3>Prepaid credits</h3>
+            <p>Each namespace has a prepaid balance in US dollars. Below zero, paid services stop.</p>
+          </li>
+          </ul>
+          <p class="legal-summary-note">This summary is here to help you find your way. The full terms below are what apply.</p>
+        </section>
+
+        <div id="content" class="legal-layout mx-auto w-full max-w-6xl px-6 pb-20">
+          <aside class="legal-toc">
+            <nav aria-label="On this page">
+              <p class="legal-toc-title">On this page</p>
+              <ol>
+              <li><a href="#accounts"><span class="legal-toc-n" aria-hidden="true">01</span><span>Your account</span></a></li>
+              <li><a href="#namespaces"><span class="legal-toc-n" aria-hidden="true">02</span><span>Namespaces and members</span></a></li>
+              <li><a href="#acceptable-use"><span class="legal-toc-n" aria-hidden="true">03</span><span>Acceptable use</span></a></li>
+              <li><a href="#your-content"><span class="legal-toc-n" aria-hidden="true">04</span><span>Your content and backups</span></a></li>
+              <li><a href="#billing"><span class="legal-toc-n" aria-hidden="true">05</span><span>Credits and billing</span></a></li>
+              <li><a href="#third-parties"><span class="legal-toc-n" aria-hidden="true">06</span><span>Other services</span></a></li>
+              <li><a href="#availability"><span class="legal-toc-n" aria-hidden="true">07</span><span>Availability and changes to the service</span></a></li>
+              <li><a href="#suspension"><span class="legal-toc-n" aria-hidden="true">08</span><span>Suspension and termination</span></a></li>
+              <li><a href="#no-warranty"><span class="legal-toc-n" aria-hidden="true">09</span><span>No warranty</span></a></li>
+              <li><a href="#liability"><span class="legal-toc-n" aria-hidden="true">10</span><span>Limitation of liability</span></a></li>
+              <li><a href="#indemnity"><span class="legal-toc-n" aria-hidden="true">11</span><span>Your responsibility to us</span></a></li>
+              <li><a href="#law"><span class="legal-toc-n" aria-hidden="true">12</span><span>Governing law</span></a></li>
+              <li><a href="#changes"><span class="legal-toc-n" aria-hidden="true">13</span><span>Changes to these terms</span></a></li>
+              <li><a href="#contact"><span class="legal-toc-n" aria-hidden="true">14</span><span>Contact</span></a></li>
+              </ol>
+              <a class="legal-toc-top" href="#top"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg>Back to top</a>
+            </nav>
+          </aside>
+
+          <article class="legal">
         <div class="legal-callout" id="small-project">
           <p><strong>angelcloud is a small project.</strong> It's built and run independently by one person, Syahrial Agni (lemniskett), not by a company with a support team. It's offered as is, with best-effort support and no uptime guarantee, and features may change or be discontinued. It's a great fit for side projects, experiments and learning, but it isn't meant for critical or production workloads that need guarantees.</p>
         </div>
@@ -161,7 +231,19 @@
 
         <h2 id="contact">Contact</h2>
         <p>Questions about these terms? Email <a href="mailto:syahrial@lemniskett.moe">syahrial@lemniskett.moe</a>.</p>
-        </article>
+          </article>
+        </div>
+
+        <section class="legal-next border-t border-border" aria-labelledby="keep-reading">
+          <div class="mx-auto w-full max-w-6xl px-6 py-14">
+            <h2 id="keep-reading" class="legal-summary-title">Keep reading</h2>
+            <ul class="legal-next-grid">
+              <li data-reveal><a href="/privacy"><span class="legal-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg></span><span class="legal-next-name">Privacy Policy</span><span class="legal-next-desc">What angelcloud collects, why, and the choices available to you.</span><span class="legal-next-go"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></a></li>
+              <li data-reveal><a href="/docs/"><span class="legal-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg></span><span class="legal-next-name">Documentation</span><span class="legal-next-desc">Guides for deploying and running your apps on angelcloud.</span><span class="legal-next-go"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></a></li>
+              <li data-reveal><a href="/"><span class="legal-card-icon legal-card-icon-mark"><svg viewBox="0 0 9 3" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="3" height="1" fill="currentColor"/><rect x="1" y="1" width="7" height="1" fill="currentColor"/><rect x="0" y="2" width="9" height="1" fill="currentColor"/></svg></span><span class="legal-next-name">angelcloud home</span><span class="legal-next-desc">Run your apps on FreeBSD, each service in its own jail.</span><span class="legal-next-go"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></a></li>
+            </ul>
+          </div>
+        </section>
       </main>
 
       <footer class="border-t border-border">
@@ -169,7 +251,7 @@
           <a class="hover:text-foreground" href="/">Home</a>
           <a class="hover:text-foreground" href="/docs/">Docs</a>
           <a class="hover:text-foreground" href="/privacy">Privacy</a>
-          <a class="hover:text-foreground" href="/tos">Terms</a>
+          <a class="hover:text-foreground" href="/tos" aria-current="page">Terms</a>
         </nav>
       </footer>
     </div>
