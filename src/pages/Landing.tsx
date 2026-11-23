@@ -600,8 +600,14 @@ export function LandingClose() {
         </div>
         <CloudSeaBand className="absolute inset-x-0 bottom-0 h-[clamp(150px,15vw,340px)] w-full" />
       </section>
-      {/* Empty, but as tall as the old footer, so the page scrolls the closing card fully under the header. */}
-      <footer className="h-[5.25rem]" aria-hidden="true" />
+      {/* As tall as the old footer, so the page scrolls the closing card fully under the header. */}
+      <footer className="flex h-[5.25rem] items-center justify-center">
+        <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-6 text-xs text-muted-foreground" aria-label="Footer">
+          <a className="hover:text-foreground" href="/docs/">Docs</a>
+          <a className="hover:text-foreground" href="/privacy">Privacy</a>
+          <a className="hover:text-foreground" href="/tos">Terms</a>
+        </nav>
+      </footer>
     </>
   );
 }

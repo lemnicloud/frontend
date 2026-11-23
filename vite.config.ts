@@ -9,6 +9,8 @@ function rewritePublicRoot(req: { url?: string }) {
   if (path === "/" || path === "/index.html") req.url = "/app/landing.html";
   // Vite serves files from public/ under base /app/. Keep the social card at the site root.
   else if (path === "/social-card.png") req.url = "/app/social-card.png";
+  // The backend serves the legal pages at the site root, too.
+  else if (path === "/privacy" || path === "/tos") req.url = `/app${path}.html`;
 }
 
 function landingAtRoot() {
@@ -39,6 +41,8 @@ export default defineConfig({
         main: "index.html",
         landing: "landing.html",
         notFound: "404.html",
+        privacy: "privacy.html",
+        tos: "tos.html",
       },
     },
   },

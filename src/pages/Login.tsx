@@ -94,9 +94,15 @@ export function Login() {
             </form>
             <p className="mt-6 text-center text-sm text-muted-foreground">{mode === "login" ? "Starting something new? " : "Already part of angelcloud? "}<button type="button" disabled={busy} className="font-medium text-foreground underline-offset-4 hover:underline" onClick={() => switchMode(mode === "login" ? "signup" : "login")}>{mode === "login" ? "Create an account" : "Sign in"}</button></p>
           </div>
+          {mode === "signup" && <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">By creating an account, you agree to the <a href="/tos" className="text-foreground underline-offset-4 hover:underline">Terms of Service</a> and <a href="/privacy" className="text-foreground underline-offset-4 hover:underline">Privacy Policy</a>.</p>}
           <p className="sr-only" role="status" aria-live="polite">{welcomed ? "Signed in. Opening your console." : ""}</p>
         </div>
       </main>
+
+      <footer className="relative flex shrink-0 items-center justify-center gap-5 px-5 pb-6 text-xs text-muted-foreground">
+        <a href="/privacy" className="hover:text-foreground">Privacy</a>
+        <a href="/tos" className="hover:text-foreground">Terms</a>
+      </footer>
     </div>
   );
 }
