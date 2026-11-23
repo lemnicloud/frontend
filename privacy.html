@@ -80,10 +80,8 @@
       <main class="flex-1">
         <article class="legal mx-auto w-full max-w-3xl px-6 py-14 sm:py-20">
         <h1>Privacy Policy</h1>
-        <p class="legal-meta">Effective <mark class="todo">TODO: effective date</mark></p>
-
         <p>Hi! This page explains what angelcloud collects when you use it, why, and what you can do about it. We tried to keep it short and plain. If something is unclear, <a href="#contact">get in touch</a>.</p>
-        <p>angelcloud is run by <mark class="todo">TODO: operator legal name</mark> ("we", "us"). It covers this website, the documentation at <a href="/docs/">/docs</a>, the console at <a href="/app/">/app</a>, and the apps you run on the platform.</p>
+        <p>angelcloud is run by Syahrial Agni (lemniskett) ("we", "us"). It covers this website, the documentation at <a href="/docs/">/docs</a>, the console at <a href="/app/">/app</a>, and the apps you run on the platform.</p>
 
         <h2 id="what-we-collect">What we collect</h2>
 
@@ -110,7 +108,7 @@
         <h3>Request logs</h3>
         <p>When someone visits an app you host here, our edge servers log the request: the time, the visitor's IP address, the method, host, path and query string, the response status, size and duration, connection details, and request and response headers such as the referrer and user agent. Cookies, authorization headers and signed URL credentials are removed before anything is written. These logs belong to the namespace that runs the app, and its members can read them in Logs and Monitoring.</p>
         <p>Requests to this website and the console pass through Cloudflare and our own web servers, which may also keep standard request logs.</p>
-        <p>We keep request logs for <mark class="todo">TODO: request log retention period</mark>.</p>
+        <p>We keep request logs for 30 days.</p>
 
         <h2 id="google-drive">Google Drive exports</h2>
         <p>Connecting Google Drive is optional. You do it from a namespace's <strong>Settings → Integrations</strong> to send scheduled volume exports to your own Drive.</p>
@@ -138,7 +136,7 @@
         <p>Cloudflare, which sits in front of our site, may set its own cookies to protect against abuse.</p>
 
         <h2 id="email">Email</h2>
-        <p>We send emails needed for your account, such as the link that verifies your email address. They are sent through <mark class="todo">TODO: email sending provider</mark>. We don't send marketing email.</p>
+        <p>We send emails needed for your account, such as the link that verifies your email address. They are sent through SMTP2GO. We don't send marketing email.</p>
 
         <h2 id="payments">Payments</h2>
         <p>angelcloud doesn't take card payments or use a payment processor today. Credits are added with gift card codes. If that changes, we'll update this page first.</p>
@@ -150,24 +148,24 @@
           <li><strong>A public certificate authority</strong>, which receives the domain names we request HTTPS certificates for.</li>
           <li><strong>Google</strong>, only if you connect Google Drive.</li>
           <li><strong>Your Git hosts</strong>, which you choose.</li>
-          <li><strong>Our email provider</strong>, which receives your email address to deliver account emails.</li>
+          <li><strong>SMTP2GO</strong>, our email provider, which receives your email address to deliver account emails.</li>
           <li>Authorities, when the law requires it.</li>
         </ul>
 
         <h2 id="where">Where your data lives</h2>
-        <p>The platform and your data run on servers in <mark class="todo">TODO: hosting country or region</mark>. Traffic to this website may pass through Cloudflare's network in other countries.</p>
+        <p>The platform and your data run on servers in Singapore. We may add more regions later, and we'll update this page when we do. Traffic to this website may pass through Cloudflare's network in other countries.</p>
 
         <h2 id="backups">Snapshots and exports</h2>
         <p>Snapshots are stored on the same servers as the volume they come from. They help you recover from mistakes, but they are not an off-site backup. Exports go to your own Google Drive, where Google's terms and your Drive settings apply.</p>
-        <p>We also back up the platform's own database, which holds your account and settings, for <mark class="todo">TODO: platform backup retention period</mark>.</p>
+        <p>We also back up the platform's own database, which holds your account and settings, and keep those backups for 30 days. These backups do not include your volume data or snapshots. We can't restore your files for you, so you're on your own to keep copies of them outside the platform, for example with exports or the file manager.</p>
 
         <h2 id="retention">How long we keep things</h2>
         <ul>
           <li>Account details: until your account is deleted.</li>
           <li>Your content, snapshots and saved secrets: until you delete them, or your account is deleted.</li>
           <li>Namespace activity: 90 days.</li>
-          <li>Request logs and app logs: <mark class="todo">TODO: log retention period</mark>.</li>
-          <li>After an account is deleted, leftover copies in backups: <mark class="todo">TODO: deletion period for backups</mark>.</li>
+          <li>Request logs and app logs: 30 days.</li>
+          <li>Platform backups: 30 days. After an account is deleted, its details in those backups age out within the 30-day retention window.</li>
         </ul>
 
         <h2 id="choices">Your choices</h2>
@@ -182,14 +180,11 @@
         <h2 id="security">Security</h2>
         <p>Each service runs in its own isolated jail, and sensitive data is encrypted per namespace as described above. No system is perfectly secure, though, so please use a strong, unique password and keep your own copies of anything important.</p>
 
-        <h2 id="children">Children</h2>
-        <p>angelcloud isn't meant for anyone under <mark class="todo">TODO: minimum age</mark>, and we don't knowingly collect their data.</p>
-
         <h2 id="changes">Changes to this policy</h2>
-        <p>If we change this policy, we'll update this page and its effective date. For important changes, we'll let account holders know by email before they take effect.</p>
+        <p>If we change this policy, we'll update this page. For important changes, we'll let account holders know by email before they take effect.</p>
 
         <h2 id="contact">Contact</h2>
-        <p>Questions or requests? Email <mark class="todo">TODO: contact email</mark>.</p>
+        <p>Questions or requests? Email <a href="mailto:syahrial@lemniskett.moe">syahrial@lemniskett.moe</a>.</p>
         </article>
       </main>
 
