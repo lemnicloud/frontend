@@ -92,31 +92,6 @@
   line-height: 1.6;
   color: color-mix(in oklab, var(--foreground) 72%, transparent);
 }
-.legal-switch {
-  margin-top: 2rem;
-  display: inline-flex;
-  flex-wrap: wrap;
-  border: 1px solid color-mix(in oklab, var(--foreground) 14%, transparent);
-  background: color-mix(in oklab, var(--background) 70%, transparent);
-  backdrop-filter: blur(6px);
-  padding: 0.25rem;
-  gap: 0.25rem;
-}
-.legal-switch a {
-  padding: 0.5rem 0.875rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: color-mix(in oklab, var(--foreground) 70%, transparent);
-  transition: background-color 150ms, color 150ms;
-}
-.legal-switch a:hover {
-  color: var(--foreground);
-  background: var(--muted);
-}
-.legal-switch a[aria-current="page"] {
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
 
 /* ---- The short version ---- */
 .legal-summary-title {
@@ -546,14 +521,12 @@ code {
   }
   .legal-title,
   .legal-tagline,
-  .legal-switch,
   .legal-eyebrow {
     animation: legal-rise 600ms ease both;
   }
   .legal-eyebrow { animation-delay: 0ms; }
   .legal-title { animation-delay: 60ms; }
   .legal-tagline { animation-delay: 140ms; }
-  .legal-switch { animation-delay: 220ms; }
 }
 @keyframes legal-rise {
   from { opacity: 0; transform: translateY(10px); }
