@@ -80,111 +80,111 @@
       <main class="flex-1">
         <article class="legal mx-auto w-full max-w-3xl px-6 py-14 sm:py-20">
         <h1>Privacy Policy</h1>
-        <p>Hi! This page explains what angelcloud collects when you use it, why, and what you can do about it. We tried to keep it short and plain. If something is unclear, <a href="#contact">get in touch</a>.</p>
-        <p>angelcloud is run by Syahrial Agni (lemniskett) ("we", "us"). It covers this website, the documentation at <a href="/docs/">/docs</a>, the console at <a href="/app/">/app</a>, and the apps you run on the platform.</p>
+        <p>This Privacy Policy describes how angelcloud collects, uses, stores and shares personal information, and the choices available to you. angelcloud is operated by Syahrial Agni (lemniskett) ("we", "us" or "our").</p>
+        <p>This policy applies to this website, the documentation at <a href="/docs/">/docs</a>, the console at <a href="/app/">/app</a>, and the applications you run on the platform. If you have questions about it, please <a href="#contact">contact us</a>.</p>
 
-        <h2 id="what-we-collect">What we collect</h2>
+        <h2 id="what-we-collect">Information we collect</h2>
 
-        <h3>Your account</h3>
+        <h3>Account information</h3>
         <ul>
-          <li><strong>Name, email address and handle</strong>, which you give us when you sign up. Your handle is also the name of your personal namespace, so it appears in your service addresses.</li>
-          <li><strong>Password.</strong> We only keep a salted, one-way hash of it, never the password itself.</li>
-          <li><strong>Profile picture and time zone</strong>, if you add them. The time zone is used to show times in monitoring.</li>
-          <li><strong>Gift card codes</strong> you redeem, so a code can only be used once per account.</li>
+          <li><strong>Name, email address and handle</strong>, provided when you create an account. Your handle is also the name of your personal namespace and appears in your service addresses.</li>
+          <li><strong>Password.</strong> We store only a salted, one-way hash of your password. We never store the password itself.</li>
+          <li><strong>Profile picture and time zone</strong>, if you provide them. The time zone is used to display times in monitoring.</li>
+          <li><strong>Gift card codes</strong> you redeem, so that each code can be used only once per account.</li>
         </ul>
-        <p>You sign in with your email and password. We don't offer sign-in through other companies' accounts.</p>
+        <p>You sign in with your email address and password. We do not offer sign-in through third-party accounts.</p>
 
-        <h3>What you put on the platform</h3>
-        <p>To run your apps we store what you give us: source code fetched from your Git repositories or written in the console editor, environment variables, saved secrets (such as Git credentials, SSH keys and S3 keys), webhook secrets, files and databases on your volumes, snapshots, custom domain names, build output, and the logs your apps write. This is your content. We use it only to run the service for you.</p>
-        <p>Environment variables, secrets, repository addresses, editor source, volumes and repositories are encrypted with a key that belongs to your namespace. We can still decrypt them when the platform needs to, for example to start your app.</p>
+        <h3>Content you provide</h3>
+        <p>To run your applications, we store the content you provide, including: source code fetched from your Git repositories or written in the console editor; environment variables; saved secrets, such as Git credentials, SSH keys and S3 keys; webhook secrets; files and databases on your volumes; snapshots; custom domain names; build output; and logs written by your applications. This content belongs to you, and we use it only to provide the service to you.</p>
+        <p>Environment variables, secrets, repository addresses, editor source, volumes and repositories are encrypted with a key specific to your namespace. We retain the ability to decrypt this data when the platform requires it, for example to start your application.</p>
 
-        <h3>Usage and billing</h3>
+        <h3>Usage and billing information</h3>
         <ul>
-          <li><strong>Resource usage</strong>, such as how many cells run and how much storage you use. We use it to show your monitoring graphs and to charge your credit balance.</li>
+          <li><strong>Resource usage</strong>, such as the number of running cells and the amount of storage used. We use it to display monitoring graphs and to charge your credit balance.</li>
           <li><strong>Credit balance</strong> for each namespace.</li>
-          <li><strong>Namespace activity</strong>: a record of actions like deploys, setting changes and deletions, with who did them. It does not include IP addresses or browser details, and it's kept for 90 days.</li>
+          <li><strong>Namespace activity</strong>: a record of actions such as deployments, setting changes and deletions, together with the user who performed them. It does not include IP addresses or browser details, and it is retained for 90 days.</li>
         </ul>
 
         <h3>Request logs</h3>
-        <p>When someone visits an app you host here, our edge servers log the request: the time, the visitor's IP address, the method, host, path and query string, the response status, size and duration, connection details, and request and response headers such as the referrer and user agent. Cookies, authorization headers and signed URL credentials are removed before anything is written. These logs belong to the namespace that runs the app, and its members can read them in Logs and Monitoring.</p>
+        <p>When someone visits an application hosted on angelcloud, our edge servers log the request, including the time, the visitor's IP address, the method, host, path and query string, the response status, size and duration, connection details, and request and response headers such as the referrer and user agent. Cookies, authorization headers and signed URL credentials are removed before the log is written. These logs belong to the namespace that runs the application and are available to its members in Logs and Monitoring.</p>
         <p>Requests to this website and the console pass through Cloudflare and our own web servers, which may also keep standard request logs.</p>
-        <p>We keep request logs for 30 days.</p>
+        <p>Request logs are retained for 30 days.</p>
 
         <h2 id="google-drive">Google Drive exports</h2>
-        <p>Connecting Google Drive is optional. You do it from a namespace's <strong>Settings → Integrations</strong> to send scheduled volume exports to your own Drive.</p>
+        <p>Connecting Google Drive is optional. You can connect it from a namespace's <strong>Settings → Integrations</strong> page to send scheduled volume exports to your own Drive.</p>
         <ul>
-          <li><strong>Access we ask for.</strong> Only the <code>https://www.googleapis.com/auth/drive.file</code> scope. It lets angelcloud see and manage only the files and folders that angelcloud itself creates in your Drive. We can't see, open or change anything else in your Drive.</li>
-          <li><strong>What we do with it.</strong> We create one folder called "Angelcloud exports", upload your export archives into it, and, if your schedule keeps only the latest exports, delete older exports that angelcloud made for that schedule. That's all.</li>
-          <li><strong>What we store.</strong> The name you give the connection, the folder's ID, and the access token Google gives us. The token is encrypted with your namespace's key. It is used by our servers only while an export runs and is never handed to your apps.</li>
-          <li><strong>Disconnecting.</strong> Remove the connection in <strong>Settings → Integrations</strong> and we delete the stored token. To also withdraw the permission on Google's side, remove angelcloud at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Exports already in your Drive stay there until you delete them.</li>
+          <li><strong>Access requested.</strong> We request only the <code>https://www.googleapis.com/auth/drive.file</code> scope. It allows angelcloud to view and manage only the files and folders that angelcloud itself creates in your Drive. We cannot view, open or modify any other content in your Drive.</li>
+          <li><strong>How we use it.</strong> We create one folder named "Angelcloud exports" and upload your export archives into it. If your schedule keeps only the latest exports, we also delete older exports that angelcloud created for that schedule. We use this access for no other purpose.</li>
+          <li><strong>What we store.</strong> The name you give the connection, the folder ID, and the access token issued by Google. The token is encrypted with your namespace's key. Our servers use it only while an export runs, and it is never made available to your applications.</li>
+          <li><strong>Disconnecting.</strong> When you remove the connection in <strong>Settings → Integrations</strong>, we delete the stored token. To also revoke the permission on Google's side, remove angelcloud at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Exports already in your Drive remain there until you delete them.</li>
         </ul>
         <div class="legal-callout" id="limited-use">
           <p>angelcloud's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
-          <p>In particular, we use Google user data only to provide the export feature you set up. We don't sell it, use it for advertising, or use it to train AI or machine learning models, and we don't let people read it unless you ask us to, it's needed for security or abuse investigations, or the law requires it.</p>
+          <p>In particular, we use Google user data only to provide the export feature you configure. We do not sell it, use it for advertising, or use it to train AI or machine learning models. We do not allow anyone to read it unless you ask us to, it is necessary for security or abuse investigations, or the law requires it.</p>
         </div>
 
         <h2 id="git-hosts">Git hosts and webhooks</h2>
-        <p>When you deploy from a Git repository, we fetch your code from the host you chose (for example GitHub or GitLab), using any credentials you saved. We don't connect to your account at those hosts in any other way. When a host sends a deploy webhook, we check its signature and keep only the branch and commit it names, not the full payload.</p>
+        <p>When you deploy from a Git repository, we fetch your code from the host you select (for example, GitHub or GitLab) using any credentials you have saved. We do not otherwise connect to your accounts at those hosts. When a host sends a deploy webhook, we verify its signature and keep only the branch and commit it identifies, not the full payload.</p>
 
         <h2 id="cookies">Cookies and browser storage</h2>
-        <p>We don't use advertising or analytics trackers. The console uses your browser's storage only to work:</p>
+        <p>We do not use advertising or analytics trackers. The console uses browser storage only for the following functional purposes:</p>
         <ul>
           <li>Your sign-in session, kept in local storage.</li>
-          <li>Your light or dark theme choice, unsaved editor drafts, and whether the sidebar is open.</li>
-          <li>Two secure cookies set when you open monitoring, so the dashboard knows who you are and which namespace you're viewing.</li>
+          <li>Your light or dark theme preference, unsaved editor drafts, and whether the sidebar is open.</li>
+          <li>Two secure cookies, set when you open monitoring, that identify you and the namespace you are viewing.</li>
         </ul>
-        <p>Cloudflare, which sits in front of our site, may set its own cookies to protect against abuse.</p>
+        <p>Cloudflare, which operates in front of our website, may set its own cookies to protect against abuse.</p>
 
         <h2 id="email">Email</h2>
-        <p>We send emails needed for your account, such as the link that verifies your email address. They are sent through SMTP2GO. We don't send marketing email.</p>
+        <p>We send emails required for your account, such as the link that verifies your email address. These emails are delivered through SMTP2GO. We do not send marketing email.</p>
 
         <h2 id="payments">Payments</h2>
-        <p>angelcloud doesn't take card payments or use a payment processor today. Credits are added with gift card codes. If that changes, we'll update this page first.</p>
+        <p>angelcloud does not currently accept card payments or use a payment processor. Credits are added with gift card codes. If this changes, we will update this policy before the change takes effect.</p>
 
-        <h2 id="sharing">Who else is involved</h2>
-        <p>We don't sell your data. We share it only with services that help run angelcloud, and only as much as they need:</p>
+        <h2 id="sharing">How we share information</h2>
+        <p>We do not sell your personal information. We share it only with the following service providers that help operate angelcloud, and only to the extent they need it:</p>
         <ul>
-          <li><strong>Cloudflare</strong>, for DNS and as a network in front of this website, and to prove domain ownership for HTTPS certificates.</li>
-          <li><strong>A public certificate authority</strong>, which receives the domain names we request HTTPS certificates for.</li>
+          <li><strong>Cloudflare</strong>, which provides DNS and a network in front of this website, and is used to prove domain ownership for HTTPS certificates.</li>
+          <li><strong>A public certificate authority</strong>, which receives the domain names for which we request HTTPS certificates.</li>
           <li><strong>Google</strong>, only if you connect Google Drive.</li>
-          <li><strong>Your Git hosts</strong>, which you choose.</li>
-          <li><strong>SMTP2GO</strong>, our email provider, which receives your email address to deliver account emails.</li>
-          <li>Authorities, when the law requires it.</li>
+          <li><strong>Your Git hosts</strong>, as selected by you.</li>
+          <li><strong>SMTP2GO</strong>, our email provider, which receives your email address in order to deliver account emails.</li>
         </ul>
+        <p>We may also disclose information to authorities where required by law.</p>
 
-        <h2 id="where">Where your data lives</h2>
-        <p>The platform and your data run on servers in Singapore. We may add more regions later, and we'll update this page when we do. Traffic to this website may pass through Cloudflare's network in other countries.</p>
+        <h2 id="where">Data location</h2>
+        <p>The platform and your data are hosted on servers in Singapore. We may add more regions in the future and will update this policy when we do. Traffic to this website may pass through Cloudflare's network in other countries.</p>
 
-        <h2 id="backups">Snapshots and exports</h2>
-        <p>Snapshots are stored on the same servers as the volume they come from. They help you recover from mistakes, but they are not an off-site backup. Exports go to your own Google Drive, where Google's terms and your Drive settings apply.</p>
-        <p>We also back up the platform's own database, which holds your account and settings, and keep those backups for 30 days. These backups do not include your volume data or snapshots. We can't restore your files for you, so you're on your own to keep copies of them outside the platform, for example with exports or the file manager.</p>
+        <h2 id="backups">Snapshots, exports and backups</h2>
+        <p>Snapshots are stored on the same servers as the volumes they are taken from. They are intended for recovery from mistakes and are not an off-site backup. Exports are stored in your own Google Drive, where Google's terms and your Drive settings apply.</p>
+        <p>We back up the platform's own database, which holds your account information and settings, and retain those backups for 30 days. These backups do not include your volume data or snapshots, and we cannot restore your files for you. You are responsible for keeping copies of your files outside the platform, for example by using exports or the file manager.</p>
 
-        <h2 id="retention">How long we keep things</h2>
+        <h2 id="retention">Data retention</h2>
         <ul>
-          <li>Account details: until your account is deleted.</li>
-          <li>Your content, snapshots and saved secrets: until you delete them, or your account is deleted.</li>
+          <li>Account information: until your account is deleted.</li>
+          <li>Your content, snapshots and saved secrets: until you delete them or your account is deleted.</li>
           <li>Namespace activity: 90 days.</li>
-          <li>Request logs and app logs: 30 days.</li>
-          <li>Platform backups: 30 days. After an account is deleted, its details in those backups age out within the 30-day retention window.</li>
+          <li>Request logs and application logs: 30 days.</li>
+          <li>Platform backups: 30 days. After an account is deleted, its information in those backups ages out within the 30-day retention window.</li>
         </ul>
 
-        <h2 id="choices">Your choices</h2>
+        <h2 id="choices">Your choices and rights</h2>
         <ul>
-          <li>Edit your name, picture and time zone in your profile.</li>
-          <li>Delete services, volumes, snapshots, secrets and shared namespaces from the console whenever you like.</li>
-          <li>Download your files from the volume file manager, or export volumes to Google Drive.</li>
-          <li>Ask us for a copy of your account data, to correct it, or to delete your account by <a href="#contact">contacting us</a>.</li>
+          <li>You can edit your name, picture and time zone in your profile.</li>
+          <li>You can delete services, volumes, snapshots, secrets and shared namespaces from the console at any time.</li>
+          <li>You can download your files from the volume file manager, or export volumes to Google Drive.</li>
+          <li>You can request a copy of your account information, ask us to correct it, or ask us to delete your account by <a href="#contact">contacting us</a>.</li>
         </ul>
-        <p>Depending on where you live, you may have more rights over your data. Contact us and we'll help.</p>
+        <p>Depending on where you live, you may have additional rights over your personal information. To exercise them, please contact us.</p>
 
         <h2 id="security">Security</h2>
-        <p>Each service runs in its own isolated jail, and sensitive data is encrypted per namespace as described above. No system is perfectly secure, though, so please use a strong, unique password and keep your own copies of anything important.</p>
+        <p>Each service runs in its own isolated jail, and sensitive data is encrypted per namespace as described above. No system is completely secure, however. We recommend that you use a strong, unique password and keep your own copies of important data.</p>
 
         <h2 id="changes">Changes to this policy</h2>
-        <p>If we change this policy, we'll update this page. For important changes, we'll let account holders know by email before they take effect.</p>
+        <p>We may update this policy from time to time and will publish the updated version on this page. For material changes, we will notify account holders by email before the changes take effect.</p>
 
         <h2 id="contact">Contact</h2>
-        <p>Questions or requests? Email <a href="mailto:syahrial@lemniskett.moe">syahrial@lemniskett.moe</a>.</p>
+        <p>For questions or requests about this policy, please email <a href="mailto:syahrial@lemniskett.moe">syahrial@lemniskett.moe</a>.</p>
         </article>
       </main>
 
