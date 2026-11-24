@@ -242,7 +242,7 @@ export function ServicePage() {
 
         {s.type === "web" && <TabsContent value="domains" className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">{tab === "domains" && namespace.data && <ServiceDomains service={s} namespace={namespace.data} host={host} />}</TabsContent>}
 
-        {monitoringUrl && <TabsContent value="monitoring" className="min-h-0 flex-1">{tab === "monitoring" && <ServiceMonitoring serviceId={s.id} url={monitoringUrl} />}</TabsContent>}
+        {monitoringUrl && <TabsContent value="monitoring" className="min-h-0 flex-1">{tab === "monitoring" && <ServiceMonitoring serviceId={s.id} />}</TabsContent>}
 
         <TabsContent value="deployments" className="flex min-w-0 flex-col gap-3 px-4 pb-4 sm:px-6 sm:pb-6">
           {deployments.data?.items.length ? (
