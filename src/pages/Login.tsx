@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { pb } from "@/lib/pb";
 import { toSlug } from "@/lib/format";
@@ -14,8 +14,16 @@ import { cn } from "@/lib/utils";
 // sea behind a plain, centred form. The clouds drift very slowly; nothing else moves. Signing in
 // fades the form out as the console opens.
 
+export function loginRedirectHref(next: string | null, origin: string, basepath: string) {
+  if (!next || !/^\/(?![\/\\])/.test(next)) return;
+
+  const { pathname, search, hash } = new URL(origin + next);
+  const path = pathname === basepath || pathname.startsWith(`${basepath}/`) ? pathname : basepath + pathname;
+  return path + search + hash;
+}
+
 export function Login() {
-  const navigate = useNavigate();
+  const router = useRouter();
   const [mode, setMode] = useState<"login" | "signup">(() => (window.location.hash === "#signup" || new URLSearchParams(window.location.search).get("code") ? "signup" : "login"));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -46,7 +54,10 @@ export function Login() {
       await pb.collection("users").authWithPassword(email, password);
       setWelcomed(true);
       await new Promise((done) => setTimeout(done, 450));
-      navigate({ to: "/" });
+      const { origin, search } = window.location;
+      const href = loginRedirectHref(new URLSearchParams(search).get("next"), origin, router.basepath);
+      if (href) router.navigate({ href, replace: true });
+      else router.navigate({ to: "/", replace: true });
     } catch (err: any) {
       const data = err?.response?.data ?? {};
       const field = Object.keys(data)[0];
