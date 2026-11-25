@@ -11,7 +11,7 @@ const options = { attribute: "class", defaultTheme: "system", enableSystem: true
 
 // The backend replaces <!-- angel-domain --> before the page is served.
 // Left unfilled, as on the Vite server, the sample uses this domain.
-const sampleDomain = "in.angelcloud.lemniskett.moe";
+const sampleDomain = "in.angelbase.lemniskett.moe";
 
 function sampleHost(raw: string | undefined) {
   if (!raw) return "";

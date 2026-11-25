@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 // rising back up, and the footer.
 
 const steps: { icon: LucideIcon; title: string; body: string; pose: Pose }[] = [
-  { icon: GitBranch, pose: "branch", title: "Check out", body: "angelcloud fetches your repository and checks out the branch or tag you choose." },
+  { icon: GitBranch, pose: "branch", title: "Check out", body: "angelbase fetches your repository and checks out the branch or tag you choose." },
   { icon: Hammer, pose: "hardhat", title: "Build", body: "Your build script runs if you have one. If it fails, the release that's running keeps serving." },
   { icon: Rocket, pose: "rain", title: "Roll out", body: "New copies start on the new release, and each old one stops once its replacement is healthy." },
 ];

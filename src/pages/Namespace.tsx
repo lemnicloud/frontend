@@ -200,7 +200,7 @@ function AddMember({ namespaceID, canAddOwner, open, onOpenChange }: { namespace
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add a member</DialogTitle>
-          <DialogDescription>They need an existing AngelCloud account. Enter their exact handle.</DialogDescription>
+          <DialogDescription>They need an existing Angelbase account. Enter their exact handle.</DialogDescription>
         </DialogHeader>
         <form
           className="grid gap-4"

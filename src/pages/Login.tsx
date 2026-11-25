@@ -69,7 +69,7 @@ export function Login() {
       <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true"><HeavenSky /></div>
 
       <header className="relative flex h-16 shrink-0 items-center justify-between gap-4 px-5 sm:px-8">
-        <a href="/" className="flex items-center gap-2 text-base font-semibold"><Logo halo={false} className="h-5 w-auto" />angelcloud</a>
+        <a href="/" className="flex items-center gap-2 text-base font-semibold"><Logo halo={false} className="h-5 w-auto" />angelbase</a>
         <a href="/" className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"><ArrowLeft className="size-3.5" />Back to website</a>
       </header>
 
@@ -92,7 +92,7 @@ export function Login() {
                 <Button type="submit" size="lg" className="mt-1 h-11 w-full" disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : null}{mode === "login" ? "Sign in to console" : "Create account"}{!busy && <ArrowRight className="size-4" />}</Button>
               </fieldset>
             </form>
-            <p className="mt-6 text-center text-sm text-muted-foreground">{mode === "login" ? "Starting something new? " : "Already part of angelcloud? "}<button type="button" disabled={busy} className="font-medium text-foreground underline-offset-4 hover:underline" onClick={() => switchMode(mode === "login" ? "signup" : "login")}>{mode === "login" ? "Create an account" : "Sign in"}</button></p>
+            <p className="mt-6 text-center text-sm text-muted-foreground">{mode === "login" ? "Starting something new? " : "Already part of angelbase? "}<button type="button" disabled={busy} className="font-medium text-foreground underline-offset-4 hover:underline" onClick={() => switchMode(mode === "login" ? "signup" : "login")}>{mode === "login" ? "Create an account" : "Sign in"}</button></p>
           </div>
           {mode === "signup" && <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">By creating an account, you agree to the <a href="/tos" className="text-foreground underline-offset-4 hover:underline">Terms of Service</a> and <a href="/privacy" className="text-foreground underline-offset-4 hover:underline">Privacy Policy</a>.</p>}
           <p className="sr-only" role="status" aria-live="polite">{welcomed ? "Signed in. Opening your console." : ""}</p>

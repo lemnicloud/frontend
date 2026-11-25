@@ -1,5 +1,5 @@
 {
-  "_comment": "Production's public tier groups, runtimes and storage prices, as https://angelcloud.lemniskett.moe/ showed them on 2026-11-10. The runtime icons are copies of production's uploads, in icons/; the dev server answers their /api/files/ paths from there.",
+  "_comment": "Production's public tier groups, runtimes and storage prices, as https://angelbase.lemniskett.moe/ showed them on 2026-11-10. The runtime icons are copies of production's uploads, in icons/; the dev server answers their /api/files/ paths from there.",
   "disk_per_mb_hour": 60,
   "s3_per_mb_hour": 100,
   "models": [

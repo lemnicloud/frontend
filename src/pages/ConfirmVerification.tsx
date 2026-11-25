@@ -55,7 +55,7 @@ export function ConfirmVerification() {
   return (
     <div className="flex min-h-svh flex-col bg-background">
       <header className="flex h-16 shrink-0 items-center border-b px-5 sm:px-8">
-        <a href="/" className="flex items-center gap-2 text-base font-semibold"><Logo className="h-7 w-auto" />angelcloud</a>
+        <a href="/" className="flex items-center gap-2 text-base font-semibold"><Logo className="h-7 w-auto" />angelbase</a>
       </header>
       <main className="flex flex-1 items-center justify-center px-5 py-16">
         <div className="w-full max-w-sm">

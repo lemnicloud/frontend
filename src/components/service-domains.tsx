@@ -220,7 +220,7 @@ function DomainRow({ domain, host, serviceId, canManage, refresh }: { domain: Cu
 function DNSRecords({ domain, host }: { domain: CustomDomain; host: string }) {
   // At a root domain, the CNAME is flattened, or added as an ALIAS or ANAME record.
   const rows: [string, string, string][] = [[domain.apex ? "CNAME / ALIAS" : "CNAME", domain.hostname, host]];
-  if (domain.verification_method === "txt") rows.push(["TXT", `_angelcloud.${domain.hostname}`, domain.verification_token]);
+  if (domain.verification_method === "txt") rows.push(["TXT", `_angelbase.${domain.hostname}`, domain.verification_token]);
   return <div className="min-w-0 overflow-x-auto rounded-md border">
     <table className="w-full text-left text-sm">
       <thead className="text-xs text-muted-foreground"><tr className="border-b"><th className="px-3 py-2 font-normal">Type</th><th className="px-3 py-2 font-normal">Name</th><th className="px-3 py-2 font-normal">Value</th></tr></thead>

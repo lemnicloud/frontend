@@ -23,7 +23,7 @@ export function creationRoutesProblem(routes: CreationRoute[], ports: Additional
     const path = routePath(route.path);
     if (path.length > 128 || !/^(\/[A-Za-z0-9._~-]+)+$/.test(path) || path.split("/").some((part) => part === "." || part === "..")) return "Enter a route path such as /api (up to 128 characters).";
     const lower = path.toLowerCase();
-    for (const reserved of ["/.well-known/angelcloud", "/.well-known/acme-challenge"]) {
+    for (const reserved of ["/.well-known/angelbase", "/.well-known/acme-challenge"]) {
       if (lower === reserved || lower.startsWith(`${reserved}/`) || (!route.exact && reserved.startsWith(`${lower}/`))) return `${path} is reserved for the platform.`;
     }
     const key = `${lower}:${route.exact}`;

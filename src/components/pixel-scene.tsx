@@ -1,7 +1,7 @@
 import { MARK, MARK_COLORS, pixelRuns } from "@/components/logo";
 import { cn } from "@/lib/utils";
 
-// The landing page's pixel pieces: the angelcloud mascot (the logo's cloud) in its poses, the
+// The landing page's pixel pieces: the angelbase mascot (the logo's cloud) in its poses, the
 // houses services live in, and small clouds. Everything is drawn on a pixel grid with crisp
 // edges, and moves in whole pixels. With reduced motion nothing moves.
 

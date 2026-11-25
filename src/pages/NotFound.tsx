@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 export function NotFoundPage() {
   return (
     <div className="flex min-h-svh flex-col bg-background">
-      <header className="flex h-16 items-center border-b px-5 sm:px-8"><a href="/" className="flex items-center gap-2 font-semibold"><Logo className="h-7 w-auto" />angelcloud</a></header>
+      <header className="flex h-16 items-center border-b px-5 sm:px-8"><a href="/" className="flex items-center gap-2 font-semibold"><Logo className="h-7 w-auto" />angelbase</a></header>
       <main className="flex flex-1 items-center justify-center px-5 py-16">
         <div className="w-full max-w-xl">
           <p className="font-mono text-xs uppercase tracking-widest text-primary">404 / Page not found</p>

@@ -35,7 +35,7 @@ export function GoogleDriveIntegration({ namespace, canManage }: { namespace: st
     const receive = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.source !== popup.current || event.data?.type !== "angelcloud-drive-connected" || event.data?.namespace !== namespace) return;
       void connections.refetch();
-      setNotice("Google Drive connected. New connections use the Angelcloud exports folder.");
+      setNotice("Google Drive connected. New connections use the Angelbase exports folder.");
     };
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
@@ -62,7 +62,7 @@ export function GoogleDriveCallback() {
   useEffect(() => {
     const code = parameters.get("code"), state = parameters.get("state");
     window.history.replaceState(null, "", window.location.pathname);
-    if (!currentUser() || !code || !state) { setMessage("Connection was not completed. Sign in to AngelCloud and connect Google Drive again."); return; }
+    if (!currentUser() || !code || !state) { setMessage("Connection was not completed. Sign in to Angelbase and connect Google Drive again."); return; }
     pending.current ??= pb.send("/api/backup-connections/google-drive/complete", { method: "POST", body: { code, state } });
     void pending.current.then((result) => {
       setMessage("Google Drive connected. You can close this window and refresh accounts in Settings → Integrations.");

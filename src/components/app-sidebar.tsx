@@ -94,9 +94,9 @@ export function AppSidebar() {
       <NightSky />
       <SidebarHeader onClickCapture={closeOnLink}>
         {/* The mark and name. Collapsed, the mark alone. Opens the personal namespace. */}
-        <Link to="/" className="flex h-9 min-w-0 items-center gap-2 px-2 text-[15px] font-semibold tracking-tight text-sidebar-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0" aria-label="angelcloud home">
+        <Link to="/" className="flex h-9 min-w-0 items-center gap-2 px-2 text-[15px] font-semibold tracking-tight text-sidebar-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0" aria-label="angelbase home">
           <Logo className="h-[18px] w-auto shrink-0" />
-          <span className="truncate group-data-[collapsible=icon]:hidden">angelcloud</span>
+          <span className="truncate group-data-[collapsible=icon]:hidden">angelbase</span>
         </Link>
         {ns ? <NamespaceSwitcher namespaces={namespaces.data ?? []} current={current} /> : <ProfileBack namespaces={namespaces.data ?? []} />}
       </SidebarHeader>
