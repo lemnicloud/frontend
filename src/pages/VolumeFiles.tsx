@@ -26,7 +26,7 @@ import {
   Upload,
 } from "lucide-react";
 import { toast } from "sonner";
-import { pb, currentUser, type MemberInfo } from "@/lib/pb";
+import { pb, currentUser, namespaceWriteErrorMessage, type MemberInfo } from "@/lib/pb";
 import { measure, UploadTray, type Transfer } from "@/components/upload-tray";
 import { useNamespace } from "@/pages/Overview";
 import { useVolumes } from "@/pages/Volumes";
@@ -120,9 +120,12 @@ async function operation(
     signal,
   });
   const data = await response.json().catch(() => ({}));
+  const message = request.op === "list" || request.op === "read"
+    ? data.message
+    : namespaceWriteErrorMessage(response.status, data.message);
   if (!response.ok)
     throw new FileError(
-      data.message || "The operation failed. Refresh before retrying changes.",
+      message || "The operation failed. Refresh before retrying changes.",
       response.status,
     );
   return data;
@@ -486,11 +489,8 @@ export function VolumeFiles() {
       setTransfers((rows) => rows.map((t) => (t.id === id ? { ...t, ...patch } : t)));
     const finish = (state: string) => update({ state, xhr: undefined, finishedAt: performance.now() });
     const message = async (res: Response, fallback: string) => {
-      try {
-        return (await res.json()).message || fallback;
-      } catch {
-        return fallback;
-      }
+      const body = await res.json().catch(() => ({}));
+      return namespaceWriteErrorMessage(res.status, body.message) || fallback;
     };
     update({ state: "Uploading", loaded: 0, speed: 0, samples: [], startedAt: performance.now(), measuredAt: undefined, measuredLoaded: undefined, finishedAt: undefined });
 
@@ -529,7 +529,7 @@ export function VolumeFiles() {
           try {
             body = JSON.parse(xhr.responseText);
           } catch {}
-          done({ status: xhr.status, etag: body.etag, error: body.message });
+          done({ status: xhr.status, etag: body.etag, error: namespaceWriteErrorMessage(xhr.status, body.message) });
         };
         xhr.onerror = () => done({ status: 0 });
         xhr.onabort = () => done({ status: 0, aborted: true });
@@ -614,11 +614,11 @@ export function VolumeFiles() {
         if (xhr.status >= 200 && xhr.status < 300)
           update({ loaded: file.size, state: "Completed", xhr: undefined, finishedAt: performance.now() });
         else if (xhr.status !== 409) {
-          let message = "Upload failed; refresh before retrying.";
+          let message: string | undefined;
           try {
-            message = JSON.parse(xhr.responseText).message || message;
+            message = JSON.parse(xhr.responseText).message;
           } catch {}
-          update({ state: message, xhr: undefined, finishedAt: performance.now() });
+          update({ state: namespaceWriteErrorMessage(xhr.status, message) || "Upload failed; refresh before retrying.", xhr: undefined, finishedAt: performance.now() });
         }
         resolve(xhr.status);
       };

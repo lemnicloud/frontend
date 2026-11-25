@@ -1,8 +1,29 @@
-import PocketBase, { type RecordModel } from "pocketbase";
+import PocketBase, { type RecordModel, type SendOptions } from "pocketbase";
 
 // The console is served by the backend, so the API is same-origin.
 export const pb = new PocketBase(window.location.origin);
 pb.autoCancellation(false);
+
+export function namespaceWriteErrorMessage(status: number, message?: string) {
+  if (status !== 404) return message;
+  const text = typeof message === "string" ? message.trim() : "";
+  if (!text || /^(?:(?:(?:namespace|service|volume) )?not found|the requested resource wasn['’]t found)\.?$/i.test(text)) {
+    return "Permission denied or resource not found.";
+  }
+  return message;
+}
+
+pb.afterSend = (response, data, options?: SendOptions) => {
+  if (response.status !== 404 || !/^(POST|PUT|PATCH|DELETE)$/i.test(options?.method ?? "")) return data;
+
+  const path = new URL(response.url, pb.baseURL).pathname;
+  const namespaceAPI = /^\/api\/(?:namespaces|services|volumes)\/[^/]+\//.test(path);
+  const namespaceRecords = /^\/api\/collections\/(?:namespaces|namespace_members|services|networks|volumes)\/records(?:\/|$)/.test(path);
+  const readOnlyPost = /\/(?:operations\/inspect|(?:operations|operation-tables)\/[^/]+\/read|scheduled-jobs\/preview|files\/download)$/.test(path);
+  if ((!namespaceAPI && !namespaceRecords) || readOnlyPost) return data;
+
+  return { ...data, message: namespaceWriteErrorMessage(response.status, data?.message) };
+};
 
 export interface Namespace extends RecordModel {
   slug: string;
