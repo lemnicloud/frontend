@@ -1,0 +1,23 @@
+<form id="demo" action="/app/" data-runtime="" data-filename="server.ts" data-entrypoint="bun server.ts" class="demo-card relative flex min-w-0 flex-col border bg-card text-card-foreground shadow-sm">
+  <div class="flex items-center justify-between gap-3 border-b px-4 py-2.5 text-xs"><span class="truncate font-mono">server.ts</span><span class="shrink-0 text-muted-foreground">Bun</span></div>
+  <div id="demo-editor" class="demo-editor min-w-0"><textarea id="demo-code" class="demo-code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="server.ts" data-filename="server.ts">
+import { Elysia, t } from &#34;elysia&#34;;
+
+const port = Number(process.env.PORT) || 3000;
+
+new Elysia()
+  .get(&#34;/&#34;, () =&gt; &#34;Hello from Elysia on angelcloud&#34;)
+  .get(&#34;/hello/:name&#34;, ({ params }) =&gt; `Hello, ${params.name}`)
+  .post(
+    &#34;/echo&#34;,
+    { body: t.Object({ message: t.String() }) },
+    ({ body }) =&gt; body,
+  )
+  .listen(port);
+
+console.log(`Listening on port ${port}`);
+</textarea></div>
+  <div class="border-t px-4 py-3"><label for="demo-build" class="text-xs text-muted-foreground">Build script</label><textarea id="demo-build" rows="2" class="demo-build mt-1.5 block w-full resize-none border bg-background px-2.5 py-1.5 font-mono text-xs leading-relaxed outline-none focus-visible:border-ring" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">
+bun add elysia@rc</textarea></div>
+  <div class="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3"><span class="min-w-0 text-xs text-muted-foreground">Start command <code class="font-mono text-foreground">bun server.ts</code></span><button type="submit" class="pixel-corners inline-flex h-9 shrink-0 items-center justify-center bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/85">Deploy →</button></div>
+</form>

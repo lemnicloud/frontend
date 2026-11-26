@@ -2,10 +2,35 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { ThemeProvider } from "next-themes";
 import "@/styles/theme.css";
+import { saveDemoDraft } from "@/lib/demo-draft";
 import { HeroHosts, LandingClose, LandingLead, LandingRest, ThemeToggle, VolumeSlider, reveal } from "@/pages/Landing";
 import { HeavenGate } from "@/components/heaven-gate";
 import { HeavenSky } from "@/components/heaven-sky";
 import { Companion, Embers } from "@/components/descent";
+
+// The demo editor is its own chunk, asked for before anything else here renders. Until it
+// arrives, the server-rendered textarea is the editor.
+if (document.getElementById("demo-code")) void import("@/landing-editor").then((m) => m.mountDemoEditor());
+
+// Deploy keeps the demo in this browser and opens the console, which fills in the new-service
+// form once the visitor is signed in. The backend sends the runtime, file name and start command
+// on the form; the editor keeps the code textarea up to date.
+const demo = document.getElementById("demo");
+if (demo instanceof HTMLFormElement) {
+  demo.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const code = document.getElementById("demo-code");
+    const build = document.getElementById("demo-build");
+    saveDemoDraft({
+      runtime: demo.dataset.runtime ?? "",
+      source_filename: demo.dataset.filename ?? "",
+      source_code: code instanceof HTMLTextAreaElement ? code.value : "",
+      build_script: build instanceof HTMLTextAreaElement ? build.value.trim() : "",
+      entrypoint: demo.dataset.entrypoint ?? "",
+    });
+    window.location.assign(demo.action);
+  });
+}
 
 const options = { attribute: "class", defaultTheme: "system", enableSystem: true, disableTransitionOnChange: true } as const;
 

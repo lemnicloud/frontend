@@ -1567,3 +1567,37 @@ header.sticky nav {
 @media (prefers-reduced-motion: reduce) {
   .calm-card { transition: none; }
 }
+
+/* The landing demo (backend/internal/platform/demo.go). The server sends the code in a textarea,
+   and src/landing-editor.ts puts CodeMirror in its place as soon as it loads. Both share the
+   console editor's font, size, line height and left edge (its 16px fold gutter and 8px line
+   padding), so nothing moves when the editor takes over. */
+.demo-editor {
+  height: 22rem;
+  background: var(--background);
+}
+@media (max-width: 639px) {
+  .demo-editor {
+    height: 16rem;
+  }
+}
+.demo-code {
+  display: block;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  border: 0;
+  outline: none;
+  overflow: auto;
+  white-space: pre;
+  padding: 8px 16px 8px 24px;
+  background: var(--background);
+  color: var(--code-text);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  tab-size: 4;
+}
+.demo-editor .cm-editor {
+  height: 100%;
+}

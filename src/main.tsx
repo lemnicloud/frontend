@@ -6,6 +6,7 @@ import { createRootRoute, createRoute, createRouter, Outlet, redirect, RouterPro
 import { ThemeProvider } from "next-themes";
 import "@/styles/theme.css";
 import { pb, currentUser, type Namespace } from "@/lib/pb";
+import { readDemoDraft, takeDemoDraft } from "@/lib/demo-draft";
 import { AppSidebar } from "@/components/app-sidebar";
 import { SiteHeader } from "@/components/site-header";
 import { ApprovalNotice } from "@/components/approval-notice";
@@ -50,12 +51,18 @@ const shellRoute = createRoute({
     </SidebarProvider>
   ),
 });
+const personalNamespace = () => pb.collection("namespaces").getFirstListItem<Namespace>(pb.filter("personal_for = {:u}", { u: currentUser()!.id }));
+// The landing page's Deploy opens /app/ with a draft in this browser. Signing in or up returns
+// here too, and the new-service form opens filled in from it. An approved account takes the draft
+// once. One that isn't approved yet can fill in the form but not create it, so the draft stays
+// until the service is created: verifying the email and opening the console brings it back.
 const indexRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: "/",
   beforeLoad: async () => {
-    const user = currentUser()!;
-    const ns = await pb.collection("namespaces").getFirstListItem<Namespace>(pb.filter("personal_for = {:u}", { u: user.id }));
+    const ns = await personalNamespace();
+    const draft = currentUser()?.approved ? takeDemoDraft() : readDemoDraft();
+    if (draft) throw redirect({ to: "/ns/$ns/new", params: { ns: ns.slug }, state: { demoDraft: draft }, replace: true });
     throw redirect({ to: "/ns/$ns", params: { ns: ns.slug } });
   },
 });

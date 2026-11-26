@@ -109,12 +109,15 @@
               </div>
             </div>
             <div class="rise rise-4 min-w-0">
+              <!-- The backend puts the demo editor (backend/internal/platform/demo.go) between these markers, in place of the illustration, when the demo is set. -->
+              <!-- angel-demo -->
               <div class="gate-card relative flex min-h-72 min-w-0 flex-col justify-center border bg-card p-4 shadow-sm sm:p-6 lg:min-h-[28rem]">
                 <div class="flex items-center justify-between border-b pb-4 text-xs"><span class="font-mono">my-project</span><span class="text-muted-foreground">Illustrative deployment</span></div>
                 <!-- The heaven gate (src/components/heaven-gate.tsx) renders here. Until then, its space is kept. -->
                 <div id="hero-gate" class="mt-4"><div class="h-7"></div><div style="aspect-ratio: 124 / 84"></div><div class="h-9"></div></div>
                 <div id="hero-hosts" class="mt-4 border-t pt-3" data-host="my-app.angel<!-- angel-domain -->" data-dev-host="my-app-dev.angel<!-- angel-domain -->"></div>
               </div>
+              <!-- /angel-demo -->
             </div>
           </div>
           <a href="#features" class="descend-cue absolute bottom-5 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground transition-colors hover:text-foreground sm:flex">Descend<svg viewBox="0 0 5 3" class="h-1.5 w-auto" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1h1v1h1V1h1V0h1v1H4v1H3v1H2V2H1V1H0z" fill="currentColor"></path></svg></a>
@@ -147,7 +150,7 @@
       </main>
       <div id="companion"></div>
     </div>
-    <!-- Class names the backend writes into the sizes block (see backend/internal/platform/sizes.go), kept here so the stylesheet includes them. The tier cards are the markup before the sizes table, kept until that backend is deployed. -->
+    <!-- Class names the backend writes into the sizes block (see backend/internal/platform/sizes.go) and the demo form, kept here so the stylesheet includes them. The tier cards are the markup before the sizes table, kept until that backend is deployed. -->
     <template>
       <section class="scroll-mt-14 border-b border-border"><div class="mx-auto max-w-7xl px-6 py-16 sm:py-20"><p class="text-sm font-medium text-primary"></p><h2 class="mt-2 text-3xl"></h2><p class="mt-3 max-w-2xl text-muted-foreground"></p>
         <div class="mt-10"><h3 class="text-sm font-medium"></h3>
@@ -177,6 +180,13 @@
         <p class="mt-2 max-w-2xl text-sm text-muted-foreground"></p>
         <div class="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1"><span class="text-lg font-semibold"></span><span class="text-sm font-normal text-muted-foreground"></span><span class="text-xs text-muted-foreground"></span></div>
       </div>
+      <!-- The demo form (backend/internal/platform/demo.go). -->
+      <form class="demo-card relative flex min-w-0 flex-col border bg-card text-card-foreground shadow-sm">
+        <div class="flex items-center justify-between gap-3 border-b px-4 py-2.5 text-xs"><span class="truncate font-mono"></span><span class="shrink-0 text-muted-foreground"></span></div>
+        <div class="demo-editor min-w-0"><textarea class="demo-code"></textarea></div>
+        <div class="border-t px-4 py-3"><label class="text-xs text-muted-foreground"></label><textarea class="demo-build mt-1.5 block w-full resize-none border bg-background px-2.5 py-1.5 font-mono text-xs leading-relaxed outline-none focus-visible:border-ring"></textarea></div>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3"><span class="min-w-0 text-xs text-muted-foreground"><code class="font-mono text-foreground"></code></span><button class="pixel-corners inline-flex h-9 shrink-0 items-center justify-center bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/85"></button></div>
+      </form>
     </template>
     <script type="module" src="/src/landing.tsx"></script>
   </body>

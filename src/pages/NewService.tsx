@@ -4,8 +4,9 @@ import { CreationRoutesEditor } from "@/components/creation-routes";
 import { creationRoutesProblem, creationStepTitles, saveCreationRoutes, type CreationRoute } from "@/lib/service-traffic";
 import { DocsLink, runtimeDocsPath } from "@/components/docs-link";
 import { useEffect, useRef, useState } from "react";
-import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link, useBlocker, useLocation, useNavigate, useParams } from "@tanstack/react-router";
+import { demoServiceName, forgetDemoDraft } from "@/lib/demo-draft";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { postInstallKey } from "@/components/service-operations";
 import { AlertTriangle, ArrowLeft, ArrowRight, Box, Check, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Package, Rocket, Workflow } from "lucide-react";
 import { toast } from "sonner";
@@ -50,6 +51,13 @@ export function NewServicePage() {
   const networks = useNetworks(namespace.data?.id);
   const volumes = useVolumes(namespace.data?.id);
   const usage = useNamespaceUsage(namespace.data?.id);
+  // Code deployed from the landing page's demo, claimed after sign-in (docs/landing-demo.md).
+  const draft = useLocation({ select: (l) => l.state.demoDraft });
+  const takenNames = useQuery({
+    queryKey: ["services", namespace.data?.id, "names"],
+    enabled: !!draft && !!namespace.data,
+    queryFn: () => pb.collection("services").getFullList<Pick<Service, "name">>({ filter: pb.filter("namespace = {:n}", { n: namespace.data!.id }), fields: "name" }),
+  });
 
   const [repoUrl, setRepoUrl] = useState("");
   const [gitSecret, setGitSecret] = useState("");
@@ -71,7 +79,7 @@ export function NewServicePage() {
   const [publicHTTP, setPublicHTTP] = useState(true);
   const [modelId, setModelId] = useState("");
   const [tier, setTier] = useState("");
-  const [runtime, setRuntime] = useState("");
+  const [runtime, setRuntime] = useState(() => draft?.runtime ?? "");
   const [stayCurrent, setStayCurrent] = useState(true);
   const [cells, setCells] = useState(1);
   const [env, setEnv] = useState<EnvRow[]>([]);
@@ -120,9 +128,11 @@ export function NewServicePage() {
   const suits = (m: Model) => offers(m) && m.tiers.some((t) => tierFits(t, selectedRuntime));
   const model = models.data?.find((m) => m.id === modelId);
   // Switching between runtimes and applications picks the first of the other list.
+  // Nothing is picked before the list loads, so a runtime chosen up front survives.
   useEffect(() => {
+    if (!models.data) return;
     if (!choices.some((r) => r.id === runtime)) setRuntime(choices[0]?.id ?? "");
-  }, [choices, runtime]);
+  }, [models.data, choices, runtime]);
   // Start with the runtime’s default port; users can configure a public listener.
   useEffect(() => {
     setAdditionalPorts([]);
@@ -201,6 +211,34 @@ export function NewServicePage() {
   useEffect(() => {
     if (hasVolume) setCells(1);
   }, [hasVolume]);
+
+  // A demo draft fills in everything up to the size. It runs after the effects above, which
+  // reset the source, build script, ports and volume when the runtime is set, so it wins.
+  const draftApplied = useRef(false);
+  const [draftJump, setDraftJump] = useState(false);
+  useEffect(() => {
+    if (!draft || draftApplied.current || !models.data || !takenNames.data) return;
+    draftApplied.current = true;
+    if (selectedRuntime?.id !== draft.runtime) {
+      toast.error("The demo's runtime is not available right now.");
+      return;
+    }
+    setKind("runtime");
+    setSourceMode("editor");
+    setSourceFilename(draft.source_filename);
+    setSourceCode(draft.source_code);
+    setBuildScript(draft.build_script);
+    setEntrypoint(draft.entrypoint);
+    setCompiled(false);
+    setTargetBinary("");
+    setPublicHTTP(true);
+    setPort(suggestedPort);
+    setVolumeMode("none");
+    setName(demoServiceName(takenNames.data.map((s) => s.name)));
+    setNameTouched(true);
+    editorTouched.current = true;
+    setDraftJump(true);
+  }, [draft, models.data, takenNames.data, selectedRuntime?.id]);
 
   // Keep the listener value when switching to a worker, so toggling HTTP back on
   // restores it. Packaged applications determine their own exposure type.
@@ -291,6 +329,13 @@ export function NewServicePage() {
     setReached((r) => Math.max(r, next));
     requestAnimationFrame(() => document.getElementById(`step-${next}`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
   };
+  // After a draft is applied, open Compute & scale, or the first earlier step that still needs something.
+  useEffect(() => {
+    if (!draftJump || stepProblems.includes("Checking requirements…")) return;
+    setDraftJump(false);
+    const blocked = stepProblems.findIndex((problem, i) => i < computeStep && !!problem);
+    goTo(blocked === -1 ? computeStep : blocked);
+  });
   const variableCount = env.filter((r) => r.key.trim()).length;
   const summaries = [
     [name, selectedRuntime?.name].filter(Boolean).join(" · "),
@@ -356,6 +401,8 @@ export function NewServicePage() {
     },
     onSuccess: (svc) => {
       editorTouched.current = false;
+      // An unapproved account kept the landing demo's draft until now.
+      if (draft) forgetDemoDraft();
       qc.invalidateQueries({ queryKey: ["services"] });
       qc.invalidateQueries({ queryKey: ["volumes"] });
       toast.success(`Deploying ${svc.name}`);

@@ -1,5 +1,5 @@
 // In production the backend fills the landing's <!-- angel-sizes --> and <!-- angel-runtimes -->
-// markers from its database. In development the backend's own templates have already rendered
+// markers, and the <!-- angel-demo --> block, from its database. In development the backend's own templates have already rendered
 // production's data into this folder (see README.md), and this plugin puts it there, read on each
 // request. It also answers the runtime icons' /api/files/ paths. LANDING_FIXTURE=0 turns it off.
 import { existsSync, readFileSync } from "node:fs";
@@ -29,7 +29,10 @@ export function landingFixture() {
     },
     transformIndexHtml(html, ctx) {
       if (off || !ctx.path.endsWith("/landing.html")) return html;
-      return html.replace("<!-- angel-sizes -->", () => read("sizes.html")).replace("<!-- angel-runtimes -->", () => read("runtimes.html"));
+      html = html.replace("<!-- angel-sizes -->", () => read("sizes.html")).replace("<!-- angel-runtimes -->", () => read("runtimes.html"));
+      // The demo replaces the illustration between its two markers, as the backend does.
+      const demo = /<!-- angel-demo -->[\s\S]*?<!-- \/angel-demo -->/;
+      return existsSync(resolve(here, "demo.html")) ? html.replace(demo, () => read("demo.html")) : html;
     },
   };
 }

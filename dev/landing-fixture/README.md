@@ -10,7 +10,9 @@ database (see `serveLanding` in `backend/main.go`). The Vite dev server has no b
   landing page.
 - `icons/`: copies of production's runtime icons. The plugin answers their `/api/files/...` paths
   from here (a `/` in the path is `__` in the file name), so the markup keeps production's URLs.
-- `sizes.html`, `runtimes.html`: generated from it by the backend's own templates. Don't edit them.
+- `sizes.html`, `runtimes.html`, `demo.html`: generated from it by the backend's own templates. Don't edit them.
+  `demo.html` is the landing demo form (`platform.RenderDemoForm`, from `fixture.json`'s `demo`); the
+  plugin puts it between `<!-- angel-demo -->` and `<!-- /angel-demo -->`, in place of the illustration.
   `sizes.html` is the sizes table from the backend's `pricing-table` branch; production keeps
   sending the older tier cards until that is deployed, and theme.css still styles those.
 - `bun run landing-fixture` regenerates them (Go, and `../backend` checked out).
