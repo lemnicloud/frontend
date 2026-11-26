@@ -1574,8 +1574,8 @@ header.sticky nav {
    line height and left edge (a 41px line-number gutter, the 16px fold gutter and 8px line
    padding), so nothing moves when the editor takes over. */
 .demo-editor {
-  /* About 22 lines: the seeded demo's 16 and room to add a few more. */
-  height: 32rem;
+  /* About 28 lines: the seeded demo's 16 and plenty of room to add more. */
+  height: 40rem;
   background: var(--background);
 }
 .demo-code {
@@ -1658,7 +1658,11 @@ header.sticky nav {
 }
 /* The window's columns are as tall as the editor and its tab. */
 .demo-body {
-  height: calc(32rem + 2.25rem);
+  height: calc(40rem + 2.25rem);
+}
+/* The explorer's folder closes like an IDE's: the chevron turns to point at it. */
+#demo-folder[aria-expanded="false"] .demo-chevron {
+  transform: rotate(-90deg);
 }
 .demo-method {
   font-weight: 600;

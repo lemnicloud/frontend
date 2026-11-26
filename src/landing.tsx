@@ -24,6 +24,18 @@ if (document.getElementById("demo-code")) {
 // form once the visitor is signed in. The backend sends the runtime, file name and start command
 // on the form; the editor keeps the code textarea up to date.
 const demo = document.getElementById("demo");
+// The explorer: the folder opens and closes, and the file puts the cursor in the editor.
+const folder = document.getElementById("demo-folder");
+const files = document.getElementById("demo-files");
+folder?.addEventListener("click", () => {
+  const open = folder.getAttribute("aria-expanded") !== "true";
+  folder.setAttribute("aria-expanded", String(open));
+  if (files) files.hidden = !open;
+});
+document.getElementById("demo-file")?.addEventListener("click", () => {
+  const editor = document.querySelector<HTMLElement>("#demo .cm-content") ?? document.getElementById("demo-code");
+  editor?.focus();
+});
 if (demo instanceof HTMLFormElement) {
   demo.addEventListener("submit", (e) => {
     e.preventDefault();
