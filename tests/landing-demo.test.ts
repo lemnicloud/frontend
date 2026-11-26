@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { javascriptLanguage, jsxLanguage, tsxLanguage, typescriptLanguage } from "@codemirror/lang-javascript";
 import { demoDraftTTL, demoServiceName, readDemoDraft, saveDemoDraft, takeDemoDraft } from "../src/lib/demo-draft";
-const { demoLanguage } = await import("../src/landing-editor");
+const { demoLanguage, demoRoutes } = await import("../src/landing-editor");
 
 const store = new Map<string, string>();
 Object.assign(globalThis, {
@@ -48,6 +48,17 @@ describe("landing demo draft", () => {
 });
 
 describe("landing demo editor", () => {
+  test("lists the routes the code declares, as the backend does", () => {
+    const code = "new Elysia()\n  .get(\"/\", () => 1)\n  .get('/hello/:name', h)\n  .post(\n    `/echo`,\n    {}, h)\n  .all(\"/any\", h)\n  .listen(3000)\n.get(variable)";
+    expect(demoRoutes(code)).toEqual([
+      { method: "GET", path: "/" },
+      { method: "GET", path: "/hello/:name" },
+      { method: "POST", path: "/echo" },
+      { method: "ANY", path: "/any" },
+    ]);
+    expect(demoRoutes(Array.from({ length: 12 }, (_, i) => `.get("/${i}")`).join("\n"))).toHaveLength(8);
+  });
+
   test("picks TypeScript and JSX from the file extension", () => {
     const lang = (name: string) => demoLanguage(name).language;
     expect(lang("server.ts")).toBe(typescriptLanguage);

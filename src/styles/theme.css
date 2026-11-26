@@ -1578,11 +1578,6 @@ header.sticky nav {
   height: 23.5rem;
   background: var(--background);
 }
-@media (max-width: 639px) {
-  .demo-editor {
-    height: 16rem;
-  }
-}
 .demo-code {
   display: block;
   width: 100%;
@@ -1622,4 +1617,59 @@ header.sticky nav {
 /* The mascot's cheeks, beside the brand purple and turquoise in the title bar. */
 .demo-dot-pink {
   background: #f27fae;
+}
+
+/* With the demo on the page, wide screens center the hero: the headline on two lines and the
+   copy above a wide editor window. Narrow screens hide the demo (it's `hidden lg:flex`), so
+   their hero is the headline and its button alone. Without the demo, the hero keeps its two
+   columns and the illustration. */
+@media (min-width: 1024px) {
+  .hero-grid:has(#demo) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 3.5rem;
+    padding-top: 5rem;
+    padding-bottom: 7rem;
+  }
+  .hero-grid:has(#demo) .hero-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .hero-grid:has(#demo) .hero-copy > p {
+    max-width: 40rem;
+  }
+  .hero-grid:has(#demo) .hero-copy > div {
+    justify-content: center;
+  }
+  .hero-grid:has(#demo) > :last-child {
+    width: 100%;
+    max-width: 76rem;
+  }
+}
+.demo-heading {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+/* The window's columns are as tall as the editor and its tab. */
+.demo-body {
+  height: calc(23.5rem + 2.25rem);
+}
+.demo-method {
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.demo-method-GET {
+  /* Turquoise, darkened enough to read on the light theme's panel. */
+  color: color-mix(in oklch, var(--brand-turquoise) 65%, var(--foreground));
+}
+.demo-method-POST {
+  color: var(--primary);
+}
+.demo-method-DELETE {
+  color: #f27fae;
 }

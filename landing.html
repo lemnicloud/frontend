@@ -99,8 +99,8 @@
           <div class="heaven-rays pointer-events-none absolute inset-0" aria-hidden="true"></div>
           <!-- The layered cloud sky (src/components/heaven-sky.tsx) renders here. -->
           <div id="hero-sky" class="pointer-events-none absolute inset-0" aria-hidden="true"></div>
-          <div class="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-6 py-16 lg:grid-cols-2 lg:gap-16 lg:py-12">
-            <div class="min-w-0">
+          <div class="hero-grid relative mx-auto grid w-full max-w-7xl items-center gap-12 px-6 py-16 lg:grid-cols-2 lg:gap-16 lg:py-12">
+            <div class="hero-copy min-w-0">
               <!-- Heaven and hell in the headline (theme.css, .hero-title): "heaven" is airy and wears the mascot's pixel halo, "hell" burns in ember with small pixel horns. -->
               <h1 class="hero-title rise font-medium">Ship your app to <span class="whitespace-nowrap"><span class="hero-heaven"><svg class="hero-halo" viewBox="0 0 11 3" shape-rendering="crispEdges" aria-hidden="true"><rect class="h1t" x="2" y="0" width="7" height="1"/><rect class="h1t" x="0" y="1" width="2" height="1"/><rect class="h2t" x="9" y="1" width="2" height="1"/><rect class="h2t" x="2" y="2" width="7" height="1"/></svg><span class="hero-heaven-text">heaven</span></span>.</span><br>We&rsquo;ll handle <span class="whitespace-nowrap">the <span class="hero-hell"><svg class="hero-horn hero-horn-l" viewBox="0 0 4 5.2" shape-rendering="crispEdges" aria-hidden="true"><defs><linearGradient id="hell-horn-ink-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="hero-horn-tip"/><stop offset="1" class="hero-horn-base"/></linearGradient></defs><path fill="url(#hell-horn-ink-l)" d="M0 0h1v1.04h-1zM0 1h2v1.04h-2zM1 2h3v1.04h-3zM1 3h3v1.04h-3zM2 4h2v1.04h-2z"/></svg><svg class="hero-horn hero-horn-r" viewBox="0 0 4 5.2" shape-rendering="crispEdges" aria-hidden="true"><defs><linearGradient id="hell-horn-ink-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="hero-horn-tip"/><stop offset="1" class="hero-horn-base"/></linearGradient></defs><path fill="url(#hell-horn-ink-r)" d="M0 0h1v1.04h-1zM0 1h2v1.04h-2zM1 2h3v1.04h-3zM1 3h3v1.04h-3zM2 4h2v1.04h-2z"/></svg><span class="hero-hell-text">hell</span></span>.</span></h1>
               <p class="rise rise-2 mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">Deploy your apps on FreeBSD. Bring your code, connect services privately, and keep your data persistent. angelbase takes care of builds, deployments, and scaling.</p>
@@ -181,24 +181,44 @@
         <div class="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1"><span class="text-lg font-semibold"></span><span class="text-sm font-normal text-muted-foreground"></span><span class="text-xs text-muted-foreground"></span></div>
       </div>
       <!-- The demo form (backend/internal/platform/demo.go). -->
-      <form class="demo-ide relative flex min-w-0 flex-col border bg-card text-card-foreground shadow-sm">
-        <div class="flex h-10 items-center gap-3 border-b bg-muted/50 pl-3 pr-1.5">
-          <span class="flex shrink-0 gap-1.5" aria-hidden="true"><span class="demo-dot demo-dot-pink size-2"></span><span class="size-2 bg-primary"></span><span class="size-2 bg-brand-turquoise"></span></span>
-          <span class="min-w-0 flex-1 truncate text-center font-mono text-xs text-muted-foreground"></span>
-          <button type="submit" class="pixel-corners inline-flex h-7 shrink-0 items-center gap-1.5 bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/85"><svg viewBox="0 0 4 7" class="h-2.5 w-auto" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v7H0zM1 1h1v5H1zM2 2h1v3H2zM3 3h1v1H3z" fill="currentColor"></path></svg></button>
+      <form class="demo-ide relative hidden min-w-0 flex-col border bg-card text-card-foreground shadow-xl lg:flex">
+        <div class="flex h-11 items-center gap-4 border-b bg-muted/50 pl-4 pr-2">
+          <span class="flex shrink-0 gap-1.5" aria-hidden="true"><span class="demo-dot-pink size-2.5"></span><span class="size-2.5 bg-primary"></span><span class="size-2.5 bg-brand-turquoise"></span></span>
+          <span class="min-w-0 flex-1 truncate text-center font-mono text-xs text-muted-foreground"><span class="px-1"></span> <span class="text-foreground"></span></span>
+          <button type="submit" class="pixel-corners inline-flex h-8 shrink-0 items-center gap-2 bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/85"><svg viewBox="0 0 4 7" class="h-3 w-auto" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v7H0zM1 1h1v5H1zM2 2h1v3H2zM3 3h1v1H3z" fill="currentColor"></path></svg></button>
         </div>
-        <div class="flex h-9 items-stretch border-b bg-muted/30 text-xs">
-          <span class="relative flex min-w-0 items-center gap-2 border-r bg-card px-3 font-mono"><span class="brand-gradient absolute inset-x-0 top-0 h-0.5" aria-hidden="true"></span><span class="text-[10px] font-semibold text-primary" aria-hidden="true"></span><span class="truncate"></span></span>
+        <div class="demo-body grid min-w-0 grid-cols-[13rem_minmax(0,1fr)_18rem]">
+          <div class="flex min-w-0 flex-col border-r bg-muted/30 text-xs">
+            <p class="demo-heading px-4 pt-3 pb-2"></p>
+            <p class="flex items-center gap-1.5 px-3 py-1 font-mono text-foreground"><svg viewBox="0 0 5 3" class="h-1.5 w-auto text-muted-foreground" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1h1v1h1V1h1V0h1v1H4v1H3v1H2V2H1V1H0z" fill="currentColor"></path></svg></p>
+            <p class="relative flex items-center gap-2 bg-primary/10 py-1 pr-3 pl-7 font-mono text-foreground"><span class="absolute inset-y-0 left-0 w-0.5 bg-primary" aria-hidden="true"></span><span class="w-6 text-[10px] font-semibold text-primary" aria-hidden="true"></span><span class="truncate"></span></p>
+            <p class="flex items-center gap-2 py-1 pr-3 pl-7 font-mono text-muted-foreground/70"><span class="w-6 text-[10px] font-semibold" aria-hidden="true"></span><span class="truncate"></span><span class="ml-auto font-sans text-[10px]"></span></p>
+            <p class="flex items-center gap-2 py-1 pr-3 pl-7 font-mono text-muted-foreground/70"><span class="w-6 text-[10px] font-semibold" aria-hidden="true"></span><span class="truncate"></span><span class="ml-auto font-sans text-[10px]"></span></p>
+            <p class="mt-auto border-t px-4 py-3 leading-relaxed text-muted-foreground"></p>
+          </div>
+          <div class="flex min-w-0 flex-col">
+            <div class="flex h-9 items-stretch border-b bg-muted/30 text-xs">
+              <span class="relative flex min-w-0 items-center gap-2 border-r bg-card px-4 font-mono"><span class="brand-gradient absolute inset-x-0 top-0 h-0.5" aria-hidden="true"></span><span class="text-[10px] font-semibold text-primary" aria-hidden="true"></span><span class="truncate"></span></span>
+            </div>
+            <div class="demo-editor relative min-w-0"><div class="demo-gutter" aria-hidden="true"><span></span></div><textarea class="demo-code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div>
+          </div>
+          <div class="flex min-w-0 flex-col border-l bg-muted/30 text-xs">
+            <p class="demo-heading px-4 pt-3 pb-2"></p>
+            <ul class="flex min-h-24 flex-col gap-1 px-4 font-mono"><li class="flex min-w-0 gap-3"><span class="demo-method demo-method-GET demo-method-POST demo-method-DELETE w-12 shrink-0"></span><span class="truncate text-foreground"></span></li></ul>
+            <p class="demo-heading mt-3 border-t px-4 pt-3 pb-2"></p>
+            <p class="truncate px-4 font-mono text-foreground"><span class="text-muted-foreground"></span></p>
+            <label class="demo-heading mt-3 block border-t px-4 pt-3 pb-2"></label>
+            <div class="mx-4 flex items-start gap-2 border bg-background px-2.5 py-2 font-mono leading-relaxed"><span class="select-none text-brand-turquoise" aria-hidden="true"></span><textarea rows="3" class="demo-build block min-w-0 flex-1 resize-none bg-transparent outline-none" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div>
+            <p class="demo-heading mt-3 px-4 pb-2"></p>
+            <p class="mx-4 mb-4 flex gap-2 border bg-background px-2.5 py-2 font-mono"><span class="select-none text-brand-turquoise" aria-hidden="true"></span><span class="truncate text-foreground"></span></p>
+          </div>
         </div>
-        <div class="demo-editor relative min-w-0"><div class="demo-gutter" aria-hidden="true"><span></span></div><textarea class="demo-code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off"></textarea></div>
-        <div class="border-t">
-          <div class="flex h-8 items-stretch border-b px-3 font-mono text-[11px] uppercase tracking-wider"><label class="relative flex items-center text-foreground"><span class="absolute inset-x-0 bottom-0 h-px bg-foreground" aria-hidden="true"></span></label></div>
-          <div class="flex items-start gap-2 bg-background px-3 py-2 font-mono text-xs leading-relaxed"><span class="select-none text-brand-turquoise" aria-hidden="true"></span><textarea rows="2" class="demo-build block min-w-0 flex-1 resize-none bg-transparent outline-none" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div>
-        </div>
-        <div class="flex h-6 items-center gap-3 overflow-hidden bg-primary px-3 font-mono text-[11px] text-primary-foreground">
-          <span class="shrink-0"></span><span class="min-w-0 truncate"></span><span class="ml-auto shrink-0"></span><span class="hidden shrink-0 sm:inline"></span>
+        <div class="flex h-7 items-center gap-4 overflow-hidden bg-primary px-4 font-mono text-[11px] text-primary-foreground">
+          <span class="shrink-0"></span><span class="shrink-0 opacity-80"></span><span class="ml-auto shrink-0"></span><span class="shrink-0"></span><span class="shrink-0 opacity-80"></span>
         </div>
       </form>
+      <ul><li class="text-muted-foreground"></li></ul>
+      <p class="px-4 font-mono break-all text-foreground"><svg class="mx-px h-1.5 w-auto -rotate-90"></svg><span class="ml-3 truncate"></span></p>
     </template>
     <script type="module" src="/src/landing.tsx"></script>
   </body>

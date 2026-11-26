@@ -185,6 +185,7 @@
     "source_filename": "server.ts",
     "source_code": "import { Elysia, t } from \"elysia\";\n\nconst port = Number(process.env.PORT) || 3000;\n\nnew Elysia()\n  .get(\"/\", () => \"Hello from Elysia on angelcloud\")\n  .get(\"/hello/:name\", ({ params }) => `Hello, ${params.name}`)\n  .post(\n    \"/echo\",\n    { body: t.Object({ message: t.String() }) },\n    ({ body }) => body,\n  )\n  .listen(port);\n\nconsole.log(`Listening on port ${port}`);\n",
     "build_script": "bun add elysia@rc",
-    "entrypoint": "bun server.ts"
+    "entrypoint": "bun server.ts",
+    "domain": "angelbase.ipv64.net"
   }
 }

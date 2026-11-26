@@ -9,8 +9,16 @@ import { HeavenSky } from "@/components/heaven-sky";
 import { Companion, Embers } from "@/components/descent";
 
 // The demo editor is its own chunk, asked for before anything else here renders. Until it
-// arrives, the server-rendered textarea is the editor.
-if (document.getElementById("demo-code")) void import("@/landing-editor").then((m) => m.mountDemoEditor());
+// arrives, the server-rendered textarea is the editor. Narrow screens hide the demo, so they
+// load it only if the window grows wide enough to show it.
+if (document.getElementById("demo-code")) {
+  const wide = window.matchMedia("(min-width: 1024px)");
+  const loadEditor = () => {
+    if (wide.matches) void import("@/landing-editor").then((m) => m.mountDemoEditor());
+  };
+  loadEditor();
+  wide.addEventListener("change", loadEditor);
+}
 
 // Deploy keeps the demo in this browser and opens the console, which fills in the new-service
 // form once the visitor is signed in. The backend sends the runtime, file name and start command
