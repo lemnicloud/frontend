@@ -1568,12 +1568,14 @@ header.sticky nav {
   .calm-card { transition: none; }
 }
 
-/* The landing demo (backend/internal/platform/demo.go). The server sends the code in a textarea,
-   and src/landing-editor.ts puts CodeMirror in its place as soon as it loads. Both share the
-   console editor's font, size, line height and left edge (its 16px fold gutter and 8px line
+/* The landing demo (backend/internal/platform/demo.go), an editor window in the site's colors.
+   The server sends the code in a textarea beside its own line numbers, and src/landing-editor.ts
+   puts CodeMirror in their place as soon as it loads. Both share the console editor's font, size,
+   line height and left edge (a 41px line-number gutter, the 16px fold gutter and 8px line
    padding), so nothing moves when the editor takes over. */
 .demo-editor {
-  height: 22rem;
+  /* The seeded demo's 16 lines, with the editor's 8px padding above and below. */
+  height: 23.5rem;
   background: var(--background);
 }
 @media (max-width: 639px) {
@@ -1590,7 +1592,7 @@ header.sticky nav {
   outline: none;
   overflow: auto;
   white-space: pre;
-  padding: 8px 16px 8px 24px;
+  padding: 8px 16px 8px 65px;
   background: var(--background);
   color: var(--code-text);
   font-family: var(--font-mono);
@@ -1600,4 +1602,24 @@ header.sticky nav {
 }
 .demo-editor .cm-editor {
   height: 100%;
+}
+.demo-gutter {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 57px;
+  overflow: hidden;
+  padding: 8px 24px 0 0;
+  text-align: right;
+  color: var(--code-line-number);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  pointer-events: none;
+}
+.demo-gutter > span {
+  display: block;
+}
+/* The mascot's cheeks, beside the brand purple and turquoise in the title bar. */
+.demo-dot-pink {
+  background: #f27fae;
 }
