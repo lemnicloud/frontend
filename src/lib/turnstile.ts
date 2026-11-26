@@ -5,6 +5,7 @@ import { pb } from "@/lib/pb";
 interface Turnstile {
   render(container: HTMLElement, options: Record<string, unknown>): string;
   remove(widget: string): void;
+  reset(widget: string): void;
 }
 
 declare global {
@@ -46,33 +47,81 @@ function loadTurnstile(): Promise<Turnstile> {
   return script;
 }
 
-/** Runs the check for one action in `container` and resolves with a single-use token.
- * Most visitors never see it; the widget appears only when Cloudflare wants a click. */
-export async function solveCaptcha(container: HTMLElement, siteKey: string, action: string, theme: "light" | "dark"): Promise<string> {
+export interface CaptchaWidget {
+  /** A single-use token for `action`. The box then fetches the next one on its own. */
+  token(action: string): Promise<string>;
+  remove(): void;
+}
+
+/** Shows Cloudflare's box in `container`. It checks the visitor straight away, so a token is
+ * usually ready by the time the form is sent. */
+export async function mountCaptcha(container: HTMLElement, siteKey: string, action: string, theme: "light" | "dark"): Promise<CaptchaWidget> {
   const turnstile = await loadTurnstile();
-  return new Promise((resolve, reject) => {
-    let widget = "";
-    const done = () => setTimeout(() => widget && turnstile.remove(widget));
+  let widget = "";
+  let current = action;
+  let ready: string | null = null;
+  let waiting: { resolve: (token: string) => void; reject: (error: Error) => void }[] = [];
+  const settle = (error: Error | null, token = "") => {
+    const list = waiting;
+    waiting = [];
+    for (const w of list) {
+      if (error) w.reject(error);
+      else w.resolve(token);
+    }
+  };
+
+  const render = () => {
+    ready = null;
     widget = turnstile.render(container, {
       sitekey: siteKey,
-      action,
+      action: current,
       theme,
       size: "flexible",
-      appearance: "interaction-only",
-      "refresh-expired": "never",
+      appearance: "always",
+      "refresh-expired": "auto",
       callback: (token: string) => {
-        done();
-        resolve(token);
+        if (waiting.length) {
+          settle(null, token);
+          setTimeout(() => widget && turnstile.reset(widget));
+        } else {
+          ready = token;
+        }
+      },
+      "expired-callback": () => {
+        ready = null;
       },
       "error-callback": () => {
-        done();
-        reject(new Error("The security check didn't pass. Try again."));
-        return true;
+        ready = null;
+        settle(new Error("The security check didn't pass. Try again."));
       },
       "timeout-callback": () => {
-        done();
-        reject(new Error("The security check timed out. Try again."));
+        ready = null;
+        settle(new Error("The security check timed out. Try again."));
       },
     });
-  });
+  };
+  render();
+
+  return {
+    token(action) {
+      // The box is made for one action; sign-up then signs in, which needs a fresh one.
+      if (action !== current) {
+        current = action;
+        turnstile.remove(widget);
+        render();
+      }
+      if (ready) {
+        const token = ready;
+        ready = null;
+        setTimeout(() => widget && turnstile.reset(widget));
+        return Promise.resolve(token);
+      }
+      return new Promise((resolve, reject) => waiting.push({ resolve, reject }));
+    },
+    remove() {
+      settle(new Error("The security check was closed."));
+      if (widget) turnstile.remove(widget);
+      widget = "";
+    },
+  };
 }
