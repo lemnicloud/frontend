@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useRef } from "react";
-import { DiffEditor, type DiffOnMount } from "@monaco-editor/react";
-import { languageFor } from "@/components/monaco/setup";
-import { baseOptions, useMonacoTheme } from "@/components/monaco/monaco-theme";
+import { useMemo } from "react";
+import CodeMirror from "@uiw/react-codemirror";
+import { EditorView } from "@codemirror/view";
+import { unifiedMergeView } from "@codemirror/merge";
+import { useTheme } from "next-themes";
+import { useCodeLanguage } from "@/components/code-language";
+import { codeTheme } from "@/components/code-theme";
 
 export interface CodeDiffProps {
   filename: string;
@@ -9,49 +12,26 @@ export interface CodeDiffProps {
   value: string;
 }
 
-/** A read-only, single-column comparison with unchanged stretches folded away. */
 export default function CodeDiff({ filename, original, value }: CodeDiffProps) {
-  const theme = useMonacoTheme();
-  const language = useMemo(() => languageFor(filename), [filename]);
-  const diffRef = useRef<Parameters<DiffOnMount>[0] | null>(null);
-
-  // @monaco-editor/react disposes the models before detaching them, which makes Monaco
-  // throw on unmount. Keep the models and release them here in the right order instead.
-  useEffect(() => () => {
-    const diff = diffRef.current;
-    const models = diff?.getModel();
-    diff?.setModel(null);
-    models?.original.dispose();
-    models?.modified.dispose();
-  }, []);
+  const { resolvedTheme } = useTheme();
+  const language = useCodeLanguage(filename);
+  const dark = resolvedTheme === "dark";
+  const theme = useMemo(() => codeTheme(dark), [dark]);
+  const extensions = useMemo(() => [
+    unifiedMergeView({ original, highlightChanges: true, gutter: true, allowInlineDiffs: true, mergeControls: false, collapseUnchanged: { margin: 3, minSize: 6 } }),
+    EditorView.contentAttributes.of({ "aria-label": `Changes to ${filename}` }),
+    ...(language.extension ? [language.extension] : []),
+  ], [filename, original, language.extension]);
 
   return (
-    <div className="code-diff" style={{ height: "calc(90vh - 7rem)" }}>
-      <DiffEditor
-        height="100%"
-        original={original}
-        modified={value}
-        language={language.id}
-        theme={theme}
-        loading={null}
-        keepCurrentOriginalModel
-        keepCurrentModifiedModel
-        onMount={(diff) => { diffRef.current = diff; }}
-        options={{
-          ...baseOptions,
-          readOnly: true,
-          originalEditable: false,
-          domReadOnly: true,
-          renderSideBySide: false,
-          useInlineViewWhenSpaceIsLimited: false,
-          ignoreTrimWhitespace: false,
-          hideUnchangedRegions: { enabled: true, contextLineCount: 3, minimumLineCount: 6, revealLineCount: 20 },
-          originalAriaLabel: `Deployed ${filename}`,
-          modifiedAriaLabel: `Changes to ${filename}`,
-          // The dialog is transformed, which breaks position: fixed widgets.
-          fixedOverflowWidgets: false,
-        }}
-      />
-    </div>
+    <CodeMirror
+      value={value}
+      height="calc(90vh - 7rem)"
+      theme={theme}
+      extensions={extensions}
+      readOnly
+      editable={false}
+      basicSetup={{ lineNumbers: true, foldGutter: false, highlightActiveLine: false, highlightActiveLineGutter: false, searchKeymap: true }}
+    />
   );
 }

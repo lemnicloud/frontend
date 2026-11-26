@@ -20,6 +20,78 @@
   background: var(--background);
 }
 
+/* Code editor colors: VS Code's Light+ and Dark+ syntax and diff colors, with the
+   console's primary for the selection. code-theme.ts reads these. */
+:root {
+  --code-text: #000000;
+  --code-comment: #008000;
+  --code-keyword: #0000ff;
+  --code-control: #af00db;
+  --code-string: #a31515;
+  --code-escape: #ee0000;
+  --code-regexp: #811f3f;
+  --code-number: #098658;
+  --code-type: #267f99;
+  --code-function: #795e26;
+  --code-variable: #001080;
+  --code-property: #0451a5;
+  --code-tag: #800000;
+  --code-attribute: #e50000;
+  --code-invalid: #cd3131;
+  --code-line-number: #237893;
+  --code-line-number-active: #0b216f;
+  --code-active-line: rgb(0 0 0 / 0.035);
+  --code-selection: color-mix(in oklab, var(--primary) 22%, transparent);
+  --code-selection-inactive: color-mix(in oklab, var(--primary) 12%, transparent);
+  --code-selection-match: #add6ff80;
+  --code-bracket: #0064001a;
+  --code-bracket-border: #b9b9b9;
+  --code-find-match: #ea5c0055;
+  --code-find-current: #a8ac94;
+  --code-find-current-border: #a8ac94;
+  --code-diff-inserted-line: #9bb95533;
+  --code-diff-inserted-text: #9ccc2c40;
+  --code-diff-inserted-gutter: #48985d;
+  --code-diff-removed-line: #ff000033;
+  --code-diff-removed-text: #ff000033;
+  --code-diff-removed-gutter: #e51400;
+}
+
+.dark {
+  --code-text: #d4d4d4;
+  --code-comment: #6a9955;
+  --code-keyword: #569cd6;
+  --code-control: #c586c0;
+  --code-string: #ce9178;
+  --code-escape: #d7ba7d;
+  --code-regexp: #d16969;
+  --code-number: #b5cea8;
+  --code-type: #4ec9b0;
+  --code-function: #dcdcaa;
+  --code-variable: #9cdcfe;
+  --code-property: #9cdcfe;
+  --code-tag: #569cd6;
+  --code-attribute: #9cdcfe;
+  --code-invalid: #f44747;
+  --code-line-number: #858585;
+  --code-line-number-active: #c6c6c6;
+  --code-active-line: rgb(255 255 255 / 0.04);
+  --code-selection: color-mix(in oklab, var(--primary) 38%, transparent);
+  --code-selection-inactive: color-mix(in oklab, var(--primary) 22%, transparent);
+  --code-selection-match: #add6ff26;
+  --code-bracket: #0064001a;
+  --code-bracket-border: #888888;
+  --code-find-match: #ea5c0055;
+  --code-find-current: #515c6a;
+  --code-find-current-border: #74879f;
+  --code-diff-inserted-line: #9bb95533;
+  --code-diff-inserted-text: #9ccc2c33;
+  --code-diff-inserted-gutter: #2ea043;
+  --code-diff-removed-line: #ff000033;
+  --code-diff-removed-text: #ff000033;
+  --code-diff-removed-gutter: #f85149;
+}
+
 /* shadcn/ui's regular theme with square corners. Purple is the primary color,
    turquoise the focus ring and a night-sky accent. The console sidebar is a deep
    violet night in both themes; light-mode pages stay on the plain white background. */

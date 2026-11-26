@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import Editor, { type OnMount } from "@monaco-editor/react";
+import CodeMirror from "@uiw/react-codemirror";
+import { EditorView, type ViewUpdate } from "@codemirror/view";
+import { useTheme } from "next-themes";
 import { GitCompareArrows, Maximize2, Minimize2, Rocket, Save } from "lucide-react";
-import { languageFor, monaco } from "@/components/monaco/setup";
-import { baseOptions, useMonacoTheme } from "@/components/monaco/monaco-theme";
+import { useCodeLanguage } from "@/components/code-language";
+import { codeTheme } from "@/components/code-theme";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -24,17 +26,18 @@ export interface CodeEditorProps {
   diffDisabled?: boolean;
 }
 
-/** A controlled single-file editor. Monaco loads with this chunk; each language's
- * tokenizer is fetched only once a filename picks it. */
+/** A controlled single-file editor. Language packages are loaded only after the filename
+ * identifies one, keeping the service forms lighter than an eager all-language bundle. */
 export default function CodeEditor({ id, label, filename, value, onChange, height = "24rem", maxBytes = 512000, allowFullscreen = true, dirty, valid = true, saving, onSave, onDeploy, onDiff, diffDisabled }: CodeEditorProps) {
-  const theme = useMonacoTheme();
-  const language = useMemo(() => languageFor(filename), [filename]);
+  const { resolvedTheme } = useTheme();
+  const language = useCodeLanguage(filename);
+  const dark = resolvedTheme === "dark";
+  const theme = useMemo(() => codeTheme(dark), [dark]);
   const [fullscreen, setFullscreen] = useState(false);
   const [cursor, setCursor] = useState({ line: 1, column: 1 });
   const bytes = useMemo(() => new TextEncoder().encode(value).length, [value]);
   const actions = useRef({ onSave, onDeploy, dirty, valid, saving });
   actions.current = { onSave, onDeploy, dirty, valid, saving };
-  const editorRef = useRef<Parameters<OnMount>[0] | null>(null);
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
@@ -54,37 +57,36 @@ export default function CodeEditor({ id, label, filename, value, onChange, heigh
     };
   }, [fullscreen, id, allowFullscreen]);
 
-  // automaticLayout follows the container, but nudge it once the fullscreen frame settles.
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => editorRef.current?.layout());
-    return () => cancelAnimationFrame(frame);
-  }, [fullscreen]);
-
-  const mount: OnMount = (editor) => {
-    editorRef.current = editor;
-    const { KeyMod, KeyCode } = monaco;
-    // Actions, unlike addCommand, stay bound to this editor when several are mounted.
-    editor.addAction({
-      id: "angelcloud.save",
-      label: "Save",
-      keybindings: [KeyMod.CtrlCmd | KeyCode.KeyS],
-      run: () => {
-        const a = actions.current;
-        if (a.onSave && a.dirty && a.valid && !a.saving) a.onSave();
-      },
-    });
-    editor.addAction({
-      id: "angelcloud.deploy",
-      label: "Save and deploy",
-      keybindings: [KeyMod.CtrlCmd | KeyCode.Enter],
-      run: (ed) => {
-        const a = actions.current;
-        if (!a.onDeploy) return ed.trigger("keyboard", "editor.action.insertLineAfter", null);
-        if (a.valid && !a.saving) a.onDeploy();
-      },
-    });
-    editor.onDidChangeCursorPosition(({ position }) => setCursor({ line: position.lineNumber, column: position.column }));
+  const updateCursor = (update: ViewUpdate) => {
+    if (!update.selectionSet && !update.docChanged) return;
+    const head = update.state.selection.main.head;
+    const line = update.state.doc.lineAt(head);
+    setCursor({ line: line.number, column: head - line.from + 1 });
   };
+
+  const extensions = useMemo(
+    () => [
+      EditorView.contentAttributes.of({ "aria-label": label }),
+      EditorView.domEventHandlers({
+        keydown: (event) => {
+          const modifier = event.metaKey || event.ctrlKey;
+          if (modifier && event.key.toLowerCase() === "s" && actions.current.onSave) {
+            event.preventDefault();
+            if (actions.current.dirty && actions.current.valid && !actions.current.saving) actions.current.onSave();
+            return true;
+          }
+          if (modifier && event.key === "Enter" && actions.current.onDeploy) {
+            event.preventDefault();
+            if (actions.current.valid && !actions.current.saving) actions.current.onDeploy();
+            return true;
+          }
+          return false;
+        },
+      }),
+      ...(language.extension ? [language.extension] : []),
+    ],
+    [label, language.extension],
+  );
 
   return (
     <div id={id} className={cn("code-editor", fullscreen && "fixed inset-0 z-[100] flex flex-col bg-background")}>
@@ -98,18 +100,31 @@ export default function CodeEditor({ id, label, filename, value, onChange, heigh
           {fullscreen ? <Minimize2 /> : <Maximize2 />}
         </Button>}
       </div>
-      <div className={cn("relative", fullscreen && "min-h-0 flex-1")} style={fullscreen ? undefined : { height }}>
-        <Editor
-          height="100%"
-          value={value}
-          language={language.id}
-          theme={theme}
-          onChange={(next) => onChange(next ?? "")}
-          onMount={mount}
-          loading={null}
-          options={{ ...baseOptions, ariaLabel: label, tabSize: 2, fixedOverflowWidgets: true, contextmenu: true, renderWhitespace: "selection" }}
-        />
-      </div>
+      <CodeMirror
+        value={value}
+        height={fullscreen ? "calc(100vh - 4.5rem)" : height}
+        theme={theme}
+        extensions={extensions}
+        onChange={onChange}
+        onUpdate={updateCursor}
+        basicSetup={{
+          lineNumbers: true,
+          highlightActiveLineGutter: true,
+          foldGutter: false,
+          allowMultipleSelections: true,
+          indentOnInput: true,
+          bracketMatching: true,
+          closeBrackets: true,
+          autocompletion: true,
+          rectangularSelection: true,
+          highlightActiveLine: true,
+          highlightSelectionMatches: true,
+          searchKeymap: true,
+          foldKeymap: true,
+          completionKeymap: true,
+          lintKeymap: true,
+        }}
+      />
       <div className="flex shrink-0 items-center justify-between gap-4 border-t border-input bg-muted/40 px-3 py-1.5 font-mono text-[11px] text-muted-foreground">
         <span>{language.name} · Ln {cursor.line}, Col {cursor.column}</span>
         <span className={cn(bytes > maxBytes && "text-destructive")}>{bytes.toLocaleString()} / {maxBytes.toLocaleString()} bytes</span>
