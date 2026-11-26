@@ -1620,8 +1620,8 @@ header.sticky nav {
 }
 
 /* With the demo on the page, wide screens center the hero: the headline on two lines and the
-   copy above a wide editor window. Narrow screens hide the demo (it's `hidden lg:flex`), so
-   their hero is the headline and its button alone. Without the demo, the hero keeps its two
+   copy above a wide editor window, whose Deploy replaces the hero's button. Narrow screens hide
+   the demo (it's `hidden lg:flex`), so their hero is the headline and its button alone. Without the demo, the hero keeps its two
    columns and the illustration. */
 @media (min-width: 1024px) {
   .hero-grid:has(#demo) {
@@ -1640,8 +1640,9 @@ header.sticky nav {
   .hero-grid:has(#demo) .hero-copy > p {
     max-width: 40rem;
   }
-  .hero-grid:has(#demo) .hero-copy > div {
-    justify-content: center;
+  /* The editor's own Deploy takes the place of the hero's button. */
+  .hero-grid:has(#demo) .hero-cta {
+    display: none;
   }
   .hero-grid:has(#demo) > :last-child {
     width: 100%;
