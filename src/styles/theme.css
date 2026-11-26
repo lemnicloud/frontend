@@ -1574,8 +1574,8 @@ header.sticky nav {
    line height and left edge (a 41px line-number gutter, the 16px fold gutter and 8px line
    padding), so nothing moves when the editor takes over. */
 .demo-editor {
-  /* The seeded demo's 16 lines, with the editor's 8px padding above and below. */
-  height: 23.5rem;
+  /* About 22 lines: the seeded demo's 16 and room to add a few more. */
+  height: 32rem;
   background: var(--background);
 }
 .demo-code {
@@ -1657,7 +1657,7 @@ header.sticky nav {
 }
 /* The window's columns are as tall as the editor and its tab. */
 .demo-body {
-  height: calc(23.5rem + 2.25rem);
+  height: calc(32rem + 2.25rem);
 }
 .demo-method {
   font-weight: 600;
