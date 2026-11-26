@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
+import { useTheme } from "next-themes";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { pb } from "@/lib/pb";
+import { captchaHeader, captchaSiteKey, solveCaptcha } from "@/lib/turnstile";
 import { toSlug } from "@/lib/format";
 import { Logo } from "@/components/logo";
 import { HeavenSky } from "@/components/heaven-sky";
@@ -34,6 +36,46 @@ export function Login() {
   const [code, setCode] = useState(() => (new URLSearchParams(window.location.search).get("code") ?? "").trim());
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const { resolvedTheme } = useTheme();
+  const [siteKey, setSiteKey] = useState("");
+  const captchaBox = useRef<HTMLDivElement>(null);
+  const ready = useRef<{ action: string; at: number; token: Promise<string> } | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    void captchaSiteKey().then((key) => live && setSiteKey(key));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  // A token for this form, or "" when the captcha is off. Each one is good for a single request.
+  function captcha(action: string) {
+    if (!siteKey || !captchaBox.current) return Promise.resolve("");
+    return solveCaptcha(captchaBox.current, siteKey, action, resolvedTheme === "dark" ? "dark" : "light");
+  }
+
+  // Run the form's check while the visitor types, so the button doesn't wait on it.
+  function prepare(action: string) {
+    if (!siteKey) return;
+    const token = captcha(action);
+    token.catch(() => {});
+    ready.current = { action, at: Date.now(), token };
+  }
+
+  // Tokens last five minutes; an older or unused one is replaced.
+  function take(action: string) {
+    const prepared = ready.current;
+    ready.current = null;
+    if (prepared?.action === action && Date.now() - prepared.at < 240_000) return prepared.token;
+    return captcha(action);
+  }
+
+  useEffect(() => {
+    prepare(mode === "login" ? "login" : "signup");
+  }, [siteKey, mode]);
+
+  const withToken = (token: string) => (token ? { headers: { [captchaHeader]: token } } : undefined);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -49,9 +91,9 @@ export function Login() {
         const body: Record<string, string> = { email, password, passwordConfirm: password, handle, name: fullName };
         const entered = code.trim();
         if (entered) body.pending_code = entered;
-        await pb.collection("users").create(body);
+        await pb.collection("users").create(body, withToken(await take("signup")));
       }
-      await pb.collection("users").authWithPassword(email, password);
+      await pb.collection("users").authWithPassword(email, password, withToken(await take("login")));
       setWelcomed(true);
       await new Promise((done) => setTimeout(done, 450));
       const { origin, search } = window.location;
@@ -62,6 +104,7 @@ export function Login() {
       const data = err?.response?.data ?? {};
       const field = Object.keys(data)[0];
       setError(field ? `${field}: ${data[field].message}` : err?.message ?? "Something went wrong.");
+      prepare(mode === "login" ? "login" : "signup");
     } finally {
       setBusy(false);
     }
@@ -99,6 +142,7 @@ export function Login() {
                 {mode === "signup" && <div className="grid gap-2"><Label htmlFor="handle">Handle</Label><div className="relative"><span className="pointer-events-none absolute inset-y-0 left-3 flex items-center font-mono text-sm text-muted-foreground">@</span><Input id="handle" className="h-11 pl-8 font-mono" required maxLength={24} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={handle} onChange={(e) => setHandle(toSlug(e.target.value))} placeholder="your-handle" aria-describedby="handle-help" /></div><p id="handle-help" className="text-xs leading-relaxed text-muted-foreground">Your personal namespace. Up to 24 lowercase letters, digits, and dashes.</p></div>}
                 {mode === "signup" && <div className="grid gap-2"><Label htmlFor="code">Redeem code</Label><Input id="code" className="h-11 font-mono" maxLength={32} autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Optional" /></div>}
                 <div className="grid gap-2"><Label htmlFor="password">Password</Label><div className="relative"><Input id="password" type={showPassword ? "text" : "password"} className="h-11 pr-12" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby={mode === "signup" ? "password-help" : undefined} /><Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1.5 size-8" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</Button></div>{mode === "signup" && <p id="password-help" className="text-xs text-muted-foreground">Use at least 8 characters.</p>}</div>
+                <div ref={captchaBox} className="-mt-5 empty:hidden [&>*]:mt-5" />
                 {error && <p role="alert" className="border border-destructive/30 bg-destructive/5 px-3 py-3 text-sm text-destructive">{error}</p>}
                 <Button type="submit" size="lg" className="mt-1 h-11 w-full" disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : null}{mode === "login" ? "Sign in to console" : "Create account"}{!busy && <ArrowRight className="size-4" />}</Button>
               </fieldset>

@@ -169,7 +169,7 @@
           <li><strong>Profile picture and time zone</strong>, if you provide them. The time zone is used to display times in monitoring.</li>
           <li><strong>Gift card codes</strong> you redeem, so that each code can be used only once per account.</li>
         </ul>
-        <p>You sign in with your email address and password. We do not offer sign-in through third-party accounts.</p>
+        <p>You sign in with your email address and password. We do not offer sign-in through third-party accounts. To keep automated sign-ups and sign-in attempts out, the sign-in page uses Cloudflare Turnstile, which checks your browser and receives your IP address when you sign in, create an account, or ask for a password reset or verification email.</p>
 
         <h3>Content you provide</h3>
         <p>To run your applications, we store the content you provide, including: source code fetched from your Git repositories or written in the console editor; environment variables; saved secrets, such as Git credentials, SSH keys and S3 keys; webhook secrets; files and databases on your volumes; snapshots; custom domain names; build output; and logs written by your applications. This content belongs to you, and we use it only to provide the service to you.</p>
@@ -221,7 +221,7 @@
         <h2 id="sharing">How we share information</h2>
         <p>We do not sell your personal information. We share it only with the following service providers that help operate angelbase, and only to the extent they need it:</p>
         <ul>
-          <li><strong>Cloudflare</strong>, which provides DNS and a network in front of this website, and is used to prove domain ownership for HTTPS certificates.</li>
+          <li><strong>Cloudflare</strong>, which provides DNS and a network in front of this website, is used to prove domain ownership for HTTPS certificates, and runs the security check on the sign-in page.</li>
           <li><strong>A public certificate authority</strong>, which receives the domain names for which we request HTTPS certificates.</li>
           <li><strong>Google</strong>, only if you connect Google Drive.</li>
           <li><strong>Your Git hosts</strong>, as selected by you.</li>
