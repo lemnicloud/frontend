@@ -139,6 +139,8 @@ export interface Volume extends RecordModel {
   used_bytes: number;
   snapshot_used_bytes?: number;
   live_used_bytes?: number;
+  /** Uncompressed live data, without snapshots. What an export would archive now. */
+  logical_bytes?: number;
   restore_snapshot?: string;
   last_error: string;
   /** S3 bucket access. Off until a writer turns it on. */
@@ -262,6 +264,8 @@ export interface PlatformInfo {
   /** Upload files larger than this in parts of this many MB; 0 sends each file in one request. */
   file_upload_chunk_mb?: number;
   stay_current_required?: boolean;
+  /** Price of one MB of file data a volume export archives, in billionths of a dollar. Zero is free. */
+  export_per_mb?: number;
 }
 
 /** A namespace's limits, set by operators. An absent one is no limit. */
@@ -289,6 +293,8 @@ export interface NamespaceUsage {
     credits_per_hour: number;
     /** Disk part of credits_per_hour. Cells are the rest. */
     storage_credits_per_hour: number;
+    /** Enabled volume-export schedules over the next 30 days, at current volume sizes. */
+    export_credits_per_month?: number;
     repo_mb: number;
     /** Each service's repository disk, in bytes, without its build cache. A service with none is left out. */
     repos?: { service_id: string; bytes: number }[];

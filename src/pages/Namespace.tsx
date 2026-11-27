@@ -387,26 +387,25 @@ function BillingCard({ ns }: { ns: string }) {
           <p className={cn("mt-3 break-all tracking-tight", creditTone[c.state])}><Money amount={c.balance} className="text-3xl" /></p>
           <p className={cn("mt-3 text-xs text-muted-foreground", creditTone[c.state])}>{runway}</p>
         </div>
-        <BillingRate label="Hourly cost" total={c.perHour} storage={c.storagePerHour} />
-        <BillingRate label="Estimated monthly cost" total={c.perHour * 720} storage={c.storagePerHour * 720} />
+        <div className="min-w-0 border bg-card p-5">
+          <SectionLabel>Estimated compute hourly cost</SectionLabel>
+          <p className="mt-3 break-all tracking-tight"><Money amount={c.perHour - c.storagePerHour} className="text-2xl" /></p>
+          <p className="mt-3 text-xs text-muted-foreground">Running cells only</p>
+        </div>
+        <div className="min-w-0 border bg-card p-5">
+          <SectionLabel>Estimated monthly cost</SectionLabel>
+          <p className="mt-3 break-all tracking-tight"><Money amount={c.perHour * 720 + c.exportsPerMonth} className="text-2xl" /></p>
+          <dl className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t pt-3 text-xs">
+            <div><dt className="text-muted-foreground">Compute</dt><dd className="mt-1"><Money amount={(c.perHour - c.storagePerHour) * 720} /></dd></div>
+            <div><dt className="text-muted-foreground">Storage</dt><dd className="mt-1"><Money amount={c.storagePerHour * 720} /></dd></div>
+            <div><dt className="text-muted-foreground">Exports</dt><dd className="mt-1"><Money amount={c.exportsPerMonth} /></dd></div>
+          </dl>
+        </div>
       </div>
       {c.state !== "ok" && <p role="status" className={cn("border p-3 text-sm", c.state === "out" ? "border-destructive/40 text-destructive" : "border-warning/40 text-warning")}>
         {c.state === "out" ? "The balance is below zero." : `At this rate the balance runs out in ${formatRunway(c.hoursLeft)}.`} Ask your administrator to add to the balance.
       </p>}
-      <p className="text-xs leading-relaxed text-muted-foreground">Costs include running cells and stored data. Stopped cells incur no compute charges; storage is still billed. Monthly estimates assume 30 days at current usage.</p>
-    </div>
-  );
-}
-
-function BillingRate({ label, total, storage }: { label: string; total: number; storage: number }) {
-  return (
-    <div className="min-w-0 border bg-card p-5">
-      <SectionLabel>{label}</SectionLabel>
-      <p className="mt-3 break-all tracking-tight"><Money amount={total} className="text-2xl" /></p>
-      <dl className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t pt-3 text-xs">
-        <div><dt className="text-muted-foreground">Compute</dt><dd className="mt-1"><Money amount={total - storage} /></dd></div>
-        <div><dt className="text-muted-foreground">Storage</dt><dd className="mt-1"><Money amount={storage} /></dd></div>
-      </dl>
+      <p className="text-xs leading-relaxed text-muted-foreground">Stopped cells incur no compute charges; storage is still billed. The monthly estimate covers the next 30 days at current usage, including scheduled volume exports at current volume sizes. Manual exports are billed when they run.</p>
     </div>
   );
 }

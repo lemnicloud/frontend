@@ -13,7 +13,7 @@ export type ScheduledJob = {
 export type JobRun = {
   id: string; scheduled_for: string; started_at: string; finished_at: string;
   status: "running" | "succeeded" | "failed" | "skipped";
-  message: string; result_id: string; backup?: { filename: string; file_id: string; file_url: string; bytes: number };
+  message: string; result_id: string; backup?: { filename: string; file_id: string; file_url: string; bytes: number; archived_bytes?: number };
 };
 export type JobDraft = Pick<ScheduledJob, "name" | "kind" | "target_id" | "expression" | "timezone" | "enabled" | "config">;
 export function jobPayload(job: ScheduledJob): JobDraft {
@@ -81,4 +81,11 @@ export function timingLabel(timing: Timing) {
   if (timing.mode === "daily") return `Daily at ${time}`;
   if (timing.mode === "weekly") return `Weekly · ${weekdays[timing.weekday]} ${time}`;
   return timing.custom.trim() || "Custom cron";
+}
+
+/** What one export of this volume would cost now: its file data, rounded up to the next MB, at the export price. */
+export function exportRunCost(volume: { logical_bytes?: number; live_used_bytes?: number } | undefined, perMB: number) {
+  if (!volume || perMB <= 0) return 0;
+  const bytes = volume.logical_bytes || volume.live_used_bytes || 0;
+  return bytes > 0 ? Math.ceil(bytes / 1048576) * perMB : 0;
 }

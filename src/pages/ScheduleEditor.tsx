@@ -7,10 +7,11 @@ import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock3, Code2, HardDrive, H
 import { toast } from "sonner";
 import { pb, type Volume } from "@/lib/pb";
 import { formatStored } from "@/components/volume-meter";
-import { jobPayload, newJobDraft, readTiming, scheduleDate, timingExpression, timingLabel, useRefreshSchedules, useScheduleContext, useScheduledJob, weekdays, type JobDraft, type ScheduledJob, type TimingMode } from "@/lib/scheduled-jobs";
+import { exportRunCost, jobPayload, newJobDraft, readTiming, scheduleDate, timingExpression, timingLabel, useRefreshSchedules, useScheduleContext, useScheduledJob, weekdays, type JobDraft, type ScheduledJob, type TimingMode } from "@/lib/scheduled-jobs";
 import { cn } from "@/lib/utils";
 import { errorMessage } from "@/pages/Volumes";
-import { PageHeader, SectionLabel } from "@/components/console";
+import { Money, PageHeader, SectionLabel } from "@/components/console";
+import { usePlatformInfo } from "@/components/service-controls";
 import { IconTile } from "@/components/icon-tile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -104,6 +105,7 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
   const previewChanging = previewExpression !== expression || preview.isFetching;
   const previewValid = !previewChanging && preview.isSuccess && !!preview.data?.next_runs.length;
   const target = volumes.find((v) => v.id === draft.target_id);
+  const info = usePlatformInfo();
   const sourceValid = !!target && target.desired_state !== "deleted" || !!job && !draft.enabled;
   const retentionValid = retention === "all" || /^\d+$/.test(keepCount) && keepLast >= 1 && keepLast <= 10000;
   const destinationValid = draft.kind !== "volume.export" || !!draft.config.connection;
@@ -178,7 +180,7 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
           <GuideSection id="retention" title={draft.kind === "volume.export" ? "Backup retention" : "Snapshot retention"} description={draft.kind === "volume.export" ? "Retain completed exports in the selected destination." : "Choose which scheduled snapshots to retain."}>
             <div role="radiogroup" aria-label="Recovery point retention" className="grid gap-3 sm:grid-cols-2"><Choice group="retention" value="all" selected={retention === "all"} onChange={() => setRetention("all")} icon={Infinity} title="Keep all" description={draft.kind === "volume.export" ? "Remove exports from the destination yourself." : "Delete snapshots manually."} /><Choice group="retention" value="limited" selected={retention === "limited"} onChange={() => setRetention("limited")} icon={Layers} title="Keep latest" description={draft.kind === "volume.export" ? "Delete older exports from this schedule after a successful backup." : "Remove older snapshots automatically."} /></div>
             {retention === "limited" && <div className="mt-5 grid gap-2"><Label htmlFor="schedule-keep">Recovery points to keep</Label><Input id="schedule-keep" className="max-w-40" type="number" min={1} max={10000} step={1} value={keepCount} onChange={(event) => setKeepCount(event.target.value)} /><p className="text-xs leading-relaxed text-muted-foreground">{draft.kind === "volume.export" ? "Only completed exports created by this schedule in the selected destination are removed." : "Only completed snapshots from this schedule are removed. Snapshots used by unfinished restores are retained."}</p>{!retentionValid && <p role="alert" className="text-xs text-destructive">Choose a number between 1 and 10000.</p>}</div>}
-            <p className="mt-5 border-l-2 border-primary/30 pl-3 text-xs leading-relaxed text-muted-foreground">{draft.kind === "volume.export" ? "A temporary local snapshot is held during upload. Export storage uses your destination’s quota." : "Snapshot storage counts toward namespace capacity."}</p>
+            <p className="mt-5 border-l-2 border-primary/30 pl-3 text-xs leading-relaxed text-muted-foreground">{draft.kind === "volume.export" ? "A temporary local snapshot is held during upload. Each export is billed by the volume data it copies, and needs a positive balance to start. Export storage uses your destination’s quota." : "Snapshot storage counts toward namespace capacity."}</p>
           </GuideSection>
           </ScheduleStep>
           <ScheduleStep index={3} {...stepProps}>
@@ -199,7 +201,11 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
               <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Timezone</dt><dd className="font-mono">{timezone || "—"}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Retention</dt><dd>{retention === "all" ? "Keep all" : retentionValid ? `Latest ${keepLast}` : "—"}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Status</dt><dd>{draft.enabled ? "Enabled" : "Paused"}</dd></div>
-              {target && <div className="flex justify-between gap-4 border-t border-primary/15 pt-3"><dt className="text-muted-foreground">Snapshot storage</dt><dd className="font-mono">{formatStored(target.snapshot_used_bytes ?? 0)}</dd></div>}
+              {target && draft.kind !== "volume.export" && <div className="flex justify-between gap-4 border-t border-primary/15 pt-3"><dt className="text-muted-foreground">Snapshot storage</dt><dd className="font-mono">{formatStored(target.snapshot_used_bytes ?? 0)}</dd></div>}
+              {target && draft.kind === "volume.export" && <>
+                <div className="flex justify-between gap-4 border-t border-primary/15 pt-3"><dt className="text-muted-foreground">Data per export</dt><dd className="font-mono">{formatStored(target.logical_bytes || target.live_used_bytes || 0)}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Estimated cost per export</dt><dd><Money amount={exportRunCost(target, info.data?.export_per_mb ?? 0)} /></dd></div>
+              </>}
             </dl>
           </div>}
           <div className="border bg-card p-5 sm:p-6">
