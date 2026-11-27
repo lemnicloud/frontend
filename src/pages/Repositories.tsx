@@ -171,7 +171,7 @@ function CacheRow({ ns, nsId, service, bytes, branchCount }: { ns: string; nsId:
     <>
     <div className={cn("grid items-center gap-4 p-4 sm:px-5", cacheColumns)}>
       <div className="flex min-w-0 items-center gap-3">
-        <ServiceIcon service={service} />
+        <ServiceIcon service={service} className="size-8" />
         <Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="truncate font-mono text-sm font-medium hover:text-primary">{service.name}</Link>
       </div>
       <p className="text-sm text-muted-foreground"><span className="mr-2 text-xs sm:hidden">Used by</span>{cacheUsers(service, branchCount)}</p>
