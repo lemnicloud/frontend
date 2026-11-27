@@ -171,7 +171,7 @@ export function HeavenGate({ className }: { className?: string }) {
         {/* The gate: barred until the release arrives, then open and glowing. */}
         {live ? <rect x="90" y="13" width="17" height="23" fill="var(--brand-turquoise)" opacity="0.35" className="gate-open" /> : [91, 94, 97, 100, 103].map((x) => <rect key={x} x={x} y="13" width="1" height="23" fill="var(--puff-edge)" />)}
         {/* The smith: the mascot in a hard hat, with her hammer. */}
-        <g transform="translate(66 65)">
+        <g transform="translate(64 58)">
           <SmithPixels />
         </g>
         <g className={cn(forging && "gate-hammer")}>

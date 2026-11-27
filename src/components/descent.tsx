@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 // pixel sunset at the horizon (Horizon), and under it lies the FreeBSD underworld, where builds
 // are forged: a dark ember gradient with sparks rising through it (Embers) and a lava floor
 // (LavaFloor). The closing card rises back up a beam of light (AscendBeam) to a sea of clouds
-// (CloudSeaBand, from heaven-sky.tsx). The mascot keeps the reader company down the side (Companion): it wears its halo
-// in heaven, swaps it for small devil horns under the horizon, and gets wings on the way back up.
+// (CloudSeaBand, from heaven-sky.tsx). The mascot keeps the reader company down the side (Companion): she waves in
+// heaven, takes up Beastie's trident under the horizon, and cheers, wings flapping, on the way back up.
 // Everything is pixel art on a whole-pixel grid. With reduced motion nothing moves.
 
 /** A seeded random number generator, so the drawings look the same on every visit. */
@@ -434,7 +434,7 @@ export function SkyPuffs({ items }: { items: { x: string; y: string; s: number; 
 // --- Companion -----------------------------------------------------------------------------
 
 export type Realm = "heaven" | "hell" | "ascend";
-const REALM_POSE: Record<Realm, Pose> = { heaven: "plain", hell: "devil", ascend: "angel" };
+const REALM_POSE: Record<Realm, Pose> = { heaven: "wave", hell: "trident", ascend: "angel" };
 const REALM_LABEL: Record<Realm, string> = { heaven: "Heaven", hell: "Underworld", ascend: "Ascending" };
 
 /** The realm at a height on the screen: under the horizon is the underworld, from the closing card down it rises again. */
@@ -457,8 +457,8 @@ function darkAt(y: number) {
 /**
  * The mascot down the side of the page. On a wide screen it rides a depth gauge in the right
  * margin, its place on the gauge the reader's place on the page, with ticks where the horizon
- * and the closing card are. On a smaller one it waits in the corner. It swaps its halo for horns
- * when it passes the horizon, and back when it rises above it. The sticky header turns to the
+ * and the closing card are. On a smaller one it waits in the corner. She waves in heaven, takes up
+ * a trident when she passes the horizon, and cheers on the way back up. The sticky header turns to the
  * underworld's colors while it is over the underworld.
  */
 export function Companion() {

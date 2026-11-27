@@ -4,7 +4,7 @@ import { Activity, ArrowRight, Cloud, Copy, Database, FileKey, GitBranch, Globe,
 import { pixelRuns } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
-import { PeekingHouse, PixelMascot, PixelPuff, poseHeight, type Pose } from "@/components/pixel-scene";
+import { PeekingHouse, PixelMascot, PixelPuff, poseAnchor, poseHeight, type Pose } from "@/components/pixel-scene";
 import { LiveMonitoring } from "@/components/live-monitoring";
 import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
 import { AscendBeam, AscendPillars, AscendSeam, Horizon, LavaFloor, SkyPuffs } from "@/components/descent";
@@ -191,13 +191,14 @@ function VolumeIllustration({ kind, stop }: { kind: StorageKind; stop: number })
         </g>
         {pixelRuns(rows, { O: "#7a62d6" }).map((r) => <rect key={r.key} x={r.x} y={r.y} width={r.w} height="1" fill={r.fill} />)}
       </svg>
-      <PixelMascot pose="plain" horns className="w-auto" style={{ height: poseHeight("plain", false, true) * MASCOT_PX }} />
+      <PixelMascot pose="lock" className="w-auto" style={{ height: poseHeight("lock") * MASCOT_PX }} />
     </div>
   );
 }
 
 /** The volume being priced, as a card like the FreeBSD section's jails: its icon and that it's
-    encrypted, the drive (or bucket) filling up with the mascot beside it, then its name. */
+    encrypted, the drive (or bucket) filling up with the mascot beside it, keeping it secret (a wink,
+    a finger to her lips, a padlock), then its name. */
 function VolumePreview({ kind, stop }: { kind: StorageKind; stop: number }) {
   return (
     <article className="forge-card relative flex h-full flex-col border bg-card p-5">
@@ -375,9 +376,78 @@ function RoutesIllustration() {
   );
 }
 
+/** CSS left and top, in screen pixels at one per mascot pixel, that put her cloud's bottom middle on a point. */
+function anchorStyle(pose: Pose, scale = 1) {
+  const { left, top } = poseAnchor(pose);
+  return { left: left * scale, top: top * scale };
+}
+
 /**
- * The three deploy steps, with the mascot walking across them as the section scrolls by: it holds
- * a branch over Check out, wears a hard hat over Build and rains over Roll out. On a narrow screen
+ * The mascot sitting on top of the hero's demo window, keeping the visitor company. She waves; while
+ * they type she puts on her hard hat and hammers; with the pointer on Deploy she cheers, wings
+ * flapping; left alone for a while she dozes off, and wakes when they come back. form is the demo.
+ */
+export function DemoPerch({ form }: { form: HTMLElement }) {
+  const [pose, setPose] = useState<Pose>("wave");
+  useEffect(() => {
+    let over = false;
+    let typing = 0;
+    let idle = 0;
+    const settle = () => setPose(over ? "angel" : "wave");
+    const doze = () => {
+      window.clearTimeout(idle);
+      idle = window.setTimeout(() => setPose("sleep"), 30000);
+    };
+    const wake = () => {
+      setPose((p) => (p === "sleep" ? "wave" : p));
+      doze();
+    };
+    const onKey = () => {
+      window.clearTimeout(typing);
+      if (!over) setPose("hardhat");
+      typing = window.setTimeout(settle, 1600);
+      doze();
+    };
+    const deploy = form.querySelector<HTMLElement>('[type="submit"]');
+    const enter = () => {
+      over = true;
+      setPose("angel");
+      doze();
+    };
+    const leave = () => {
+      over = false;
+      settle();
+    };
+    form.addEventListener("keydown", onKey);
+    form.addEventListener("pointermove", wake);
+    deploy?.addEventListener("pointerenter", enter);
+    deploy?.addEventListener("pointerleave", leave);
+    deploy?.addEventListener("focus", enter);
+    deploy?.addEventListener("blur", leave);
+    doze();
+    return () => {
+      window.clearTimeout(typing);
+      window.clearTimeout(idle);
+      form.removeEventListener("keydown", onKey);
+      form.removeEventListener("pointermove", wake);
+      deploy?.removeEventListener("pointerenter", enter);
+      deploy?.removeEventListener("pointerleave", leave);
+      deploy?.removeEventListener("focus", enter);
+      deploy?.removeEventListener("blur", leave);
+    };
+  }, [form]);
+  // Two screen pixels per pixel, her cloud a few pixels into the window's top edge, left of Deploy.
+  return (
+    <div className="pointer-events-none absolute top-1.5 right-44" aria-hidden="true">
+      <PixelMascot key={pose} pose={pose} className="companion-swap absolute w-auto max-w-none" style={{ height: poseHeight(pose) * 2, ...anchorStyle(pose, 2) }} />
+    </div>
+  );
+}
+
+/**
+ * The three deploy steps, with the mascot walking across them as the section scrolls by: she holds
+ * up a git branch over Check out, swings a hammer in a hard hat over Build, and cheers while her
+ * cloud rains the release down over Roll out. On a narrow screen
  * the cards stack, and each shows its pose in its own corner instead.
  */
 function DeployFlow() {
@@ -415,15 +485,16 @@ function DeployFlow() {
   return (
     <div ref={ref} className="min-w-0">
       <div className="relative hidden h-20 sm:block" aria-hidden>
-        <div className="pixel-glide absolute bottom-0 -translate-x-1/2" style={{ left: `${((at + 0.5) / steps.length) * 100}%`, transitionProperty: "left" }}>
-          <PixelMascot pose={steps[at].pose} horns className="w-auto" style={{ height: poseHeight(steps[at].pose, false, true) }} />
+        {/* A point at the bottom of the strip, over the step's card. She sits there, her body still as the pose changes. */}
+        <div className="pixel-glide absolute bottom-0" style={{ left: `${((at + 0.5) / steps.length) * 100}%`, transitionProperty: "left" }}>
+          <PixelMascot pose={steps[at].pose} className="absolute w-auto max-w-none" style={{ height: poseHeight(steps[at].pose), ...anchorStyle(steps[at].pose) }} />
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         {steps.map((step, i) => (
           <article key={step.title} className={cn("forge-card relative border bg-card p-5", i === at && "forge-hot")}>
             <div className="flex items-center justify-between"><IconTile icon={step.icon} /><span className="font-mono text-xs text-muted-foreground">0{i + 1}</span></div>
-            <PixelMascot pose={step.pose} horns className="absolute top-3 right-12 w-auto sm:hidden" style={{ height: poseHeight(step.pose, false, true) }} />
+            <PixelMascot pose={step.pose} className="absolute top-3 right-12 w-auto sm:hidden" style={{ height: poseHeight(step.pose) }} />
             <h3 className="mt-5 font-medium">{step.title}</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
           </article>
@@ -507,7 +578,7 @@ function FreeBsdJails() {
         <div className="min-w-0 sm:col-start-3">
           <div className="ml-8 h-6 w-px bg-[var(--ember)] sm:mx-auto" aria-hidden />
           <article className="forge-card relative flex items-center gap-4 border bg-card p-4">
-            <PixelMascot pose="drive" horns className="w-auto shrink-0" style={{ height: poseHeight("drive", false, true) }} />
+            <PixelMascot pose="drive" className="w-auto shrink-0" style={{ height: poseHeight("drive") }} />
             <div className="min-w-0">
               <h3 className="font-mono text-sm font-medium">pgdata</h3>
               <p className="mt-1 text-xs text-muted-foreground">ZFS volume, on database</p>

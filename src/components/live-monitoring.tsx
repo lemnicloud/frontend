@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 // bar, then Overview tiles, Traffic & logs and Resources rows. All of it is made up here, from a
 // seeded random generator, and ticks only while the section is on screen and the tab is visible.
 // Every so often a burst of traffic arrives with a few 502s: the request bars turn ember at the
-// top, the error lines show up in the logs, CPU and network out jump, and the mascot grows horns
-// until it passes. The source chips and the search box filter the logs, the time-range pills
+// top, the error lines show up in the logs, CPU and network out jump, and the mascot panics
+// (eyes squeezed shut, a sweat drop) until it passes. The source chips and the search box filter the logs, the time-range pills
 // re-scale every chart, and the row headers fold their rows like the real ones. With reduced
 // motion it holds one moment, in the middle of a burst.
 
@@ -400,7 +400,7 @@ export function LiveMonitoring() {
                 <p className="text-xs font-medium">HTTP requests</p>
                 <div className="flex items-center gap-2">
                   <span className={cn("font-mono text-[10px]", burst ? "text-[var(--mon-bad)]" : "text-muted-foreground")}>{burst ? "502s, on it" : "all good"}</span>
-                  <span className={cn("inline-block", burst && !reduced && "mon-shake")}><PixelMiniMascot horns={burst} className="h-7 w-auto" /></span>
+                  <span className={cn("inline-block", burst && !reduced && "mon-shake")}><PixelMiniMascot panic={burst} className="h-7 w-auto" /></span>
                 </div>
               </div>
               <div className="mt-1"><StackedBars base={[s.req]} top={s.err} colors={["var(--mon-req)"]} /></div>

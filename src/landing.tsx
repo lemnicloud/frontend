@@ -3,7 +3,7 @@ import ReactDOM from "react-dom/client";
 import { ThemeProvider } from "next-themes";
 import "@/styles/theme.css";
 import { saveDemoDraft } from "@/lib/demo-draft";
-import { HeroHosts, LandingClose, LandingLead, LandingRest, ThemeToggle, VolumeSlider, reveal } from "@/pages/Landing";
+import { DemoPerch, HeroHosts, LandingClose, LandingLead, LandingRest, ThemeToggle, VolumeSlider, reveal } from "@/pages/Landing";
 import { HeavenGate } from "@/components/heaven-gate";
 import { HeavenSky } from "@/components/heaven-sky";
 import { Companion, Embers } from "@/components/descent";
@@ -50,6 +50,17 @@ if (demo instanceof HTMLFormElement) {
     });
     window.location.assign(demo.action);
   });
+}
+
+// The mascot perches on the demo window (it's shown on wide screens only, and so is she).
+if (demo) {
+  const perch = document.createElement("div");
+  demo.append(perch);
+  ReactDOM.createRoot(perch).render(
+    <React.StrictMode>
+      <DemoPerch form={demo} />
+    </React.StrictMode>,
+  );
 }
 
 const options = { attribute: "class", defaultTheme: "system", enableSystem: true, disableTransitionOnChange: true } as const;

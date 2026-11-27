@@ -592,12 +592,15 @@ html {
 }
 
 /* The pixel scene and mascot (components/pixel-scene.tsx) move in whole pixels, with stepped
-   timing: the mascot bobs and blinks, glides between houses, rains onto them, houses fade on,
-   stars twinkle and small clouds drift. Poses add their own: rain drips, sleepy Zs rise, a hand
-   waves, a small mascot peeks over a roof, and the mascot hops when its card or link is hovered
-   or shakes its head. Without motion the mascot's eyes stay open, the waving hand stays up, and
-   nothing moves. */
-.pixel-eyes-shut,
+   timing: the mascot bobs, houses fade on, stars twinkle and small clouds drift. A pose's
+   animations swap two frames (components/mascot-art.ts): px-blink-* blinks her eyes now and then,
+   px-toggle-* swaps steadily (a wave, a hammer, a gear, a present's lid), px-flap-* flaps her
+   wings. Props move on their own: rain drips, sleepy Zs rise, a sparkle twinkles. A small mascot
+   peeks over a roof, and the mascot hops when its card or link is hovered, or shakes its head.
+   Without motion every pose holds its first frame, and nothing moves. */
+.px-blink-1,
+.px-toggle-1,
+.px-flap-1,
 .pixel-wave-down {
   opacity: 0;
 }
@@ -611,6 +614,10 @@ html {
 @keyframes pixel-blink-shut {
   0%, 92%, 98%, 100% { opacity: 0; }
   93%, 97% { opacity: 1; }
+}
+@keyframes pixel-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
 }
 @keyframes pixel-drip {
   0% { transform: translateY(0); opacity: 1; }
@@ -655,8 +662,13 @@ html {
   .pixel-shake { animation: pixel-shake 420ms steps(4, end); }
   .pixel-grow { animation: pixel-grow 240ms steps(2, end); transform-origin: bottom; }
   .pixel-peek { animation: pixel-peek 5s steps(3, end) infinite; }
-  .pixel-eyes-open { animation: pixel-blink-open 4.6s steps(1, end) infinite; }
-  .pixel-eyes-shut { animation: pixel-blink-shut 4.6s steps(1, end) infinite; }
+  .px-blink-0 { animation: pixel-blink-open 4.6s steps(1, end) infinite; }
+  .px-blink-1 { animation: pixel-blink-shut 4.6s steps(1, end) infinite; }
+  .px-toggle-0 { animation: pixel-wave-up 700ms steps(1, end) infinite; }
+  .px-toggle-1 { animation: pixel-wave-down 700ms steps(1, end) infinite; }
+  .px-flap-0 { animation: pixel-wave-up 500ms steps(1, end) infinite; }
+  .px-flap-1 { animation: pixel-wave-down 500ms steps(1, end) infinite; }
+  .pixel-twinkle { animation: pixel-twinkle 1.2s steps(2, end) infinite; }
   .pixel-glide { transition: transform 700ms steps(10, end); }
   .pixel-fade { transition: fill 360ms steps(3, end); }
 }
@@ -1408,9 +1420,6 @@ header.sticky nav {
   0%, 100% { transform: translateY(6px); }
   50% { transform: translateY(-6px); }
 }
-@keyframes pixel-flap {
-  50% { transform: translateY(-1px); }
-}
 .ascend-cta {
   box-shadow: 0 0 0 0 transparent;
 }
@@ -1448,7 +1457,6 @@ header.sticky nav {
   .lava-glow { animation: ember-flicker 2.6s ease-in-out infinite; }
   .ascend-mote { animation: ascend-mote 3.4s steps(16, end) infinite; }
   .ascend-float { animation: ascend-float 3s steps(6, end) infinite; }
-  .pixel-flap { animation: pixel-flap 500ms steps(1, end) infinite; }
   .companion-swap { animation: companion-swap 420ms steps(5, end); transform-origin: 50% 70%; }
   .companion > div:first-child > div:last-child { transition: top 120ms linear; }
 }
