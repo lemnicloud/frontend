@@ -293,8 +293,6 @@ export interface NamespaceUsage {
     credits_per_hour: number;
     /** Disk part of credits_per_hour. Cells are the rest. */
     storage_credits_per_hour: number;
-    /** Enabled volume-export schedules over the next 30 days, at current volume sizes. */
-    export_credits_per_month?: number;
     repo_mb: number;
     /** Each service's repository disk, in bytes, without its build cache. A service with none is left out. */
     repos?: { service_id: string; bytes: number }[];

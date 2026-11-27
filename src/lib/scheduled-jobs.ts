@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { currentUser, pb, type MemberInfo, type Volume } from "@/lib/pb";
 import { useNamespace } from "@/pages/Overview";
 import { useVolumes } from "@/pages/Volumes";
+import { cronRunsWithin } from "@/lib/cron";
 
 export type ScheduledJob = {
   id: string; name: string; kind: string; target_id: string;
@@ -88,4 +89,18 @@ export function exportRunCost(volume: { logical_bytes?: number; live_used_bytes?
   if (!volume || perMB <= 0) return 0;
   const bytes = volume.logical_bytes || volume.live_used_bytes || 0;
   return bytes > 0 ? Math.ceil(bytes / 1048576) * perMB : 0;
+}
+
+/** What the enabled volume-export schedules cost over the next 30 days: each schedule's runs in that
+    time, times its volume's cost per export at the current size and price. Manual runs aren't counted. */
+export function scheduledExportsCost(jobs: ScheduledJob[], volumes: Volume[], perMB: number, now: Date) {
+  if (perMB <= 0) return 0;
+  const byId = new Map(volumes.map((v) => [v.id, v]));
+  let total = 0;
+  for (const job of jobs) {
+    if (job.kind !== "volume.export" || !job.enabled) continue;
+    const perRun = exportRunCost(byId.get(job.target_id), perMB);
+    if (perRun > 0) total += perRun * (cronRunsWithin(job.expression, now, 30) ?? 0);
+  }
+  return total;
 }

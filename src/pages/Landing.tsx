@@ -215,8 +215,9 @@ function VolumePreview({ kind, stop }: { kind: StorageKind; stop: number }) {
 
 /** The landing's volume price as a slider over the data stored, with a switch between disk and S3.
     Rates are storage.disk_per_mb_hour and storage.s3_per_mb_hour, in billionths of a dollar. With
-    one price for both, there's nothing to switch. */
-export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBHour: number; s3PerMBHour: number }) {
+    one price for both, there's nothing to switch. exportPerMB (storage.export_per_mb) prices one
+    export of the data stored. */
+export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour, exportPerMB = 0 }: { perMBHour: number; s3PerMBHour: number; exportPerMB?: number }) {
   const [stop, setStop] = useState(3);
   const [chosen, setChosen] = useState<StorageKind>("disk");
   const priced = diskPerMBHour !== s3PerMBHour;
@@ -306,6 +307,11 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour }: { perMBH
             <span className="text-lg font-medium text-foreground">Free</span>
           )}
         </p>
+        {exportPerMB > 0 && (
+          <p className="mt-3 font-mono text-xs text-muted-foreground" aria-live="polite">
+            Off-host export of this data: <span className="text-foreground">${formatCreditsTrimmed(stored * exportPerMB)}</span> each
+          </p>
+        )}
       </div>
       <VolumePreview kind={kind} stop={stop} />
     </div>

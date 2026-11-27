@@ -156,7 +156,7 @@ const volume = document.getElementById("volume-price");
 if (volume) {
   ReactDOM.createRoot(volume).render(
     <React.StrictMode>
-      <VolumeSlider perMBHour={Number(volume.dataset.perMbHour) || 0} s3PerMBHour={Number(volume.dataset.s3PerMbHour) || 0} />
+      <VolumeSlider perMBHour={Number(volume.dataset.perMbHour) || 0} s3PerMBHour={Number(volume.dataset.s3PerMbHour) || 0} exportPerMB={Number(volume.dataset.exportPerMb) || 0} />
     </React.StrictMode>,
   );
 }

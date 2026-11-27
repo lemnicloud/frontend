@@ -1,12 +1,13 @@
 import { BackupDestination } from "@/components/backup-destination";
 import { SelectionCard } from "@/components/selection-card";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useBlocker, useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock3, Code2, HardDrive, History, Infinity, Layers, Loader2, Pause, Play, type LucideIcon } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock3, Code2, Coins, HardDrive, History, Infinity, Layers, Loader2, Pause, Play, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Volume } from "@/lib/pb";
 import { formatStored } from "@/components/volume-meter";
+import { cronNextRuns, cronRunsWithin } from "@/lib/cron";
 import { exportRunCost, jobPayload, newJobDraft, readTiming, scheduleDate, timingExpression, timingLabel, useRefreshSchedules, useScheduleContext, useScheduledJob, weekdays, type JobDraft, type ScheduledJob, type TimingMode } from "@/lib/scheduled-jobs";
 import { cn } from "@/lib/utils";
 import { errorMessage } from "@/pages/Volumes";
@@ -19,8 +20,6 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-
-type Preview = { next_runs: string[] };
 
 export function ScheduleEditorPage() {
   const { ns, job: id } = useParams({ strict: false }) as { ns: string; job?: string };
@@ -93,19 +92,17 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
   const didSave = useRef(false);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const [previewExpression, setPreviewExpression] = useState(expression);
-  useEffect(() => { const timer = window.setTimeout(() => setPreviewExpression(expression), 450); return () => window.clearTimeout(timer); }, [expression]);
-  const preview = useQuery({
-    queryKey: ["scheduled-job-preview", nsId, previewExpression],
-    enabled: !!previewExpression,
-    queryFn: ({ signal }) => pb.send<Preview>(`/api/namespaces/${nsId}/scheduled-jobs/preview`, { method: "POST", body: { expression: previewExpression }, signal }),
-    retry: false,
-    refetchInterval: 60_000,
-  });
-  const previewChanging = previewExpression !== expression || preview.isFetching;
-  const previewValid = !previewChanging && preview.isSuccess && !!preview.data?.next_runs.length;
+  // Runs are worked out here, with the same parser rules as the backend, which still validates on save.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const timer = window.setInterval(() => setNow(new Date()), 60_000); return () => window.clearInterval(timer); }, []);
+  const nextRuns = useMemo(() => expression ? cronNextRuns(expression, now, 5) : null, [expression, now]);
+  const previewError = !expression ? "" : nextRuns === null ? "Enter a five-field cron expression (minute hour day month weekday)." : !nextRuns.length ? "This expression has no upcoming occurrence within five years." : "";
+  const previewValid = !!nextRuns?.length;
   const target = volumes.find((v) => v.id === draft.target_id);
   const info = usePlatformInfo();
+  const exportPerMB = info.data?.export_per_mb ?? 0;
+  const perExport = exportRunCost(target, exportPerMB);
+  const runsPerMonth = useMemo(() => draft.enabled && previewValid ? cronRunsWithin(expression, now, 30) ?? 0 : 0, [draft.enabled, previewValid, expression, now]);
   const sourceValid = !!target && target.desired_state !== "deleted" || !!job && !draft.enabled;
   const retentionValid = retention === "all" || /^\d+$/.test(keepCount) && keepLast >= 1 && keepLast <= 10000;
   const destinationValid = draft.kind !== "volume.export" || !!draft.config.connection;
@@ -134,7 +131,7 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
   };
   const problems = [
     !job && !sourceValid ? "Select an available volume." : !destinationValid ? "Connect and select a storage account." : "",
-    previewChanging || preview.isPending ? "Validating schedule…" : !previewValid ? "Enter a valid schedule." : "",
+    !previewValid ? previewError || "Enter a valid schedule." : "",
     !retentionValid ? "Enter a retention count between 1 and 10000." : "",
     !draft.name.trim() ? "Enter a schedule name." : !sourceValid ? "Save paused while the volume is unavailable." : "",
   ];
@@ -202,17 +199,24 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
               <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Retention</dt><dd>{retention === "all" ? "Keep all" : retentionValid ? `Latest ${keepLast}` : "—"}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Status</dt><dd>{draft.enabled ? "Enabled" : "Paused"}</dd></div>
               {target && draft.kind !== "volume.export" && <div className="flex justify-between gap-4 border-t border-primary/15 pt-3"><dt className="text-muted-foreground">Snapshot storage</dt><dd className="font-mono">{formatStored(target.snapshot_used_bytes ?? 0)}</dd></div>}
-              {target && draft.kind === "volume.export" && <>
-                <div className="flex justify-between gap-4 border-t border-primary/15 pt-3"><dt className="text-muted-foreground">Data per export</dt><dd className="font-mono">{formatStored(target.logical_bytes || target.live_used_bytes || 0)}</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Estimated cost per export</dt><dd><Money amount={exportRunCost(target, info.data?.export_per_mb ?? 0)} /></dd></div>
-              </>}
             </dl>
           </div>}
           <div className="border bg-card p-5 sm:p-6">
             <h2 className="flex items-center gap-2 text-sm font-medium"><Clock3 className="size-4 text-primary" />{draft.enabled ? "Upcoming runs" : "Upcoming runs (paused)"}</h2>
             <p className="mt-1 text-xs text-muted-foreground">{timezone || "Select a timezone"}</p>
-            {previewChanging || preview.isPending && !!expression ? <div role="status" className="mt-5 grid gap-3"><span className="sr-only">Updating upcoming runs</span>{[0, 1, 2, 3, 4].map((key) => <Skeleton key={key} className="h-5" />)}</div> : preview.isError ? <div role="alert" className="mt-4 grid gap-3"><p className="text-xs leading-relaxed text-destructive">{errorMessage(preview.error)}</p><Button variant="outline" size="sm" type="button" onClick={() => void preview.refetch()}>Retry</Button></div> : previewValid ? <ol className="mt-5 grid gap-0">{preview.data!.next_runs.map((date, index) => <li key={date} className="relative flex gap-3 pb-4 last:pb-0"><span className="relative flex w-5 shrink-0 justify-center" aria-hidden>{index < 4 && <span className="absolute top-3 bottom-[-1rem] w-px bg-border" />}<span className={cn("relative mt-1.5 size-2", index === 0 ? "bg-primary" : "border border-primary/40 bg-card")} /></span><div><p className="text-xs leading-relaxed">{scheduleDate(date)}</p>{index === 0 && <span className="text-[10px] uppercase tracking-wider text-primary">Next</span>}</div></li>)}</ol> : <p className="mt-4 text-xs text-muted-foreground">Enter a valid schedule.</p>}
+            {previewError ? <p role="alert" className="mt-4 text-xs leading-relaxed text-destructive">{previewError}</p> : previewValid ? <ol className="mt-5 grid gap-0">{nextRuns!.map((run) => run.toISOString()).map((date, index) => <li key={date} className="relative flex gap-3 pb-4 last:pb-0"><span className="relative flex w-5 shrink-0 justify-center" aria-hidden>{index < 4 && <span className="absolute top-3 bottom-[-1rem] w-px bg-border" />}<span className={cn("relative mt-1.5 size-2", index === 0 ? "bg-primary" : "border border-primary/40 bg-card")} /></span><div><p className="text-xs leading-relaxed">{scheduleDate(date)}</p>{index === 0 && <span className="text-[10px] uppercase tracking-wider text-primary">Next</span>}</div></li>)}</ol> : <p className="mt-4 text-xs text-muted-foreground">Enter a valid schedule.</p>}
           </div>
+          {draft.kind === "volume.export" && <div className="border bg-card p-5 sm:p-6">
+            <h2 className="flex items-center gap-2 text-sm font-medium"><Coins className="size-4 text-primary" />Export cost</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Estimated at the volume’s current size</p>
+            {!target ? <p className="mt-4 text-xs text-muted-foreground">Choose a volume to see its cost.</p> : exportPerMB <= 0 ? <p className="mt-4 text-xs text-muted-foreground">Exports are free.</p> : <dl className="mt-4 grid gap-3 text-xs">
+              <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Data per export</dt><dd className="font-mono">{formatStored(target.logical_bytes || target.live_used_bytes || 0)}</dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Per export</dt><dd><Money amount={perExport} /></dd></div>
+              <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Runs in the next 30 days</dt><dd className="font-mono">{runsPerMonth}</dd></div>
+              <div className="flex justify-between gap-4 border-t pt-3"><dt className="text-muted-foreground">Per month</dt><dd><Money amount={perExport * runsPerMonth} className="text-sm" /></dd></div>
+            </dl>}
+            {target && exportPerMB > 0 && !draft.enabled && <p className="mt-3 text-xs text-muted-foreground">Paused schedules don’t run. Manual runs are billed when they run.</p>}
+          </div>}
           {step === stepTitles.length - 1 && <div className="grid gap-3">
             {save.isError && <p role="alert" className="border border-destructive/30 p-3 text-sm text-destructive">{errorMessage(save.error)}</p>}
             {!sourceValid && <p className="text-xs text-muted-foreground">{job ? "Save paused while the volume is unavailable." : "Select an available volume."}</p>}

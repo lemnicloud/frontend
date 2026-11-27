@@ -13,10 +13,9 @@ export function useCredits(ns: string) {
   const balance = namespace.data?.credits ?? 0;
   const perHour = usage.data?.used.credits_per_hour ?? 0;
   const storagePerHour = usage.data?.used.storage_credits_per_hour ?? 0;
-  const exportsPerMonth = usage.data?.used.export_credits_per_month ?? 0;
   const hoursLeft = perHour > 0 ? Math.max(0, balance / perHour) : Infinity;
   const state: "ok" | "low" | "out" = balance < 0 ? "out" : hoursLeft < 24 ? "low" : "ok";
-  return { loaded: namespace.isSuccess, balance, perHour, storagePerHour, exportsPerMonth, hoursLeft, state };
+  return { loaded: namespace.isSuccess, balance, perHour, storagePerHour, hoursLeft, state };
 }
 
 /** How long the balance lasts, as billing and the balance's tooltip say it: "About 3 days at

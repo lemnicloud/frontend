@@ -1,6 +1,6 @@
 import { NamespaceSettingsNav } from "@/components/namespace-settings-nav";
 import { VolumeMeter } from "@/components/volume-meter";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Search, Trash2, UserPlus, Users } from "lucide-react";
@@ -15,6 +15,8 @@ import { listFrame, listHeader } from "@/components/list";
 import { cn } from "@/lib/utils";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { useVolumes } from "@/pages/Volumes";
+import { scheduledExportsCost, useScheduledJobs } from "@/lib/scheduled-jobs";
+import { usePlatformInfo } from "@/components/service-controls";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -376,8 +378,13 @@ function BillingCard({ ns }: { ns: string }) {
   const c = useCredits(ns);
   const namespace = useNamespace(ns);
   const usage = useNamespaceUsage(namespace.data?.id);
-  if (namespace.isError || usage.isError) return <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Billing couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => { void namespace.refetch(); void usage.refetch(); }}>Retry</Button></div>;
-  if (!c.loaded || !usage.data) return <Skeleton className="h-48" />;
+  const jobs = useScheduledJobs(namespace.data?.id);
+  const volumes = useVolumes(namespace.data?.id);
+  const info = usePlatformInfo();
+  const [now] = useState(() => new Date());
+  const exportsPerMonth = useMemo(() => scheduledExportsCost(jobs.data ?? [], volumes.data ?? [], info.data?.export_per_mb ?? 0, now), [jobs.data, volumes.data, info.data?.export_per_mb, now]);
+  if (namespace.isError || usage.isError || jobs.isError || volumes.isError) return <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Billing couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => { void namespace.refetch(); void usage.refetch(); void jobs.refetch(); void volumes.refetch(); }}>Retry</Button></div>;
+  if (!c.loaded || !usage.data || !jobs.data || !volumes.data || !info.data) return <Skeleton className="h-48" />;
   const runway = runwayLabel(c);
   return (
     <div className="flex flex-col gap-4">
@@ -397,11 +404,11 @@ function BillingCard({ ns }: { ns: string }) {
         </div>
         <div className="min-w-0 border bg-card p-5">
           <SectionLabel>Estimated monthly cost</SectionLabel>
-          <p className="mt-3 break-all tracking-tight"><Money amount={c.perHour * 720 + c.exportsPerMonth} className="text-2xl" /></p>
+          <p className="mt-3 break-all tracking-tight"><Money amount={c.perHour * 720 + exportsPerMonth} className="text-2xl" /></p>
           <dl className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t pt-3 text-xs">
             <div><dt className="text-muted-foreground">Compute</dt><dd className="mt-1"><Money amount={(c.perHour - c.storagePerHour) * 720} /></dd></div>
             <div><dt className="text-muted-foreground">Storage</dt><dd className="mt-1"><Money amount={c.storagePerHour * 720} /></dd></div>
-            <div><dt className="text-muted-foreground">Exports</dt><dd className="mt-1"><Money amount={c.exportsPerMonth} /></dd></div>
+            <div><dt className="text-muted-foreground">Exports</dt><dd className="mt-1"><Money amount={exportsPerMonth} /></dd></div>
           </dl>
         </div>
       </div>
