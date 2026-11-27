@@ -1,6 +1,7 @@
 // What a visitor deployed from the landing page's demo (docs/landing-demo.md). The landing page
 // and the console are on the same site, so the draft goes from one to the other in the visitor's
-// own browser: nothing is sent to the backend until they create the service.
+// own browser: nothing is sent to the backend until they create the service. It's kept in
+// sessionStorage, so it belongs to the tab and goes when the tab is closed.
 // This file is part of the landing bundle, so it imports nothing from the console. The router
 // import is for types only and leaves no code behind.
 import type {} from "@tanstack/react-router";
@@ -20,31 +21,29 @@ declare module "@tanstack/react-router" {
 }
 
 const storageKey = "angelbase.demo-draft";
-/** A draft waits a day for sign-up, email verification and approval. */
-export const demoDraftTTL = 24 * 60 * 60 * 1000;
 
 /** Keeps the draft for the console. False when the browser won't store it. */
-export function saveDemoDraft(draft: DemoDraft, now = Date.now()): boolean {
+export function saveDemoDraft(draft: DemoDraft): boolean {
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ ...draft, saved_at: now }));
+    sessionStorage.setItem(storageKey, JSON.stringify(draft));
     return true;
   } catch {
     return false;
   }
 }
 
-/** This browser's draft, or null when there is none or it's older than a day. */
-export function readDemoDraft(now = Date.now()): DemoDraft | null {
+/** This tab's draft, or null when there is none. */
+export function readDemoDraft(): DemoDraft | null {
   let raw: string | null = null;
   try {
-    raw = localStorage.getItem(storageKey);
+    raw = sessionStorage.getItem(storageKey);
   } catch {
     return null;
   }
   if (!raw) return null;
   try {
     const d = JSON.parse(raw);
-    const valid = typeof d?.saved_at === "number" && now - d.saved_at < demoDraftTTL && typeof d.runtime === "string" && d.runtime && typeof d.source_filename === "string" && d.source_filename && typeof d.source_code === "string" && typeof d.entrypoint === "string" && d.entrypoint;
+    const valid = typeof d?.runtime === "string" && d.runtime && typeof d.source_filename === "string" && d.source_filename && typeof d.source_code === "string" && typeof d.entrypoint === "string" && d.entrypoint;
     if (valid) return { runtime: d.runtime, source_filename: d.source_filename, source_code: d.source_code, build_script: typeof d.build_script === "string" ? d.build_script : "", entrypoint: d.entrypoint };
   } catch {
     // Unreadable: drop it below.
@@ -55,15 +54,15 @@ export function readDemoDraft(now = Date.now()): DemoDraft | null {
 
 export function forgetDemoDraft() {
   try {
-    localStorage.removeItem(storageKey);
+    sessionStorage.removeItem(storageKey);
   } catch {
     // Nothing to forget.
   }
 }
 
 /** Reads the draft and forgets it, so it fills in one form only. */
-export function takeDemoDraft(now = Date.now()): DemoDraft | null {
-  const draft = readDemoDraft(now);
+export function takeDemoDraft(): DemoDraft | null {
+  const draft = readDemoDraft();
   if (draft) forgetDemoDraft();
   return draft;
 }

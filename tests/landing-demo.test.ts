@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { javascriptLanguage, jsxLanguage, tsxLanguage, typescriptLanguage } from "@codemirror/lang-javascript";
-import { demoDraftTTL, demoServiceName, readDemoDraft, saveDemoDraft, takeDemoDraft } from "../src/lib/demo-draft";
+import { demoServiceName, readDemoDraft, saveDemoDraft, takeDemoDraft } from "../src/lib/demo-draft";
 const { demoLanguage, demoRoutes } = await import("../src/landing-editor");
 
 const store = new Map<string, string>();
 Object.assign(globalThis, {
-  localStorage: {
+  sessionStorage: {
     getItem: (k: string) => store.get(k) ?? null,
     setItem: (k: string, v: string) => void store.set(k, v),
     removeItem: (k: string) => void store.delete(k),
@@ -18,17 +18,10 @@ describe("landing demo draft", () => {
   beforeEach(() => store.clear());
 
   test("goes from the landing page to the console once", () => {
-    expect(saveDemoDraft(draft, 1000)).toBe(true);
-    expect(readDemoDraft(2000)).toEqual(draft);
-    expect(takeDemoDraft(2000)).toEqual(draft);
-    expect(takeDemoDraft(2000)).toBeNull();
-  });
-
-  test("is dropped after a day", () => {
-    saveDemoDraft(draft, 0);
-    expect(readDemoDraft(demoDraftTTL - 1)).toEqual(draft);
-    expect(readDemoDraft(demoDraftTTL)).toBeNull();
-    expect(store.size).toBe(0);
+    expect(saveDemoDraft(draft)).toBe(true);
+    expect(readDemoDraft()).toEqual(draft);
+    expect(takeDemoDraft()).toEqual(draft);
+    expect(takeDemoDraft()).toBeNull();
   });
 
   test("ignores and drops anything that isn't a whole draft", () => {
