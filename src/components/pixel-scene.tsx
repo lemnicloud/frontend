@@ -11,100 +11,195 @@ import { cn } from "@/lib/utils";
 // viewer's left she's the angel, with turquoise hair and eye, a white feathered wing and a
 // turquoise halo slid over to that side like a sideways cap. On the right she's the daemon, with
 // purple hair and eye, a purple bat wing and a single horn. She wears a seifuku: white top,
-// purple sailor collar, turquoise ribbon, purple pleated skirt, white socks and loafers. No tail.
+// purple sailor collar with a white stripe, turquoise ribbon, purple pleated skirt, white socks
+// and loafers. No tail.
 //
 // She's drawn in layers so poses can change them: the wings behind (they flap when she rises),
-// the body with its cloud, the eyes (so they can blink, shut or smile) and the halo on top.
-// K outline, k eyes and mouth, T halo, C/c and V/v the turquoise and purple hair, S skin,
-// B blush, W/w white and its shade, U/u the collar and skirt, R the ribbon, H/h the horn,
-// X the bat wing, N the loafers, and L/P the cloud.
+// her body with its cloud, her eyes (so they can blink, shut or smile) and the halo on top. Each
+// color comes in a few cel shades, under a dark outline.
 const GIRL_COLORS: Record<string, string> = {
-  K: "#4a3596",
-  k: "#3b2a6b",
-  T: "var(--brand-turquoise)",
-  C: "#5fe3da",
-  c: "#2fb5b3",
-  V: "#b48cf2",
-  v: "#8a5fe0",
-  S: "#ffe9dc",
-  B: "#f7a1c4",
-  W: "#ffffff",
-  w: "#d9d0f5",
-  U: "#8b5cf6",
-  u: "#6a3fd0",
-  R: "#2ee6d6",
-  H: "#7d4fd6",
-  h: "#a77cf0",
-  X: "#8f62e8",
-  N: "#7a4a2e",
-  L: "#efeaff",
-  P: "#c4b5ff",
-  A: "#1fb3b0", // angel eye
-  M: "#9b5de5", // daemon eye
+  "1": "#d9fffb", // turquoise hair, shine
+  "2": "#efe2ff", // purple hair, shine
+  "3": "#d0fffb", // ribbon, shine
+  "4": "#e2ccff", // daemon eye, light
+  "5": "#1d8c9c", // halo, edge
+  A: "#2cc8d2", // angel eye
+  B: "#f7a3bd", // blush
+  C: "#7ee8e4", // turquoise hair
+  E: "#e6fffc", // halo, shine
+  F: "#ffffff", // feathered wing
+  H: "#8f5fe0", // horn
+  J: "#a984ec", // bat wing, top edge
+  K: "#2e1f57", // outline
+  L: "#f6f2ff", // cloud
+  M: "#a368ec", // daemon eye
+  N: "#8a5636", // loafers
+  O: "#ffffff", // socks
+  P: "#ddd2fb", // cloud, shade
+  Q: "#dcd5f0", // socks, shade
+  R: "#5fe6e0", // ribbon
+  S: "#fff1e8", // skin
+  T: "var(--brand-turquoise)", // halo
+  U: "#9b6cf0", // collar, cuffs and skirt
+  V: "#c09af2", // purple hair
+  W: "#ffffff", // shirt
+  X: "#8a5ad6", // bat wing
   Y: "#ffffff", // eye shine
+  Z: "#a6f7f3", // angel eye, light
+  a: "#0f6f86", // angel eye, dark
+  c: "#3fc4cf", // turquoise hair, shade
+  d: "#258fa8", // turquoise hair, deep shade
+  e: "#c3b7e8", // feather tips
+  f: "#e1d9f7", // feathers
+  h: "#b896f5", // horn, light
+  i: "#5f36b0", // horn, dark
+  j: "#6a3fbf", // bat wing, bones
+  k: "#5b3f99", // inner line
+  m: "#e0607a", // mouth
+  n: "#5c351f", // loafers, sole
+  o: "#b07a52", // loafers, shine
+  p: "#bfb0ef", // cloud, deep shade
+  q: "#4f2aa0", // daemon eye, dark
+  r: "#2aa9bd", // ribbon, shade
+  s: "#f5cbbb", // skin, shade
+  u: "#7647d1", // pleats and shade
+  v: "#9a6fe0", // purple hair, shade
+  w: "#e4def6", // shirt, shade
+  x: "#7348c4", // purple hair, deep shade
   y: "#f5c542", // hard hat
   D: "#b8860b", // hat brim
 };
 
-/** Her body, horn and cloud, 28 by 34, without the wings, eyes or halo. */
+/** Something drawn with the mascot, in mascot pixels. className animates it. */
+type Prop = { map: string[]; x: number; y: number; colors?: Record<string, string>; className?: string; delay?: number };
+
+/** Her body, horn and cloud, 46 by 58, without the wings, eyes or halo. */
 const BODY = [
-  "..................KK........",
-  ".................KhK........",
-  "................KHHK........",
-  ".........KKKKKKKKHK.........",
-  ".......KKCCCCVVVVKK.........",
-  "......KCCCCCCVVVVVVK........",
-  "......KCCCCCCVVVVVVK........",
-  ".....KCCCCCCCVVVVVVVK.......",
-  ".....KCcCCCCCVVVVVvVK.......",
-  ".....KCCCCSCCVSSVVVVK.......",
-  ".....KCCSSSSCVSSSSVVK.......",
-  ".....KCCSSSSSSSSSSVVK.......",
-  ".....KCCSSSSSSSSSSVVK.......",
-  ".....KCcSSSSSSSSSSvVK.......",
-  ".....KCCSBSSSSSSBSVVK.......",
-  ".....KCcSSSSkkSSSSvVK.......",
-  ".....KCCKSSSSSSSSKVVK.......",
-  "......KCCKKSSSSKKVVK........",
-  "......KCKKUKKKKUKKVK........",
-  "........KUWUSSUWUK..........",
-  ".......KWKUURRUUKWK.........",
-  ".......KWKURRRRUKWK.........",
-  ".......KWKWWRRWWKWK.........",
-  ".......KSKWRWWRWKSK.........",
-  "........KUUUUUUUUK..........",
-  ".......KUuUUuUUuUUK.........",
-  "......KUuUUuUUuUUuUK........",
-  "......KKKKKKKKKKKKKKK.......",
-  "...KKKKLKWWKKKWWKLLLLKK.....",
-  "..KLLLLLKWWKLKWWKLLLLLPK....",
-  ".KLLLPLLKNNKLKNNKLPLLLLLK...",
-  ".KPLLLLLKNNNKKNNNKLLLLPPK...",
-  "..KPPPPPPKKKPPKKKPPPPPPK....",
-  "...KKKKKKKKKKKKKKKKKKKKK....",
+  "...................................K..........",
+  "..................................KhK.........",
+  ".................................KhHK.........",
+  ".................KKKKKKKKKKKK...KhHiK.........",
+  "...............KKCCCCCCVVVVVVKKKhHHiK.........",
+  ".............KKCCCCCCCCVVVVVVVVKhHHiK.........",
+  "............KCCCCCCCCCCVVVVVVVVhHHiK..........",
+  "...........KCCCCCCCCCCCVVVVVVVVhHHiK..........",
+  "..........KCCCCCCCCCCCCVVVVVVVVVVVK...........",
+  "..........KCCCCCCC11C1122V22VVVVVVVK..........",
+  ".........KCCCC1C111CCC12VVV222V2VVVK..........",
+  ".........KC111CCC1CcCCCVVVvV2VVV222VK.........",
+  "........K1CC11CCcCCcCCCVVVvVVvVV22VVK.........",
+  "........KCCCcCCCcCCcCCCVVVvVVvVVVvVVVK........",
+  "........KCCCcCCCcCCcCCCVVVvVVvVVVvVVVK........",
+  "........KCCCcCCCcCCcCCCVVVvVVvVVVvVVVK........",
+  ".......KCCCCcCCCcsCcCCCVVsvVVvVVVvVVVVK.......",
+  "......KCCCCCcCCCsSssCCCssSsVVvVVVvVVVVK.......",
+  ".......KCCCCcCssSSSSsssSSSSssvVVVvVVVVK.......",
+  "......KCCCCCCCsSSSSSSSSSSSSSsVVVVVVVVVVK......",
+  "......KCCCCCCCsSSSSSSSSSSSSSsVVVVVVVVVVK......",
+  "......KCCCCCCCsSSSSSSSSSSSSSsVVVVVVVVVVK......",
+  "......KcccccccsSSSSSSSSSSSSSsvvvvvvvvvvK......",
+  "......KcccccccsSSSSSSSSSSSSSsvvvvvvvvvvK......",
+  ".......KccccccsSSSSSSSSSSSSSsvvvvvvvvvK.......",
+  ".......KdccdccdsBBSSKmKSSBBsvxvvxvvxvK........",
+  "........KcdccdccssSSSKSSSssvxvvxvvxvK.........",
+  ".........KddddddddskSSSksxxxxxxxxxxK..........",
+  ".........KdddddkkkUUkskUUkkxxxxxxxK...........",
+  "..........KdddkWUUUUkskUUUUkkxxxxK............",
+  "...........KdkWUUUUkWWWkUUUUUkxxK.............",
+  "...........KkkUWUUUkkkkkUUUUWUkkK.............",
+  "..........KWwwkkkkkkRrRkkkkUkkwWwK............",
+  ".........KWWWwwkR33RRrRR33RkWwwWWwK...........",
+  ".........KWWWwkRrRRRRrRRRRrRkwwWWWK...........",
+  ".........KwWWwwkRrRRRrRRRrRkWwwWWWK...........",
+  ".........KWwWwwWkkRRkkkRRkkWWwwwWWK...........",
+  "........KWWWwwwWWkrRkWkRrkWWWwwWwWWK..........",
+  "........KWWWWKkkkkrkkkkkrkkkkkKWWwWK..........",
+  "........KWWWWkUuUUkUUuUUkUUuUUkWWWWK..........",
+  "........KkkkUkUuUUuUUuUUuUUuUUkUkkkKK.........",
+  "...KKKKKKSSSkUUuUUuUUuUUuUUuUUukSSSkLKK.......",
+  "..KLLLLLkSSSkUUuUUuUUuUUuUUuUUukSSSkLLLKK.....",
+  ".KLLLLLLLkSSkUUuUUuUUuUUuUUuUUukSSkLLLLLLK....",
+  "KLLLLLLLLLkkuuuuuuuuuuuuuuuuuuuukkLLLLLLLLK...",
+  "KLLLLLLLLLLLkkkkkkkkkkkkkkkkkkkkLLLLLLLLLLLK..",
+  "KLLLLLLLLLLLLLLkSSSSskkSSSSskLLLLLLLLLLLLLLK..",
+  "KLLLLLLLLLLLLLLkSSSSskkSSSSskLLLLLLLLLLLLLLK..",
+  "KLLLLLLLLLLLLLLkSSSSskkSSSSskLLLLLLLLLLLLLLK..",
+  "KLLLLLLLLLLLLLLkOOOOQkkOOOOQkLLLLLLLLLLLLLLK..",
+  ".KLLLLLLLLLLLLLkOOOOQkkOOOOQkLLLLLLLLLLLLLLK..",
+  ".KLLLLLLLLLLLLLkOOOOQkkOOOOQkLLLLLLLLLLLLLK...",
+  "..KPPPPPPPPPPPPkkkkkkkkkkkkkkPPPPPPPPPPPPK....",
+  "...KPPPPPPPPPPkNooNNNkNooNNNkPPPPPPPPPPPK.....",
+  "....KKpppppppkNNNNNNNkNNNNNNNkppppppppKK......",
+  "......KKKppppkNNNNNNNkNNNNNNNkpppppKKK........",
+  ".........KKKKKKnnnnnKKKnnnnnKKKKKKK...........",
+  "...............KKKKK...KKKKK..................",
 ];
-const BODY_W = 28;
+const BODY_W = BODY[0].length;
 const BODY_H = BODY.length;
 
-/** The halo, tilted down to her angel side. */
-const HALO: Prop = { map: ["....TTTTT.", ".TTT....TT", "TT...TTTT.", ".TTTT....."], x: 2, y: 1 };
 /** The white feathered wing on her angel side and the bat wing on her daemon side. */
-const WINGS: Prop[] = [
-  { map: [".....KK.", "...KKWWK", "..KWWWWK", ".KWWwWWK", "KWWWwWWK", "KwWWwWK.", "KWwWWK..", ".KwWK...", "..KK...."], x: 0, y: 15 },
-  { map: ["........K", "....K..KK", "K..KXK.KXK", "KKKXXXKXXK", "KXXXXXXXXK", "KXXXXXXXXK", "KXXKXXKXXK", "KXK.KK.KXK", ".K......K."], x: 18, y: 14 },
-];
+const WING_L: Prop = { x: 0, y: 25, map: [
+    ".........KK....",
+    ".......KKFfK...",
+    ".....KKfFFFFK..",
+    "....KFFFffFFFK.",
+    "...KffFFFFffFFK",
+    "..KFFFffFFFFffK",
+    ".KffFFFFffFFFFK",
+    "KFFFffFFFFffFFK",
+    "KffFFFffFFFFffK",
+    "KeefFFFFffFFFK.",
+    "KffFffFFFFffK..",
+    "KeeFFFffFFFK...",
+    "KfffFFFFffK....",
+    "KeeFffFFFK.....",
+    "KffFFFffK......",
+    ".KeeFFKK.......",
+    ".KfffK.........",
+    "..KKK..........",
+  ] };
+const WING_R: Prop = { x: 30, y: 24, map: [
+    ".............KK.",
+    "...........KKJjK",
+    ".........KKJjjXK",
+    ".......KKJJjXXXK",
+    ".....KKJJjjXXXXK",
+    "...KKJJXjXXXXXXK",
+    "..KJJXXjXXXXXXXK",
+    ".KJXXjjXXXXXXXXK",
+    "KJXXjjjjjjXXXXXK",
+    "KXjjjXXXXXjjjjjK",
+    "KjXXXjjjXXXXXXK.",
+    "KXjjjXXKjjXXXK..",
+    "KXXXXjK.KXjjK...",
+    "KXXXKK...KXK....",
+    ".KKK......K.....",
+  ] };
+const WINGS = [WING_L, WING_R];
 
-// Her eyes: open (lashes, iris and a shine), shut (a line) or happy (arches).
+/** The halo, tilted down to her angel side. */
+const HALO: Prop = { x: 3, y: 1, map: [
+    "...........555555..",
+    "........555EEETTT5.",
+    ".......5EEEE5555TT5",
+    ".....55EE555....5T5",
+    "....5EE55......5TT5",
+    "...5EE5.......5TT5.",
+    "..5EE5.......5TT5..",
+    ".5TE5.......5TT5...",
+    "5TT5......55TT5....",
+    "5T5....555TT55.....",
+    "5TT5555TTTT5.......",
+    ".5TTTTTT555........",
+    "..555555...........",
+  ] };
+
+// Her eyes: open (lashes, iris, shine), shut (resting lines) or happy (arches).
 type Px = { x: number; y: number; w?: number; c?: string };
-const EYES_OPEN: Px[] = [
-  { x: 9, y: 11, w: 2, c: "k" }, { x: 9, y: 12, c: "A" }, { x: 10, y: 12, c: "Y" }, { x: 9, y: 13, w: 2, c: "A" },
-  { x: 15, y: 11, w: 2, c: "k" }, { x: 15, y: 12, c: "M" }, { x: 16, y: 12, c: "Y" }, { x: 15, y: 13, w: 2, c: "M" },
-];
-const EYES: Record<"open" | "shut" | "happy", Px[]> = {
-  open: EYES_OPEN,
-  shut: [{ x: 9, y: 13, w: 2 }, { x: 15, y: 13, w: 2 }],
-  happy: [{ x: 8, y: 13 }, { x: 9, y: 12, w: 2 }, { x: 11, y: 13 }, { x: 14, y: 13 }, { x: 15, y: 12, w: 2 }, { x: 17, y: 13 }],
-};
+const EYES_OPEN: Px[] = [{ x: 13, y: 17, c: "K" }, { x: 29, y: 17, c: "K" }, { x: 13, y: 18, w: 8, c: "K" }, { x: 22, y: 18, w: 8, c: "K" }, { x: 14, y: 19, c: "K" }, { x: 15, y: 19, w: 5, c: "a" }, { x: 23, y: 19, w: 5, c: "q" }, { x: 28, y: 19, c: "K" }, { x: 15, y: 20, c: "a" }, { x: 16, y: 20, w: 2, c: "Y" }, { x: 18, y: 20, c: "A" }, { x: 19, y: 20, c: "a" }, { x: 23, y: 20, c: "q" }, { x: 24, y: 20, w: 2, c: "Y" }, { x: 26, y: 20, c: "M" }, { x: 27, y: 20, c: "q" }, { x: 15, y: 21, c: "A" }, { x: 16, y: 21, w: 2, c: "Y" }, { x: 18, y: 21, c: "a" }, { x: 19, y: 21, c: "A" }, { x: 23, y: 21, c: "M" }, { x: 24, y: 21, w: 2, c: "Y" }, { x: 26, y: 21, c: "q" }, { x: 27, y: 21, c: "M" }, { x: 15, y: 22, w: 2, c: "A" }, { x: 17, y: 22, w: 2, c: "a" }, { x: 19, y: 22, c: "A" }, { x: 23, y: 22, w: 2, c: "M" }, { x: 25, y: 22, w: 2, c: "q" }, { x: 27, y: 22, c: "M" }, { x: 15, y: 23, w: 2, c: "A" }, { x: 17, y: 23, c: "a" }, { x: 18, y: 23, c: "Z" }, { x: 19, y: 23, c: "A" }, { x: 23, y: 23, w: 2, c: "M" }, { x: 25, y: 23, c: "q" }, { x: 26, y: 23, c: "4" }, { x: 27, y: 23, c: "M" }, { x: 16, y: 24, w: 3, c: "Z" }, { x: 24, y: 24, w: 3, c: "4" }];
+const EYES_SHUT: Px[] = [{ x: 14, y: 22, c: "K" }, { x: 19, y: 22, c: "K" }, { x: 22, y: 22, c: "K" }, { x: 27, y: 22, c: "K" }, { x: 15, y: 23, w: 4, c: "K" }, { x: 23, y: 23, w: 4, c: "K" }];
+const EYES_HAPPY: Px[] = [{ x: 16, y: 21, w: 2, c: "K" }, { x: 24, y: 21, w: 2, c: "K" }, { x: 15, y: 22, c: "K" }, { x: 18, y: 22, c: "K" }, { x: 23, y: 22, c: "K" }, { x: 26, y: 22, c: "K" }, { x: 14, y: 23, c: "K" }, { x: 19, y: 23, c: "K" }, { x: 22, y: 23, c: "K" }, { x: 27, y: 23, c: "K" }];
+const EYES: Record<"open" | "shut" | "happy", Px[]> = { open: EYES_OPEN, shut: EYES_SHUT, happy: EYES_HAPPY };
 export type Eyes = keyof typeof EYES;
 
 /** All of her in one map, wings, open eyes and halo too, for poses with more than one of her. */
@@ -113,15 +208,15 @@ const WHOLE = (() => {
   const put = (x: number, y: number, c: string) => {
     if (c !== "." && grid[y]?.[x] !== undefined) grid[y][x] = c;
   };
-  for (const w of WINGS) w.map.forEach((row, y) => [...row].forEach((c, x) => grid[w.y + y][w.x + x] === "." && put(w.x + x, w.y + y, c)));
-  for (const e of EYES_OPEN) for (let i = 0; i < (e.w ?? 1); i++) put(e.x + i, e.y, e.c ?? "k");
+  for (const w of WINGS) w.map.forEach((row, y) => [...row].forEach((c, x) => grid[w.y + y]?.[w.x + x] === "." && put(w.x + x, w.y + y, c)));
+  for (const e of EYES_OPEN) for (let i = 0; i < (e.w ?? 1); i++) put(e.x + i, e.y, e.c ?? "K");
   HALO.map.forEach((row, y) => [...row].forEach((c, x) => put(HALO.x + x, HALO.y + y, c)));
   return grid.map((row) => row.join(""));
 })();
 
 const PROP_COLORS: Record<string, string> = {
   ...MARK_COLORS,
-  Y: "#f5c542", // hard hat, padlock
+  Y: "#f5c542", // hard hat
   D: "#b8860b", // hat brim
   G: "var(--success)",
   Z: "var(--muted-foreground)",
@@ -130,60 +225,87 @@ const PROP_COLORS: Record<string, string> = {
   r: "#ff8a5c", // horn tips, lit by the fire below
 };
 
-/** Her in miniature, 9 by 7: just her head, with the halo and horn. */
+/** A prop map at twice the size, so the small props sit right beside her. */
+const x2 = (map: string[]) =>
+  map.flatMap((row) => {
+    const wide = [...row].map((c) => c + c).join("");
+    return [wide, wide];
+  });
+
+/** Her in miniature, 15 by 13: just her head, with the halo and horn. */
 const MINI = [
-  ".TTT...K.",
-  "T...TKhK.",
-  ".KCCCVVK.",
-  "KCCSSVVVK",
-  "KCASSSMVK",
-  "KCBSSSBVK",
-  ".KKKKKKK.",
+  "..5555......K..",
+  ".5TEET5....KhK.",
+  "5T5KKKTT5KKKHK.",
+  "55KCC1CCVV2VVK.",
+  ".KCCCCCCVVVVVVK",
+  "KCCcCCCCVVvVVVK",
+  "KCCcsSSCVSSvVVK",
+  "KCKKKKSSSKKKKVK",
+  "KCCaYaSSSqYqVVK",
+  "KCcaaZSSSq4qvVK",
+  "KcccBSSKSSBvvvK",
+  ".KddKsSSSsKxxK.",
+  "..KK.KKKKK.KK..",
 ];
 
-/** Something drawn with the mascot, in mascot pixels. className animates it. */
-type Prop = { map: string[]; x: number; y: number; colors?: Record<string, string>; className?: string; delay?: number };
-
-const DROP = ["T", "T"];
+const DROP = x2(["T", "T"]);
 // Devil horns, worn in place of the halo in the landing's underworld: a red one on her angel
 // side, and her own horn glowing red.
 const HORNS: Prop[] = [
-  { map: ["KK..", "KrK.", "KRRK", ".KRK"], x: 6, y: 0 },
-  { map: ["..KK", ".KrK", "KRRK", "KRK."], x: 16, y: 0 },
+  { map: [".K.....", "KrK....", "KrrK...", "KRRRK..", "KRRRRK.", "KRRRRK.", ".KRRRRK", ".KRRRRK", "..KRRRK"], x: 9, y: 0 },
+  { map: [".....K.", "....KrK", "...KrrK", "..KRRRK", ".KRRRRK", ".KRRRRK", "KRRRRK.", "KRRRRK.", "KRRRK.."], x: 30, y: 0 },
 ];
-const ZED = ["ZZZ", ".Z.", "ZZZ"];
-const HAND = [".K.", "KSK", ".K."];
+const ZED = x2(["ZZZ", ".Z.", "ZZZ"]);
+const HAND = [".KKK.", "KSSSK", "KSSSK", "KSSsK", ".KKK."];
+// A padlock, big and outlined so it reads in front of her wing.
+const LOCK = [
+  "...KKKKKK...",
+  "..KggggggK..",
+  ".KgKKKKKKgK.",
+  ".KgK....KgK.",
+  ".KgK....KgK.",
+  "KKKKKKKKKKKK",
+  "KyYYYYYYYYDK",
+  "KYYYYKKYYYDK",
+  "KYYYYKKYYYDK",
+  "KYYYYYKYYYDK",
+  "KYYYYYYYYYDK",
+  "KDDDDDDDDDDK",
+  "KKKKKKKKKKKK",
+];
+const LOCK_COLORS: Record<string, string> = { K: "#2e1f57", g: "#d6d0e6", Y: "#f5c542", y: "#fff1a8", D: "#b8860b" };
 
 /**
  * What the mascot is doing. Each pose is props around (or in front of) her, and maybe different
- * eyes. scale has no body of its own: three small ones instead. flap makes her wings flap.
+ * eyes. scale has no body of its own: three of her instead. flap makes her wings flap.
  */
 const POSES = {
   plain: { props: [] as Prop[] },
   // Checking out a branch: she holds up a git branch.
-  branch: { props: [{ map: ["T..T", "T..T", "T.T.", "TT..", "T...", "T..."], x: 24, y: 22 }] },
+  branch: { props: [{ map: x2(["T..T", "T..T", "T.T.", "TT..", "T...", "T..."]), x: 38, y: 38 }] },
   // Building: a hard hat over her halo (and horn).
-  hardhat: { noHalo: true, props: [{ map: ["....YYYYYY....", "..YYYYYYYYYY..", ".YYYYYYYYYYYY.", "DDDDDDDDDDDDDD"], x: 5, y: 0 }] },
+  hardhat: { noHalo: true, props: [{ map: x2(["....YYYYYY....", "..YYYYYYYYYY..", ".YYYYYYYYYYYY.", "DDDDDDDDDDDDDD"]), x: 8, y: 0 }] },
   // Rolling out: her cloud rains.
-  rain: { props: [4, 9, 14, 19].map((x, i) => ({ map: DROP, x, y: 34, className: "pixel-drip", delay: i * 0.18 })) },
+  rain: { props: [8, 16, 24, 32].map((x, i) => ({ map: DROP, x, y: 58, className: "pixel-drip", delay: i * 0.18 })) },
   // Environment variables: a padlock.
-  lock: { props: [{ map: [".OOO.", "O...O", "OOOOO", "OYYYO", "OYKYO", "OOOOO"], x: 19, y: 21 }] },
+  lock: { props: [{ map: LOCK, x: 31, y: 33, colors: LOCK_COLORS }] },
   // Scale out: three of her, the one at the back a little higher.
-  scale: { noBody: true, props: [{ map: WHOLE, x: 11, y: 0, colors: GIRL_COLORS }, { map: WHOLE, x: 0, y: 4, colors: GIRL_COLORS }, { map: WHOLE, x: 22, y: 4, colors: GIRL_COLORS }] },
+  scale: { noBody: true, props: [{ map: WHOLE, x: 18, y: 0, colors: GIRL_COLORS }, { map: WHOLE, x: 0, y: 6, colors: GIRL_COLORS }, { map: WHOLE, x: 36, y: 6, colors: GIRL_COLORS }] },
   // Volumes: she hugs a drive.
-  drive: { props: [{ map: ["OOOOOOOOOO", "OLLLLLLLLO", "OLLLLLLGLO", "OOOOOOOOOO"], x: 8, y: 23 }] },
+  drive: { props: [{ map: x2(["OOOOOOOOOO", "OLLLLLLLLO", "OLLLLLLGLO", "OOOOOOOOOO"]), x: 12, y: 38 }] },
   // Private networks: a string to a house.
-  network: { props: [{ map: ["T.T.T"], x: 26, y: 26 }, { map: ["...O...", "..OPO..", ".OPPPO.", "OOOOOOO", ".OTWTO.", ".OOOOO."], x: 31, y: 22 }] },
+  network: { props: [{ map: x2(["T.T.T"]), x: 44, y: 46 }, { map: x2(["...O...", "..OPO..", ".OPPPO.", "OOOOOOO", ".OTWTO.", ".OOOOO."]), x: 55, y: 38 }] },
   // Workers: asleep, working in the background.
-  sleep: { eyes: "shut" as Eyes, props: [{ map: ZED, x: 21, y: 5, className: "pixel-zz" }, { map: ZED, x: 24, y: 2, className: "pixel-zz", delay: 0.9 }] },
+  sleep: { eyes: "shut" as Eyes, props: [{ map: ZED, x: 36, y: 11, className: "pixel-zz" }, { map: ZED, x: 40, y: 3, className: "pixel-zz", delay: 0.9 }] },
   // Ready-made apps: she carries a database.
-  database: { props: [{ map: [".OOOOOO.", "OLLLLLLO", "OOOOOOOO", "OTTTTTTO", "OOOOOOOO", "OTTTTTTO", ".OOOOOO."], x: 9, y: 21 }] },
+  database: { props: [{ map: x2([".OOOOOO.", "OLLLLLLO", "OOOOOOOO", "OTTTTTTO", "OOOOOOOO", "OTTTTTTO", ".OOOOOO."]), x: 14, y: 32 }] },
   // The underworld: her halo swapped for devil horns.
   devil: { noHalo: true, props: [...HORNS] },
   // Rising back to heaven: halo on, happy, wings flapping.
   angel: { eyes: "happy" as Eyes, flap: true, props: [] as Prop[] },
   // Waving: a hand that goes up and down.
-  wave: { props: [{ map: HAND, x: 2, y: 14, colors: GIRL_COLORS, className: "pixel-wave-up" }, { map: HAND, x: 3, y: 17, colors: GIRL_COLORS, className: "pixel-wave-down" }] },
+  wave: { props: [{ map: HAND, x: 2, y: 19, colors: GIRL_COLORS, className: "pixel-wave-up" }, { map: HAND, x: 3, y: 24, colors: GIRL_COLORS, className: "pixel-wave-down" }] },
 } satisfies Record<string, { props: Prop[]; eyes?: Eyes; noHalo?: boolean; noBody?: boolean; flap?: boolean }>;
 export type Pose = keyof typeof POSES;
 type PoseDef = { props: Prop[]; eyes?: Eyes; noHalo?: boolean; noBody?: boolean; flap?: boolean };
@@ -211,7 +333,7 @@ function Pixels({ map, colors, x = 0, y = 0 }: { map: string[]; colors: Record<s
 }
 
 function EyePixels({ px }: { px: Px[] }) {
-  return <>{px.map((e) => <rect key={`${e.x},${e.y}`} x={e.x} y={e.y} width={e.w ?? 1} height="1" fill={GIRL_COLORS[e.c ?? "k"]} />)}</>;
+  return <>{px.map((e) => <rect key={`${e.x},${e.y}`} x={e.x} y={e.y} width={e.w ?? 1} height="1" fill={GIRL_COLORS[e.c ?? "K"]} />)}</>;
 }
 
 /**
@@ -279,18 +401,18 @@ export function poseHeight(pose: Pose, hop = false, horns = false) {
 
 // Devil horns for the miniature: a red one on her angel side, and her own glowing red.
 const MINI_HORNS = [
-  { x: 1, y: 0, c: "r" }, { x: 1, y: 1, c: "R" },
-  { x: 7, y: 0, c: "r" }, { x: 6, y: 1, c: "R" },
+  { x: 2, y: 1, c: "r" }, { x: 2, y: 2, c: "R" },
+  { x: 12, y: 1, c: "r" }, { x: 12, y: 2, c: "R" },
 ];
 
 /**
- * Her miniature on its own, 9 by 7 pixels, for small spots: it reads better there than the whole
+ * Her miniature on its own, 15 by 13 pixels, for small spots: it reads better there than the whole
  * of her scaled down. horns swaps the halo for devil horns; shake shakes her head once.
  */
 export function PixelMiniMascot({ horns, shake, className, style }: { horns?: boolean; shake?: boolean; className?: string; style?: React.CSSProperties }) {
-  const map = horns ? MINI.map((row, y) => (y < 2 ? row.replace(/[Th]/g, ".") : row)) : MINI;
+  const map = horns ? MINI.map((row, y) => (y < 3 ? row.replace(/[TE5h]/g, ".") : row)) : MINI;
   return (
-    <svg viewBox="0 -1 9 8" className={className} style={style} shapeRendering="crispEdges" aria-hidden="true">
+    <svg viewBox="0 -1 15 14" className={className} style={style} shapeRendering="crispEdges" aria-hidden="true">
       <g className={cn("pixel-bob", shake && "pixel-shake")}>
         <Pixels map={map} colors={GIRL_COLORS} />
         {horns && MINI_HORNS.map((p) => <rect key={`${p.x},${p.y}`} x={p.x} y={p.y} width="1" height="1" fill={PROP_COLORS[p.c]} />)}
@@ -324,14 +446,19 @@ export function SmithPixels() {
   );
 }
 
-/** The miniature mascot peeking over a house's roof, then ducking behind it. delay staggers it. */
+/**
+ * The miniature mascot peeking over a house's roof, then ducking behind it. delay staggers it.
+ * The house is drawn at twice its size here, so she fits behind it.
+ */
 export function PeekingHouse({ delay = 0, className, style }: { delay?: number; className?: string; style?: React.CSSProperties }) {
   return (
-    <svg viewBox="0 0 14 17" className={className} style={style} shapeRendering="crispEdges" aria-hidden="true">
+    <svg viewBox="0 0 28 33" className={className} style={style} shapeRendering="crispEdges" aria-hidden="true">
       <g className="pixel-peek" style={{ animationDelay: `${delay}s` }}>
-        <Pixels map={MINI} colors={GIRL_COLORS} x={2} y={1} />
+        <Pixels map={MINI} colors={GIRL_COLORS} x={6} y={1} />
       </g>
-      <HousePixels x={0} y={7} lit />
+      <g transform="translate(0 13) scale(2)">
+        <HousePixels x={0} y={0} lit />
+      </g>
     </svg>
   );
 }

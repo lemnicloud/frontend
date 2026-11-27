@@ -162,9 +162,9 @@ const BUCKET = [
   ".....OiiiiiiiiO.....",
   ".....OOOOOOOOOO.....",
 ];
-// Screen pixels per art pixel: 3, like the jails' houses. The mascot beside it is drawn at 2, like the deploy steps'.
+// Screen pixels per art pixel: 3, like the jails' houses. The mascot beside it is drawn at 1, like everywhere else on the page.
 const VOLUME_PX = 3;
-const MASCOT_PX = 2;
+const MASCOT_PX = 1;
 
 function VolumeIllustration({ kind, stop }: { kind: StorageKind; stop: number }) {
   const clip = `volume-inside-${useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
@@ -416,7 +416,7 @@ function DeployFlow() {
     <div ref={ref} className="min-w-0">
       <div className="relative hidden h-20 sm:block" aria-hidden>
         <div className="pixel-glide absolute bottom-0 -translate-x-1/2" style={{ left: `${((at + 0.5) / steps.length) * 100}%`, transitionProperty: "left" }}>
-          <PixelMascot pose={steps[at].pose} horns className="w-auto" style={{ height: poseHeight(steps[at].pose, false, true) * 2 }} />
+          <PixelMascot pose={steps[at].pose} horns className="w-auto" style={{ height: poseHeight(steps[at].pose, false, true) }} />
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
@@ -495,7 +495,7 @@ function FreeBsdJails() {
             <article key={jail.name} className={cn("forge-card relative border bg-card p-5", i === hot && "forge-hot")}>
               <span className="absolute -top-[21px] left-1/2 hidden h-5 w-px -translate-x-1/2 bg-brand-turquoise/60 sm:block" aria-hidden />
               <div className="flex items-center justify-between"><IconTile icon={jail.icon} /><span className="font-mono text-xs text-brand-turquoise">{jail.ip}</span></div>
-              <PeekingHouse delay={i * 1.6} className="mt-5 w-auto" style={{ height: 17 * 3 }} />
+              <PeekingHouse delay={i * 1.6} className="mt-5 w-auto" style={{ height: 33 * 2 }} />
               <h3 className="mt-4 font-mono font-medium">{jail.name}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{jail.body}</p>
             </article>
@@ -507,7 +507,7 @@ function FreeBsdJails() {
         <div className="min-w-0 sm:col-start-3">
           <div className="ml-8 h-6 w-px bg-[var(--ember)] sm:mx-auto" aria-hidden />
           <article className="forge-card relative flex items-center gap-4 border bg-card p-4">
-            <PixelMascot pose="drive" horns className="w-auto shrink-0" style={{ height: poseHeight("drive", false, true) * 2 }} />
+            <PixelMascot pose="drive" horns className="w-auto shrink-0" style={{ height: poseHeight("drive", false, true) }} />
             <div className="min-w-0">
               <h3 className="font-mono text-sm font-medium">pgdata</h3>
               <p className="mt-1 text-xs text-muted-foreground">ZFS volume, on database</p>
@@ -529,7 +529,7 @@ export function LandingLead() {
         <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
           <SectionHeading eyebrow="One platform" title="Build the whole application.">The web service is just the beginning. Connect the rest without leaving your project.</SectionHeading>
           <div className="mt-8 grid border bg-card sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((feature) => <article key={feature.title} className="group relative border-b border-r p-6"><PixelMascot pose={feature.pose} hop className="absolute top-3 right-5 w-auto" style={{ height: poseHeight(feature.pose, true) * 2 }} /><IconTile icon={feature.icon} /><h3 className="mt-5 font-medium">{feature.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.body}</p></article>)}
+            {features.map((feature) => <article key={feature.title} className="group relative border-b border-r p-6"><PixelMascot pose={feature.pose} hop className="absolute top-3 right-5 w-auto" style={{ height: poseHeight(feature.pose, true) }} /><IconTile icon={feature.icon} /><h3 className="mt-5 font-medium">{feature.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.body}</p></article>)}
           </div>
         </div>
       </section>

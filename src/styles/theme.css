@@ -638,7 +638,7 @@ html {
   40%, 80% { transform: translateX(1px); }
 }
 @keyframes pixel-peek {
-  0%, 52%, 96%, 100% { transform: translateY(9px); }
+  0%, 52%, 96%, 100% { transform: translateY(18px); }
   60%, 88% { transform: translateY(0); }
 }
 @keyframes pixel-grow {
