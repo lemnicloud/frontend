@@ -162,8 +162,9 @@ const BUCKET = [
   ".....OiiiiiiiiO.....",
   ".....OOOOOOOOOO.....",
 ];
-// Screen pixels per art pixel, the mascot's too: 3, like the jails' houses and the deploy steps' mascot.
+// Screen pixels per art pixel: 3, like the jails' houses. The mascot beside it is drawn at 2, like the deploy steps'.
 const VOLUME_PX = 3;
+const MASCOT_PX = 2;
 
 function VolumeIllustration({ kind, stop }: { kind: StorageKind; stop: number }) {
   const clip = `volume-inside-${useId().replace(/[^a-zA-Z0-9-]/g, "")}`;
@@ -190,7 +191,7 @@ function VolumeIllustration({ kind, stop }: { kind: StorageKind; stop: number })
         </g>
         {pixelRuns(rows, { O: "#7a62d6" }).map((r) => <rect key={r.key} x={r.x} y={r.y} width={r.w} height="1" fill={r.fill} />)}
       </svg>
-      <PixelMascot pose="plain" horns className="w-auto" style={{ height: poseHeight("plain", false, true) * VOLUME_PX }} />
+      <PixelMascot pose="plain" horns className="w-auto" style={{ height: poseHeight("plain", false, true) * MASCOT_PX }} />
     </div>
   );
 }
@@ -415,14 +416,14 @@ function DeployFlow() {
     <div ref={ref} className="min-w-0">
       <div className="relative hidden h-20 sm:block" aria-hidden>
         <div className="pixel-glide absolute bottom-0 -translate-x-1/2" style={{ left: `${((at + 0.5) / steps.length) * 100}%`, transitionProperty: "left" }}>
-          <PixelMascot pose={steps[at].pose} horns className="w-auto" style={{ height: poseHeight(steps[at].pose, false, true) * 3 }} />
+          <PixelMascot pose={steps[at].pose} horns className="w-auto" style={{ height: poseHeight(steps[at].pose, false, true) * 2 }} />
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         {steps.map((step, i) => (
           <article key={step.title} className={cn("forge-card relative border bg-card p-5", i === at && "forge-hot")}>
             <div className="flex items-center justify-between"><IconTile icon={step.icon} /><span className="font-mono text-xs text-muted-foreground">0{i + 1}</span></div>
-            <PixelMascot pose={step.pose} horns className="absolute top-3 right-12 w-auto sm:hidden" style={{ height: poseHeight(step.pose, false, true) * 2 }} />
+            <PixelMascot pose={step.pose} horns className="absolute top-3 right-12 w-auto sm:hidden" style={{ height: poseHeight(step.pose, false, true) }} />
             <h3 className="mt-5 font-medium">{step.title}</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
           </article>
@@ -528,7 +529,7 @@ export function LandingLead() {
         <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
           <SectionHeading eyebrow="One platform" title="Build the whole application.">The web service is just the beginning. Connect the rest without leaving your project.</SectionHeading>
           <div className="mt-8 grid border bg-card sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((feature) => <article key={feature.title} className="group relative border-b border-r p-6"><PixelMascot pose={feature.pose} hop className="absolute top-3 right-5 w-auto" style={{ height: poseHeight(feature.pose, true) * 3 }} /><IconTile icon={feature.icon} /><h3 className="mt-5 font-medium">{feature.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.body}</p></article>)}
+            {features.map((feature) => <article key={feature.title} className="group relative border-b border-r p-6"><PixelMascot pose={feature.pose} hop className="absolute top-3 right-5 w-auto" style={{ height: poseHeight(feature.pose, true) * 2 }} /><IconTile icon={feature.icon} /><h3 className="mt-5 font-medium">{feature.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.body}</p></article>)}
           </div>
         </div>
       </section>

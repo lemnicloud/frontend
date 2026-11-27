@@ -341,7 +341,7 @@ export function AscendBeam() {
       ))}
       <div className="ascend-rise absolute inset-x-0 top-10 flex justify-center">
         <div className="ascend-float">
-          <PixelMascot pose="angel" className="w-auto drop-shadow-[0_0_18px_oklch(0.85_0.12_182/0.6)]" style={{ height: poseHeight("angel") * 5 }} />
+          <PixelMascot pose="angel" className="w-auto drop-shadow-[0_0_18px_oklch(0.85_0.12_182/0.6)]" style={{ height: poseHeight("angel") * 3 }} />
         </div>
       </div>
     </div>
@@ -521,12 +521,12 @@ export function Companion() {
           <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Core</span>
         </div>
         <div className="absolute left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={{ top: `${p * 100}%` }}>
-          {mascot(3)}
+          {mascot(2)}
           <span className="companion-label mt-1.5 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-widest">{REALM_LABEL[realm]}</span>
         </div>
       </div>
       {/* In the corner on a smaller screen. */}
-      <div className={cn("fixed right-3 bottom-3 z-30 hidden transition-opacity duration-300 sm:max-[1399px]:block", away && "opacity-0")}>{mascot(2)}</div>
+      <div className={cn("fixed right-3 bottom-3 z-30 hidden transition-opacity duration-300 sm:max-[1399px]:block", away && "opacity-0")}>{mascot(1)}</div>
     </div>
   );
 }

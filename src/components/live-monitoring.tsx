@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, RefreshCw, Search } from "lucide-react";
-import { PixelMascot } from "@/components/pixel-scene";
+import { PixelMiniMascot } from "@/components/pixel-scene";
 import { cn } from "@/lib/utils";
 
 // The landing page's Logs & monitoring illustration. It follows the console's dashboard: a filter
@@ -400,7 +400,7 @@ export function LiveMonitoring() {
                 <p className="text-xs font-medium">HTTP requests</p>
                 <div className="flex items-center gap-2">
                   <span className={cn("font-mono text-[10px]", burst ? "text-[var(--mon-bad)]" : "text-muted-foreground")}>{burst ? "502s, on it" : "all good"}</span>
-                  <span className={cn("inline-block", burst && !reduced && "mon-shake")}><PixelMascot pose={burst ? "devil" : "plain"} horns={burst} className="h-7 w-auto" /></span>
+                  <span className={cn("inline-block", burst && !reduced && "mon-shake")}><PixelMiniMascot horns={burst} className="h-6 w-auto" /></span>
                 </div>
               </div>
               <div className="mt-1"><StackedBars base={[s.req]} top={s.err} colors={["var(--mon-req)"]} /></div>

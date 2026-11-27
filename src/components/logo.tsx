@@ -1,8 +1,8 @@
 /**
  * The angelbase mark: a puffy pixel cloud with a halo. Drawn with crisp edges, so it stays
  * sharp at any size; the halo follows the theme's turquoise. MARK is the map, one character per
- * pixel (T halo, O outline, P cloud, L highlight, K eyes and mouth, B blush). The pixel scene on
- * the landing and sign-in pages draws its mascot from the same map.
+ * pixel (T halo, O outline, P cloud, L highlight, K eyes and mouth, B blush). The landing's
+ * mascot (components/pixel-scene.tsx) is drawn on its own, and borrows these colors for her props.
  *
  * landing.html carries the same drawing inline, and public/favicon.svg a 16x16 version with
  * only the eyes. Change all three together.

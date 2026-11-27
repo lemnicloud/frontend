@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { MascotPixels } from "@/components/pixel-scene";
+import { SmithPixels } from "@/components/pixel-scene";
 import { cn } from "@/lib/utils";
 
 // The hero's illustrative deployment, as Heaven and Hell in one picture. A git push leaves a cloud
 // in the sky as a glowing packet, drops down a shaft past the horizon (Check out) into the forge,
-// where the mascot, in a hard hat and devil horns, hammers it on the anvil (Build). Forged, it
+// where the mascot, in a hard hat, hammers it on the anvil (Build). Forged, it
 // turns turquoise and rises up a second shaft (Roll out) through the pearly gate, which opens and
 // lights the production and dev hosts under the picture (Live). Then it starts again. Drawn on a
 // 124 by 84 pixel grid with crisp edges, moving in whole pixels. It runs only while on screen and
@@ -170,18 +170,18 @@ export function HeavenGate({ className }: { className?: string }) {
         {rects(SHAFTS, "d")}
         {/* The gate: barred until the release arrives, then open and glowing. */}
         {live ? <rect x="90" y="13" width="17" height="23" fill="var(--brand-turquoise)" opacity="0.35" className="gate-open" /> : [91, 94, 97, 100, 103].map((x) => <rect key={x} x={x} y="13" width="1" height="23" fill="var(--puff-edge)" />)}
-        {/* The smith: the mascot in a hard hat and horns, with its hammer. */}
-        <g transform="translate(66 60)">
-          <MascotPixels pose="hardhat" horns />
+        {/* The smith: the mascot in a hard hat, with her hammer. */}
+        <g transform="translate(66 65)">
+          <SmithPixels />
         </g>
         <g className={cn(forging && "gate-hammer")}>
-          <rect x="60" y="60" width="5" height="3" fill="#8a829a" />
-          <rect x="60" y="60" width="5" height="1" fill="#b8b0c8" />
-          <rect x="64" y="63" width="1" height="1" fill="#b8860b" />
-          <rect x="65" y="64" width="1" height="1" fill="#b8860b" />
-          <rect x="66" y="65" width="1" height="1" fill="#b8860b" />
+          <rect x="60" y="63" width="5" height="3" fill="#8a829a" />
+          <rect x="60" y="63" width="5" height="1" fill="#b8b0c8" />
+          <rect x="64" y="66" width="1" height="1" fill="#b8860b" />
+          <rect x="65" y="67" width="1" height="1" fill="#b8860b" />
+          <rect x="66" y="68" width="1" height="1" fill="#b8860b" />
         </g>
-        {forging && SPARKS.map(([dx, dy, d], i) => <rect key={i} x="57" y="66" width="1" height="1" fill={i % 2 ? "var(--lava-3)" : "var(--ember)"} className="gate-spark" style={{ ["--dx" as string]: `${dx}px`, ["--dy" as string]: `${dy}px`, animationDelay: `${d}s` }} />)}
+        {forging && SPARKS.map(([dx, dy, d], i) => <rect key={i} x="57" y="68" width="1" height="1" fill={i % 2 ? "var(--lava-3)" : "var(--ember)"} className="gate-spark" style={{ ["--dx" as string]: `${dx}px`, ["--dy" as string]: `${dy}px`, animationDelay: `${d}s` }} />)}
         {/* The release, moving in whole pixels. */}
         <g
           className="gate-packet"
