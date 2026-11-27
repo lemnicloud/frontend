@@ -388,7 +388,7 @@ function BillingCard({ ns }: { ns: string }) {
           <p className={cn("mt-3 text-xs text-muted-foreground", creditTone[c.state])}>{runway}</p>
         </div>
         <div className="min-w-0 border bg-card p-5">
-          <SectionLabel>Estimated hourly cost</SectionLabel>
+          <SectionLabel>Estimated compute hourly cost</SectionLabel>
           <p className="mt-3 break-all tracking-tight"><Money amount={c.perHour} className="text-2xl" /></p>
           <dl className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t pt-3 text-xs">
             <div><dt className="text-muted-foreground">Compute</dt><dd className="mt-1"><Money amount={c.perHour - c.storagePerHour} /></dd></div>
