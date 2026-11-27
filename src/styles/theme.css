@@ -596,7 +596,7 @@ html {
    animations swap two frames (components/mascot-art.ts): px-blink-* blinks her eyes now and then,
    px-toggle-* swaps steadily (a wave, a hammer, a gear, a present's lid), px-flap-* flaps her
    wings. Props move on their own: rain drips, sleepy Zs rise, a sparkle twinkles. A small mascot
-   peeks over a roof, and the mascot hops when its card or link is hovered, or shakes its head.
+   pops up over a roof and ducks back, and the mascot hops when its card or link is hovered, or shakes its head.
    Without motion every pose holds its first frame, and nothing moves. */
 .px-blink-1,
 .px-toggle-1,
@@ -644,10 +644,6 @@ html {
   20%, 60% { transform: translateX(-1px); }
   40%, 80% { transform: translateX(1px); }
 }
-@keyframes pixel-peek {
-  0%, 52%, 96%, 100% { transform: translateY(18px); }
-  60%, 88% { transform: translateY(0); }
-}
 @keyframes pixel-grow {
   from { transform: scale(0.7); }
 }
@@ -661,7 +657,7 @@ html {
   .hop-on-link:has(a:hover) .pixel-hop { animation: pixel-hop 420ms steps(2, end) infinite; }
   .pixel-shake { animation: pixel-shake 420ms steps(4, end); }
   .pixel-grow { animation: pixel-grow 240ms steps(2, end); transform-origin: bottom; }
-  .pixel-peek { animation: pixel-peek 5s steps(3, end) infinite; }
+  .pixel-peek { transition: transform 360ms steps(4, end); }
   .px-blink-0 { animation: pixel-blink-open 4.6s steps(1, end) infinite; }
   .px-blink-1 { animation: pixel-blink-shut 4.6s steps(1, end) infinite; }
   .px-toggle-0 { animation: pixel-wave-up 700ms steps(1, end) infinite; }

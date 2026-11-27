@@ -96,13 +96,13 @@ export function SmithPixels() {
 }
 
 /**
- * Her head peeking over a house's roof, then ducking behind it. delay staggers it. The house is
- * drawn at twice its size here, so she fits behind it.
+ * A house with her head behind it: up, she peeks over the roof; otherwise she's ducked out of
+ * sight. The house is drawn at twice its size here, so she fits behind it.
  */
-export function PeekingHouse({ delay = 0, className, style }: { delay?: number; className?: string; style?: React.CSSProperties }) {
+export function PeekingHouse({ up, className, style }: { up: boolean; className?: string; style?: React.CSSProperties }) {
   return (
     <svg viewBox="0 0 28 33" className={className} style={style} shapeRendering="crispEdges" aria-hidden="true">
-      <g className="pixel-peek" style={{ animationDelay: `${delay}s` }}>
+      <g className="pixel-peek" style={{ transform: up ? "none" : "translateY(18px)" }}>
         {paths(MINI_HEAD, MASCOT_COLORS, 6, 1).map(([fill, d]) => <path key={fill} d={d} fill={fill} />)}
       </g>
       <g transform="translate(0 13) scale(2)">

@@ -439,7 +439,7 @@ export function DemoPerch({ form }: { form: HTMLElement }) {
   // Two screen pixels per pixel, her cloud a few pixels into the window's top edge, left of Deploy.
   return (
     <div className="pointer-events-none absolute top-1.5 right-44" aria-hidden="true">
-      <PixelMascot key={pose} pose={pose} className="companion-swap absolute w-auto max-w-none" style={{ height: poseHeight(pose) * 2, ...anchorStyle(pose, 2) }} />
+      <PixelMascot pose={pose} className="absolute w-auto max-w-none" style={{ height: poseHeight(pose) * 2, ...anchorStyle(pose, 2) }} />
     </div>
   );
 }
@@ -517,10 +517,11 @@ function usePrefersReducedMotion() {
 
 /**
  * The FreeBSD section's services, in the same forge cards as the deploy steps: web, worker and
- * database, each in its own jail with its own private address and a house with the mascot
- * peeking over its roof, all inside one private network, where any of them can reach the
+ * database, each in its own jail with its own private address and a house, all inside one
+ * private network, where any of them can reach the
  * others. The database's ZFS volume hangs under it. The hot card moves from one service to the
- * next while on screen and the tab is visible; with reduced motion the database stays hot.
+ * next while on screen and the tab is visible, and the mascot peeks over the hot card's roof,
+ * ducking behind the others; with reduced motion the database stays hot.
  */
 function FreeBsdJails() {
   const ref = useRef<HTMLDivElement>(null);
@@ -566,7 +567,7 @@ function FreeBsdJails() {
             <article key={jail.name} className={cn("forge-card relative border bg-card p-5", i === hot && "forge-hot")}>
               <span className="absolute -top-[21px] left-1/2 hidden h-5 w-px -translate-x-1/2 bg-brand-turquoise/60 sm:block" aria-hidden />
               <div className="flex items-center justify-between"><IconTile icon={jail.icon} /><span className="font-mono text-xs text-brand-turquoise">{jail.ip}</span></div>
-              <PeekingHouse delay={i * 1.6} className="mt-5 w-auto" style={{ height: 33 * 2 }} />
+              <PeekingHouse up={i === hot} className="mt-5 w-auto" style={{ height: 33 * 2 }} />
               <h3 className="mt-4 font-mono font-medium">{jail.name}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{jail.body}</p>
             </article>
