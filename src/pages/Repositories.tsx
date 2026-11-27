@@ -96,7 +96,8 @@ function RepoRow({ ns, service: s, bytes, deployed }: { ns: string; service: Ser
   );
 }
 
-const cacheColumns = "sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_6rem]";
+/** The columns, shared by the header and every row: as repositories, with Clear before the chevron. */
+const cacheColumns = "sm:grid-cols-[minmax(0,1fr)_10rem_6rem_4.5rem]";
 
 function cacheUsers(parent: Service, branchCount: number) {
   if (branchCount === 0) return "This service";
@@ -136,10 +137,11 @@ export function BuildCachesSection({ ns }: { ns: string }) {
         <div className="divide-y border">{[0, 1].map((i) => <Skeleton key={i} className="h-16" />)}</div>
       ) : rows.length ? (
         <div className={listFrame}>
-          <div aria-hidden className={cn("hidden items-center gap-4 sm:grid", listHeader, cacheColumns)}>
+          <div aria-hidden className={cn("hidden items-center gap-4 sm:grid", listHeader, "pr-12", cacheColumns)}>
             <span>Service</span>
             <span>Used by</span>
             <span className="text-right">Disk used</span>
+            <span />
           </div>
           <div className="divide-y">
             {rows.map((row) => (
@@ -169,16 +171,19 @@ function CacheRow({ ns, nsId, service, bytes, branchCount }: { ns: string; nsId:
   const shared = branchCount > 0;
   return (
     <>
-    <div className={cn("grid items-center gap-4 p-4 sm:px-5", cacheColumns)}>
+    {/* The name's link covers the row, so the whole row opens the service; Clear sits above it. */}
+    <div className={cn("group relative grid items-center gap-4 p-4 pr-11 transition-colors hover:bg-muted/20 sm:pr-12 sm:pl-5", cacheColumns)}>
       <div className="flex min-w-0 items-center gap-3">
-        <ServiceIcon service={service} className="size-8" />
-        <Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="truncate font-mono text-sm font-medium hover:text-primary">{service.name}</Link>
+        <ServiceIcon service={service} className="size-9" />
+        <div className="min-w-0">
+          <Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="block truncate font-mono text-sm font-medium group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{service.name}</Link>
+          <p className="mt-1 truncate text-xs text-muted-foreground">Build cache</p>
+        </div>
       </div>
-      <p className="text-sm text-muted-foreground"><span className="mr-2 text-xs sm:hidden">Used by</span>{cacheUsers(service, branchCount)}</p>
-      <div className="flex items-center justify-between gap-3 sm:justify-end">
-        <span className="font-mono text-sm">{formatRepoBytes(bytes)}</span>
-        <Button variant="outline" size="sm" onClick={() => setOpen(true)}>Clear</Button>
-      </div>
+      <p className="min-w-0 truncate text-xs text-muted-foreground"><span className="mr-2 sm:hidden">Used by</span>{cacheUsers(service, branchCount)}</p>
+      <div className="text-sm whitespace-nowrap sm:text-right"><span className="mr-2 text-xs text-muted-foreground sm:hidden">Disk used</span><span className="font-mono">{formatRepoBytes(bytes)}</span></div>
+      <div className="sm:text-right"><Button variant="outline" size="sm" className="relative z-10" onClick={() => setOpen(true)}>Clear</Button></div>
+      <ChevronRight aria-hidden className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground sm:right-5" />
     </div>
     <Dialog open={open} onOpenChange={(next) => !clear.isPending && setOpen(next)}>
       <DialogContent>
