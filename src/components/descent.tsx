@@ -336,15 +336,15 @@ export function AscendBeam() {
     };
   }, []);
   return (
-    <div ref={ref} className="relative mx-auto flex h-[clamp(12.5rem,30svh,17.5rem)] w-full max-w-2xl items-end justify-center" aria-hidden="true">
-      <div className="ascend-beam pointer-events-none absolute inset-y-0 left-1/2 w-52 -translate-x-1/2 sm:w-64">
+    <div ref={ref} className="relative mx-auto flex h-[clamp(12.5rem,30svh,17.5rem)] w-full max-w-2xl items-end justify-center md:h-[clamp(15.5rem,36svh,21.5rem)]" aria-hidden="true">
+      <div className="ascend-beam pointer-events-none absolute -inset-y-[12%] left-1/2 w-72 -translate-x-1/2 sm:w-96">
         {MOTES.map(([x, delay, dur]) => (
-          <span key={x} className="ascend-mote absolute bottom-4 size-[6px] bg-brand-turquoise" style={{ left: `${x}%`, animationDelay: `${delay}s`, animationDuration: `${dur}s` }} />
+          <span key={x} className="ascend-mote absolute bottom-[18%] size-[6px] bg-brand-turquoise" style={{ left: `${x}%`, animationDelay: `${delay}s`, animationDuration: `${dur}s` }} />
         ))}
       </div>
-      <div className="ascend-rise relative flex justify-center">
+      <div className="ascend-rise relative z-10 flex justify-center">
         <div className="ascend-float">
-          <img src={ascendImg} srcSet={`${ascendImg} 1x, ${ascendImg2x} 2x`} alt="" width={409} height={432} draggable={false} className="ascend-girl h-[clamp(11.5rem,28svh,16.5rem)] w-auto select-none" />
+          <img src={ascendImg} srcSet={`${ascendImg} 1x, ${ascendImg2x} 2x`} alt="" width={409} height={432} draggable={false} className="ascend-girl h-[clamp(11.5rem,28svh,16.5rem)] w-auto select-none md:h-[clamp(14.5rem,34svh,20rem)]" />
         </div>
       </div>
     </div>
