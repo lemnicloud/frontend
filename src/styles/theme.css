@@ -1698,3 +1698,24 @@ header.sticky nav {
 .demo-method-DELETE {
   color: #f27fae;
 }
+
+/* The girl peeking over the demo window (DemoPerch in pages/Landing.tsx): one picture per pose, stacked, the one
+   for the current pose showing. A small bob keeps her alive; the swap is a quick fade, and the pop a little rise. */
+.peek-img {
+  opacity: 0;
+  transition: opacity 140ms ease-out, transform 220ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  transform: translateY(6px);
+}
+.peek-img[data-on="true"] {
+  opacity: 1;
+  transform: none;
+}
+.peek-bob { animation: peek-bob 3.6s ease-in-out infinite; }
+@keyframes peek-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peek-bob { animation: none; }
+  .peek-img { transition: none; transform: none; }
+}

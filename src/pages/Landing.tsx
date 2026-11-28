@@ -6,6 +6,9 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
 import { PeekingHouse, PixelMascot, PixelPuff, poseAnchor, poseHeight, type Pose } from "@/components/pixel-scene";
 import { LiveMonitoring } from "@/components/live-monitoring";
+import peekImg from "@/assets/hero/hero-peek.webp";
+import duckImg from "@/assets/hero/hero-duck.webp";
+import popImg from "@/assets/hero/hero-pop.webp";
 import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
 import { AscendBeam, AscendPillars, AscendSeam, Horizon, LavaFloor, SkyPuffs } from "@/components/descent";
 import { CloudSeaBand } from "@/components/heaven-sky";
@@ -382,36 +385,50 @@ function anchorStyle(pose: Pose, scale = 1) {
   return { left: left * scale, top: top * scale };
 }
 
+type Peek = "peek" | "duck" | "pop";
+/** Each picture's width in the file and its height, and how far down it the demo window's top edge falls: the rows above are her, the rest her hands hanging over the frame. */
+const PEEKS: Record<Peek, { src: string; w: number; h: number; edge: number }> = {
+  peek: { src: peekImg, w: 520, h: 321, edge: 299.8 },
+  duck: { src: duckImg, w: 520, h: 302, edge: 280 },
+  pop: { src: popImg, w: 520, h: 369, edge: 350.5 },
+};
+/** How wide she is on the screen, in CSS pixels. */
+const PEEK_WIDTH = 150;
+
 /**
- * The mascot sitting on top of the hero's demo window, keeping the visitor company. She waves; while
- * they type she puts on her hard hat and hammers; with the pointer on Deploy she cheers, wings
- * flapping; left alone for a while she dozes off, and wakes when they come back. form is the demo.
+ * The girl peeking over the top of the hero's demo window, the window hiding the rest of her. She watches
+ * the code; while they type she ducks to read along; with the pointer or focus on Deploy she pops up
+ * with a wink and a peace sign; left alone for a while she ducks down, and comes back when they do.
+ * form is the demo. The window is hidden on a narrow screen, and so is she.
  */
 export function DemoPerch({ form }: { form: HTMLElement }) {
-  const [pose, setPose] = useState<Pose>("wave");
+  const [pose, setPose] = useState<Peek>("peek");
   useEffect(() => {
     let over = false;
     let typing = 0;
     let idle = 0;
-    const settle = () => setPose(over ? "angel" : "wave");
+    const settle = () => setPose(over ? "pop" : "peek");
     const doze = () => {
       window.clearTimeout(idle);
-      idle = window.setTimeout(() => setPose("sleep"), 30000);
+      idle = window.setTimeout(() => setPose("duck"), 30000);
     };
     const wake = () => {
-      setPose((p) => (p === "sleep" ? "wave" : p));
+      setPose((p) => (p === "duck" && !typing ? "peek" : p));
       doze();
     };
     const onKey = () => {
       window.clearTimeout(typing);
-      if (!over) setPose("hardhat");
-      typing = window.setTimeout(settle, 1600);
+      if (!over) setPose("duck");
+      typing = window.setTimeout(() => {
+        typing = 0;
+        settle();
+      }, 1600);
       doze();
     };
     const deploy = form.querySelector<HTMLElement>('[type="submit"]');
     const enter = () => {
       over = true;
-      setPose("angel");
+      setPose("pop");
       doze();
     };
     const leave = () => {
@@ -436,10 +453,17 @@ export function DemoPerch({ form }: { form: HTMLElement }) {
       deploy?.removeEventListener("blur", leave);
     };
   }, [form]);
-  // Two screen pixels per pixel, her cloud a few pixels into the window's top edge, left of Deploy.
+  // Her wrapper's top is the window's top edge; each picture hangs up from it by its own edge row, so the
+  // frame cuts every pose at the same line. Over Deploy, at the right end of the title bar.
   return (
-    <div className="pointer-events-none absolute top-1.5 right-44" aria-hidden="true">
-      <PixelMascot pose={pose} className="absolute w-auto max-w-none" style={{ height: poseHeight(pose) * 2, ...anchorStyle(pose, 2) }} />
+    <div className="peek-girl pointer-events-none absolute top-0 right-6 z-10 hidden lg:block" style={{ width: PEEK_WIDTH }} aria-hidden="true">
+      <div className="peek-bob">
+        {(Object.keys(PEEKS) as Peek[]).map((k) => {
+          const { src, w, h, edge } = PEEKS[k];
+          const scale = PEEK_WIDTH / w;
+          return <img key={k} src={src} alt="" width={PEEK_WIDTH} height={Math.round(h * scale)} loading="lazy" decoding="async" data-on={pose === k} className="peek-img absolute left-0 max-w-none select-none" style={{ top: -edge * scale }} />;
+        })}
+      </div>
     </div>
   );
 }
