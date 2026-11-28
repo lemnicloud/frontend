@@ -388,9 +388,9 @@ function anchorStyle(pose: Pose, scale = 1) {
 type Peek = "peek" | "duck" | "pop";
 /** Each picture's width in the file and its height, and how far down it the demo window's top edge falls: the rows above are her, the rest her hands hanging over the frame. */
 const PEEKS: Record<Peek, { src: string; w: number; h: number; edge: number }> = {
-  peek: { src: peekImg, w: 520, h: 392, edge: 351.0 },
-  duck: { src: duckImg, w: 520, h: 318, edge: 298.2 },
-  pop: { src: popImg, w: 520, h: 396, edge: 380.4 },
+  peek: { src: peekImg, w: 520, h: 480, edge: 431.3 },
+  duck: { src: duckImg, w: 520, h: 336, edge: 317.0 },
+  pop: { src: popImg, w: 520, h: 483, edge: 465.6 },
 };
 /** How wide she is on the screen, in CSS pixels. */
 const PEEK_WIDTH = 150;
