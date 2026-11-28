@@ -461,7 +461,7 @@ export function DemoPerch({ form }: { form: HTMLElement }) {
         {(Object.keys(PEEKS) as Peek[]).map((k) => {
           const { src, w, h, edge } = PEEKS[k];
           const scale = PEEK_WIDTH / w;
-          return <img key={k} src={src} alt="" width={PEEK_WIDTH} height={Math.round(h * scale)} loading="lazy" decoding="async" data-on={pose === k} className="peek-img absolute left-0 max-w-none select-none" style={{ top: -edge * scale }} />;
+          return <img key={k} src={src} alt="" width={PEEK_WIDTH} height={Math.round(h * scale)} loading="eager" decoding="async" data-on={pose === k} className="peek-img absolute left-0 max-w-none select-none" style={{ top: -edge * scale }} />;
         })}
       </div>
     </div>
