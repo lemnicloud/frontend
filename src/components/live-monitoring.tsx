@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, RefreshCw, Search } from "lucide-react";
 import { PixelMiniMascot } from "@/components/pixel-scene";
 import { cn } from "@/lib/utils";
@@ -145,49 +145,60 @@ const pct = (v: number) => `${v.toFixed(1)}%`;
 const num = (v: number) => (v >= 10000 ? `${(v / 1000).toFixed(1)}K` : String(Math.round(v)));
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 
-// ---- little pixel charts ----
+// ---- charts ----
 
-/** A stepped line, so it reads as pixels rather than a smooth curve. */
-function steps(xs: number[], max: number, w = 100, h = 100) {
+/** A smooth line through the samples, so the charts read as a dashboard rather than pixel art. */
+function curve(xs: number[], max: number, w = 100, h = 100) {
   if (!xs.length) return "";
   const dx = w / (N - 1);
   const off = N - xs.length;
-  const y = (v: number) => (h - (v / max) * h * 0.92).toFixed(2);
-  let d = `M${(off * dx).toFixed(2)},${y(xs[0])}`;
-  xs.forEach((v, i) => { if (i) d += `H${((off + i) * dx).toFixed(2)}V${y(v)}`; });
+  const y = (v: number) => h - (v / max) * h * 0.92;
+  const pts = xs.map((v, i) => [(off + i) * dx, y(v)] as const);
+  let d = `M${pts[0][0].toFixed(2)},${pts[0][1].toFixed(2)}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1];
+    const [x1, y1] = pts[i];
+    const c = (x1 - x0) / 3;
+    d += `C${(x0 + c).toFixed(2)},${y0.toFixed(2)} ${(x1 - c).toFixed(2)},${y1.toFixed(2)} ${x1.toFixed(2)},${y1.toFixed(2)}`;
+  }
   return d;
 }
 
 function Spark({ xs, color }: { xs: number[]; color: string }) {
   const max = Math.max(1, ...xs) * 1.05;
-  const line = steps(xs, max, 100, 32);
+  const line = curve(xs, max, 100, 32);
+  const start = N - xs.length === 0 ? 0 : ((N - xs.length) * 100) / (N - 1);
   return (
     <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="mt-2 block h-7 w-full" aria-hidden>
-      <path d={`${line}V32H0Z`} fill={color} opacity="0.16" />
-      <path d={line} fill="none" stroke={color} strokeWidth="1.5" vectorEffect="non-scaling-stroke" shapeRendering="crispEdges" />
+      <path d={`${line}V32H${start.toFixed(2)}Z`} fill={color} opacity="0.16" />
+      <path d={line} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
-/** The volume gauge as a pixel halo: a ring of blocks, lit up to the share in use. */
+/** The volume gauge as a smooth arc: a track, then a lit stroke up to the share in use. */
 function HaloGauge({ value }: { value: number }) {
-  const blocks = useMemo(() => {
-    const out: { x: number; y: number; a: number }[] = [];
-    const seen = new Set<string>();
-    for (let i = 0; i <= 200; i++) {
-      const a = Math.PI * (1 + i / 200); // left, over the top, to the right
-      const x = Math.round(16 + 13 * Math.cos(a));
-      const y = Math.round(15 + 11 * Math.sin(a));
-      const id = `${x},${y}`;
-      if (!seen.has(id)) { seen.add(id); out.push({ x, y, a: i / 200 }); }
-    }
-    return out;
-  }, []);
+  const t = Math.max(0, Math.min(100, value));
+  const arc = "M 4 18 A 14 14 0 0 1 32 18";
   return (
-    <svg viewBox="0 0 33 17" className="mx-auto block h-12 w-auto sm:h-14" shapeRendering="crispEdges" aria-hidden>
-      {blocks.map((b) => <rect key={`${b.x},${b.y}`} x={b.x} y={b.y} width="1.02" height="1.02" fill={b.a <= value / 100 ? "var(--mon-halo)" : "var(--mon-halo-off)"} className={b.a <= value / 100 ? "mon-halo-lit" : undefined} />)}
-      <text x="16.5" y="15.6" textAnchor="middle" className="fill-foreground font-mono" fontSize="5.4" style={{ fontVariantNumeric: "tabular-nums" }}>{value.toFixed(1)}%</text>
-    </svg>
+    <div className="mx-auto flex w-[5.5rem] flex-col items-center sm:w-24">
+      <svg viewBox="0 0 36 22" className="block w-full overflow-visible" aria-hidden="true">
+        <path d={arc} fill="none" stroke="var(--mon-halo-off)" strokeWidth="3" strokeLinecap="round" />
+        {t > 0 && (
+          <path
+            d={arc}
+            fill="none"
+            stroke="var(--mon-halo)"
+            strokeWidth="3"
+            strokeLinecap="round"
+            pathLength="100"
+            strokeDasharray={`${t} 100`}
+            className="mon-halo-lit"
+          />
+        )}
+      </svg>
+      <p className="-mt-1.5 font-mono text-sm leading-none tabular-nums sm:text-base">{t.toFixed(1)}%</p>
+    </div>
   );
 }
 
@@ -195,27 +206,22 @@ function HaloGauge({ value }: { value: number }) {
 function StackedBars({ base, top, colors }: { base: number[][]; top?: number[]; colors: string[] }) {
   const totals = base[0].map((_, i) => base.reduce((a, s) => a + (s[i] ?? 0), 0));
   const max = Math.max(4, ...totals) * 1.08;
-  const H = 56;
   const off = N - base[0].length;
   return (
-    <svg viewBox={`0 0 ${N * 4} ${H}`} preserveAspectRatio="none" className="block h-24 w-full" shapeRendering="crispEdges" aria-hidden>
+    <div className="flex h-24 items-stretch" aria-hidden="true">
+      {Array.from({ length: off }, (_, i) => <div key={`pad-${i}`} className="flex-1" />)}
       {base[0].map((_, i) => {
         const err = Math.min(top?.[i] ?? 0, base[0][i] ?? 0);
         const parts = base.map((s, j) => ({ v: j === 0 ? (s[i] ?? 0) - err : (s[i] ?? 0), fill: colors[j] }));
         if (top) parts.push({ v: err, fill: "var(--mon-bad)" });
-        let y = H;
+        const last = parts.reduce((n, p, j) => (p.v > 0 ? j : n), -1);
         return (
-          <g key={i}>
-            {parts.map((p, j) => {
-              if (p.v <= 0) return null;
-              const h = (p.v / max) * H;
-              y -= h;
-              return <rect key={j} x={(off + i) * 4 + 0.4} y={y} width="3.2" height={h} fill={p.fill} />;
-            })}
-          </g>
+          <div key={i} className="flex min-w-0 flex-1 flex-col-reverse justify-start px-px">
+            {parts.map((p, j) => p.v > 0 ? <div key={j} className={cn(j === last && "rounded-t-sm")} style={{ height: `${(p.v / max) * 100}%`, background: p.fill }} /> : null)}
+          </div>
         );
       })}
-    </svg>
+    </div>
   );
 }
 
@@ -229,11 +235,11 @@ function TimeSeries({ title, lines, fmt, axis, ceiling }: { title: string; lines
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="block h-20 w-full border-b" aria-hidden>
           {[25, 50, 75].map((y) => <line key={y} x1="0" x2="100" y1={y} y2={y} stroke="var(--border)" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />)}
           {lines.map((l) => {
-            const d = steps(l.xs, max);
+            const d = curve(l.xs, max);
             return (
               <g key={l.label}>
                 {l.area && <path d={`${d}V100H${(((N - l.xs.length) * 100) / (N - 1)).toFixed(2)}Z`} fill={l.color} opacity="0.18" />}
-                <path d={d} fill="none" stroke={l.color} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+                <path d={d} fill="none" stroke={l.color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
               </g>
             );
           })}

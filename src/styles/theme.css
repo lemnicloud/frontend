@@ -1539,11 +1539,12 @@ header.sticky nav {
   75% { transform: translateX(1px); }
 }
 @keyframes mon-spin { to { transform: rotate(360deg); } }
-@keyframes mon-glow { 50% { opacity: 0.7; } }
+@keyframes mon-glow { 50% { opacity: 0.75; } }
+.live-mon .mon-halo-lit { filter: drop-shadow(0 0 5px color-mix(in oklab, var(--mon-halo) 85%, transparent)); }
 @media (prefers-reduced-motion: no-preference) {
   .live-mon .mon-shake { animation: mon-shake 240ms steps(2, end) infinite; }
-  .live-mon .mon-spin { animation: mon-spin 600ms steps(8, end) 1; }
-  .live-mon .mon-halo-lit { animation: mon-glow 2.4s steps(3, end) infinite; }
+  .live-mon .mon-spin { animation: mon-spin 600ms ease-in-out 1; }
+  .live-mon .mon-halo-lit { animation: mon-glow 2.4s ease-in-out infinite; }
 }
 
 /* The console login (pages/Login.tsx): the landing's heaven, calm. The rays hold still and the
