@@ -1399,11 +1399,10 @@ header.sticky nav {
   background: linear-gradient(0deg, oklch(0.85 0.12 182 / 0.55), oklch(0.85 0.12 182 / 0.12) 70%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
 }
-.ascend-pad {
-  background: var(--brand-turquoise);
-  box-shadow: 0 0 30px 6px oklch(0.85 0.12 182 / 0.6);
-  clip-path: var(--pixel-clip-sm);
-}
+/* The full-body art rising up the beam: a soft turquoise glow, plus the same faint light rim as the
+   hero perch in dark mode so her navy outline doesn't sink into the night. */
+.ascend-girl { filter: drop-shadow(0 0 22px oklch(0.85 0.12 182 / 0.45)); }
+.dark .ascend-girl { filter: drop-shadow(0 0 1.5px rgb(255 255 255 / 0.45)) drop-shadow(0 0 22px oklch(0.85 0.12 182 / 0.45)); }
 .ascend-mote {
   opacity: 0;
 }

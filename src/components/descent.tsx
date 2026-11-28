@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { PixelMascot, poseHeight, type Pose } from "@/components/pixel-scene";
 import { Cloud } from "@/components/heaven-sky";
 import { cn } from "@/lib/utils";
+import ascendImg from "@/assets/hero/ascend.webp";
+import ascendImg2x from "@/assets/hero/ascend@2x.webp";
 
 // Heaven and Hell: the landing page is a descent. The hero is a bright sky, the sky warms into a
 // pixel sunset at the horizon (Horizon), and under it lies the FreeBSD underworld, where builds
@@ -303,7 +305,8 @@ export function LavaFloor({ className }: { className?: string }) {
 // Sparkles rising up the beam: x in percent of its width, delay and duration in seconds.
 const MOTES: [number, number, number][] = [[18, 0, 3.4], [42, 1.1, 2.8], [66, 0.5, 3.8], [80, 2.2, 3.1], [30, 2.9, 4.2], [55, 1.7, 3.3], [10, 3.6, 3.9], [90, 0.9, 4.4]];
 
-/** The closing card's beam of light, with the mascot rising up it, halo back on and wings out.
+/** The closing card's beam of light, with the mascot rising up it on a cloud, waving, halo on and
+    wings out (the full-body illustration in src/assets/hero/ascend.webp).
     It rises with the scroll as the beam comes up the screen, and is at the top once the beam is
     in full view. With reduced motion it's there already. */
 export function AscendBeam() {
@@ -333,15 +336,15 @@ export function AscendBeam() {
     };
   }, []);
   return (
-    <div ref={ref} className="relative mx-auto h-56 w-full max-w-sm sm:h-80" aria-hidden="true">
-      <div className="ascend-beam absolute inset-y-0 left-1/2 w-40 -translate-x-1/2" />
-      <div className="ascend-pad absolute bottom-0 left-1/2 h-3 w-48 -translate-x-1/2" />
-      {MOTES.map(([x, delay, dur]) => (
-        <span key={x} className="ascend-mote absolute bottom-4 size-[6px] bg-brand-turquoise" style={{ left: `calc(50% - 80px + ${(x / 100) * 160}px)`, animationDelay: `${delay}s`, animationDuration: `${dur}s` }} />
-      ))}
-      <div className="ascend-rise absolute inset-x-0 top-10 flex justify-center">
+    <div ref={ref} className="relative mx-auto flex h-[clamp(12.5rem,30svh,17.5rem)] w-full max-w-2xl items-end justify-center" aria-hidden="true">
+      <div className="ascend-beam pointer-events-none absolute inset-y-0 left-1/2 w-52 -translate-x-1/2 sm:w-64">
+        {MOTES.map(([x, delay, dur]) => (
+          <span key={x} className="ascend-mote absolute bottom-4 size-[6px] bg-brand-turquoise" style={{ left: `${x}%`, animationDelay: `${delay}s`, animationDuration: `${dur}s` }} />
+        ))}
+      </div>
+      <div className="ascend-rise relative flex justify-center">
         <div className="ascend-float">
-          <PixelMascot pose="angel" className="w-auto drop-shadow-[0_0_18px_oklch(0.85_0.12_182/0.6)]" style={{ height: poseHeight("angel") * 2 }} />
+          <img src={ascendImg} srcSet={`${ascendImg} 1x, ${ascendImg2x} 2x`} alt="" width={409} height={432} draggable={false} className="ascend-girl h-[clamp(11.5rem,28svh,16.5rem)] w-auto select-none" />
         </div>
       </div>
     </div>

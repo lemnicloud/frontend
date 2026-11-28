@@ -687,11 +687,11 @@ export function LandingClose() {
     <>
       {/* As tall as the screen, like the hero, and heaven again: the underworld's red fades into the
           sky at the top (AscendSeam), and the sky runs down to the clouds at the bottom of the page. */}
-      <section id="ascend" className="ascend-sky hop-on-link relative isolate flex min-h-[calc(100svh-3.5rem)] flex-col overflow-hidden">
+      <section id="ascend" className="ascend-sky hop-on-link relative isolate flex min-h-[calc(100svh-3.5rem)] scroll-mt-[3.5rem] flex-col overflow-hidden">
         <AscendSeam />
         <AscendPillars />
         <div className="flex flex-1 items-center">
-          <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-6 px-6 pt-24 pb-[clamp(150px,13vw,300px)] text-center sm:pt-20">
+          <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-5 px-6 pt-8 pb-[clamp(150px,13vw,300px)] text-center sm:pt-10">
             <AscendBeam />
             <div className="flex min-w-0 flex-col items-center">
               <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-primary dark:text-brand-turquoise"><PixelPuff className="h-1.5 w-auto shrink-0" />Deployed. Rising.</p>
