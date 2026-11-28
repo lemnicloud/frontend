@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
 import { PeekingHouse, PixelMascot, PixelPuff, poseAnchor, poseHeight, type Pose } from "@/components/pixel-scene";
 import { LiveMonitoring } from "@/components/live-monitoring";
-import peekImg from "@/assets/hero/hero-peek.webp";
-import duckImg from "@/assets/hero/hero-duck.webp";
-import popImg from "@/assets/hero/hero-pop.webp";
+import peekImg from "@/assets/hero/peek.svg";
+import duckImg from "@/assets/hero/duck.svg";
+import popImg from "@/assets/hero/pop.svg";
 import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
 import { AscendBeam, AscendPillars, AscendSeam, Horizon, LavaFloor, SkyPuffs } from "@/components/descent";
 import { CloudSeaBand } from "@/components/heaven-sky";
@@ -388,13 +388,13 @@ function anchorStyle(pose: Pose, scale = 1) {
 type Peek = "peek" | "duck" | "pop";
 /** Each picture's width in the file and its height, and how far down it the demo window's top edge falls: the rows above are her, the rest her hands hanging over the frame. */
 const PEEKS: Record<Peek, { src: string; w: number; h: number; edge: number; left: number }> = {
-  peek: { src: peekImg, w: 819, h: 420, edge: 386.7, left: -66.6 },
-  duck: { src: duckImg, w: 823, h: 326, edge: 308.8, left: -67.1 },
-  pop: { src: popImg, w: 821, h: 418, edge: 402.5, left: -67.0 },
+  peek: { src: peekImg, w: 820, h: 420, edge: 387, left: -74 },
+  duck: { src: duckImg, w: 820, h: 420, edge: 387, left: -74 },
+  pop: { src: popImg, w: 820, h: 420, edge: 387, left: -74 },
 };
 /** How wide the original (pre-wing) picture was, in CSS pixels. Character size stays locked to this, even when the art is wider. */
 const PEEK_WIDTH = 150;
-const PEEK_SCALE = PEEK_WIDTH / 520;
+const PEEK_SCALE = PEEK_WIDTH / 470;
 
 /**
  * The girl peeking over the top of the hero's demo window, the window hiding the rest of her. She watches

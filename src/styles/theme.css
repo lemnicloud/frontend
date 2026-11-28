@@ -1707,6 +1707,8 @@ header.sticky nav {
 .peek-img[data-on="true"] {
   opacity: 1;
 }
+/* Her navy outline sinks into the night sky; a faint light rim keeps her silhouette readable. */
+.dark .peek-img { filter: drop-shadow(0 0 1.5px rgb(255 255 255 / 0.45)); }
 .peek-bob { animation: peek-bob 3.6s ease-in-out infinite; }
 @keyframes peek-bob {
   0%, 100% { transform: translateY(0); }
