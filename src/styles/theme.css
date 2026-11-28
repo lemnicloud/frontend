@@ -1439,6 +1439,21 @@ header.sticky nav {
   color: #ff8a3d;
   border-color: oklch(0.74 0.18 48 / 40%);
 }
+/* Her place on the gauge is how far down the page the reader is. Where the browser can, it
+   moves her itself, from the scroll position (a scroll-driven animation), so she keeps up while
+   the page scrolls even when the page is busy; the gauge is 68vh tall (inset 16vh top and
+   bottom). Elsewhere the script sets her top on each scroll. */
+@keyframes companion-ride {
+  from { transform: none; }
+  to { transform: translateY(68vh); }
+}
+@supports (animation-timeline: scroll()) {
+  .companion-ride {
+    top: 0 !important;
+    animation: companion-ride linear both;
+    animation-timeline: scroll(root block);
+  }
+}
 @keyframes companion-swap {
   0% { transform: scale(0.6); filter: brightness(2.2); }
   60% { transform: scale(1.12); }
@@ -1454,7 +1469,7 @@ header.sticky nav {
   .ascend-mote { animation: ascend-mote 3.4s steps(16, end) infinite; }
   .ascend-float { animation: ascend-float 3s steps(6, end) infinite; }
   .companion-swap { animation: companion-swap 420ms steps(5, end); transform-origin: 50% 70%; }
-  .companion > div:first-child > div:last-child { transition: top 120ms linear; }
+  .companion-ride { transition: top 120ms linear; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ascend-mote { opacity: 0.6; }

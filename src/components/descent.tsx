@@ -434,6 +434,8 @@ export function SkyPuffs({ items }: { items: { x: string; y: string; s: number; 
 // --- Companion -----------------------------------------------------------------------------
 
 export type Realm = "heaven" | "hell" | "ascend";
+/** Whether CSS moves her down the gauge itself, from the scroll position (theme.css, .companion-ride). */
+const rideInCss = typeof CSS !== "undefined" && CSS.supports("animation-timeline: scroll()");
 const REALM_POSE: Record<Realm, Pose> = { heaven: "wave", hell: "trident", ascend: "angel" };
 const REALM_LABEL: Record<Realm, string> = { heaven: "Heaven", hell: "Underworld", ascend: "Ascending" };
 
@@ -486,7 +488,9 @@ export function Companion() {
       header?.classList.toggle("hell-vars", darkAt(28));
       // In the corner, it steps aside for the footer's links.
       const away = !onRail && (document.querySelector("footer")?.getBoundingClientRect().top ?? Infinity) < window.innerHeight;
-      setState((s) => (s.p === p && s.realm === realm && s.away === away && s.ticks[0] === ticks[0] && s.ticks[1] === ticks[1] ? s : { p, realm, ticks, away }));
+      // When CSS moves her, her place needn't render: only the realm and the ticks do.
+      const at = rideInCss ? 0 : p;
+      setState((s) => (s.p === at && s.realm === realm && s.away === away && s.ticks[0] === ticks[0] && s.ticks[1] === ticks[1] ? s : { p: at, realm, ticks, away }));
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -520,7 +524,7 @@ export function Companion() {
           <span className="absolute -top-5 left-1/2 -translate-x-1/2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Sky</span>
           <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Core</span>
         </div>
-        <div className="absolute left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={{ top: `${p * 100}%` }}>
+        <div className="companion-ride absolute left-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={{ top: `${p * 100}%` }}>
           {mascot(1)}
           <span className="companion-label mt-1.5 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-widest">{REALM_LABEL[realm]}</span>
         </div>
