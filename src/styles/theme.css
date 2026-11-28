@@ -1715,6 +1715,10 @@ header.sticky nav {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-2px); }
 }
+/* Below 1280 the hero copy sits closer to the demo window; shrink her toward the top-right so the left wing clears the paragraph. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .peek-girl { transform: scale(0.88); transform-origin: right top; }
+}
 @media (prefers-reduced-motion: reduce) {
   .peek-bob { animation: none; }
   .peek-img { transition: none; transform: none; }
