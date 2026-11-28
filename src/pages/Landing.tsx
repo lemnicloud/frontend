@@ -387,13 +387,14 @@ function anchorStyle(pose: Pose, scale = 1) {
 
 type Peek = "peek" | "duck" | "pop";
 /** Each picture's width in the file and its height, and how far down it the demo window's top edge falls: the rows above are her, the rest her hands hanging over the frame. */
-const PEEKS: Record<Peek, { src: string; w: number; h: number; edge: number }> = {
-  peek: { src: peekImg, w: 520, h: 466, edge: 432.5 },
-  duck: { src: duckImg, w: 520, h: 363, edge: 346.2 },
-  pop: { src: popImg, w: 520, h: 455, edge: 439.7 },
+const PEEKS: Record<Peek, { src: string; w: number; h: number; edge: number; left: number }> = {
+  peek: { src: peekImg, w: 814, h: 487, edge: 454.4, left: -50.9 },
+  duck: { src: duckImg, w: 820, h: 388, edge: 370.9, left: -51.7 },
+  pop: { src: popImg, w: 817, h: 487, edge: 471.2, left: -51.6 },
 };
-/** How wide she is on the screen, in CSS pixels. */
+/** How wide the original (pre-wing) picture was, in CSS pixels. Character size stays locked to this, even when the art is wider. */
 const PEEK_WIDTH = 150;
+const PEEK_SCALE = PEEK_WIDTH / 520;
 
 /**
  * The girl peeking over the top of the hero's demo window, the window hiding the rest of her. She watches
@@ -459,9 +460,8 @@ export function DemoPerch({ form }: { form: HTMLElement }) {
     <div className="peek-girl pointer-events-none absolute top-0 right-6 z-10 hidden lg:block" style={{ width: PEEK_WIDTH }} aria-hidden="true">
       <div className="peek-bob">
         {(Object.keys(PEEKS) as Peek[]).map((k) => {
-          const { src, w, h, edge } = PEEKS[k];
-          const scale = PEEK_WIDTH / w;
-          return <img key={k} src={src} alt="" width={PEEK_WIDTH} height={Math.round(h * scale)} loading="eager" decoding="async" data-on={pose === k} className="peek-img absolute left-0 max-w-none select-none" style={{ top: -edge * scale }} />;
+          const { src, w, h, edge, left } = PEEKS[k];
+          return <img key={k} src={src} alt="" width={Math.round(w * PEEK_SCALE)} height={Math.round(h * PEEK_SCALE)} loading="eager" decoding="async" data-on={pose === k} className="peek-img absolute max-w-none select-none" style={{ top: -edge * PEEK_SCALE, left }} />;
         })}
       </div>
     </div>
