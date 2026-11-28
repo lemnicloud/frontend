@@ -465,7 +465,7 @@ function darkAt(y: number) {
  */
 export function Companion() {
   const rail = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<{ p: number; realm: Realm; ticks: [number, number]; away: boolean; story: boolean }>({ p: 0, realm: "heaven", ticks: [0.5, 0.9], away: false, story: false });
+  const [state, setState] = useState<{ p: number; realm: Realm; ticks: [number, number]; away: boolean }>({ p: 0, realm: "heaven", ticks: [0.5, 0.9], away: false });
   useEffect(() => {
     let frame = 0;
     const header = document.querySelector("header.sticky");
@@ -488,12 +488,9 @@ export function Companion() {
       header?.classList.toggle("hell-vars", darkAt(28));
       // In the corner, it steps aside for the footer's links.
       const away = !onRail && (document.querySelector("footer")?.getBoundingClientRect().top ?? Infinity) < window.innerHeight;
-      // She steps aside while the descent has the screen: her big self is falling through it.
-      const scene = document.getElementById("descent-story")?.getBoundingClientRect();
-      const story = !!scene && scene.top < window.innerHeight * 0.5 && scene.bottom > window.innerHeight * 0.5;
       // When CSS moves her, her place needn't render: only the realm and the ticks do.
       const at = rideInCss ? 0 : p;
-      setState((s) => (s.p === at && s.realm === realm && s.away === away && s.story === story && s.ticks[0] === ticks[0] && s.ticks[1] === ticks[1] ? s : { p: at, realm, ticks, away, story }));
+      setState((s) => (s.p === at && s.realm === realm && s.away === away && s.ticks[0] === ticks[0] && s.ticks[1] === ticks[1] ? s : { p: at, realm, ticks, away }));
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -510,7 +507,7 @@ export function Companion() {
       cancelAnimationFrame(frame);
     };
   }, []);
-  const { p, realm, ticks, away, story } = state;
+  const { p, realm, ticks, away } = state;
   const pose = REALM_POSE[realm];
   const mascot = (scale: number) => (
     <div key={realm} className="companion-swap relative">
@@ -518,7 +515,7 @@ export function Companion() {
     </div>
   );
   return (
-    <div className={cn("companion pointer-events-none transition-opacity duration-300", story && "opacity-0")} data-realm={realm} aria-hidden="true">
+    <div className="companion pointer-events-none" data-realm={realm} aria-hidden="true">
       {/* The gauge, in the right margin of a wide screen. */}
       <div className="fixed inset-y-[16vh] right-6 z-30 hidden w-24 min-[1400px]:block">
         <div ref={rail} className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2">

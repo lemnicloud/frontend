@@ -7,7 +7,6 @@ import { useTheme } from "next-themes";
 import { PeekingHouse, PixelMascot, PixelPuff, poseAnchor, poseHeight, type Pose } from "@/components/pixel-scene";
 import { LiveMonitoring } from "@/components/live-monitoring";
 import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
-import { DescentStory } from "@/components/descent-story";
 import { AscendBeam, AscendPillars, AscendSeam, Horizon, LavaFloor, SkyPuffs } from "@/components/descent";
 import { CloudSeaBand } from "@/components/heaven-sky";
 import { IconTile } from "@/components/icon-tile";
@@ -631,7 +630,6 @@ export function LandingLead() {
       </section>
         <Horizon />
       </div>
-      <DescentStory />
     </>
   );
 }
