@@ -388,9 +388,9 @@ function anchorStyle(pose: Pose, scale = 1) {
 type Peek = "peek" | "duck" | "pop";
 /** Each picture's width in the file and its height, and how far down it the demo window's top edge falls: the rows above are her, the rest her hands hanging over the frame. */
 const PEEKS: Record<Peek, { src: string; w: number; h: number; edge: number; left: number }> = {
-  peek: { src: peekImg, w: 814, h: 420, edge: 386.7, left: -50.9 },
-  duck: { src: duckImg, w: 820, h: 326, edge: 308.8, left: -51.7 },
-  pop: { src: popImg, w: 817, h: 418, edge: 402.5, left: -51.6 },
+  peek: { src: peekImg, w: 936, h: 420, edge: 386.7, left: -67.1 },
+  duck: { src: duckImg, w: 940, h: 326, edge: 308.8, left: -67.5 },
+  pop: { src: popImg, w: 938, h: 418, edge: 402.5, left: -67.4 },
 };
 /** How wide the original (pre-wing) picture was, in CSS pixels. Character size stays locked to this, even when the art is wider. */
 const PEEK_WIDTH = 150;
