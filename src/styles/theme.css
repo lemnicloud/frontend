@@ -1717,22 +1717,19 @@ header.sticky nav {
 
 /* The girl peeking over the demo window (DemoPerch in pages/Landing.tsx): one picture per pose, stacked, the one
    for the current pose showing instantly. A small bob keeps her alive. */
-.perch-host > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
+.peek-img {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.peek-img[data-on="true"] {
+  opacity: 1;
 }
 /* Her navy outline sinks into the night sky; a faint light rim keeps her silhouette readable. */
-.dark .perch-host { filter: drop-shadow(0 0 1.5px rgb(255 255 255 / 0.45)); }
-.peek-bob { animation: peek-bob 3.6s ease-in-out infinite; }
-@keyframes peek-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2px); }
-}
+.dark .peek-img { filter: drop-shadow(0 0 1.5px rgb(255 255 255 / 0.45)); }
 /* Below 1280 the hero copy sits closer to the demo window; shrink her toward the top-right so the left wing clears the paragraph. */
 @media (min-width: 1024px) and (max-width: 1279px) {
   .peek-girl { transform: scale(0.88); transform-origin: right top; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .peek-bob { animation: none; }
+  .peek-img { transition: none; }
 }
