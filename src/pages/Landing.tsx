@@ -386,11 +386,11 @@ function anchorStyle(pose: Pose, scale = 1) {
 type Peek = "peek" | "duck" | "pop";
 /** perch.svg's size, how far down it the demo window's top edge falls (the rows above are her, the rest her
     hands hanging over the frame), and its CSS left offset in her box. */
-const PERCH = { w: 818, h: 394, edge: 368, left: -84 };
+const PERCH = { w: 960, h: 433, edge: 418.33, left: -113 };
 /** Her box's width in CSS pixels, over Deploy; the picture is wider (wings) and centred on it by `left`. */
 const PEEK_WIDTH = 150;
-/** CSS pixels per picture pixel: her head (about 248 picture pixels of hair) comes out 85px wide. */
-const PEEK_SCALE = 0.343;
+/** CSS pixels per picture pixel: her head (about 233 picture pixels) comes out 85px wide. */
+const PEEK_SCALE = 0.364;
 
 let perchMarkup: Promise<string> | undefined;
 /** perch.svg's markup, fetched once. It is inlined rather than shown as an image so the page can set her
