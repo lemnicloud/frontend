@@ -6,9 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
 import { PeekingHouse, PixelMascot, PixelPuff, poseAnchor, poseHeight, type Pose } from "@/components/pixel-scene";
 import { LiveMonitoring } from "@/components/live-monitoring";
-import peekImg from "@/assets/hero/peek.svg";
-import duckImg from "@/assets/hero/duck.svg";
-import popImg from "@/assets/hero/pop.svg";
+import perchUrl from "@/assets/hero/perch.svg";
 import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
 import { AscendBeam, AscendPillars, AscendSeam, Horizon, LavaFloor, SkyPuffs } from "@/components/descent";
 import { CloudSeaBand } from "@/components/heaven-sky";
@@ -386,15 +384,21 @@ function anchorStyle(pose: Pose, scale = 1) {
 }
 
 type Peek = "peek" | "duck" | "pop";
-/** Each picture's width in the file and its height, and how far down it the demo window's top edge falls: the rows above are her, the rest her hands hanging over the frame. */
-const PEEKS: Record<Peek, { src: string; w: number; h: number; edge: number; left: number }> = {
-  peek: { src: peekImg, w: 820, h: 420, edge: 387, left: -74 },
-  duck: { src: duckImg, w: 820, h: 420, edge: 387, left: -74 },
-  pop: { src: popImg, w: 820, h: 420, edge: 387, left: -74 },
-};
-/** How wide the original (pre-wing) picture was, in CSS pixels. Character size stays locked to this, even when the art is wider. */
+/** perch.svg's size, how far down it the demo window's top edge falls (the rows above are her, the rest her
+    hands hanging over the frame), and its CSS left offset in her box. */
+const PERCH = { w: 818, h: 394, edge: 368, left: -84 };
+/** Her box's width in CSS pixels, over Deploy; the picture is wider (wings) and centred on it by `left`. */
 const PEEK_WIDTH = 150;
-const PEEK_SCALE = PEEK_WIDTH / 470;
+/** CSS pixels per picture pixel: her head (about 248 picture pixels of hair) comes out 85px wide. */
+const PEEK_SCALE = 0.343;
+
+let perchMarkup: Promise<string> | undefined;
+/** perch.svg's markup, fetched once. It is inlined rather than shown as an image so the page can set her
+    pose (data-pose on its root) and the stylesheet inside can move her from one pose to the next. */
+function loadPerch() {
+  perchMarkup ??= fetch(perchUrl).then((r) => (r.ok ? r.text() : ""));
+  return perchMarkup;
+}
 
 /**
  * The girl peeking over the top of the hero's demo window, the window hiding the rest of her. She watches
@@ -404,6 +408,18 @@ const PEEK_SCALE = PEEK_WIDTH / 470;
  */
 export function DemoPerch({ form }: { form: HTMLElement }) {
   const [pose, setPose] = useState<Peek>("peek");
+  const [markup, setMarkup] = useState("");
+  const host = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let live = true;
+    loadPerch().then((m) => live && setMarkup(m), () => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  useEffect(() => {
+    host.current?.querySelector("svg")?.setAttribute("data-pose", pose);
+  }, [pose, markup]);
   useEffect(() => {
     let over = false;
     let typing = 0;
@@ -454,15 +470,17 @@ export function DemoPerch({ form }: { form: HTMLElement }) {
       deploy?.removeEventListener("blur", leave);
     };
   }, [form]);
-  // Her wrapper's top is the window's top edge; each picture hangs up from it by its own edge row, so the
-  // frame cuts every pose at the same line. Over Deploy, at the right end of the title bar.
+  // Her wrapper's top is the window's top edge; the picture hangs up from it by its edge row, so the frame
+  // cuts her there. Over Deploy, at the right end of the title bar.
   return (
     <div className="peek-girl pointer-events-none absolute top-0 right-6 z-10 hidden lg:block" style={{ width: PEEK_WIDTH }} aria-hidden="true">
       <div className="peek-bob">
-        {(Object.keys(PEEKS) as Peek[]).map((k) => {
-          const { src, w, h, edge, left } = PEEKS[k];
-          return <img key={k} src={src} alt="" width={Math.round(w * PEEK_SCALE)} height={Math.round(h * PEEK_SCALE)} loading="eager" decoding="async" data-on={pose === k} className="peek-img absolute max-w-none select-none" style={{ top: -edge * PEEK_SCALE, left }} />;
-        })}
+        <div
+          ref={host}
+          className="perch-host absolute select-none"
+          style={{ top: -PERCH.edge * PEEK_SCALE, left: PERCH.left, width: PERCH.w * PEEK_SCALE, height: PERCH.h * PEEK_SCALE }}
+          dangerouslySetInnerHTML={{ __html: markup }}
+        />
       </div>
     </div>
   );

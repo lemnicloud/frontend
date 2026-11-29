@@ -1,3 +1,4 @@
 node_modules/
 dist/
 /angelcloud-console.tgz
+dev/hero/trace/.work/
