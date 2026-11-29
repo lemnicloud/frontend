@@ -395,8 +395,8 @@ type PeekArt = { src: string; src2x: string; w: number; h: number; edge: number;
     far down it the demo window's top edge falls (the rows above are her, the rest her hands hanging over the
     frame), and its left offset in her box, which puts her head over the box's middle. */
 const PEEKS: Record<Peek, PeekArt> = {
-  peek: { src: peekImg, src2x: peekImg2x, w: 291, h: 128, edge: 119.2, left: -82 },
-  duck: { src: duckImg, src2x: duckImg2x, w: 350, h: 158, edge: 152.4, left: -113 },
+  peek: { src: peekImg, src2x: peekImg2x, w: 350, h: 158, edge: 152.4, left: -113 },
+  duck: { src: duckImg, src2x: duckImg2x, w: 291, h: 128, edge: 119.2, left: -82 },
   pop: { src: popImg, src2x: popImg2x, w: 350, h: 158, edge: 152.4, left: -113 },
 };
 /** Her box's width in CSS pixels, over Deploy. */

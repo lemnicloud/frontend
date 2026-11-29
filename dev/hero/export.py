@@ -1,7 +1,7 @@
 # Exports the hero perch girl's three poses from Grok's pictures (dev/hero/grok/, transparent) as they are
 # drawn, cropped to her and scaled for the page so her head is the same size in each:
-#   peek  7-peek      watching the code, just her head over the edge
-#   duck  5-reading   reading along while they type
+#   peek  1-master    watching the code
+#   duck  7-peek      ducked to just her head, reading along while they type
 #   pop   6-wink-v    wink and V sign, over Deploy
 # Writes src/assets/hero/{peek,duck,pop}.webp at 1x and @2x, and prints each pose's CSS geometry for
 # Landing.tsx (PEEKS): size, how far down the window edge falls, and the left offset that puts her head over
@@ -19,8 +19,8 @@ HEAD = 85      # her head's width in CSS pixels
 BOX = 150      # her box's width in CSS pixels
 # source picture, crop (x0, y0, x1, y1), window-edge row, head centre x and width (source pixels)
 POSES = {
-    "peek": ("7-peek", (170, 210, 1850, 945), 897, 1076, 490),
-    "duck": ("5-reading", (0, 40, 2880, 1340), 1295, 1552, 700),
+    "peek": ("1-master", (0, 40, 2880, 1340), 1295, 1552, 700),
+    "duck": ("7-peek", (170, 210, 1850, 945), 897, 1076, 490),
     "pop": ("6-wink-v", (0, 40, 2880, 1340), 1295, 1552, 700),
 }
 
