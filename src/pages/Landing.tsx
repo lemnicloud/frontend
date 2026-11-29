@@ -390,11 +390,15 @@ function anchorStyle(pose: Pose, scale = 1) {
 
 type Peek = "peek" | "duck" | "pop";
 /** Grok's picture of each pose (dev/hero/export.py), at 1x and 2x. */
-const PEEKS: Record<Peek, [string, string]> = { peek: [peekImg, peekImg2x], duck: [duckImg, duckImg2x], pop: [popImg, popImg2x] };
-/** The pictures' CSS size, how far down them the demo window's top edge falls (the rows above are her, the
-    rest her hands hanging over the frame), and their left offset in her box, which puts her head over its
-    middle (the wings make them wider). */
-const PERCH = { w: 350, h: 158, edge: 152.5, left: -114 };
+type PeekArt = { src: string; src2x: string; w: number; h: number; edge: number; left: number };
+/** Grok's picture of each pose at 1x and 2x (dev/hero/export.py, which prints the numbers): its CSS size, how
+    far down it the demo window's top edge falls (the rows above are her, the rest her hands hanging over the
+    frame), and its left offset in her box, which puts her head over the box's middle. */
+const PEEKS: Record<Peek, PeekArt> = {
+  peek: { src: peekImg, src2x: peekImg2x, w: 291, h: 128, edge: 119.2, left: -82 },
+  duck: { src: duckImg, src2x: duckImg2x, w: 350, h: 158, edge: 152.4, left: -113 },
+  pop: { src: popImg, src2x: popImg2x, w: 350, h: 158, edge: 152.4, left: -113 },
+};
 /** Her box's width in CSS pixels, over Deploy. */
 const PEEK_WIDTH = 150;
 
@@ -463,17 +467,17 @@ export function DemoPerch({ form }: { form: HTMLElement }) {
       {(Object.keys(PEEKS) as Peek[]).map((k) => (
         <img
           key={k}
-          src={PEEKS[k][0]}
-          srcSet={`${PEEKS[k][0]} 1x, ${PEEKS[k][1]} 2x`}
+          src={PEEKS[k].src}
+          srcSet={`${PEEKS[k].src} 1x, ${PEEKS[k].src2x} 2x`}
           alt=""
-          width={PERCH.w}
-          height={PERCH.h}
+          width={PEEKS[k].w}
+          height={PEEKS[k].h}
           loading="eager"
           decoding="async"
           draggable={false}
           data-on={pose === k}
           className="peek-img absolute max-w-none select-none"
-          style={{ top: -PERCH.edge, left: PERCH.left }}
+          style={{ top: -PEEKS[k].edge, left: PEEKS[k].left }}
         />
       ))}
     </div>
