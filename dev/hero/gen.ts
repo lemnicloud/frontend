@@ -402,7 +402,7 @@ function peace() {
 const MOTION = `
 .wing-a { transform-origin: 372px 318px; animation: wing-a 3.4s ease-in-out infinite; }
 .wing-b { transform-origin: 578px 334px; animation: wing-b 5.2s ease-in-out infinite; }
-.halo { animation: halo 4s ease-in-out infinite; }
+.halo { transform-origin: 434px 48px; animation: halo 4s ease-in-out infinite; }
 .halo-glow { animation: glow 4s ease-in-out infinite; }
 .ahoge { transform-origin: 449px 88px; animation: ahoge 2.6s ease-in-out infinite; }
 .tw { transform-box: fill-box; transform-origin: center; animation: tw 2.1s ease-in-out infinite; }
@@ -417,7 +417,7 @@ const MOTION = `
 @keyframes wing-a { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(5deg); } }
 @keyframes wing-b { 0%, 62%, 100% { transform: rotate(0deg); } 68% { transform: rotate(-8deg); } 74% { transform: rotate(1deg); } 80% { transform: rotate(-6deg); } 87% { transform: rotate(0deg); } }
 @keyframes wing-b-fast { 0%, 100% { transform: rotate(1deg); } 50% { transform: rotate(-7deg); } }
-@keyframes halo { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-6px) rotate(-1.5deg); } }
+@keyframes halo { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-4px) rotate(-2deg); } }
 @keyframes glow { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.75; } }
 @keyframes ahoge { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(9deg); } }
 @keyframes tw { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; } 50% { transform: scale(0.45) rotate(45deg); opacity: 0.6; } }
