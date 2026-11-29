@@ -384,26 +384,26 @@ export function AscendSeam() {
 
 /** Pillars of light rising from the closing card's cloud sea: solid rectangles in
     turquoise, violet and pink, half-transparent at the base and fading to nothing at the top.
-    They sway left and right, each on its own slow path (theme.css). Still with reduced
+    They sway left and right in 6px steps, each on its own slow path (theme.css). Still with reduced
     motion. Behind the copy, the mascot
     and the beam. They sit in the lower half of the card and fade out below the
     headline, a little shorter still in the text column. */
-const PILLARS: { x: string; w: string; h: string; c: "teal" | "violet" | "pink"; d: string; dur: string; sway: string }[] = [
-  { x: "2.5%", w: "clamp(20px, 1.4vw, 52px)", h: "42%", c: "violet", d: "-4s", dur: "18s", sway: "clamp(10px, 1vw, 24px)" },
-  { x: "7.5%", w: "clamp(28px, 2.2vw, 72px)", h: "52%", c: "teal", d: "-11s", dur: "13.5s", sway: "clamp(22px, 2.4vw, 52px)" },
-  { x: "13%", w: "clamp(18px, 1.2vw, 44px)", h: "38%", c: "pink", d: "-2s", dur: "20s", sway: "clamp(14px, 1.5vw, 36px)" },
-  { x: "19%", w: "clamp(24px, 1.6vw, 56px)", h: "34%", c: "teal", d: "-8.5s", dur: "9s", sway: "clamp(18px, 2vw, 44px)" },
-  { x: "28%", w: "clamp(18px, 1.2vw, 44px)", h: "30%", c: "violet", d: "-15s", dur: "16s", sway: "clamp(12px, 1.3vw, 30px)" },
-  { x: "40%", w: "clamp(22px, 1.4vw, 48px)", h: "36%", c: "pink", d: "-1s", dur: "11.5s", sway: "clamp(20px, 2.2vw, 48px)" },
-  { x: "48%", w: "clamp(26px, 2vw, 64px)", h: "48%", c: "teal", d: "-7s", dur: "19s", sway: "clamp(16px, 1.8vw, 40px)" },
-  { x: "55%", w: "clamp(36px, 2.8vw, 88px)", h: "54%", c: "violet", d: "-12.5s", dur: "8.5s", sway: "clamp(28px, 3vw, 64px)" },
-  { x: "62%", w: "clamp(22px, 1.6vw, 56px)", h: "44%", c: "pink", d: "-3.5s", dur: "14s", sway: "clamp(14px, 1.6vw, 38px)" },
-  { x: "68%", w: "clamp(28px, 2.2vw, 72px)", h: "53%", c: "teal", d: "-17s", dur: "17s", sway: "clamp(24px, 2.6vw, 56px)" },
-  { x: "75%", w: "clamp(18px, 1.2vw, 44px)", h: "40%", c: "violet", d: "-6s", dur: "10.5s", sway: "clamp(12px, 1.4vw, 32px)" },
-  { x: "80%", w: "clamp(36px, 2.8vw, 88px)", h: "55%", c: "pink", d: "-9s", dur: "15s", sway: "clamp(26px, 2.8vw, 60px)" },
-  { x: "87%", w: "clamp(24px, 1.8vw, 60px)", h: "47%", c: "teal", d: "-0.5s", dur: "12s", sway: "clamp(16px, 1.7vw, 40px)" },
-  { x: "92.5%", w: "clamp(18px, 1.2vw, 44px)", h: "35%", c: "violet", d: "-13s", dur: "8s", sway: "clamp(10px, 1.1vw, 26px)" },
-  { x: "96.5%", w: "clamp(26px, 2vw, 64px)", h: "45%", c: "pink", d: "-5s", dur: "18.5s", sway: "clamp(14px, 1.5vw, 34px)" },
+const PILLARS: { x: string; w: string; h: string; c: "teal" | "violet" | "pink"; d: string; dur: string; sway: number }[] = [
+  { x: "2.5%", w: "clamp(20px, 1.4vw, 52px)", h: "42%", c: "violet", d: "-4s", dur: "18s", sway: 2 },
+  { x: "7.5%", w: "clamp(28px, 2.2vw, 72px)", h: "52%", c: "teal", d: "-11s", dur: "13.5s", sway: 4 },
+  { x: "13%", w: "clamp(18px, 1.2vw, 44px)", h: "38%", c: "pink", d: "-2s", dur: "20s", sway: 3 },
+  { x: "19%", w: "clamp(24px, 1.6vw, 56px)", h: "34%", c: "teal", d: "-8.5s", dur: "9s", sway: 3 },
+  { x: "28%", w: "clamp(18px, 1.2vw, 44px)", h: "30%", c: "violet", d: "-15s", dur: "16s", sway: 2 },
+  { x: "40%", w: "clamp(22px, 1.4vw, 48px)", h: "36%", c: "pink", d: "-1s", dur: "11.5s", sway: 4 },
+  { x: "48%", w: "clamp(26px, 2vw, 64px)", h: "48%", c: "teal", d: "-7s", dur: "19s", sway: 3 },
+  { x: "55%", w: "clamp(36px, 2.8vw, 88px)", h: "54%", c: "violet", d: "-12.5s", dur: "8.5s", sway: 5 },
+  { x: "62%", w: "clamp(22px, 1.6vw, 56px)", h: "44%", c: "pink", d: "-3.5s", dur: "14s", sway: 3 },
+  { x: "68%", w: "clamp(28px, 2.2vw, 72px)", h: "53%", c: "teal", d: "-17s", dur: "17s", sway: 4 },
+  { x: "75%", w: "clamp(18px, 1.2vw, 44px)", h: "40%", c: "violet", d: "-6s", dur: "10.5s", sway: 2 },
+  { x: "80%", w: "clamp(36px, 2.8vw, 88px)", h: "55%", c: "pink", d: "-9s", dur: "15s", sway: 5 },
+  { x: "87%", w: "clamp(24px, 1.8vw, 60px)", h: "47%", c: "teal", d: "-0.5s", dur: "12s", sway: 3 },
+  { x: "92.5%", w: "clamp(18px, 1.2vw, 44px)", h: "35%", c: "violet", d: "-13s", dur: "8s", sway: 2 },
+  { x: "96.5%", w: "clamp(26px, 2vw, 64px)", h: "45%", c: "pink", d: "-5s", dur: "18.5s", sway: 3 },
 ];
 
 export function AscendPillars() {
@@ -413,7 +413,7 @@ export function AscendPillars() {
         <span
           key={p.x}
           className={`pillar pillar-${p.c}`}
-          style={{ left: p.x, width: p.w, height: p.h, animationDelay: p.d, animationDuration: p.dur, ["--sway" as string]: p.sway }}
+          style={{ animationDelay: p.d, animationDuration: p.dur, ["--x" as string]: p.x, ["--w" as string]: p.w, ["--h" as string]: p.h, ["--sway" as string]: `${p.sway * 6}px`, ["--steps" as string]: p.sway * 2 }}
         />
       ))}
     </div>

@@ -1342,11 +1342,12 @@ header.sticky nav {
     will-change: auto;
   }
 }
-/* Pillars of light in the closing card's sky: solid rectangles in heaven's colours
-   (turquoise, violet, pink), rising from the cloud sea in the lower half of the card.
-   Half-transparent at the foot, fading to nothing at the tip, with crisp edges and no
-   blur, painted normally over the sky. Each one sways left and right on its own slow
-   translateX, ease-in-out and alternate, clipped to the card; still with reduced
+/* Pillars of light in the closing card's sky, as pixel art: solid columns in heaven's colours
+   (turquoise, violet, pink) rising from the cloud sea in the lower half of the card. Everything
+   sits on a 6px grid, the same block as the motes and the bigger pixel clouds: widths, heights and
+   positions are rounded down to whole blocks, the top corners are notched one block, and the
+   tone fades in five hard bands (no gradient, no blur) from the foot to the tip. Each one sways
+   left and right in 6px steps on its own slow path, clipped to the card; still with reduced
    motion. Softer by day so they sit in the pale sky; brighter at night. */
 .ascend-pillars {
   overflow: hidden;
@@ -1355,25 +1356,30 @@ header.sticky nav {
   position: absolute;
   bottom: 0;
   display: block;
+  left: var(--x);
+  width: var(--w);
+  height: var(--h);
+  clip-path: polygon(0 6px, 6px 6px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px, 100% 100%, 0 100%);
+  background: linear-gradient(to top,
+    oklch(var(--pl) var(--pc) var(--ph) / 0.5) 0 20%,
+    oklch(var(--pl) var(--pc) var(--ph) / 0.38) 20% 40%,
+    oklch(var(--pl) var(--pc) var(--ph) / 0.26) 40% 60%,
+    oklch(var(--pl) var(--pc) var(--ph) / 0.14) 60% 80%,
+    oklch(var(--pl) var(--pc) var(--ph) / 0.07) 80% 100%);
 }
-.pillar-teal {
-  background: linear-gradient(to top, oklch(0.8 0.11 182 / 0.5), oklch(0.8 0.11 182 / 0));
+@supports (width: round(down, 10px, 6px)) {
+  .ascend-pillars > .pillar {
+    left: round(down, var(--x), 6px);
+    width: round(down, var(--w), 6px);
+    height: round(down, var(--h), 6px);
+  }
 }
-.pillar-violet {
-  background: linear-gradient(to top, oklch(0.72 0.15 293 / 0.5), oklch(0.72 0.15 293 / 0));
-}
-.pillar-pink {
-  background: linear-gradient(to top, oklch(0.8 0.12 350 / 0.5), oklch(0.8 0.12 350 / 0));
-}
-.dark .pillar-teal {
-  background: linear-gradient(to top, oklch(0.82 0.14 182 / 0.5), oklch(0.82 0.14 182 / 0));
-}
-.dark .pillar-violet {
-  background: linear-gradient(to top, oklch(0.72 0.2 293 / 0.5), oklch(0.72 0.2 293 / 0));
-}
-.dark .pillar-pink {
-  background: linear-gradient(to top, oklch(0.8 0.16 350 / 0.5), oklch(0.8 0.16 350 / 0));
-}
+.pillar-teal { --pl: 0.8; --pc: 0.11; --ph: 182; }
+.pillar-violet { --pl: 0.72; --pc: 0.15; --ph: 293; }
+.pillar-pink { --pl: 0.8; --pc: 0.12; --ph: 350; }
+.dark .pillar-teal { --pl: 0.82; --pc: 0.14; --ph: 182; }
+.dark .pillar-violet { --pl: 0.72; --pc: 0.2; --ph: 293; }
+.dark .pillar-pink { --pl: 0.8; --pc: 0.16; --ph: 350; }
 @keyframes pillar-sway {
   from { transform: translateX(calc(-1 * var(--sway))); }
   to { transform: translateX(var(--sway)); }
@@ -1381,7 +1387,7 @@ header.sticky nav {
 @media (prefers-reduced-motion: no-preference) {
   .ascend-pillars > .pillar {
     animation-name: pillar-sway;
-    animation-timing-function: ease-in-out;
+    animation-timing-function: steps(var(--steps), end);
     animation-iteration-count: infinite;
     animation-direction: alternate;
   }
