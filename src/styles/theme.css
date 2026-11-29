@@ -1717,18 +1717,24 @@ header.sticky nav {
 
 /* The girl peeking over the demo window (DemoPerch in pages/Landing.tsx): one picture per pose, stacked, the one
    for the current pose showing instantly. A small bob keeps her alive. */
-/* Changing pose, the new picture fades in on top while the old one stays solid underneath, and only then
-   fades out, so she never goes see-through halfway. */
+/* Changing pose. Fade: the new picture fades in on top while the old one stays solid underneath and only
+   then fades out, so she never goes see-through. Duck (to or from the lower reading picture): the old picture
+   sinks behind the window edge (the clip), then the new one comes up from behind it. A picture that is off
+   rests sunk and invisible, so it always comes up from below. */
 .peek-img {
   opacity: 0;
   z-index: 1;
-  transition: opacity 0.12s ease 0.18s;
+  transform: translateY(var(--sink));
 }
 .peek-img[data-on="true"] {
   opacity: 1;
   z-index: 2;
-  transition: opacity 0.18s ease;
+  transform: none;
 }
+.peek-clip[data-move="fade"] .peek-img { transition: opacity 0.12s ease 0.18s, transform 0s 0.3s; }
+.peek-clip[data-move="fade"] .peek-img[data-on="true"] { transition: opacity 0.18s ease, transform 0s; }
+.peek-clip[data-move="duck"] .peek-img { transition: transform 0.14s ease-in, opacity 0s 0.14s; }
+.peek-clip[data-move="duck"] .peek-img[data-on="true"] { transition: transform 0.22s cubic-bezier(0.3, 1.25, 0.5, 1) 0.12s, opacity 0s 0.12s; }
 /* Her navy outline sinks into the night sky; a faint light rim keeps her silhouette readable. */
 .dark .peek-img { filter: drop-shadow(0 0 1.5px rgb(255 255 255 / 0.45)); }
 /* Below 1280 the hero copy sits closer to the demo window; shrink her toward the top-right so the left wing clears the paragraph. */
@@ -1736,5 +1742,5 @@ header.sticky nav {
   .peek-girl { transform: scale(0.88); transform-origin: right top; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .peek-img { transition: none; }
+  .peek-clip .peek-img, .peek-clip .peek-img[data-on="true"] { transition: none; }
 }

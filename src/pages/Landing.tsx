@@ -401,6 +401,12 @@ const PEEKS: Record<Peek, PeekArt> = {
 };
 /** Her box's width in CSS pixels, over Deploy. */
 const PEEK_WIDTH = 150;
+/** The clip around the pictures, relative to her box: how far it reaches above the window edge, below it (just
+    past her fingertips, which hang over the frame), and across (the wings). */
+const CLIP_UP = 170;
+const CLIP_DOWN = 8;
+const CLIP_LEFT = -125;
+const CLIP_W = 380;
 
 /**
  * The girl peeking over the top of the hero's demo window, the window hiding the rest of her. She watches
@@ -410,6 +416,15 @@ const PEEK_WIDTH = 150;
  */
 export function DemoPerch({ form }: { form: HTMLElement }) {
   const [pose, setPose] = useState<Peek>("peek");
+  // How she changes into the current pose: the reading picture is framed lower than the other two, so going
+  // to or from it she ducks (one picture sinks behind the window, the next comes up); otherwise they fade.
+  const [move, setMove] = useState<"fade" | "duck">("fade");
+  const shown = useRef<Peek>("peek");
+  if (shown.current !== pose) {
+    const next = shown.current === "duck" || pose === "duck" ? "duck" : "fade";
+    shown.current = pose;
+    if (next !== move) setMove(next);
+  }
   useEffect(() => {
     let over = false;
     let typing = 0;
@@ -460,26 +475,29 @@ export function DemoPerch({ form }: { form: HTMLElement }) {
       deploy?.removeEventListener("blur", leave);
     };
   }, [form]);
-  // Her wrapper's top is the window's top edge; the pictures hang up from it by their edge row, so the frame
-  // cuts her there, and cross-fade as her pose changes. Over Deploy, at the right end of the title bar.
+  // Her wrapper's top is the window's top edge; each picture hangs up from it by its own edge row, inside a
+  // clip that ends just under the edge, so she can sink out of sight behind the window. Over Deploy, at the
+  // right end of the title bar.
   return (
     <div className="peek-girl pointer-events-none absolute top-0 right-6 z-10 hidden lg:block" style={{ width: PEEK_WIDTH }} aria-hidden="true">
-      {(Object.keys(PEEKS) as Peek[]).map((k) => (
-        <img
-          key={k}
-          src={PEEKS[k].src}
-          srcSet={`${PEEKS[k].src} 1x, ${PEEKS[k].src2x} 2x`}
-          alt=""
-          width={PEEKS[k].w}
-          height={PEEKS[k].h}
-          loading="eager"
-          decoding="async"
-          draggable={false}
-          data-on={pose === k}
-          className="peek-img absolute max-w-none select-none"
-          style={{ top: -PEEKS[k].edge, left: PEEKS[k].left }}
-        />
-      ))}
+      <div className="peek-clip absolute overflow-hidden" data-move={move} style={{ top: -CLIP_UP, left: CLIP_LEFT, width: CLIP_W, height: CLIP_UP + CLIP_DOWN }}>
+        {(Object.keys(PEEKS) as Peek[]).map((k) => (
+          <img
+            key={k}
+            src={PEEKS[k].src}
+            srcSet={`${PEEKS[k].src} 1x, ${PEEKS[k].src2x} 2x`}
+            alt=""
+            width={PEEKS[k].w}
+            height={PEEKS[k].h}
+            loading="eager"
+            decoding="async"
+            draggable={false}
+            data-on={pose === k}
+            className="peek-img absolute max-w-none select-none"
+            style={{ top: CLIP_UP - PEEKS[k].edge, left: PEEKS[k].left - CLIP_LEFT, "--sink": `${Math.ceil(PEEKS[k].edge + CLIP_DOWN)}px` } as React.CSSProperties}
+          />
+        ))}
+      </div>
     </div>
   );
 }
