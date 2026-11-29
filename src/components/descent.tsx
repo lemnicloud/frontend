@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PixelMascot, poseHeight, type Pose } from "@/components/pixel-scene";
 import { Cloud } from "@/components/heaven-sky";
 import { cn } from "@/lib/utils";
@@ -305,6 +305,64 @@ export function LavaFloor({ className }: { className?: string }) {
 // Sparkles rising up the beam: x in percent of its width, delay and duration in seconds.
 const MOTES: [number, number, number][] = [[18, 0, 3.4], [42, 1.1, 2.8], [66, 0.5, 3.8], [80, 2.2, 3.1], [30, 2.9, 4.2], [55, 1.7, 3.3], [10, 3.6, 3.9], [90, 0.9, 4.4]];
 
+/** The beam's light as pixel art: an ellipse of square blocks, quantized into four turquoise tones
+    (core to rim, with a one-block checker dither where two tones meet), 6px blocks like the motes
+    and the bigger pixel clouds. Sized to its parent beam box; crisp, no blur (theme.css, .beam-t1 to
+    .beam-t4, light and dark). */
+const BEAM_PX = 6;
+function PixelBeam() {
+  const ref = useRef<SVGSVGElement>(null);
+  const [size, setSize] = useState({ w: 384, h: 330 });
+  useEffect(() => {
+    const box = ref.current?.parentElement;
+    if (!box) return;
+    const measure = () => setSize({ w: box.clientWidth, h: box.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
+  const cols = Math.max(1, Math.ceil(size.w / BEAM_PX));
+  const rows = Math.max(1, Math.ceil(size.h / BEAM_PX));
+  const runs = useMemo(() => {
+    // Where the old soft gradient faded out: 76% of a 48% x 62% ellipse centred at 50% 58%.
+    const rx = size.w * 0.365;
+    const ry = size.h * 0.47;
+    const edges = [0.38, 0.64, 0.86, 1]; // tone 4 (core) inside the first, tone 1 (rim) inside the last
+    const out: { x: number; y: number; w: number; t: number }[] = [];
+    for (let r = 0; r < rows; r++) {
+      let start = -1;
+      let tone = 0;
+      const flush = (end: number) => {
+        if (start >= 0) out.push({ x: start, y: r, w: end - start, t: tone });
+        start = -1;
+      };
+      for (let c = 0; c < cols; c++) {
+        const dx = ((c + 0.5) * BEAM_PX - size.w / 2) / rx;
+        const dy = ((r + 0.5) * BEAM_PX - size.h * 0.58) / ry;
+        const d = Math.hypot(dx, dy);
+        let band = edges.findIndex((e) => d < e);
+        if (band >= 0 && band < edges.length - 1 && edges[band] - d < 0.045 && (c + r) % 2 === 0) band += 1;
+        const t = band < 0 ? 0 : 4 - band;
+        if (t !== tone || t === 0) {
+          flush(c);
+          tone = t;
+          if (t) start = c;
+        }
+      }
+      flush(cols);
+    }
+    return out;
+  }, [cols, rows, size.w, size.h]);
+  return (
+    <svg ref={ref} className="absolute left-0 top-0" width={cols * BEAM_PX} height={rows * BEAM_PX} viewBox={`0 0 ${cols} ${rows}`} shapeRendering="crispEdges" aria-hidden="true">
+      {runs.map((q) => (
+        <rect key={`${q.y}-${q.x}`} x={q.x} y={q.y} width={q.w} height={1} className={`beam-t${q.t}`} />
+      ))}
+    </svg>
+  );
+}
+
 /** The closing card's beam of light, with the mascot rising up it on a cloud, waving, halo on and
     wings out (the full-body illustration in src/assets/hero/ascend.webp).
     It rises with the scroll as the beam comes up the screen, and is at the top once the beam is
@@ -338,6 +396,7 @@ export function AscendBeam() {
   return (
     <div ref={ref} className="relative mx-auto flex h-[clamp(12.5rem,30svh,17.5rem)] w-full max-w-2xl items-end justify-center md:h-[clamp(15.5rem,36svh,21.5rem)]" aria-hidden="true">
       <div className="ascend-beam pointer-events-none absolute -inset-y-[12%] left-1/2 w-72 -translate-x-1/2 sm:w-96">
+        <PixelBeam />
         {MOTES.map(([x, delay, dur]) => (
           <span key={x} className="ascend-mote absolute bottom-[18%] size-[6px] bg-brand-turquoise" style={{ left: `${x}%`, animationDelay: `${delay}s`, animationDuration: `${dur}s` }} />
         ))}
