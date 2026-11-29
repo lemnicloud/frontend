@@ -10,7 +10,7 @@ import peekImg from "@/assets/hero/peek.svg";
 import duckImg from "@/assets/hero/duck.svg";
 import popImg from "@/assets/hero/pop.svg";
 import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
-import { AscendBeam, AscendPillars, AscendSeam, Horizon, LavaFloor, SkyPuffs } from "@/components/descent";
+import { AscendBackdrop, AscendBeam, AscendSeam, Horizon, LavaFloor, SkyPuffs } from "@/components/descent";
 import { CloudSeaBand } from "@/components/heaven-sky";
 import { IconTile } from "@/components/icon-tile";
 import { formatCredits, formatCreditsTrimmed } from "@/lib/format";
@@ -688,8 +688,8 @@ export function LandingClose() {
       {/* As tall as the screen, like the hero, and heaven again: the underworld's red fades into the
           sky at the top (AscendSeam), and the sky runs down to the clouds at the bottom of the page. */}
       <section id="ascend" className="ascend-sky hop-on-link relative isolate flex min-h-[calc(100svh-3.5rem)] scroll-mt-[3.5rem] flex-col overflow-hidden">
+        <AscendBackdrop />
         <AscendSeam />
-        <AscendPillars />
         <div className="flex flex-1 items-center">
           <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-5 px-6 pt-8 pb-[clamp(150px,13vw,300px)] text-center sm:pt-10">
             <AscendBeam />
