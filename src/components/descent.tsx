@@ -4,14 +4,6 @@ import { Cloud } from "@/components/heaven-sky";
 import { cn } from "@/lib/utils";
 import ascendImg from "@/assets/hero/ascend.webp";
 import ascendImg2x from "@/assets/hero/ascend@2x.webp";
-import ascendBg from "@/assets/hero/ascend-bg.webp";
-import ascendBg2x from "@/assets/hero/ascend-bg@2x.webp";
-import ascendBgDark from "@/assets/hero/ascend-bg-dark.webp";
-import ascendBgDark2x from "@/assets/hero/ascend-bg-dark@2x.webp";
-import ascendBgM from "@/assets/hero/ascend-bg-m.webp";
-import ascendBgM2x from "@/assets/hero/ascend-bg-m@2x.webp";
-import ascendBgMDark from "@/assets/hero/ascend-bg-m-dark.webp";
-import ascendBgMDark2x from "@/assets/hero/ascend-bg-m-dark@2x.webp";
 
 // Heaven and Hell: the landing page is a descent. The hero is a bright sky, the sky warms into a
 // pixel sunset at the horizon (Horizon), and under it lies the FreeBSD underworld, where builds
@@ -388,29 +380,6 @@ export function AscendSeam() {
     };
   }, []);
   return <div ref={ref} className="ascend-seam pointer-events-none absolute inset-x-0 top-0" aria-hidden="true" />;
-}
-
-/** The closing card's scenery: a pastel cloud sea with shipping containers riding conveyor pipelines
-    up from the bottom corners (generated vector art, one scene per theme). Low contrast, with all the
-    detail at the edges and bottom, so the beam, the mascot and the copy stay calm. Phones and tall
-    screens get a portrait crop where the belt hugs the bottom corners. Behind everything else in the
-    card; the theme picks the picture by class, and the hidden one is lazy so it is never fetched. */
-export function AscendBackdrop() {
-  const scene = (light: boolean) => {
-    const [wide, wide2x, tall, tall2x] = light ? [ascendBg, ascendBg2x, ascendBgM, ascendBgM2x] : [ascendBgDark, ascendBgDark2x, ascendBgMDark, ascendBgMDark2x];
-    return (
-      <picture className={light ? "dark:hidden" : "hidden dark:block"}>
-        <source media="(max-width: 639px), (max-aspect-ratio: 1/1)" srcSet={`${tall} 640w, ${tall2x} 1280w`} sizes="100vw" />
-        <img src={wide} srcSet={`${wide} 1280w, ${wide2x} 2560w`} sizes="100vw" alt="" loading="lazy" decoding="async" draggable={false} className="absolute inset-0 size-full select-none object-cover object-bottom" />
-      </picture>
-    );
-  };
-  return (
-    <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-      {scene(true)}
-      {scene(false)}
-    </div>
-  );
 }
 
 /** Pillars of light rising from the closing card's cloud sea: solid rectangles in
