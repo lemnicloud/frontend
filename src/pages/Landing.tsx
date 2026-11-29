@@ -410,15 +410,6 @@ const PEEK_WIDTH = 150;
  */
 export function DemoPerch({ form }: { form: HTMLElement }) {
   const [pose, setPose] = useState<Peek>("peek");
-  // How she changes into the current pose: the typing picture is framed lower than the other two, so a fade
-  // to or from it would show two of her at once; those changes cut instantly, the rest fade.
-  const [move, setMove] = useState<"fade" | "cut">("fade");
-  const shown = useRef<Peek>("peek");
-  if (shown.current !== pose) {
-    const next = shown.current === "duck" || pose === "duck" ? "cut" : "fade";
-    shown.current = pose;
-    if (next !== move) setMove(next);
-  }
   useEffect(() => {
     let over = false;
     let typing = 0;
@@ -470,9 +461,9 @@ export function DemoPerch({ form }: { form: HTMLElement }) {
     };
   }, [form]);
   // Her wrapper's top is the window's top edge; the pictures hang up from it by their edge row, so the frame
-  // cuts her there, and cross-fade as her pose changes. Over Deploy, at the right end of the title bar.
+  // cuts her there; the one for her pose shows. Over Deploy, at the right end of the title bar.
   return (
-    <div className="peek-girl pointer-events-none absolute top-0 right-6 z-10 hidden lg:block" data-move={move} style={{ width: PEEK_WIDTH }} aria-hidden="true">
+    <div className="peek-girl pointer-events-none absolute top-0 right-6 z-10 hidden lg:block" style={{ width: PEEK_WIDTH }} aria-hidden="true">
       {(Object.keys(PEEKS) as Peek[]).map((k) => (
         <img
           key={k}

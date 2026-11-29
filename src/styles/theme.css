@@ -1717,26 +1717,15 @@ header.sticky nav {
 
 /* The girl peeking over the demo window (DemoPerch in pages/Landing.tsx): one picture per pose, stacked, the one
    for the current pose showing instantly. A small bob keeps her alive. */
-/* Changing pose, the new picture fades in on top while the old one stays solid underneath, and only then
-   fades out, so she never goes see-through halfway. */
 .peek-img {
   opacity: 0;
-  z-index: 1;
-  transition: opacity 0.12s ease 0.18s;
 }
 .peek-img[data-on="true"] {
   opacity: 1;
-  z-index: 2;
-  transition: opacity 0.18s ease;
 }
-/* To or from the lower-framed typing picture the pictures don't line up, so it cuts instead. */
-.peek-girl[data-move="cut"] .peek-img { transition: none; }
 /* Her navy outline sinks into the night sky; a faint light rim keeps her silhouette readable. */
 .dark .peek-img { filter: drop-shadow(0 0 1.5px rgb(255 255 255 / 0.45)); }
 /* Below 1280 the hero copy sits closer to the demo window; shrink her toward the top-right so the left wing clears the paragraph. */
 @media (min-width: 1024px) and (max-width: 1279px) {
   .peek-girl { transform: scale(0.88); transform-origin: right top; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .peek-img { transition: none; }
 }
