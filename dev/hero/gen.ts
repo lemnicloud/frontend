@@ -214,7 +214,7 @@ function star(x: number, y: number, r: number, fill: string) {
 
 function halo(dy: number) {
   const t = `transform="translate(0 ${dy}) rotate(-7 434 48)"`;
-  return `<ellipse cx="434" cy="48" rx="86" ry="22" fill="none" stroke="${C.teal}" stroke-width="22" opacity="0.45" filter="url(#glow)" ${t}/>
+  return `<ellipse class="halo-glow" cx="434" cy="48" rx="86" ry="22" fill="none" stroke="${C.teal}" stroke-width="22" opacity="0.45" filter="url(#glow)" ${t}/>
     <ellipse cx="434" cy="48" rx="86" ry="22" fill="none" stroke="${INK}" stroke-width="21" ${t}/>
     <ellipse cx="434" cy="48" rx="86" ry="22" fill="none" stroke="${C.teal}" stroke-width="11" ${t}/>`;
 }
@@ -258,14 +258,19 @@ function eye(cx: number, iris: string, deep: string, side: -1 | 1, kind: Eye, lo
     return `<path d="${arch}" fill="none" stroke="${INK}" stroke-width="7"/>` +
       `<path d="${side < 0 ? `M${cx - 24} 252 L${cx - 32} 248` : `M${cx + 24} 252 L${cx + 32} 248`}" stroke="${INK}" stroke-width="5"/>`;
   }
-  return `<ellipse cx="${cx}" cy="252" rx="22" ry="28" fill="#ffffff"/>
+  // The eye blinks as one piece (class blink); the iris and its shines slide inside the white (class look).
+  const id = `white${side < 0 ? "L" : "R"}`;
+  return `<g class="blink"><clipPath id="${id}"><ellipse cx="${cx}" cy="252" rx="22" ry="28"/></clipPath>
+    <ellipse cx="${cx}" cy="252" rx="22" ry="28" fill="#ffffff"/>
+    <g clip-path="url(#${id})"><g class="look">
     <ellipse cx="${cx + side * -1}" cy="${256 + look}" rx="18" ry="24" fill="url(#iris${side < 0 ? "L" : "R"})" stroke="${INK}" stroke-width="3"/>
     <ellipse cx="${cx + side * -1}" cy="${262 + look}" rx="10.5" ry="14" fill="${deep}"/>
     <path d="M${cx - 13} 268 Q${cx} 278 ${cx + 13} 268" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.6"/>
     <rect x="${cx + 3}" y="238" width="11" height="11" fill="#ffffff"/>
     <circle cx="${cx - 8}" cy="270" r="3.5" fill="#ffffff"/>
+    </g></g>
     <path d="${lash}" fill="none" stroke="${INK}" stroke-width="7"/>
-    <path d="${flick}" stroke="${INK}" stroke-width="5"/>`;
+    <path d="${flick}" stroke="${INK}" stroke-width="5"/></g>`;
 }
 
 function mouth(kind: "smile" | "open" | "o") {
@@ -285,11 +290,27 @@ function mouth(kind: "smile" | "open" | "o") {
     <path d="M474 297 L479 296.5 L477 302 Z" fill="#ffffff" stroke="${INK}" stroke-width="2"/>`;
 }
 
+// Devil horn: it leaves the head heading outward and sweeps up to the tip, so both edges bow the same way
+// (outer edge more) like a crescent. Bands are drawn across the girth between matching points on the two edges.
+const cub = (a: P, b: P, c: P, d: P, t: number): P => {
+  const u = 1 - t;
+  return [u*u*u*a[0] + 3*u*u*t*b[0] + 3*u*t*t*c[0] + t*t*t*d[0], u*u*u*a[1] + 3*u*u*t*b[1] + 3*u*t*t*c[1] + t*t*t*d[1]];
+};
 function horn() {
-  return `<path d="M524 122 C516 96 528 70 556 58 C572 52 590 52 604 44 C598 62 584 70 574 82 C562 96 562 112 560 130 Z" fill="#8a64d0" stroke="${INK}" stroke-width="${SW}"/>
-    <path d="M532 100 C540 96 552 98 560 104" fill="none" stroke="${INK}" stroke-width="3.5"/>
-    <path d="M542 80 C550 76 560 78 566 84" fill="none" stroke="${INK}" stroke-width="3.5"/>
-    <path d="M538 70 C548 62 560 60 572 60" fill="none" stroke="${C.batLight}" stroke-width="4"/>`;
+  const B0: P = [524, 122], B1: P = [566, 130], TIP: P = [592, 34];
+  const outer: [P, P, P, P] = [B1, [598, 118], [620, 76], TIP];
+  const inner: [P, P, P, P] = [B0, [532, 100], [578, 88], TIP];
+  const band = (t: number, bow: number) => {
+    const a = cub(...inner, t), b = cub(...outer, t);
+    const m: P = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    // bow the band toward the base so it wraps round the horn
+    const nx = (b[1] - a[1]) / n, ny = -(b[0] - a[0]) / n;
+    return `<path d="M${pt(a)} Q${f1(m[0] - nx * bow)} ${f1(m[1] - ny * bow)} ${pt(b)}" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`;
+  };
+  const hl = [0.3, 0.45, 0.62, 0.76].map(t => { const a = cub(...inner, t), b = cub(...outer, t); return [a[0] + (b[0] - a[0]) * 0.28, a[1] + (b[1] - a[1]) * 0.28] as P; });
+  return `<path d="M${pt(B0)} C${pt(inner[1])} ${pt(inner[2])} ${pt(TIP)} C${pt(outer[2])} ${pt(outer[1])} ${pt(B1)} Z" fill="#8a64d0" stroke="${INK}" stroke-width="${SW}" stroke-linejoin="round"/>
+    ${band(0.34, 5)}${band(0.56, 4)}
+    <path d="M${pt(hl[0])} C${pt(hl[1])} ${pt(hl[2])} ${pt(hl[3])}" fill="none" stroke="${C.batLight}" stroke-width="4" stroke-linecap="round"/>`;
 }
 
 // A fringe of curved, fang-like clumps. Each clump runs from a parting down to a sharp tip and back up to the
@@ -326,7 +347,7 @@ function frontHair() {
     <path d="M514 148 L518 178" fill="none" stroke-width="3"/>`;
   return `<path d="${teal}" fill="${C.teal}" stroke="${INK}" stroke-width="${SW}" stroke-linejoin="round"/>
     <g stroke="${C.tealLine}" stroke-linecap="round">${tealLines}</g>
-    <path d="M452 86 C444 64 430 54 414 52 C430 62 440 74 446 88 Z" fill="${C.teal}" stroke="${INK}" stroke-width="4"/>
+    <g class="ahoge"><path d="M452 86 C444 64 430 54 414 52 C430 62 440 74 446 88 Z" fill="${C.teal}" stroke="${INK}" stroke-width="4"/></g>
     <path d="M396 142 C414 124 440 116 464 116" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
     <path d="${purple}" fill="${C.purple}" stroke="${INK}" stroke-width="${SW}" stroke-linejoin="round"/>
     <g stroke="${C.purpleLine}" stroke-linecap="round">${purpleLines}</g>
@@ -373,22 +394,57 @@ function peace() {
     <path d="M588 346 C598 350 608 348 616 344" fill="none" stroke="${C.skinShade}" stroke-width="4" stroke-linecap="round"/>`;
 }
 
+// Motion, played inside the SVG so it runs through a plain <img>. Every pose: the angel wing beats slowly,
+// the bat wing gives a quick double flick now and then, the halo floats and glows, the ahoge sways and the
+// sparkles twinkle. Peek: she blinks and glances over at the code. Duck: her eyes run along the lines as she
+// reads, snapping back at each line end. Pop: wings and ahoge go fast with excitement and the V sign
+// wiggles. With reduced motion she holds still.
+const MOTION = `
+.wing-a { transform-origin: 372px 318px; animation: wing-a 3.4s ease-in-out infinite; }
+.wing-b { transform-origin: 578px 334px; animation: wing-b 5.2s ease-in-out infinite; }
+.halo { animation: halo 4s ease-in-out infinite; }
+.halo-glow { animation: glow 4s ease-in-out infinite; }
+.ahoge { transform-origin: 449px 88px; animation: ahoge 2.6s ease-in-out infinite; }
+.tw { transform-box: fill-box; transform-origin: center; animation: tw 2.1s ease-in-out infinite; }
+.blink { transform-box: fill-box; transform-origin: 50% 62%; animation: blink 5.6s infinite; }
+.peek .look { animation: glance 9s ease-in-out infinite; }
+.duck .look { animation: read 2.4s ease-in-out infinite; }
+.duck .blink { animation-duration: 7.3s; }
+.pop .wing-a { animation-duration: 0.9s; }
+.pop .wing-b { animation: wing-b-fast 0.7s ease-in-out infinite; }
+.pop .ahoge { animation-duration: 0.8s; }
+.vsign { transform-origin: 600px 430px; animation: vsign 0.9s ease-in-out infinite; }
+@keyframes wing-a { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(5deg); } }
+@keyframes wing-b { 0%, 62%, 100% { transform: rotate(0deg); } 68% { transform: rotate(-8deg); } 74% { transform: rotate(1deg); } 80% { transform: rotate(-6deg); } 87% { transform: rotate(0deg); } }
+@keyframes wing-b-fast { 0%, 100% { transform: rotate(1deg); } 50% { transform: rotate(-7deg); } }
+@keyframes halo { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-6px) rotate(-1.5deg); } }
+@keyframes glow { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.75; } }
+@keyframes ahoge { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(9deg); } }
+@keyframes tw { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; } 50% { transform: scale(0.45) rotate(45deg); opacity: 0.6; } }
+@keyframes blink { 0%, 90%, 94%, 100% { transform: scaleY(1); } 92% { transform: scaleY(0.08); } }
+@keyframes glance { 0%, 38%, 82%, 100% { transform: translate(0, 0); } 44%, 76% { transform: translate(-4px, 1px); } }
+@keyframes read { 0% { transform: translateX(-4px); } 80% { transform: translateX(4px); } 88% { transform: translateX(4px); } 96%, 100% { transform: translateX(-4px); } }
+@keyframes vsign { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }`;
+
 function svg(pose: "peek" | "duck" | "pop") {
   const dy = pose === "duck" ? 78 : pose === "pop" ? -6 : 0;
   const eyes = pose === "pop"
     ? eye(428, C.irisL, C.irisLDeep, -1, "wink") + eye(512, C.irisR, C.irisRDeep, 1, "open")
     : eye(428, C.irisL, C.irisLDeep, -1, "open", pose === "duck" ? 4 : 0) + eye(512, C.irisR, C.irisRDeep, 1, "open", pose === "duck" ? 4 : 0);
+  const tw = (i: number, x: number, y: number, r: number, c: string) => `<g class="tw" style="animation-delay:${-i * 0.7}s">${star(x, y, r, c)}</g>`;
   const sparkles = pose === "pop"
-    ? star(334, 40, 13, "#ffffff") + star(650, 112, 15, "#ffe9a8") + star(668, 300, 9, "#ffffff")
-    : pose === "peek" ? star(340, 50, 10, "#ffffff") + star(544, 20, 7, C.teal) : "";
+    ? tw(0, 334, 40, 13, "#ffffff") + tw(1, 650, 112, 15, "#ffe9a8") + tw(2, 668, 300, 9, "#ffffff")
+    : pose === "peek" ? tw(0, 340, 50, 10, "#ffffff") + tw(2, 544, 20, 7, C.teal) : "";
   const head = `<g transform="translate(0 ${dy})">
-      ${halo(0)}${backHair()}${body()}${face()}${blush()}${eyes}${mouth(pose === "pop" ? "open" : pose === "duck" ? "o" : "smile")}${horn()}${frontHair()}
+      <g class="halo">${halo(0)}</g>${backHair()}${body()}${face()}${blush()}${eyes}${mouth(pose === "pop" ? "open" : pose === "duck" ? "o" : "smile")}${horn()}${frontHair()}
     </g>`;
   // Both wings hinge behind her shoulders, below the hair, and tilt up and out from there; what would
   // hang below the window edge is hidden behind the window.
-  const wings = `<g transform="translate(0 ${dy})">${angelWing()}${batWing()}</g>`;
+  const wings = `<g transform="translate(0 ${dy})"><g class="wing-a">${angelWing()}</g><g class="wing-b">${batWing()}</g></g>`;
   const hands = pose === "pop" ? fist(318, -1, C.ribbon) : fist(318, -1, C.ribbon) + fist(570, 1, C.collar);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 420" width="820" height="420">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 420" width="820" height="420" class="${pose}">
+  <style>${MOTION}</style>
   <defs>
     <linearGradient id="irisL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f8aa0"/><stop offset="0.55" stop-color="#3fbfd0"/><stop offset="1" stop-color="#8fe3ea"/></linearGradient>
     <linearGradient id="irisR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a32a0"/><stop offset="0.55" stop-color="#9a6ad6"/><stop offset="1" stop-color="#d0b4f4"/></linearGradient>
@@ -398,7 +454,7 @@ function svg(pose: "peek" | "duck" | "pop") {
     <clipPath id="purpleSide"><rect x="470" y="0" width="470" height="520"/></clipPath>
   </defs>
   <g stroke-linejoin="round" stroke-linecap="round">
-    <g clip-path="url(#above)">${wings}${head}${pose === "pop" ? peace() : ""}<g transform="translate(0 ${dy})">${sparkles}</g></g>
+    <g clip-path="url(#above)">${wings}${head}${pose === "pop" ? `<g class="vsign">${peace()}</g>` : ""}<g transform="translate(0 ${dy})">${sparkles}</g></g>
     ${hands}
   </g>
 </svg>`;
