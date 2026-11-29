@@ -1396,19 +1396,20 @@ header.sticky nav {
   }
 }
 .ascend-beam {
-  /* The beam's light is pixel art (PixelBeam in components/descent.tsx): four turquoise tones, core
-     to rim, in square blocks, with no blur. These are the same turquoise as the old soft ellipse,
-     at its core, mid and rim strengths. */
-  image-rendering: pixelated;
+  /* Soft ellipse of light: fades on every side so the box itself never reads as a rectangle. */
+  background: radial-gradient(ellipse 48% 62% at 50% 58%,
+    oklch(0.85 0.12 182 / 0.58) 0%,
+    oklch(0.85 0.12 182 / 0.28) 38%,
+    oklch(0.85 0.12 182 / 0.08) 64%,
+    transparent 76%);
 }
-.beam-t4 { fill: oklch(0.85 0.12 182 / 0.55); }
-.beam-t3 { fill: oklch(0.85 0.12 182 / 0.34); }
-.beam-t2 { fill: oklch(0.85 0.12 182 / 0.18); }
-.beam-t1 { fill: oklch(0.85 0.12 182 / 0.08); }
-.dark .beam-t4 { fill: oklch(0.85 0.12 182 / 0.48); }
-.dark .beam-t3 { fill: oklch(0.85 0.12 182 / 0.29); }
-.dark .beam-t2 { fill: oklch(0.85 0.12 182 / 0.15); }
-.dark .beam-t1 { fill: oklch(0.85 0.12 182 / 0.07); }
+.dark .ascend-beam {
+  background: radial-gradient(ellipse 48% 62% at 50% 58%,
+    oklch(0.85 0.12 182 / 0.5) 0%,
+    oklch(0.85 0.12 182 / 0.24) 38%,
+    oklch(0.85 0.12 182 / 0.07) 64%,
+    transparent 76%);
+}
 /* The full-body art rising up the beam: a soft turquoise glow, plus the same faint light rim as the
    hero perch in dark mode so her navy outline doesn't sink into the night. */
 .ascend-girl { filter: drop-shadow(0 0 22px oklch(0.85 0.12 182 / 0.45)); }
