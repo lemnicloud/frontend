@@ -3,7 +3,8 @@ info:
   title: AngelCloud API
   version: "1.0"
   description: |
-    Read resources in one namespace and request deployments from scripts or CI.
+    Read, create, and update resources in one namespace, and request
+    deployments from scripts or CI.
 
     [Download OpenAPI JSON](/api/openapi.json)
 
@@ -15,8 +16,24 @@ info:
 
     - **Read** covers the four collections and the read operations below.
     - **Read + Write** also lets you request a deploy while you have namespace write access.
+    - **Manage resources** also creates and updates services, networks, volumes,
+      members, secrets, environment variables, domains, routes, webhooks,
+      schedules, and volume snapshots.
+
+    Every operation also checks the key owner's current role. For example, a
+    Manage resources key can add members or domains only while its owner is a
+    namespace owner or admin. Keys cannot delete resources, create namespaces,
+    or manage API keys.
 
     See the [API key guide](/docs/api-keys/) for setup and rotation.
+
+    ## Create and update records
+
+    Manage resources keys can `POST` and `PATCH` the record collections marked
+    below with a JSON body. Each collection accepts only the fields listed in
+    its request schema. Other fields, query parameters, and records in another
+    namespace are rejected. New records must set `namespace` to the key's
+    namespace, and a record cannot be moved to another namespace.
 
     ## Find resource IDs
 
@@ -37,13 +54,17 @@ info:
     server-side script with the [JavaScript SDK](https://pocketbase.io/docs/api-records/):
 
     ```js
-    import PocketBase from 'pocketbase';
+    import PocketBase, { BaseAuthStore } from 'pocketbase';
 
-    const pb = new PocketBase('https://angelbase.ai.id');
-    const services = await pb.collection('services').getList(1, 20, {
-      headers: { Authorization: `Bearer ${process.env.ANGELBASE_API_KEY}` },
-    });
+    const pb = new PocketBase('https://angelbase.ai.id', new BaseAuthStore());
+    pb.authStore.save(process.env.ANGELBASE_API_KEY, null);
+
+    const services = await pb.collection('services').getList(1, 20);
     ```
+
+    The in-memory store sends the key on each SDK request. The SDK's
+    `authStore.isValid` checks JWTs and returns `false` for AngelCloud API keys.
+    Use the API response to check whether the key was accepted.
 servers:
   - url: /
 security:
@@ -57,10 +78,28 @@ tags:
     description: PocketBase release records.
   - name: deployments
     description: PocketBase deployment records.
+  - name: networks
+    description: PocketBase private network records. Requires a Manage resources key.
+  - name: volumes
+    description: PocketBase volume records. Requires a Manage resources key.
+  - name: namespace_members
+    description: PocketBase namespace membership records. Requires a Manage resources key.
+  - name: domains
+    description: PocketBase custom domain records. Requires a Manage resources key.
+  - name: service_routes
+    description: PocketBase path route records. Requires a Manage resources key.
   - name: Namespace operations
     description: Usage, activity, and latest deployment summaries.
+  - name: Namespace resources
+    description: Members, secrets, and schedules. Requires a Manage resources key.
   - name: Service operations
     description: Build logs and deployment requests.
+  - name: Service configuration
+    description: Branches, environment variables, domains, routes, and webhooks. Requires a Manage resources key.
+  - name: Volume snapshots
+    description: Volume snapshots and restores. Requires a Manage resources key.
+  - name: Platform
+    description: Platform catalog. Requires a Manage resources key.
 paths:
   /api/collections/namespaces/records:
     get:
@@ -104,6 +143,30 @@ paths:
         "400": *badRequest
         "401": *unauthorized
         "404": *notFound
+    patch:
+      operationId: updateNamespace
+      summary: Update a namespace picture
+      description: Replaces a shared namespace's picture. Requires a Manage resources key and permission to update the namespace.
+      tags: [namespaces]
+      parameters: *idParameter
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                avatar: { type: string, format: binary, description: "PNG, JPEG, or WebP image." }
+      responses:
+        "200":
+          description: Updated namespace record.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Namespace' }
+        "400": *badRequest
+        "401": *unauthorized
+        "403": &forbidden { $ref: '#/components/responses/Forbidden' }
+        "404": *notFound
   /api/collections/services/records:
     get:
       operationId: listServices
@@ -126,6 +189,27 @@ paths:
         "400": *badRequest
         "401": *unauthorized
         "404": *notFound
+    post:
+      operationId: createService
+      summary: Create a service
+      description: Creates a stopped or running service. Requires a Manage resources key. Request a deployment to build it.
+      tags: [services]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServiceCreate' }
+            example: { namespace: ns0000000000001, name: hello, type: web, runtime: rtm000000000001, tier: tir000000000001, repo_url: "https://git.example.com/hello.git", ref: main, entrypoint: "node server.js", port: 3000 }
+      responses:
+        "200":
+          description: Created service record.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Service' }
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
   /api/collections/services/records/{id}:
     get:
       operationId: getService
@@ -141,6 +225,28 @@ paths:
               schema: { $ref: '#/components/schemas/Service' }
         "400": *badRequest
         "401": *unauthorized
+        "404": *notFound
+    patch:
+      operationId: updateService
+      summary: Update a service
+      description: Changes a service's configuration. Requires a Manage resources key. Changes that need a new build take effect on the next deployment.
+      tags: [services]
+      parameters: *idParameter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServiceUpdate' }
+            example: { cell_count: 2 }
+      responses:
+        "200":
+          description: Updated service record.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Service' }
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
         "404": *notFound
   /api/collections/releases/records:
     get:
@@ -217,6 +323,234 @@ paths:
               schema: { $ref: '#/components/schemas/Deployment' }
         "400": *badRequest
         "401": *unauthorized
+        "404": *notFound
+  /api/collections/networks/records:
+    get:
+      operationId: listNetworks
+      summary: List networks
+      description: Requires a Manage resources key.
+      tags: [networks]
+      parameters: *pagination
+      responses:
+        "200": &recordPage
+          description: Record page.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecordPage' }
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+    post:
+      operationId: createNetwork
+      summary: Create a network
+      description: Creates a private network. Attach a service by updating its `network` field.
+      tags: [networks]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [namespace, name, ip_range]
+              properties:
+                namespace: { type: string, description: The key's namespace ID. }
+                name: { type: string, description: DNS label within the namespace. }
+                ip_range: { type: string, description: IPv4 CIDR range. }
+            example: { namespace: ns0000000000001, name: backend, ip_range: 10.51.0.0/24 }
+      responses:
+        "200": &record
+          description: Saved record.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Record' }
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/collections/networks/records/{id}:
+    get:
+      operationId: getNetwork
+      summary: Get a network
+      description: Requires a Manage resources key.
+      tags: [networks]
+      parameters: *idParameter
+      responses:
+        "200": *record
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/collections/volumes/records:
+    get:
+      operationId: listVolumes
+      summary: List volumes
+      description: Requires a Manage resources key.
+      tags: [volumes]
+      parameters: *pagination
+      responses:
+        "200": *recordPage
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+    post:
+      operationId: createVolume
+      summary: Create a volume
+      description: Creates a volume in a tier group's pool. Volumes attach only to services in the same group.
+      tags: [volumes]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/VolumeUpdate'
+                - type: object
+                  required: [namespace, name, pool, size_mb]
+                  properties:
+                    namespace: { type: string, description: The key's namespace ID. }
+                    name: { type: string, description: DNS label within the namespace. }
+                    pool: { type: string, description: Runner pool ID of the tier group. }
+            example: { namespace: ns0000000000001, name: uploads, pool: pol000000000001, size_mb: 1024 }
+      responses:
+        "200": *record
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/collections/volumes/records/{id}:
+    get:
+      operationId: getVolume
+      summary: Get a volume
+      description: Requires a Manage resources key.
+      tags: [volumes]
+      parameters: *idParameter
+      responses:
+        "200": *record
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+    patch:
+      operationId: updateVolume
+      summary: Update a volume
+      description: Resizes, attaches, or detaches a volume.
+      tags: [volumes]
+      parameters: *idParameter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VolumeUpdate' }
+            example: { service: svc000000000001, mount_path: uploads }
+      responses:
+        "200": *record
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/collections/namespace_members/records:
+    get:
+      operationId: listNamespaceMemberRecords
+      summary: List memberships
+      description: Requires a Manage resources key.
+      tags: [namespace_members]
+      parameters: *pagination
+      responses:
+        "200": *recordPage
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/collections/namespace_members/records/{id}:
+    get:
+      operationId: getNamespaceMemberRecord
+      summary: Get a membership
+      description: Requires a Manage resources key.
+      tags: [namespace_members]
+      parameters: *idParameter
+      responses:
+        "200": *record
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+    patch:
+      operationId: updateNamespaceMember
+      summary: Change a member's role
+      description: Requires a Manage resources key whose owner is a namespace owner or admin. Only an owner can grant or change the owner role.
+      tags: [namespace_members]
+      parameters: *idParameter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [role]
+              properties:
+                role: { $ref: '#/components/schemas/NamespaceRole' }
+            example: { role: developer }
+      responses:
+        "200": *record
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/collections/domains/records:
+    get:
+      operationId: listDomains
+      summary: List custom domains
+      description: Requires a Manage resources key. Add domains with the service domain operation.
+      tags: [domains]
+      parameters: *pagination
+      responses:
+        "200": *recordPage
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/collections/domains/records/{id}:
+    get:
+      operationId: getDomain
+      summary: Get a custom domain
+      description: Requires a Manage resources key.
+      tags: [domains]
+      parameters: *idParameter
+      responses:
+        "200": *record
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/collections/service_routes/records:
+    get:
+      operationId: listServiceRoutes
+      summary: List path routes
+      description: Requires a Manage resources key. Add routes with the service route operation.
+      tags: [service_routes]
+      parameters: *pagination
+      responses:
+        "200": *recordPage
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/collections/service_routes/records/{id}:
+    get:
+      operationId: getServiceRoute
+      summary: Get a path route
+      description: Requires a Manage resources key.
+      tags: [service_routes]
+      parameters: *idParameter
+      responses:
+        "200": *record
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
         "404": *notFound
   /api/namespaces/{id}/usage:
     get:
@@ -389,6 +723,512 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ApiError' }
         "404": *notFound
+  /api/platform/models:
+    get:
+      operationId: listModels
+      summary: List deployable models
+      description: Lists tier groups, tiers, and runtimes available for new services and volumes.
+      tags: [Platform]
+      responses:
+        "200": &json { $ref: '#/components/responses/Json' }
+        "401": *unauthorized
+        "403": *forbidden
+  /api/namespaces/{id}/members:
+    parameters: &namespaceParameter
+      - $ref: '#/components/parameters/NamespaceId'
+    get:
+      operationId: listNamespaceMembers
+      summary: List members
+      tags: [Namespace resources]
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+    post:
+      operationId: addNamespaceMember
+      summary: Add a member
+      description: Adds an account to a shared namespace by handle. The key owner must be a namespace owner or admin, and only an owner can add an owner.
+      tags: [Namespace resources]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [handle, role]
+              properties:
+                handle: { type: string, description: "Account handle, with or without a leading @." }
+                role: { $ref: '#/components/schemas/NamespaceRole' }
+            example: { handle: ada, role: developer }
+      responses:
+        "200": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/namespaces/{id}/secrets:
+    parameters: *namespaceParameter
+    get:
+      operationId: listSecrets
+      summary: List secrets
+      description: Returns secret metadata. Stored values are never returned.
+      tags: [Namespace resources]
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+    post:
+      operationId: createSecret
+      summary: Create a secret
+      description: Stores a Git or S3 credential for services in the namespace.
+      tags: [Namespace resources]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/SecretInput'
+                - required: [kind, name]
+            example: { kind: git_https, name: Deploy token, username: deploy, password: "<token>" }
+      responses:
+        "200": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/namespaces/{id}/secrets/{secret}:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - { name: secret, in: path, required: true, description: Secret record ID., schema: { type: string } }
+    patch:
+      operationId: updateSecret
+      summary: Update a secret
+      description: Renames a secret or replaces its values. Omitted values are kept.
+      tags: [Namespace resources]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SecretInput' }
+            example: { name: CI deploy token }
+      responses:
+        "200": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/namespaces/{id}/scheduled-jobs:
+    parameters: *namespaceParameter
+    get:
+      operationId: listScheduledJobs
+      summary: List schedules
+      tags: [Namespace resources]
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+    post:
+      operationId: createScheduledJob
+      summary: Create a schedule
+      tags: [Namespace resources]
+      requestBody: &scheduleBody
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScheduledJobInput' }
+            example: { name: Nightly snapshots, kind: volume.snapshot, target_id: vol000000000001, expression: "0 0 * * *", timezone: UTC, enabled: true, config: { keep_last: 7 } }
+      responses:
+        "200": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/namespaces/{id}/scheduled-jobs/{job}:
+    parameters: &jobParameters
+      - $ref: '#/components/parameters/NamespaceId'
+      - { name: job, in: path, required: true, description: Schedule record ID., schema: { type: string } }
+    get:
+      operationId: getScheduledJob
+      summary: Get a schedule
+      tags: [Namespace resources]
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+    put:
+      operationId: updateScheduledJob
+      summary: Update a schedule
+      description: Replaces a schedule's name, timing, and settings. Its kind and target cannot change.
+      tags: [Namespace resources]
+      requestBody: *scheduleBody
+      responses:
+        "200": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/namespaces/{id}/scheduled-jobs/{job}/runs:
+    parameters: *jobParameters
+    get:
+      operationId: listScheduledJobRuns
+      summary: List schedule runs
+      tags: [Namespace resources]
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/branches:
+    parameters: &serviceParameter
+      - $ref: '#/components/parameters/ServiceId'
+    post:
+      operationId: createBranch
+      summary: Create a branch service
+      description: Creates a service for another ref of a repository-backed service and requests its first deployment.
+      tags: [Service configuration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, ref]
+              properties:
+                name: { type: string, description: Starts with the parent service name and a hyphen. }
+                ref: { type: string, description: Git ref to deploy. }
+                tier: { type: string, description: Tier record ID. Defaults to the parent's tier. }
+                env: { type: array, items: { $ref: '#/components/schemas/EnvVarInput' }, description: Environment variables. Omit to copy the parent's. }
+                volumes:
+                  type: object
+                  description: Keyed by the parent's volume ID.
+                  additionalProperties:
+                    type: object
+                    properties:
+                      data: { type: string, enum: [empty, copy], default: empty }
+                      size_mb: { type: integer }
+                      name: { type: string }
+                join_network: { type: boolean, description: Join the parent's private network. }
+            example: { name: hello-staging, ref: staging }
+      responses:
+        "200":
+          description: The branch service, with its deployment or the reason it could not start.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  service: { $ref: '#/components/schemas/Service' }
+                  deployment: { $ref: '#/components/schemas/Deployment' }
+                  deploy_error: { type: string }
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/env:
+    parameters: *serviceParameter
+    get:
+      operationId: getEnv
+      summary: List environment variables
+      description: Secret values are returned as empty strings.
+      tags: [Service configuration]
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+    put:
+      operationId: putEnv
+      summary: Replace environment variables
+      description: Replaces the full variable list. Omit `value` to keep an existing variable's value. A change creates a release and redeploys a running service.
+      tags: [Service configuration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [vars]
+              properties:
+                vars: { type: array, items: { $ref: '#/components/schemas/EnvVarInput' } }
+            example: { vars: [{ key: LOG_LEVEL, value: info }, { key: DATABASE_URL, secret: true }] }
+      responses:
+        "200": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/traffic-configs:
+    parameters: *serviceParameter
+    get:
+      operationId: listTrafficConfigs
+      summary: List public traffic profiles
+      description: Lists profiles that can be set in a service's `edge_configs`.
+      tags: [Service configuration]
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/domains:
+    parameters: *serviceParameter
+    post:
+      operationId: createDomain
+      summary: Add a custom domain
+      description: The key owner must be a namespace owner or admin. Set the returned DNS record, then check the domain.
+      tags: [Service configuration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hostname]
+              properties:
+                hostname: { type: string }
+            example: { hostname: app.example.org }
+      responses:
+        "200": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/domains/{domain}/verification:
+    parameters: &domainParameters
+      - $ref: '#/components/parameters/ServiceId'
+      - { name: domain, in: path, required: true, description: Domain record ID., schema: { type: string } }
+    put:
+      operationId: setDomainVerification
+      summary: Choose domain verification
+      description: Switching methods requires the domain to verify again. A root domain uses TXT.
+      tags: [Service configuration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [method]
+              properties:
+                method: { type: string, enum: [cname, txt] }
+      responses:
+        "200": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/domains/{domain}/redirect:
+    parameters: *domainParameters
+    put:
+      operationId: setDomainRedirect
+      summary: Redirect to a custom domain
+      description: Redirects the service's platform hostname to this verified domain.
+      tags: [Service configuration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        "200": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/domains/{domain}/certificate:
+    parameters: *domainParameters
+    put:
+      operationId: putDomainCertificate
+      summary: Upload a certificate
+      description: Uses your own certificate for the domain. Each PEM value can be up to 32 KiB.
+      tags: [Service configuration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [certificate, private_key]
+              properties:
+                certificate: { type: string, description: PEM certificate chain. }
+                private_key: { type: string, description: PEM private key. It is stored encrypted and never returned. }
+      responses:
+        "200": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/domains/{domain}/check:
+    parameters: *domainParameters
+    post:
+      operationId: checkDomain
+      summary: Check a domain's DNS
+      tags: [Service configuration]
+      responses:
+        "200": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/routes:
+    parameters: *serviceParameter
+    post:
+      operationId: createServiceRoute
+      summary: Add a path route
+      description: Sends requests under a path of this web service to another service in the namespace. The key owner must be a namespace owner or admin.
+      tags: [Service configuration]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path, target]
+              properties:
+                path: { type: string, example: /api }
+                target: { type: string, description: Target service ID. }
+                target_port: { type: integer, description: Target port. Defaults to the target's primary port. }
+                strip_path: { type: boolean }
+                exact: { type: boolean }
+      responses:
+        "200": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/webhooks:
+    parameters: *serviceParameter
+    get:
+      operationId: listWebhooks
+      summary: List deploy webhooks
+      tags: [Service configuration]
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+    post:
+      operationId: createWebhook
+      summary: Create a deploy webhook
+      description: The response includes the webhook URL and secret once.
+      tags: [Service configuration]
+      requestBody: &webhookBody
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind: { type: string, enum: [github, gitlab, gitea, generic] }
+                name: { type: string, maxLength: 64 }
+            example: { kind: github, name: Main branch }
+      responses:
+        "200": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/webhooks/{webhook}:
+    parameters: &webhookParameters
+      - $ref: '#/components/parameters/ServiceId'
+      - { name: webhook, in: path, required: true, description: Webhook record ID., schema: { type: string } }
+    patch:
+      operationId: updateWebhook
+      summary: Update a deploy webhook
+      description: Omitted fields are kept.
+      tags: [Service configuration]
+      requestBody: *webhookBody
+      responses:
+        "200": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/webhooks/{webhook}/rotate:
+    parameters: *webhookParameters
+    post:
+      operationId: rotateWebhook
+      summary: Rotate a webhook secret
+      description: The old secret stops working. The response includes the new secret once.
+      tags: [Service configuration]
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/webhooks/{webhook}/deliveries:
+    parameters: *webhookParameters
+    get:
+      operationId: listWebhookDeliveries
+      summary: List webhook deliveries
+      tags: [Service configuration]
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/volumes/{id}/snapshots:
+    parameters: &volumeParameter
+      - { name: id, in: path, required: true, description: Volume record ID., schema: { type: string } }
+    get:
+      operationId: listVolumeSnapshots
+      summary: List snapshots
+      tags: [Volume snapshots]
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+    post:
+      operationId: createVolumeSnapshot
+      summary: Take a snapshot
+      description: Queues a snapshot and returns HTTP 202.
+      tags: [Volume snapshots]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+      responses:
+        "202": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/volumes/{id}/snapshots/{snapshot}/restore:
+    parameters:
+      - { name: id, in: path, required: true, description: Volume record ID., schema: { type: string } }
+      - { name: snapshot, in: path, required: true, description: Snapshot record ID., schema: { type: string } }
+    post:
+      operationId: restoreVolumeSnapshot
+      summary: Restore a snapshot to a new volume
+      description: Queues a new volume created from the snapshot.
+      tags: [Volume snapshots]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, description: New volume name. }
+                size_mb: { type: integer, description: New volume size. Defaults to the source volume's size. }
+      responses:
+        "202": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
 components:
   securitySchemes:
     NamespaceKey:
@@ -445,7 +1285,89 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ApiError' }
+    Forbidden:
+      description: The key's permission or its owner's current role does not allow this operation.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Json:
+      description: JSON result. Credentials, private keys, and secret values are never returned after creation.
+      content:
+        application/json:
+          schema: { type: object }
   schemas:
+    NamespaceRole:
+      type: string
+      enum: [owner, admin, developer, viewer]
+    ServiceUpdate:
+      type: object
+      description: Only these fields can be written with an API key.
+      properties:
+        type: { type: string, enum: [web, private, worker] }
+        tier: { type: string, description: Tier record ID. }
+        entrypoint: { type: string }
+        repo_url: { type: string }
+        git_secret: { type: string, description: Git credential record ID or an empty string. }
+        ref: { type: string }
+        root_dir: { type: string }
+        build_script: { type: string }
+        compiled: { type: boolean }
+        target_binary: { type: string }
+        source_filename: { type: string }
+        source_code: { type: string }
+        port: { type: integer }
+        additional_ports: { $ref: '#/components/schemas/AdditionalPorts' }
+        edge_configs: { type: array, items: { type: string } }
+        network: { type: string, description: Network record ID or an empty string. }
+        cell_count: { type: integer }
+        desired_state: { type: string, enum: [running, stopped] }
+        stay_current: { type: boolean }
+    ServiceCreate:
+      allOf:
+        - $ref: '#/components/schemas/ServiceUpdate'
+        - type: object
+          required: [namespace, name, type, runtime, tier]
+          properties:
+            namespace: { type: string, description: The key's namespace ID. }
+            name: { type: string, description: DNS label within the namespace. }
+            runtime: { type: string, description: Runtime record ID. }
+    VolumeUpdate:
+      type: object
+      properties:
+        size_mb: { type: integer, minimum: 1, description: Capacity in MB. }
+        service: { type: string, description: Attached service ID or an empty string to detach. }
+        mount_path: { type: string, description: Path under /srv. }
+        s3: { type: boolean, description: Serve the volume over S3. }
+        public: { type: boolean, description: Allow anonymous S3 reads. }
+    SecretInput:
+      type: object
+      properties:
+        kind: { type: string, enum: [git_https, git_ssh, s3], description: Cannot change after creation. }
+        name: { type: string, maxLength: 64 }
+        username: { type: string, description: Git HTTPS username. }
+        password: { type: string, description: Git HTTPS password or token. }
+        private_key: { type: string, description: Git SSH private key. }
+        passphrase: { type: string, description: Git SSH key passphrase. }
+        generate: { type: boolean, description: Generate an SSH key or S3 credential instead of supplying one. }
+    ScheduledJobInput:
+      type: object
+      required: [name, kind, target_id, expression, timezone]
+      properties:
+        name: { type: string, maxLength: 60 }
+        kind: { type: string, enum: [volume.snapshot, volume.export] }
+        target_id: { type: string, description: Volume record ID. }
+        expression: { type: string, description: Five-field cron expression. }
+        timezone: { type: string, example: UTC }
+        enabled: { type: boolean }
+        config: { type: object, description: "Settings for the kind, such as `keep_last` for snapshots." }
+    EnvVarInput:
+      type: object
+      required: [key]
+      properties:
+        key: { type: string }
+        value: { type: string, description: Omit to keep an existing variable's value. }
+        secret: { type: boolean }
+        stage: { type: string, enum: [run, build], description: "Defaults to run, or keeps an existing variable's stage." }
     ApiError:
       type: object
       required: [status, message, data]

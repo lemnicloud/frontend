@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Eye, KeyRound, Plus, Rocket, Terminal, Trash2 } from "lucide-react";
+import { Copy, Eye, KeyRound, Plus, Rocket, Settings2, Terminal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Account, type Namespace } from "@/lib/pb";
 import { SectionLabel } from "@/components/console";
@@ -15,13 +15,14 @@ interface APIKey {
   id: string;
   name: string;
   namespace: string;
-  permission: "read" | "deploy";
+  permission: "read" | "deploy" | "write";
   preview?: string;
 }
 
 const permissions = [
   { value: "read", label: "Read", detail: "View services and deployments", icon: Eye },
   { value: "deploy", label: "Read + Write", detail: "View services and request deployments", icon: Rocket },
+  { value: "write", label: "Manage resources", detail: "Create, update, and deploy resources in this namespace", icon: Settings2 },
 ] as const;
 
 export function APIKeysSection({ user }: { user: Account }) {
@@ -42,8 +43,8 @@ export function APIKeysSection({ user }: { user: Account }) {
     queryFn: () => pb.collection("namespaces").getFullList<Namespace>({ sort: "kind,slug" }),
   });
   const selectedNamespace = namespaces.data?.find((item) => item.id === namespace);
-  const canDeploy = !!selectedNamespace && (user.superadmin || selectedNamespace.writers?.includes(user.id));
-  const selectedPermission = canDeploy ? permission : "read";
+  const canWrite = !!selectedNamespace && (user.superadmin || selectedNamespace.writers?.includes(user.id));
+  const selectedPermission = canWrite ? permission : "read";
   const create = useMutation({
     mutationFn: async () => {
       const { token } = await pb.send<APIKey & { token: string }>("/api/account/keys", {
@@ -112,7 +113,7 @@ export function APIKeysSection({ user }: { user: Account }) {
           {!!keys.data?.length && (
             <ul className="divide-y">
               {keys.data.map((key) => {
-                const access = key.permission === "deploy" ? permissions[1] : permissions[0];
+                const access = permissions.find(({ value }) => value === key.permission) ?? permissions[0];
                 const AccessIcon = access.icon;
                 return (
                   <li key={key.id} className="flex items-center gap-3 px-4 py-3.5">
@@ -191,7 +192,7 @@ export function APIKeysSection({ user }: { user: Account }) {
                   <div className="grid gap-2 sm:grid-cols-2">
                     {permissions.map(({ value, label, detail, icon: Icon }) => (
                       <label key={value} className="flex cursor-pointer items-start gap-2 rounded-md border p-3 has-checked:border-primary has-checked:bg-primary/5 has-disabled:cursor-not-allowed has-disabled:opacity-60">
-                        <input type="radio" name="api-key-permission" value={value} checked={selectedPermission === value} disabled={value === "deploy" && !canDeploy} onChange={() => setPermission(value)} className="mt-0.5 shrink-0 accent-primary" />
+                        <input type="radio" name="api-key-permission" value={value} checked={selectedPermission === value} disabled={value !== "read" && !canWrite} onChange={() => setPermission(value)} className="mt-0.5 shrink-0 accent-primary" />
                         <span className="min-w-0">
                           <span className="flex items-center gap-1.5 font-medium"><Icon aria-hidden="true" className="size-3.5" /> {label}</span>
                           <span className="block text-xs text-muted-foreground">{detail}</span>
@@ -199,7 +200,7 @@ export function APIKeysSection({ user }: { user: Account }) {
                       </label>
                     ))}
                   </div>
-                  {selectedNamespace && !canDeploy && <p className="mt-1.5 text-xs text-muted-foreground">Read + Write requires write access to this namespace.</p>}
+                  {selectedNamespace && !canWrite && <p className="mt-1.5 text-xs text-muted-foreground">Deployment and resource management keys require write access to this namespace.</p>}
                 </fieldset>
                 <DialogFooter>
                   <DialogClose asChild><Button type="button" variant="outline" disabled={create.isPending}>Cancel</Button></DialogClose>
