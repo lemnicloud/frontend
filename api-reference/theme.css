@@ -197,6 +197,7 @@ body :focus-visible {
   --menu-item-bg-color-active: var(--sidebar-accent);
   --menu-item-bg-color-active-hover: var(--sidebar-accent);
   --menu-item-bg-color-hover: var(--sidebar-accent);
+  --menu-item-label-margin: 1px var(--menu-item-label-margin-horizontal);
   --tree-content-color-default: var(--sidebar-foreground);
   --tree-content-color-hover: var(--sidebar-accent-foreground);
   --tree-content-color-active: var(--sidebar-primary);
@@ -213,13 +214,13 @@ body :focus-visible {
   --menu-item-text-color: var(--sidebar-foreground);
   --menu-item-font-size: 0.875rem;
   --menu-item-font-weight: 600;
-  --menu-item-line-height: 1rem;
-  margin-block-start: 0.75rem;
+  --menu-item-line-height: 1.25rem;
+  margin-block-start: 1rem;
 }
 
 #redoc .menu-content .menu-item-type-separator-primary > [data-testid="menu-item-label"] {
   border-block-start: 1px solid var(--sidebar-border);
-  padding-block-start: 0.625rem;
+  padding-block: 0.75rem 0.5rem;
 }
 
 #redoc .menu-content [data-testid="menu-item-label"][data-active="true"] {
