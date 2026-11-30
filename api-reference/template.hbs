@@ -10,14 +10,19 @@
   <script>
     (() => {
       const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+      const nextTheme = { system: 'light', light: 'dark', dark: 'system' };
       let theme = 'system';
       function applyTheme() {
         const dark = theme === 'dark' || (theme === 'system' && systemTheme.matches);
         document.documentElement.classList.toggle('dark', dark);
         document.documentElement.classList.toggle('light', !dark);
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        document.documentElement.dataset.themeChoice = theme;
         const control = document.getElementById('api-theme');
-        if (control) control.value = theme;
+        if (control) {
+          control.setAttribute('aria-label', `Theme: ${theme}. Switch to ${nextTheme[theme]}`);
+          control.title = `Theme: ${theme}`;
+        }
       }
       function loadTheme() {
         let stored;
@@ -32,9 +37,9 @@
       });
       addEventListener('DOMContentLoaded', () => {
         const control = document.getElementById('api-theme');
-        control.value = theme;
-        control.addEventListener('change', () => {
-          theme = control.value;
+        applyTheme();
+        control.addEventListener('click', () => {
+          theme = nextTheme[theme];
           try { localStorage.setItem('theme', theme); } catch {}
           applyTheme();
         });
@@ -53,11 +58,11 @@
       <a href="/docs/">Docs</a>
       <a href="/app/">Console</a>
     </nav>
-    <select id="api-theme" aria-label="Color theme">
-      <option value="system">System</option>
-      <option value="light">Light</option>
-      <option value="dark">Dark</option>
-    </select>
+    <button id="api-theme" class="api-theme" type="button" aria-label="Theme: system. Switch to light">
+      <svg viewBox="0 0 24 24" data-mode="system" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/></svg>
+      <svg viewBox="0 0 24 24" data-mode="light" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"/></svg>
+      <svg viewBox="0 0 24 24" data-mode="dark" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6.5 6.5 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+    </button>
   </header>
   {{{redocHTML}}}
 </body>
