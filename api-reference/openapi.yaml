@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: AngelCloud API
+  title: angelbase API
   version: "1.0"
   description: |
     Read, create, update, and delete resources in one namespace, and request
@@ -65,7 +65,7 @@ info:
     ```
 
     The in-memory store sends the key on each SDK request. The SDK's
-    `authStore.isValid` checks JWTs and returns `false` for AngelCloud API keys.
+    `authStore.isValid` checks JWTs and returns `false` for angelbase API keys.
     Use the API response to check whether the key was accepted.
 servers:
   - url: /
@@ -1660,7 +1660,7 @@ components:
     NamespaceKey:
       type: http
       scheme: bearer
-      description: AngelCloud namespace API key from the Secrets page.
+      description: angelbase namespace API key from the Secrets page.
   parameters:
     Page:
       name: page
