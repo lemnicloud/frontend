@@ -1,0 +1,123 @@
+@import "@fontsource/geist-sans/latin-400.css";
+@import "@fontsource/geist-sans/latin-500.css";
+@import "@fontsource/geist-sans/latin-600.css";
+@import "@fontsource/geist-mono/latin-400.css";
+@import "@fontsource/geist-mono/latin-ext-400.css";
+@import "../src/styles/palette.css";
+
+:root {
+  --api-header-height: 3.5rem;
+  --api-sans: "Geist Sans", ui-sans-serif, system-ui, sans-serif;
+  --api-mono: "Geist Mono", ui-monospace, monospace;
+  --font-family-base: var(--api-sans);
+  --font-family-monospaced: var(--api-mono);
+  --heading-font-weight: 600;
+  --color-primary-base: var(--primary);
+  --link-color-primary: var(--primary);
+  --link-color-primary-hover: var(--primary);
+  --link-color-visited: var(--primary);
+  --bg-color: var(--background);
+  --bg-color-raised: var(--popover);
+  --bg-color-tonal: var(--muted);
+  --text-color-primary: var(--foreground);
+  --text-color-secondary: var(--muted-foreground);
+  --border-color-secondary: var(--border);
+  --border-radius: var(--radius);
+  --panel-samples-bg-color: var(--muted);
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--api-sans);
+}
+
+.api-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: clamp(0.25rem, 2vw, 1.5rem);
+  box-sizing: border-box;
+  height: var(--api-header-height);
+  padding-inline: clamp(0.625rem, 3vw, 1.5rem);
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+  font-size: 0.875rem;
+}
+
+.api-header nav,
+.api-brand {
+  display: flex;
+  align-items: center;
+}
+
+.api-header a {
+  color: var(--foreground);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.api-brand {
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+@media (max-width: 360px) {
+  .api-brand span {
+    display: none;
+  }
+}
+
+.api-header nav a {
+  padding: 0.5rem clamp(0.25rem, 1vw, 0.75rem);
+}
+
+.api-header nav a:hover,
+.api-header [aria-current="page"] {
+  color: var(--primary);
+}
+
+.api-header [aria-current="page"] {
+  font-weight: 600;
+}
+
+.api-header select {
+  margin-inline-start: auto;
+  padding: 0.375rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font: inherit;
+}
+
+body :focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Redoc measures its own navbar, so supply the height of our external header. */
+#redoc .redoc {
+  --navbar-height: var(--api-header-height) !important;
+  --navbar-stack-height: var(--api-header-height) !important;
+}
+
+#redoc .menu-content {
+  --sidebar-bg-color: var(--sidebar);
+  --sidebar-text-color: var(--sidebar-foreground);
+  --sidebar-border-color: var(--sidebar-border);
+  --menu-item-text-color: var(--sidebar-foreground);
+  --menu-item-bg-color-active: var(--sidebar-accent);
+  --menu-item-bg-color-active-hover: var(--sidebar-accent);
+  --menu-item-bg-color-hover: var(--sidebar-accent);
+  --tree-content-color-default: var(--sidebar-foreground);
+  --tree-content-color-hover: var(--sidebar-accent-foreground);
+  --tree-content-color-active: var(--sidebar-primary);
+}
+
+#redoc [data-testid="color-mode-switcher"] {
+  display: none;
+}

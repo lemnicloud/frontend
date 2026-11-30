@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "bun --bun vite",
     "build": "bun --bun tsc -p tsconfig.json && bun --bun vite build && bun run build:api-reference",
-    "build:api-reference": "export REDOCLY_TELEMETRY=off; bun --bun redocly lint api-reference/openapi.yaml --config api-reference/redocly.yaml && bun --bun redocly bundle api-reference/openapi.yaml --config api-reference/redocly.yaml --output dist/api-reference/openapi.json && bun --bun redocly build-docs dist/api-reference/openapi.json --config api-reference/redocly.yaml --inlineBundle --output dist/api-reference/index.html",
+    "build:api-reference": "export REDOCLY_TELEMETRY=off; bun --bun redocly lint api-reference/openapi.yaml --config api-reference/redocly.yaml && bun --bun redocly bundle api-reference/openapi.yaml --config api-reference/redocly.yaml --output dist/api-reference/openapi.json && bun --bun redocly build-docs dist/api-reference/openapi.json --config api-reference/redocly.yaml --inlineBundle --template api-reference/template.hbs --openapi.scrollYOffset=56 --output dist/api-reference/index.html && bun build api-reference/theme.css --outdir dist/api-reference --minify",
     "typecheck": "bun --bun tsc -p tsconfig.json",
     "landing-fixture": "bun dev/landing-fixture/render.mjs"
   },

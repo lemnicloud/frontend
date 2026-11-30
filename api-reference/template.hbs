@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  {{{redocHead}}}
+  <link rel="stylesheet" href="/app/api-reference/theme.css">
+  <script>
+    (() => {
+      const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+      let theme = 'system';
+      function applyTheme() {
+        const dark = theme === 'dark' || (theme === 'system' && systemTheme.matches);
+        document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.classList.toggle('light', !dark);
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        const control = document.getElementById('api-theme');
+        if (control) control.value = theme;
+      }
+      function loadTheme() {
+        let stored;
+        try { stored = localStorage.getItem('theme'); } catch {}
+        theme = stored === 'dark' || stored === 'light' ? stored : 'system';
+        applyTheme();
+      }
+      loadTheme();
+      systemTheme.addEventListener('change', applyTheme);
+      addEventListener('storage', (event) => {
+        if (event.key === 'theme' || event.key === null) loadTheme();
+      });
+      addEventListener('DOMContentLoaded', () => {
+        const control = document.getElementById('api-theme');
+        control.value = theme;
+        control.addEventListener('change', () => {
+          theme = control.value;
+          try { localStorage.setItem('theme', theme); } catch {}
+          applyTheme();
+        });
+      });
+    })();
+  </script>
+</head>
+<body>
+  <header class="api-header">
+    <a class="api-brand" href="/" aria-label="angelbase home">
+      <img src="/favicon.svg" alt="" width="24" height="24">
+      <span>angelbase</span>
+    </a>
+    <nav aria-label="Angelbase">
+      <a href="/api" aria-current="page">API</a>
+      <a href="/docs/">Docs</a>
+      <a href="/app/">Console</a>
+    </nav>
+    <select id="api-theme" aria-label="Color theme">
+      <option value="system">System</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
+  </header>
+  {{{redocHTML}}}
+</body>
+</html>
