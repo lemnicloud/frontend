@@ -83,9 +83,9 @@ export function APIKeysSection({ user }: { user: Account }) {
         if (!open) setNewKey("");
       }}>
         <Card className="gap-0 py-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-linear-to-r from-primary/10 to-card px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/20 px-4 py-3">
             <div className="flex items-center gap-2.5 font-medium">
-              <span className="grid size-8 shrink-0 place-items-center rounded-md border border-primary/20 bg-card text-primary">
+              <span className="grid size-8 shrink-0 place-items-center rounded-md border bg-card text-muted-foreground">
                 <Terminal aria-hidden="true" className="size-4" />
               </span>
               CLI & automation
