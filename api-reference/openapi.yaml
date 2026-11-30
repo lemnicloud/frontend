@@ -102,6 +102,26 @@ tags:
     description: Volume snapshots and restores.
   - name: Platform
     description: Platform catalog.
+x-tagGroups:
+  - name: Collections
+    tags:
+      - namespaces
+      - services
+      - releases
+      - deployments
+      - networks
+      - volumes
+      - namespace_members
+      - domains
+      - service_routes
+  - name: Cloud Operations
+    tags:
+      - Namespace operations
+      - Namespace resources
+      - Service operations
+      - Service configuration
+      - Volume snapshots
+      - Platform
 paths:
   /api/collections/namespaces/records:
     get:
