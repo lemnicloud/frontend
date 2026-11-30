@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { APIKeysSection } from "@/components/api-keys";
 
 /** UTC first, then the zones this browser knows. A saved zone it doesn't know stays selectable. */
 function timezoneOptions(current: string) {
@@ -105,6 +106,7 @@ export function AccountPage() {
           </CardContent>
         </Card>
       </section>
+      <APIKeysSection key={user.id} user={user} />
       <CreditsSection user={user} />
     </div>
   );
