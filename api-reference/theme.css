@@ -223,6 +223,17 @@ body :focus-visible {
   padding-block: 0.75rem 0.5rem;
 }
 
+#redoc .menu-content .menu-item-type-group > a + div {
+  --menu-item-label-margin: 1px var(--menu-item-label-margin-horizontal) 1px 0;
+  --menu-item-nested-offset: calc(var(--spacing-sm) - 0.5rem);
+  margin-inline-start: calc(var(--menu-item-label-margin-horizontal) + 0.5rem - 1px);
+  border-inline-start: 1px solid var(--sidebar-border);
+}
+
+#redoc .menu-content .menu-item-type-group > a + div::before {
+  content: none;
+}
+
 #redoc .menu-content [data-testid="menu-item-label"][data-active="true"] {
   position: relative;
 }
