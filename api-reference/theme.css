@@ -77,19 +77,37 @@ body {
 }
 
 @media (min-width: 672px) {
+  :root:has(#redoc .menu-content button[aria-label="Show sidebar"]) {
+    --api-brand-width: 4.25rem;
+  }
+
   .api-header {
     gap: 0;
     padding-inline-start: 0;
   }
 
   .api-header .api-brand {
-    flex: 0 0 var(--sidebar-width);
+    flex: 0 0 var(--api-brand-width, var(--sidebar-width));
     box-sizing: border-box;
     align-self: stretch;
     padding-inline: 1rem;
     border-inline-end: 1px solid var(--sidebar-border);
     background: var(--sidebar);
     color: var(--sidebar-foreground);
+  }
+
+  :root:has(#redoc .menu-content button[aria-label="Show sidebar"]) .api-brand {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  :root:has(#redoc .menu-content button[aria-label="Show sidebar"]) .api-brand span {
+    display: none;
+  }
+
+  #redoc .menu-content:has(button[aria-label="Show sidebar"]) {
+    box-sizing: border-box;
+    width: var(--api-brand-width);
   }
 
   .api-header nav {
