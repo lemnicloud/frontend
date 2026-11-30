@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Copy, Eye, KeyRound, Plus, Rocket, Terminal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Account, type Namespace } from "@/lib/pb";
 import { SectionLabel } from "@/components/console";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Card } from "@/components/ui/card";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -15,8 +16,13 @@ interface APIKey {
   name: string;
   namespace: string;
   permission: "read" | "deploy";
-  created: string;
+  preview?: string;
 }
+
+const permissions = [
+  { value: "read", label: "Read", detail: "View services and deployments", icon: Eye },
+  { value: "deploy", label: "Read + Write", detail: "View services and request deployments", icon: Rocket },
+] as const;
 
 export function APIKeysSection({ user }: { user: Account }) {
   const qc = useQueryClient();
@@ -24,6 +30,7 @@ export function APIKeysSection({ user }: { user: Account }) {
   const [name, setName] = useState("");
   const [namespace, setNamespace] = useState("");
   const [permission, setPermission] = useState<APIKey["permission"]>("read");
+  const [keyDialogOpen, setKeyDialogOpen] = useState(false);
   const [newKey, setNewKey] = useState("");
   const [confirmKey, setConfirmKey] = useState<APIKey | null>(null);
   const keys = useQuery({
@@ -67,20 +74,109 @@ export function APIKeysSection({ user }: { user: Account }) {
       <div>
         <SectionLabel as="h2">API keys</SectionLabel>
         <p className="mt-1 text-sm text-muted-foreground">
-          Use API keys with the CLI or your own scripts. Each key belongs to one namespace and follows your current access there.
+          Each key belongs to one namespace and follows your current access there.
         </p>
       </div>
-      <Card>
-        <CardContent className="flex flex-col gap-4">
-          {user.approved ? (
-            <form className="flex flex-col gap-2" onSubmit={(event) => {
-              event.preventDefault();
-              if (name.trim() && selectedNamespace && !create.isPending) create.mutate();
-            }}>
-              <Label htmlFor="api-key-name">Key name</Label>
-              <Input id="api-key-name" value={name} maxLength={64} required autoComplete="off" placeholder="e.g. CI deploy" onChange={(event) => setName(event.target.value)} />
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="grid gap-2">
+      <Dialog open={keyDialogOpen} onOpenChange={(open) => {
+        if (create.isPending) return;
+        setKeyDialogOpen(open);
+        if (!open) setNewKey("");
+      }}>
+        <Card className="gap-0 py-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-linear-to-r from-primary/10 to-card px-4 py-3">
+            <div className="flex items-center gap-2.5 font-medium">
+              <span className="grid size-8 shrink-0 place-items-center rounded-md border border-primary/20 bg-card text-primary">
+                <Terminal aria-hidden="true" className="size-4" />
+              </span>
+              CLI & automation
+            </div>
+            {user.approved && (
+              <DialogTrigger asChild>
+                <Button size="sm"><Plus /> New key</Button>
+              </DialogTrigger>
+            )}
+          </div>
+          {!user.approved && <p className="border-b px-4 py-3 text-muted-foreground">Your account must be approved to create or use API keys.</p>}
+          {keys.isPending && <p className="px-4 py-5 text-muted-foreground">Loading API keys…</p>}
+          {keys.isError && (
+            <div className="flex flex-wrap items-center gap-2 px-4 py-4">
+              Couldn’t load API keys. <Button size="sm" variant="outline" onClick={() => void keys.refetch()}>Retry</Button>
+            </div>
+          )}
+          {keys.data?.length === 0 && (
+            <div className="flex flex-col items-center gap-2 px-4 py-7 text-center text-muted-foreground">
+              <KeyRound aria-hidden="true" className="size-5" />
+              <p>No API keys yet.</p>
+            </div>
+          )}
+          {!!keys.data?.length && (
+            <ul className="divide-y">
+              {keys.data.map((key) => {
+                const access = key.permission === "deploy" ? permissions[1] : permissions[0];
+                const AccessIcon = access.icon;
+                return (
+                  <li key={key.id} className="flex items-center gap-3 px-4 py-3.5">
+                    <span className="hidden size-9 shrink-0 place-items-center rounded-md border bg-muted text-muted-foreground sm:grid">
+                      <KeyRound aria-hidden="true" className="size-4" />
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <p className="max-w-full truncate font-medium" title={key.name}>{key.name}</p>
+                        <span className="inline-flex items-center gap-1 rounded-full border bg-muted/50 px-2 py-0.5 text-xs text-muted-foreground">
+                          <AccessIcon aria-hidden="true" className="size-3" /> {access.label}
+                        </span>
+                      </div>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {namespaces.data?.find((item) => item.id === key.namespace)?.slug ?? key.namespace}
+                      </p>
+                      <code className="block w-fit max-w-full truncate rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground" title={`Key ID ${key.id}`}>
+                        {key.preview ?? key.id}
+                      </code>
+                    </div>
+                    <Button size="sm" variant="ghost" className="shrink-0 text-muted-foreground hover:text-destructive" aria-label={`Revoke ${key.name}`} title="Revoke key" onClick={() => setConfirmKey(key)}>
+                      <Trash2 aria-hidden="true" /> <span className="hidden sm:inline">Revoke</span>
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md" showCloseButton={!create.isPending}>
+          {newKey ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>Copy your API key</DialogTitle>
+                <DialogDescription>This is your only chance to copy the full key. Save it as <code className="font-mono text-foreground">ANGELBASE_API_KEY</code> for abcli.</DialogDescription>
+              </DialogHeader>
+              <Input autoFocus aria-label="New API key" readOnly value={newKey} className="font-mono" onFocus={(event) => event.target.select()} />
+              <DialogFooter>
+                <DialogClose asChild><Button variant="outline">Done</Button></DialogClose>
+                <Button onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(newKey);
+                    toast.success("API key copied");
+                  } catch {
+                    toast.error("Couldn’t copy. Select the key and copy it manually.");
+                  }
+                }}><Copy /> Copy key</Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <>
+              <DialogHeader>
+                <DialogTitle>Create API key</DialogTitle>
+                <DialogDescription>Choose which namespace the key can access and what it can do.</DialogDescription>
+              </DialogHeader>
+              <form className="grid gap-4" onSubmit={(event) => {
+                event.preventDefault();
+                if (name.trim() && selectedNamespace && !create.isPending) create.mutate();
+              }}>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="api-key-name">Key name</Label>
+                  <Input id="api-key-name" value={name} maxLength={64} required autoComplete="off" placeholder="e.g. GitHub Actions deploy" onChange={(event) => setName(event.target.value)} />
+                </div>
+                <div className="grid gap-1.5">
                   <Label htmlFor="api-key-namespace">Namespace</Label>
                   <Select value={namespace} onValueChange={(id) => { setNamespace(id); setPermission("read"); }} disabled={!namespaces.data?.length}>
                     <SelectTrigger id="api-key-namespace" className="w-full"><SelectValue placeholder="Select a namespace" /></SelectTrigger>
@@ -88,62 +184,32 @@ export function APIKeysSection({ user }: { user: Account }) {
                       {namespaces.data?.map((item) => <SelectItem key={item.id} value={item.id}>{item.display_name || item.slug}</SelectItem>)}
                     </SelectContent>
                   </Select>
+                  {namespaces.isError && <p className="text-xs text-muted-foreground">Couldn’t load namespaces.</p>}
                 </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="api-key-permission">Permission</Label>
-                  <Select value={selectedPermission} onValueChange={(value) => setPermission(value === "deploy" ? "deploy" : "read")}>
-                    <SelectTrigger id="api-key-permission" className="w-full"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="read">Read</SelectItem>
-                      <SelectItem value="deploy" disabled={!canDeploy}>Deploy (includes Read)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              {namespaces.isError && <p className="text-sm text-muted-foreground">Couldn’t load namespaces.</p>}
-              <Button type="submit" className="self-start" disabled={!name.trim() || !selectedNamespace || create.isPending}>Create key</Button>
-            </form>
-          ) : <p className="text-sm text-muted-foreground">Your account must be approved to create or use API keys.</p>}
-
-          {keys.isPending && <p className="text-sm text-muted-foreground">Loading API keys…</p>}
-          {keys.isError && <div className="flex flex-wrap items-center gap-2 text-sm">Couldn’t load API keys. <Button size="sm" variant="outline" onClick={() => void keys.refetch()}>Retry</Button></div>}
-          {keys.data?.length === 0 && <p className="text-sm text-muted-foreground">No API keys yet.</p>}
-          {!!keys.data?.length && (
-            <ul className="divide-y">
-              {keys.data.map((key) => (
-                <li key={key.id} className="flex items-center justify-between gap-2 py-2">
-                  <div className="min-w-0 text-sm">
-                    <p className="truncate font-medium">{key.name}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {namespaces.data?.find((item) => item.id === key.namespace)?.slug ?? key.namespace} · {key.permission === "deploy" ? "Deploy" : "Read"}
-                    </p>
-                    <p className="font-mono text-xs text-muted-foreground">{key.id}</p>
+                <fieldset>
+                  <legend className="mb-1.5 font-medium">Permission</legend>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {permissions.map(({ value, label, detail, icon: Icon }) => (
+                      <label key={value} className="flex cursor-pointer items-start gap-2 rounded-md border p-3 has-checked:border-primary has-checked:bg-primary/5 has-disabled:cursor-not-allowed has-disabled:opacity-60">
+                        <input type="radio" name="api-key-permission" value={value} checked={selectedPermission === value} disabled={value === "deploy" && !canDeploy} onChange={() => setPermission(value)} className="mt-0.5 shrink-0 accent-primary" />
+                        <span className="min-w-0">
+                          <span className="flex items-center gap-1.5 font-medium"><Icon aria-hidden="true" className="size-3.5" /> {label}</span>
+                          <span className="block text-xs text-muted-foreground">{detail}</span>
+                        </span>
+                      </label>
+                    ))}
                   </div>
-                  <Button size="sm" variant="outline" aria-label={`Revoke ${key.name}`} onClick={() => setConfirmKey(key)}>Revoke</Button>
-                </li>
-              ))}
-            </ul>
+                  {selectedNamespace && !canDeploy && <p className="mt-1.5 text-xs text-muted-foreground">Read + Write requires write access to this namespace.</p>}
+                </fieldset>
+                <DialogFooter>
+                  <DialogClose asChild><Button type="button" variant="outline" disabled={create.isPending}>Cancel</Button></DialogClose>
+                  <Button type="submit" disabled={!name.trim() || !selectedNamespace || create.isPending}>
+                    {create.isPending ? "Creating…" : "Create key"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </>
           )}
-        </CardContent>
-      </Card>
-      <Dialog open={!!newKey} onOpenChange={(open) => { if (!open) setNewKey(""); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Copy your API key</DialogTitle>
-            <DialogDescription>Save this key now. It is shown only once.</DialogDescription>
-          </DialogHeader>
-          <Input aria-label="New API key" readOnly value={newKey} className="font-mono" onFocus={(event) => event.target.select()} />
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setNewKey("")}>Done</Button>
-            <Button onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(newKey);
-                toast.success("API key copied");
-              } catch {
-                toast.error("Couldn’t copy. Select the key and copy it manually.");
-              }
-            }}>Copy key</Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
       <Dialog open={!!confirmKey} onOpenChange={(open) => { if (!open && !revoke.isPending) setConfirmKey(null); }}>
