@@ -7,7 +7,7 @@
 
 :root {
   --api-header-height: 3.5rem;
-  --sidebar-width: 15rem;
+  --sidebar-width: var(--app-sidebar-width);
   --panel-gap-horizontal: clamp(1rem, 3.4vw, 3rem);
   --layout-stacked-small-max-width: 100%;
   --layout-stacked-medium-max-width: 100%;
@@ -29,12 +29,6 @@
   --border-radius: var(--radius);
   --panel-samples-bg-color: var(--muted);
   --code-block-bg-color: var(--muted);
-}
-
-@media (min-width: 997px) {
-  :root {
-    --sidebar-width: 18.75rem;
-  }
 }
 
 body {
@@ -215,8 +209,18 @@ body :focus-visible {
   background-size: 100% 100%;
 }
 
-#redoc .menu-content [data-active="true"] {
-  box-shadow: inset 2px 0 var(--sidebar-primary);
+#redoc .menu-content [data-testid="menu-item-label"][data-active="true"] {
+  position: relative;
+}
+
+#redoc .menu-content [data-testid="menu-item-label"][data-active="true"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 4px;
+  left: 0;
+  width: 2px;
+  background: var(--sidebar-primary);
+  pointer-events: none;
 }
 
 #redoc .menu-content :focus-visible {
