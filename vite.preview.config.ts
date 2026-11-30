@@ -11,11 +11,11 @@ export default mergeConfig(
       strictPort: true,
       proxy: {
         "/api": {
-          target: "https://angelbase.lemniskett.moe",
+          target: "https://angelbase.ai.id",
           changeOrigin: true,
           secure: true,
           ws: true,
-          headers: { origin: "https://angelbase.lemniskett.moe" },
+          headers: { origin: "https://angelbase.ai.id" },
         },
       },
     },

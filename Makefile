@@ -2,7 +2,8 @@
 # make deploy: back up and replace the backend's www/console. Steps: docs/deploy.md.
 HOST    ?= edge.lemniskett.moe
 APP     ?= /data/srv/apps/angelcloud-backend.service
-URL     ?= https://angelbase.lemniskett.moe/app/
+SITE_URL ?= https://angelbase.ai.id
+URL     ?= $(SITE_URL)/app/
 ARCHIVE := angelcloud-console.tgz
 TMP     := /tmp/angelcloud-console-deploy
 
