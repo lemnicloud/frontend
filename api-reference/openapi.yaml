@@ -1,0 +1,683 @@
+openapi: 3.1.0
+info:
+  title: AngelCloud API
+  version: "1.0"
+  description: |
+    Read resources in one namespace and request deployments from scripts or CI.
+
+    [Download OpenAPI JSON](/api/openapi.json)
+
+    ## Authenticate
+
+    Create a key under **Profile → API keys** and send it as
+    `Authorization: Bearer <key>`. A key belongs to one namespace and follows
+    its owner's current account approval and access.
+
+    - **Read** covers the four collections and the read operations below.
+    - **Read + Write** also lets you request a deploy while you have namespace write access.
+
+    See the [API key guide](/docs/api-keys/) for setup and rotation.
+
+    ## Find resource IDs
+
+    List `services` to find a service's `id` and its `namespace` ID.
+    To check a deployment, use its `id` in the `deployments` collection and its
+    `release` ID with the build-log endpoint.
+
+    Collection lists are scoped to the key's namespace and ordered by ID.
+    Use `page`, `perPage`, and `skipTotal` to paginate. A key cannot use
+    `filter`, `sort`, `expand`, or other collection query options.
+    Single-record calls accept no query parameters.
+    Without credentials, PocketBase collection lists can return an empty page
+    and single-record requests can return 404.
+
+    ## PocketBase SDK
+
+    Collection headings use the exact PocketBase names. For example, in a
+    server-side script with the [JavaScript SDK](https://pocketbase.io/docs/api-records/):
+
+    ```js
+    import PocketBase from 'pocketbase';
+
+    const pb = new PocketBase('https://angelbase.ai.id');
+    const services = await pb.collection('services').getList(1, 20, {
+      headers: { Authorization: `Bearer ${process.env.ANGELBASE_API_KEY}` },
+    });
+    ```
+servers:
+  - url: /
+security:
+  - NamespaceKey: []
+tags:
+  - name: namespaces
+    description: PocketBase namespace records.
+  - name: services
+    description: PocketBase service records.
+  - name: releases
+    description: PocketBase release records.
+  - name: deployments
+    description: PocketBase deployment records.
+  - name: Namespace operations
+    description: Usage, activity, and latest deployment summaries.
+  - name: Service operations
+    description: Build logs and deployment requests.
+paths:
+  /api/collections/namespaces/records:
+    get:
+      operationId: listNamespaces
+      summary: List namespaces
+      description: Returns at most the single namespace the key belongs to. Requires a Read key or higher.
+      tags: [namespaces]
+      parameters: &pagination
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PerPage'
+        - $ref: '#/components/parameters/SkipTotal'
+      responses:
+        "200":
+          description: Namespace page.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/RecordPage'
+                  - properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Namespace' }
+        "400": &badRequest { $ref: '#/components/responses/BadRequest' }
+        "401": &unauthorized { $ref: '#/components/responses/Unauthorized' }
+        "404": &notFound { $ref: '#/components/responses/NotFound' }
+  /api/collections/namespaces/records/{id}:
+    get:
+      operationId: getNamespace
+      summary: Get a namespace
+      description: Requires a Read key or higher.
+      tags: [namespaces]
+      parameters: &idParameter
+        - $ref: '#/components/parameters/Id'
+      responses:
+        "200":
+          description: Namespace record.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Namespace' }
+        "400": *badRequest
+        "401": *unauthorized
+        "404": *notFound
+  /api/collections/services/records:
+    get:
+      operationId: listServices
+      summary: List services
+      description: Requires a Read key or higher.
+      tags: [services]
+      parameters: *pagination
+      responses:
+        "200":
+          description: Service page.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/RecordPage'
+                  - properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Service' }
+        "400": *badRequest
+        "401": *unauthorized
+        "404": *notFound
+  /api/collections/services/records/{id}:
+    get:
+      operationId: getService
+      summary: Get a service
+      description: Requires a Read key or higher.
+      tags: [services]
+      parameters: *idParameter
+      responses:
+        "200":
+          description: Service record.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Service' }
+        "400": *badRequest
+        "401": *unauthorized
+        "404": *notFound
+  /api/collections/releases/records:
+    get:
+      operationId: listReleases
+      summary: List releases
+      description: Requires a Read key or higher.
+      tags: [releases]
+      parameters: *pagination
+      responses:
+        "200":
+          description: Release page.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/RecordPage'
+                  - properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Release' }
+        "400": *badRequest
+        "401": *unauthorized
+        "404": *notFound
+  /api/collections/releases/records/{id}:
+    get:
+      operationId: getRelease
+      summary: Get a release
+      description: Requires a Read key or higher.
+      tags: [releases]
+      parameters: *idParameter
+      responses:
+        "200":
+          description: Release record.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Release' }
+        "400": *badRequest
+        "401": *unauthorized
+        "404": *notFound
+  /api/collections/deployments/records:
+    get:
+      operationId: listDeployments
+      summary: List deployments
+      description: Requires a Read key or higher.
+      tags: [deployments]
+      parameters: *pagination
+      responses:
+        "200":
+          description: Deployment page.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/RecordPage'
+                  - properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Deployment' }
+        "400": *badRequest
+        "401": *unauthorized
+        "404": *notFound
+  /api/collections/deployments/records/{id}:
+    get:
+      operationId: getDeployment
+      summary: Get a deployment
+      description: Requires a Read key or higher.
+      tags: [deployments]
+      parameters: *idParameter
+      responses:
+        "200":
+          description: Deployment record.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deployment' }
+        "400": *badRequest
+        "401": *unauthorized
+        "404": *notFound
+  /api/namespaces/{id}/usage:
+    get:
+      operationId: getNamespaceUsage
+      summary: Get namespace usage
+      description: Returns resolved limits and current allocations. An omitted limit means unlimited. Requires a Read key or higher.
+      tags: [Namespace operations]
+      parameters:
+        - $ref: '#/components/parameters/NamespaceId'
+      responses:
+        "200":
+          description: Resolved limits and usage.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [limits, used]
+                properties:
+                  limits: { $ref: '#/components/schemas/Limits' }
+                  used: { $ref: '#/components/schemas/Usage' }
+              example:
+                limits: { limit_build_seconds: 300, limit_build_mb: 1024 }
+                used: { cpu: 0.25, memory_mb: 256, storage_mb: 0, volume_used_bytes: 0, volume_snapshot_used_bytes: 0, networks: 0, credits_per_hour: 0, storage_credits_per_hour: 0, repo_mb: 0 }
+        "401": *unauthorized
+        "404": *notFound
+  /api/namespaces/{id}/activity:
+    get:
+      operationId: listNamespaceActivity
+      summary: List namespace activity
+      description: Returns the newest events first. Keep the same namespace and filters when passing a cursor. Requires a Read key or higher.
+      tags: [Namespace operations]
+      parameters:
+        - $ref: '#/components/parameters/NamespaceId'
+        - name: limit
+          in: query
+          description: Maximum events to return.
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: cursor
+          in: query
+          description: Opaque next_cursor from the prior response.
+          schema: { type: string }
+        - { name: action, in: query, description: Exact action identifier., schema: { type: string, example: deployment.requested } }
+        - { name: source, in: query, description: Exact event source., schema: { type: string, example: api } }
+        - { name: actor_id, in: query, description: Exact actor ID., schema: { type: string } }
+        - { name: resource_type, in: query, description: Exact resource type., schema: { type: string, example: service } }
+        - { name: resource_id, in: query, description: Exact resource ID., schema: { type: string } }
+        - { name: result, in: query, description: Exact event result., schema: { $ref: '#/components/schemas/ActivityResult' } }
+        - { name: since, in: query, description: Inclusive lower bound in RFC 3339., schema: { type: string, format: date-time } }
+        - { name: until, in: query, description: Inclusive upper bound in RFC 3339., schema: { type: string, format: date-time } }
+      responses:
+        "200":
+          description: Activity page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ActivityEvent' }
+                  next_cursor: { type: string, description: Pass this as cursor to continue. An empty string marks the last page. }
+              example:
+                items:
+                  - id: evt000000000001
+                    collectionId: pbc_1874680536
+                    collectionName: activity_events
+                    namespace: ns0000000000001
+                    action: deployment.requested
+                    source: api
+                    actor_kind: api_key
+                    actor_label: API key (@example)
+                    resource_type: service
+                    resource_id: svc000000000001
+                    resource_name: hello
+                    result: accepted
+                    http_method: POST
+                    http_status: 200
+                    route: 'POST /api/services/{id}/deploy'
+                    created: "2026-11-30 10:00:00.000Z"
+                    updated: "2026-11-30 10:00:00.000Z"
+                    details: { response_id: dep000000000001, response_status: checking_out }
+                next_cursor: ""
+        "400": *badRequest
+        "401": *unauthorized
+        "404": *notFound
+  /api/namespaces/{id}/latest-deployments:
+    get:
+      operationId: listLatestDeployments
+      summary: List latest deployments by service
+      description: Returns one summary per service with a matching deployment. An empty namespace returns an empty array. Requires a Read key or higher.
+      tags: [Namespace operations]
+      parameters:
+        - $ref: '#/components/parameters/NamespaceId'
+        - name: source_only
+          in: query
+          description: Exclude environment-only deployments before selecting the latest row per service.
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Summaries ordered newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LatestDeployment' }
+              example:
+                - { id: dep000000000001, service: svc000000000001, release: rel000000000001, kind: deploy, status: checking_out, created: "2026-11-30 10:00:00.000Z", commit_sha: "" }
+        "401": *unauthorized
+        "404": *notFound
+  /api/services/{id}/releases/{release}/build-log:
+    get:
+      operationId: getBuildLog
+      summary: Get a release build log
+      description: Returns the tail of the build log in chronological order. The release must belong to the service. Requires a Read key or higher.
+      tags: [Service operations]
+      parameters:
+        - $ref: '#/components/parameters/ServiceId'
+        - name: release
+          in: path
+          required: true
+          description: Release record ID.
+          schema: { type: string, example: rel000000000001 }
+      responses:
+        "200":
+          description: The log is empty if there is no recorded output or logging is unconfigured.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [log]
+                properties:
+                  log: { type: string }
+              example: { log: "Installing dependencies\nBuild completed" }
+        "401": *unauthorized
+        "404": *notFound
+        "500":
+          description: Could not read configured build logs.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+  /api/services/{id}/deploy:
+    post:
+      operationId: requestDeploy
+      summary: Request a deployment
+      description: Requires a Read + Write key and current namespace write access. Follow the returned deployment record to track progress.
+      tags: [Service operations]
+      parameters:
+        - $ref: '#/components/parameters/ServiceId'
+      requestBody:
+        description: Omit the body or ref to deploy the service's configured ref.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ref: { type: string, description: Git ref to deploy. }
+            example: { ref: main }
+      responses:
+        "200":
+          description: Deployment record. Build and rollout continue asynchronously.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deployment' }
+        "400": *badRequest
+        "401": *unauthorized
+        "403":
+          description: The key has Read permission only.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        "404": *notFound
+components:
+  securitySchemes:
+    NamespaceKey:
+      type: http
+      scheme: bearer
+      description: AngelCloud namespace-scoped API key from Profile.
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Page number starting at 1.
+      schema: { type: integer, minimum: 1, default: 1 }
+    PerPage:
+      name: perPage
+      in: query
+      description: Page size. Values above 1000 are capped.
+      schema: { type: integer, minimum: 1, maximum: 1000, default: 30 }
+    SkipTotal:
+      name: skipTotal
+      in: query
+      description: Skip counting matching records. Both totalItems and totalPages are then -1.
+      schema: { type: boolean, default: false }
+    Id:
+      name: id
+      in: path
+      required: true
+      description: PocketBase record ID.
+      schema: { type: string }
+    NamespaceId:
+      name: id
+      in: path
+      required: true
+      description: Namespace record ID.
+      schema: { type: string, example: ns0000000000001 }
+    ServiceId:
+      name: id
+      in: path
+      required: true
+      description: Service record ID.
+      schema: { type: string, example: svc000000000001 }
+  responses:
+    BadRequest:
+      description: Invalid input or unsupported query parameters. Deployments can also be refused if prerequisites are missing.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Unauthorized:
+      description: Invalid or revoked credentials, or authentication is required by the operation.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    NotFound:
+      description: Resource does not exist or is outside the caller's current access.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+  schemas:
+    ApiError:
+      type: object
+      required: [status, message, data]
+      properties:
+        status: { type: integer }
+        message: { type: string }
+        data: { type: object, description: Error details when available. }
+    RecordPage:
+      type: object
+      required: [page, perPage, totalItems, totalPages, items]
+      properties:
+        page: { type: integer, example: 1 }
+        perPage: { type: integer, example: 30 }
+        totalItems: { type: integer, example: 1 }
+        totalPages: { type: integer, example: 1 }
+        items: { type: array }
+    Record:
+      type: object
+      description: PocketBase record metadata. Timestamps use UTC and a space between the date and time. Collection records may also include platform bookkeeping fields.
+      required: [id, collectionId, collectionName, created, updated]
+      properties:
+        id: { type: string, description: Record ID. }
+        collectionId: { type: string, description: PocketBase collection ID. }
+        collectionName: { type: string, description: PocketBase SDK collection name. }
+        created: { type: string, example: "2026-11-30 10:00:00.000Z" }
+        updated: { type: string, example: "2026-11-30 10:00:00.000Z" }
+    Namespace:
+      title: namespaces
+      allOf:
+        - $ref: '#/components/schemas/Record'
+        - properties:
+            collectionName: { type: string, const: namespaces }
+            slug: { type: string, description: Namespace DNS label. }
+            kind: { type: string, enum: [personal, shared, system] }
+            avatar: { type: string, description: Shared namespace picture filename or an empty string. }
+            avatar_url: { type: string, description: Personal namespace picture URL path or an empty string. }
+            personal_for: { type: string, description: Owner user ID for a personal namespace. }
+            credits: { type: number, description: Balance in billionths of a US dollar. }
+            readers: { type: array, items: { type: string }, description: User IDs with read access. }
+            writers: { type: array, items: { type: string }, description: User IDs with write access. }
+            admins: { type: array, items: { type: string }, description: User IDs with admin access. }
+            limit_cpu: { type: number, description: vCPU override. Zero inherits the default and -1 allows none. }
+            limit_memory_mb: { type: integer, description: Memory override in MB. Zero inherits the default and -1 allows none. }
+            limit_storage_mb: { type: integer, description: Storage override in MB. Zero inherits the default and -1 allows none. }
+            limit_networks: { type: integer, description: Private network count override. Zero inherits the default and -1 allows none. }
+            limit_repo_mb: { type: integer, description: Repository quota override in MB. Zero inherits the default and -1 allows none. }
+            limit_build_mb: { type: integer, description: Build quota override in MB. Zero inherits the default and -1 allows none. }
+            limit_build_seconds: { type: integer, description: Build timeout override in seconds. Zero inherits the default and -1 allows none. }
+      examples:
+        - { id: ns0000000000001, collectionId: pbc_1736829489, collectionName: namespaces, created: "2026-11-30 10:00:00.000Z", updated: "2026-11-30 10:00:00.000Z", slug: example, kind: shared, credits: 1200000000, limit_cpu: 0 }
+    Service:
+      title: services
+      allOf:
+        - $ref: '#/components/schemas/Record'
+        - properties:
+            collectionName: { type: string, const: services }
+            namespace: { type: string, description: Namespace record ID. }
+            name: { type: string, description: DNS label within the namespace. }
+            type: { type: string, enum: [web, private, worker] }
+            repo_url: { type: string, description: Repository URL or an empty string. }
+            git_secret: { type: string, description: Git credential record ID or an empty string. }
+            ref: { type: string, description: Configured Git ref. }
+            parent: { type: string, description: Parent service ID for a branch or an empty string. }
+            ref_missing_since: { type: string, description: UTC timestamp or an empty string. }
+            root_dir: { type: string, description: Working directory relative to the repository root. }
+            runtime: { type: string, description: Runtime record ID. }
+            entrypoint: { type: string, description: Command used to start the service. }
+            build_script: { type: string, description: Build command or an empty string. }
+            compiled: { type: boolean, description: Publish a single build artifact. }
+            target_binary: { type: string, description: Build artifact path or an empty string. }
+            source_filename: { type: string, description: Filename for an editor-backed service. }
+            source_code: { type: string, description: Current source for an editor-backed service. }
+            stay_current: { type: boolean, description: Automatically redeploy for compatible runtime upgrades. }
+            port: { type: integer, description: Primary service port. }
+            additional_ports: { $ref: '#/components/schemas/AdditionalPorts' }
+            tier: { type: string, description: Tier record ID. }
+            network: { type: string, description: Network record ID or an empty string. }
+            edge_configs: { type: array, items: { type: string }, description: Public traffic profile IDs. }
+            desired_state: { type: string, enum: [running, stopped] }
+            cell_count: { type: integer, description: Configured cell count. }
+            release: { type: string, description: Target release ID or an empty string. }
+            env_version: { type: integer, description: Environment configuration version. }
+      examples:
+        - { id: svc000000000001, collectionId: pbc_863811952, collectionName: services, created: "2026-11-30 10:00:00.000Z", updated: "2026-11-30 10:00:00.000Z", namespace: ns0000000000001, name: hello, type: web, ref: main, repo_url: "https://git.example.com/hello.git", port: 3000, desired_state: running, cell_count: 1, release: rel000000000001 }
+    Release:
+      title: releases
+      allOf:
+        - $ref: '#/components/schemas/Record'
+        - properties:
+            collectionName: { type: string, const: releases }
+            namespace: { type: string, description: Namespace record ID. }
+            service: { type: string, description: Service record ID. }
+            version: { type: integer, description: Release sequence within the service. }
+            ref: { type: string, description: Requested Git ref. }
+            pinned: { type: boolean, description: The service must check out the requested commit exactly. }
+            commit_sha: { type: string, description: Resolved checkout commit or an empty string before checkout. }
+            runtime_version: { type: string, description: Runtime version record ID or an empty string. }
+            runtime: { type: string, description: Runtime record ID or an empty string. }
+            runtime_version_number: { type: integer, description: Runtime version number. Zero means it was not recorded. }
+            entrypoint: { type: string, description: Startup command captured at deployment. }
+            build_script: { type: string, description: Build command captured at deployment. }
+            port: { type: integer, description: Primary port captured at deployment. }
+            additional_ports: { $ref: '#/components/schemas/AdditionalPorts' }
+            compiled: { type: boolean }
+            target_binary: { type: string, description: Published artifact path or an empty string. }
+            root_dir: { type: string, description: Build working directory. }
+            source_filename: { type: string, description: Editor filename at deployment or an empty string. }
+            env_version: { type: integer }
+            reason: { type: string, enum: [deploy, env, ""], description: An empty string indicates an older release without a recorded reason. }
+            status: { type: string, enum: [queued, checking_out, building, ready, failed] }
+            error: { type: string, description: Build or checkout error or an empty string. }
+            checked_out_at: { type: string, description: UTC checkout timestamp or an empty string. }
+      examples:
+        - { id: rel000000000001, collectionId: pbc_953728200, collectionName: releases, created: "2026-11-30 10:00:00.000Z", updated: "2026-11-30 10:00:00.000Z", namespace: ns0000000000001, service: svc000000000001, version: 2, ref: main, commit_sha: "", status: queued, reason: deploy }
+    AdditionalPorts:
+      type: [array, "null"]
+      description: Additional web ports. Older releases can return null.
+      items:
+        type: object
+        required: [slot, port]
+        properties:
+          slot: { type: integer, minimum: 1, maximum: 9 }
+          port: { type: integer, minimum: 1, maximum: 65535 }
+          label: { type: string }
+    DeploymentKind:
+      type: string
+      enum: [deploy, env_change, upgrade, tier_change]
+    DeploymentStatus:
+      type: string
+      enum: [pending, checking_out, rolling_out, succeeded, failed]
+    Deployment:
+      title: deployments
+      allOf:
+        - $ref: '#/components/schemas/Record'
+        - properties:
+            collectionName: { type: string, const: deployments }
+            namespace: { type: string, description: Namespace record ID. }
+            service: { type: string, description: Service record ID. }
+            release: { type: string, description: Target release record ID. }
+            from_release: { type: string, description: Previous release record ID or an empty string. }
+            kind: { $ref: '#/components/schemas/DeploymentKind' }
+            status: { $ref: '#/components/schemas/DeploymentStatus' }
+            created_by: { type: string, description: User record ID or an empty string for automated requests. }
+            webhook: { type: string, description: Webhook record ID or an empty string. }
+            events:
+              type: [array, "null"]
+              items:
+                type: object
+                required: [at, message]
+                properties:
+                  at: { type: string, description: UTC event timestamp. }
+                  message: { type: string }
+      examples:
+        - id: dep000000000001
+          collectionId: pbc_3352125601
+          collectionName: deployments
+          created: "2026-11-30 10:00:00.000Z"
+          updated: "2026-11-30 10:00:00.000Z"
+          namespace: ns0000000000001
+          service: svc000000000001
+          release: rel000000000001
+          kind: deploy
+          status: checking_out
+          events: [{ at: "2026-11-30 10:00:00.000Z", message: Checking out main }]
+    Limits:
+      type: object
+      description: Omitted fields are unlimited. Zero means none is allowed.
+      properties:
+        cpu: { type: number, description: vCPU. }
+        memory_mb: { type: integer, description: Memory in MB. }
+        storage_mb: { type: integer, description: Volume capacity in MB. }
+        networks: { type: integer, description: Private network count. }
+        limit_repo_mb: { type: integer, description: Repository quota in MB. }
+        limit_build_mb: { type: integer, description: Build quota in MB. }
+        limit_build_seconds: { type: integer, description: Build timeout in seconds. }
+    Usage:
+      type: object
+      properties:
+        cpu: { type: number, description: Allocated vCPU. }
+        memory_mb: { type: integer, description: Allocated memory in MB. }
+        storage_mb: { type: integer, description: Allocated volume capacity in MB. }
+        volume_used_bytes: { type: integer, description: Bytes used in volumes. }
+        volume_snapshot_used_bytes: { type: integer, description: Bytes used in volume snapshots. }
+        networks: { type: integer, description: Private network count. }
+        credits_per_hour: { type: number, description: Estimated total cost per hour in billionths of a US dollar. }
+        storage_credits_per_hour: { type: number, description: Estimated storage cost per hour in billionths of a US dollar. }
+        repo_mb: { type: integer, description: Repository bytes rounded up to MB. }
+        repos:
+          type: array
+          items: { $ref: '#/components/schemas/ServiceDiskUsage' }
+          description: Repository use by service, excluding build caches.
+        build_caches:
+          type: array
+          items: { $ref: '#/components/schemas/ServiceDiskUsage' }
+          description: Build cache use by parent service, summed across runners.
+    ServiceDiskUsage:
+      type: object
+      required: [service_id, bytes]
+      properties:
+        service_id: { type: string, description: Service record ID. }
+        bytes: { type: integer }
+    ActivityResult:
+      type: string
+      enum: [succeeded, accepted, failed, skipped, pending, unknown]
+    ActivityEvent:
+      allOf:
+        - $ref: '#/components/schemas/Record'
+        - properties:
+            collectionName: { type: string, const: activity_events }
+            namespace: { type: string, description: Namespace record ID. }
+            action: { type: string, description: Action identifier. }
+            source: { type: string, description: Origin of the activity such as api or webhook. }
+            actor_kind: { type: string, description: Kind of actor such as user or api_key. }
+            actor_id: { type: string, description: ID of the actor when known. }
+            actor_label: { type: string, description: Display name for the actor. }
+            resource_type: { type: string }
+            resource_id: { type: string }
+            resource_name: { type: string }
+            result: { $ref: '#/components/schemas/ActivityResult' }
+            http_method: { type: string }
+            http_status: { type: integer }
+            route: { type: string, description: Request route pattern when applicable. }
+            error_code: { type: string }
+            details: { type: [object, "null"], description: Action-specific metadata. }
+    LatestDeployment:
+      type: object
+      required: [id, service, release, kind, status, created, commit_sha]
+      properties:
+        id: { type: string, description: Deployment record ID. }
+        service: { type: string, description: Service record ID. }
+        release: { type: string, description: Release record ID. }
+        kind: { $ref: '#/components/schemas/DeploymentKind' }
+        status: { $ref: '#/components/schemas/DeploymentStatus' }
+        created: { type: string, description: UTC deployment creation timestamp. }
+        commit_sha: { type: string, description: Resolved commit SHA or an empty string. }
