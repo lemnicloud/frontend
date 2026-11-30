@@ -10,33 +10,32 @@ info:
 
     ## Authenticate
 
-    Create a key under **Profile → API keys** and send it as
-    `Authorization: Bearer <key>`. A key belongs to one namespace and follows
-    its owner's current account approval and access.
+    A namespace owner or admin creates keys on the namespace's **Secrets**
+    page. Send a key as `Authorization: Bearer <key>`. A key belongs to its
+    namespace, not to the person who created it, and keeps working when
+    members change.
 
-    - **Read** covers the four collections and the read operations below.
-    - **Read + Write** also lets you request a deploy while you have namespace write access.
-    - **Manage resources** also creates and updates services, networks, volumes,
-      members, secrets, environment variables, domains, routes, webhooks,
-      schedules, and volume snapshots.
-    - **Manage and delete** also deletes those resources.
+    Each key has one access level:
 
-    Every operation also checks the key owner's current role. For example, a
-    Manage resources key can add members or domains only while its owner is a
-    namespace owner or admin. No key can delete a namespace, create namespaces,
-    manage API keys, or use the volume file explorer to read, upload, or
-    download files.
+    - **Read** views resources, logs, usage, and activity.
+    - **Read + Write** also creates and changes resources, and deploys.
+    - **Read + Write + Delete** also deletes resources.
+
+    Each operation below lists the level it needs as `x-access-level`. No key
+    can create or delete a namespace, change its ownership, open a shell,
+    use the volume file explorer, or manage API keys.
 
     See the [API key guide](/docs/api-keys/) for setup and rotation.
 
     ## Create and update records
 
-    Manage resources keys can `POST` and `PATCH` the record collections marked
-    below with a JSON body. Manage and delete keys can also `DELETE` services,
-    networks, volumes, and memberships. Each collection accepts only the fields listed in
-    its request schema. Other fields, query parameters, and records in another
-    namespace are rejected. New records must set `namespace` to the key's
-    namespace, and a record cannot be moved to another namespace.
+    Read + Write keys can `POST` and `PATCH` the record collections marked
+    below with a JSON body. Read + Write + Delete keys can also `DELETE`
+    services, networks, volumes, and memberships. Each collection accepts
+    only the fields listed in its request schema. Other fields, query
+    parameters, and records in another namespace are rejected. New records
+    must set `namespace` to the key's namespace, and a record cannot be moved
+    to another namespace.
 
     ## Find resource IDs
 
@@ -82,33 +81,34 @@ tags:
   - name: deployments
     description: PocketBase deployment records.
   - name: networks
-    description: PocketBase private network records. Requires a Manage resources key.
+    description: PocketBase private network records.
   - name: volumes
-    description: PocketBase volume records. Requires a Manage resources key.
+    description: PocketBase volume records.
   - name: namespace_members
-    description: PocketBase namespace membership records. Requires a Manage resources key.
+    description: PocketBase namespace membership records.
   - name: domains
-    description: PocketBase custom domain records. Requires a Manage resources key.
+    description: PocketBase custom domain records.
   - name: service_routes
-    description: PocketBase path route records. Requires a Manage resources key.
+    description: PocketBase path route records.
   - name: Namespace operations
     description: Usage, activity, and latest deployment summaries.
   - name: Namespace resources
-    description: Members, secrets, and schedules. Requires a Manage resources key.
+    description: Members, secrets, and schedules.
   - name: Service operations
     description: Build logs and deployment requests.
   - name: Service configuration
-    description: Branches, environment variables, domains, routes, and webhooks. Requires a Manage resources key.
+    description: Branches, environment variables, domains, routes, and webhooks.
   - name: Volume snapshots
-    description: Volume snapshots and restores. Requires a Manage resources key.
+    description: Volume snapshots and restores.
   - name: Platform
-    description: Platform catalog. Requires a Manage resources key.
+    description: Platform catalog.
 paths:
   /api/collections/namespaces/records:
     get:
       operationId: listNamespaces
+      x-access-level: read
       summary: List namespaces
-      description: Returns at most the single namespace the key belongs to. Requires a Read key or higher.
+      description: Returns at most the single namespace the key belongs to.
       tags: [namespaces]
       parameters: &pagination
         - $ref: '#/components/parameters/Page'
@@ -132,8 +132,8 @@ paths:
   /api/collections/namespaces/records/{id}:
     get:
       operationId: getNamespace
+      x-access-level: read
       summary: Get a namespace
-      description: Requires a Read key or higher.
       tags: [namespaces]
       parameters: &idParameter
         - $ref: '#/components/parameters/Id'
@@ -148,8 +148,9 @@ paths:
         "404": *notFound
     patch:
       operationId: updateNamespace
+      x-access-level: write
       summary: Update a namespace picture
-      description: Replaces a shared namespace's picture. Requires a Manage resources key and permission to update the namespace.
+      description: Replaces a shared namespace's picture.
       tags: [namespaces]
       parameters: *idParameter
       requestBody:
@@ -173,8 +174,8 @@ paths:
   /api/collections/services/records:
     get:
       operationId: listServices
+      x-access-level: read
       summary: List services
-      description: Requires a Read key or higher.
       tags: [services]
       parameters: *pagination
       responses:
@@ -194,8 +195,9 @@ paths:
         "404": *notFound
     post:
       operationId: createService
+      x-access-level: write
       summary: Create a service
-      description: Creates a stopped or running service. Requires a Manage resources key. Request a deployment to build it.
+      description: Creates a stopped or running service. Request a deployment to build it.
       tags: [services]
       requestBody:
         required: true
@@ -216,8 +218,8 @@ paths:
   /api/collections/services/records/{id}:
     get:
       operationId: getService
+      x-access-level: read
       summary: Get a service
-      description: Requires a Read key or higher.
       tags: [services]
       parameters: *idParameter
       responses:
@@ -231,8 +233,9 @@ paths:
         "404": *notFound
     patch:
       operationId: updateService
+      x-access-level: write
       summary: Update a service
-      description: Changes a service's configuration. Requires a Manage resources key. Changes that need a new build take effect on the next deployment.
+      description: Changes a service's configuration. Changes that need a new build take effect on the next deployment.
       tags: [services]
       parameters: *idParameter
       requestBody:
@@ -253,8 +256,9 @@ paths:
         "404": *notFound
     delete:
       operationId: deleteService
+      x-access-level: delete
       summary: Delete a service
-      description: "Stops and removes the service. Requires a Manage and delete key."
+      description: "Stops and removes the service."
       tags: [services]
       parameters: *idParameter
       responses:
@@ -266,8 +270,8 @@ paths:
   /api/collections/releases/records:
     get:
       operationId: listReleases
+      x-access-level: read
       summary: List releases
-      description: Requires a Read key or higher.
       tags: [releases]
       parameters: *pagination
       responses:
@@ -288,8 +292,8 @@ paths:
   /api/collections/releases/records/{id}:
     get:
       operationId: getRelease
+      x-access-level: read
       summary: Get a release
-      description: Requires a Read key or higher.
       tags: [releases]
       parameters: *idParameter
       responses:
@@ -304,8 +308,8 @@ paths:
   /api/collections/deployments/records:
     get:
       operationId: listDeployments
+      x-access-level: read
       summary: List deployments
-      description: Requires a Read key or higher.
       tags: [deployments]
       parameters: *pagination
       responses:
@@ -326,8 +330,8 @@ paths:
   /api/collections/deployments/records/{id}:
     get:
       operationId: getDeployment
+      x-access-level: read
       summary: Get a deployment
-      description: Requires a Read key or higher.
       tags: [deployments]
       parameters: *idParameter
       responses:
@@ -342,8 +346,8 @@ paths:
   /api/collections/networks/records:
     get:
       operationId: listNetworks
+      x-access-level: read
       summary: List networks
-      description: Requires a Manage resources key.
       tags: [networks]
       parameters: *pagination
       responses:
@@ -358,6 +362,7 @@ paths:
         "404": *notFound
     post:
       operationId: createNetwork
+      x-access-level: write
       summary: Create a network
       description: Creates a private network. Attach a service by updating its `network` field.
       tags: [networks]
@@ -387,8 +392,8 @@ paths:
   /api/collections/networks/records/{id}:
     get:
       operationId: getNetwork
+      x-access-level: read
       summary: Get a network
-      description: Requires a Manage resources key.
       tags: [networks]
       parameters: *idParameter
       responses:
@@ -399,8 +404,8 @@ paths:
         "404": *notFound
     delete:
       operationId: deleteNetwork
+      x-access-level: delete
       summary: Delete a network
-      description: "Requires a Manage and delete key."
       tags: [networks]
       parameters: *idParameter
       responses:
@@ -412,8 +417,8 @@ paths:
   /api/collections/volumes/records:
     get:
       operationId: listVolumes
+      x-access-level: read
       summary: List volumes
-      description: Requires a Manage resources key.
       tags: [volumes]
       parameters: *pagination
       responses:
@@ -424,6 +429,7 @@ paths:
         "404": *notFound
     post:
       operationId: createVolume
+      x-access-level: write
       summary: Create a volume
       description: Creates a volume in a tier group's pool. Volumes attach only to services in the same group.
       tags: [volumes]
@@ -450,8 +456,8 @@ paths:
   /api/collections/volumes/records/{id}:
     get:
       operationId: getVolume
+      x-access-level: read
       summary: Get a volume
-      description: Requires a Manage resources key.
       tags: [volumes]
       parameters: *idParameter
       responses:
@@ -462,6 +468,7 @@ paths:
         "404": *notFound
     patch:
       operationId: updateVolume
+      x-access-level: write
       summary: Update a volume
       description: Resizes, attaches, or detaches a volume.
       tags: [volumes]
@@ -480,8 +487,9 @@ paths:
         "404": *notFound
     delete:
       operationId: deleteVolume
+      x-access-level: delete
       summary: Delete a volume
-      description: "Deletes the volume and its data. Requires a Manage and delete key."
+      description: "Deletes the volume and its data."
       tags: [volumes]
       parameters: *idParameter
       responses:
@@ -493,8 +501,8 @@ paths:
   /api/collections/namespace_members/records:
     get:
       operationId: listNamespaceMemberRecords
+      x-access-level: read
       summary: List memberships
-      description: Requires a Manage resources key.
       tags: [namespace_members]
       parameters: *pagination
       responses:
@@ -506,8 +514,8 @@ paths:
   /api/collections/namespace_members/records/{id}:
     get:
       operationId: getNamespaceMemberRecord
+      x-access-level: read
       summary: Get a membership
-      description: Requires a Manage resources key.
       tags: [namespace_members]
       parameters: *idParameter
       responses:
@@ -518,8 +526,9 @@ paths:
         "404": *notFound
     patch:
       operationId: updateNamespaceMember
+      x-access-level: write
       summary: Change a member's role
-      description: Requires a Manage resources key whose owner is a namespace owner or admin. Only an owner can grant or change the owner role.
+      description: A key cannot grant or change the owner role.
       tags: [namespace_members]
       parameters: *idParameter
       requestBody:
@@ -541,8 +550,9 @@ paths:
         "404": *notFound
     delete:
       operationId: removeNamespaceMember
+      x-access-level: delete
       summary: Remove a member
-      description: "The key owner must be a namespace owner or admin. A namespace keeps at least one owner. Requires a Manage and delete key."
+      description: "A namespace keeps at least one owner, and a key cannot remove an owner."
       tags: [namespace_members]
       parameters: *idParameter
       responses:
@@ -554,8 +564,9 @@ paths:
   /api/collections/domains/records:
     get:
       operationId: listDomains
+      x-access-level: read
       summary: List custom domains
-      description: Requires a Manage resources key. Add domains with the service domain operation.
+      description: Add domains with the service domain operation.
       tags: [domains]
       parameters: *pagination
       responses:
@@ -567,8 +578,8 @@ paths:
   /api/collections/domains/records/{id}:
     get:
       operationId: getDomain
+      x-access-level: read
       summary: Get a custom domain
-      description: Requires a Manage resources key.
       tags: [domains]
       parameters: *idParameter
       responses:
@@ -580,8 +591,9 @@ paths:
   /api/collections/service_routes/records:
     get:
       operationId: listServiceRoutes
+      x-access-level: read
       summary: List path routes
-      description: Requires a Manage resources key. Add routes with the service route operation.
+      description: Add routes with the service route operation.
       tags: [service_routes]
       parameters: *pagination
       responses:
@@ -593,8 +605,8 @@ paths:
   /api/collections/service_routes/records/{id}:
     get:
       operationId: getServiceRoute
+      x-access-level: read
       summary: Get a path route
-      description: Requires a Manage resources key.
       tags: [service_routes]
       parameters: *idParameter
       responses:
@@ -606,8 +618,9 @@ paths:
   /api/namespaces/{id}/usage:
     get:
       operationId: getNamespaceUsage
+      x-access-level: read
       summary: Get namespace usage
-      description: Returns resolved limits and current allocations. An omitted limit means unlimited. Requires a Read key or higher.
+      description: Returns resolved limits and current allocations. An omitted limit means unlimited.
       tags: [Namespace operations]
       parameters:
         - $ref: '#/components/parameters/NamespaceId'
@@ -630,8 +643,9 @@ paths:
   /api/namespaces/{id}/activity:
     get:
       operationId: listNamespaceActivity
+      x-access-level: read
       summary: List namespace activity
-      description: Returns the newest events first. Keep the same namespace and filters when passing a cursor. Requires a Read key or higher.
+      description: Returns the newest events first. Keep the same namespace and filters when passing a cursor.
       tags: [Namespace operations]
       parameters:
         - $ref: '#/components/parameters/NamespaceId'
@@ -691,8 +705,9 @@ paths:
   /api/namespaces/{id}/latest-deployments:
     get:
       operationId: listLatestDeployments
+      x-access-level: read
       summary: List latest deployments by service
-      description: Returns one summary per service with a matching deployment. An empty namespace returns an empty array. Requires a Read key or higher.
+      description: Returns one summary per service with a matching deployment. An empty namespace returns an empty array.
       tags: [Namespace operations]
       parameters:
         - $ref: '#/components/parameters/NamespaceId'
@@ -715,8 +730,9 @@ paths:
   /api/services/{id}/releases/{release}/build-log:
     get:
       operationId: getBuildLog
+      x-access-level: read
       summary: Get a release build log
-      description: Returns the tail of the build log in chronological order. The release must belong to the service. Requires a Read key or higher.
+      description: Returns the tail of the build log in chronological order. The release must belong to the service.
       tags: [Service operations]
       parameters:
         - $ref: '#/components/parameters/ServiceId'
@@ -746,8 +762,9 @@ paths:
   /api/services/{id}/deploy:
     post:
       operationId: requestDeploy
+      x-access-level: write
       summary: Request a deployment
-      description: Requires a Read + Write key and current namespace write access. Follow the returned deployment record to track progress.
+      description: Follow the returned deployment record to track progress.
       tags: [Service operations]
       parameters:
         - $ref: '#/components/parameters/ServiceId'
@@ -777,6 +794,7 @@ paths:
   /api/platform/models:
     get:
       operationId: listModels
+      x-access-level: read
       summary: List deployable models
       description: Lists tier groups, tiers, and runtimes available for new services and volumes.
       tags: [Platform]
@@ -789,6 +807,7 @@ paths:
       - $ref: '#/components/parameters/NamespaceId'
     get:
       operationId: listNamespaceMembers
+      x-access-level: read
       summary: List members
       tags: [Namespace resources]
       responses:
@@ -798,8 +817,9 @@ paths:
         "404": *notFound
     post:
       operationId: addNamespaceMember
+      x-access-level: write
       summary: Add a member
-      description: Adds an account to a shared namespace by handle. The key owner must be a namespace owner or admin, and only an owner can add an owner.
+      description: Adds an account to a shared namespace by handle. A key cannot add an owner.
       tags: [Namespace resources]
       requestBody:
         required: true
@@ -822,6 +842,7 @@ paths:
     parameters: *namespaceParameter
     get:
       operationId: listSecrets
+      x-access-level: read
       summary: List secrets
       description: Returns secret metadata. Stored values are never returned.
       tags: [Namespace resources]
@@ -832,6 +853,7 @@ paths:
         "404": *notFound
     post:
       operationId: createSecret
+      x-access-level: write
       summary: Create a secret
       description: Stores a Git or S3 credential for services in the namespace.
       tags: [Namespace resources]
@@ -856,6 +878,7 @@ paths:
       - { name: secret, in: path, required: true, description: Secret record ID., schema: { type: string } }
     patch:
       operationId: updateSecret
+      x-access-level: write
       summary: Update a secret
       description: Renames a secret or replaces its values. Omitted values are kept.
       tags: [Namespace resources]
@@ -873,8 +896,8 @@ paths:
         "404": *notFound
     delete:
       operationId: deleteSecret
+      x-access-level: delete
       summary: Delete a secret
-      description: "Requires a Manage and delete key."
       tags: [Namespace resources]
       responses:
         "204": *deleted
@@ -886,6 +909,7 @@ paths:
     parameters: *namespaceParameter
     get:
       operationId: listScheduledJobs
+      x-access-level: read
       summary: List schedules
       tags: [Namespace resources]
       responses:
@@ -895,6 +919,7 @@ paths:
         "404": *notFound
     post:
       operationId: createScheduledJob
+      x-access-level: write
       summary: Create a schedule
       tags: [Namespace resources]
       requestBody: &scheduleBody
@@ -915,6 +940,7 @@ paths:
       - { name: job, in: path, required: true, description: Schedule record ID., schema: { type: string } }
     get:
       operationId: getScheduledJob
+      x-access-level: read
       summary: Get a schedule
       tags: [Namespace resources]
       responses:
@@ -924,6 +950,7 @@ paths:
         "404": *notFound
     put:
       operationId: updateScheduledJob
+      x-access-level: write
       summary: Update a schedule
       description: Replaces a schedule's name, timing, and settings. Its kind and target cannot change.
       tags: [Namespace resources]
@@ -936,8 +963,9 @@ paths:
         "404": *notFound
     delete:
       operationId: deleteScheduledJob
+      x-access-level: delete
       summary: Delete a schedule
-      description: "Stops future runs. Requires a Manage and delete key."
+      description: "Stops future runs."
       tags: [Namespace resources]
       responses:
         "204": *deleted
@@ -949,6 +977,7 @@ paths:
     parameters: *jobParameters
     get:
       operationId: listScheduledJobRuns
+      x-access-level: read
       summary: List schedule runs
       tags: [Namespace resources]
       responses:
@@ -961,6 +990,7 @@ paths:
       - $ref: '#/components/parameters/ServiceId'
     post:
       operationId: createBranch
+      x-access-level: write
       summary: Create a branch service
       description: Creates a service for another ref of a repository-backed service and requests its first deployment.
       tags: [Service configuration]
@@ -1006,6 +1036,7 @@ paths:
     parameters: *serviceParameter
     get:
       operationId: getEnv
+      x-access-level: read
       summary: List environment variables
       description: Secret values are returned as empty strings.
       tags: [Service configuration]
@@ -1016,6 +1047,7 @@ paths:
         "404": *notFound
     put:
       operationId: putEnv
+      x-access-level: write
       summary: Replace environment variables
       description: Replaces the full variable list. Omit `value` to keep an existing variable's value. A change creates a release and redeploys a running service.
       tags: [Service configuration]
@@ -1039,6 +1071,7 @@ paths:
     parameters: *serviceParameter
     get:
       operationId: listTrafficConfigs
+      x-access-level: read
       summary: List public traffic profiles
       description: Lists profiles that can be set in a service's `edge_configs`.
       tags: [Service configuration]
@@ -1051,8 +1084,9 @@ paths:
     parameters: *serviceParameter
     post:
       operationId: createDomain
+      x-access-level: write
       summary: Add a custom domain
-      description: The key owner must be a namespace owner or admin. Set the returned DNS record, then check the domain.
+      description: Set the returned DNS record, then check the domain.
       tags: [Service configuration]
       requestBody:
         required: true
@@ -1076,6 +1110,7 @@ paths:
       - { name: domain, in: path, required: true, description: Domain record ID., schema: { type: string } }
     put:
       operationId: setDomainVerification
+      x-access-level: write
       summary: Choose domain verification
       description: Switching methods requires the domain to verify again. A root domain uses TXT.
       tags: [Service configuration]
@@ -1098,6 +1133,7 @@ paths:
     parameters: *domainParameters
     put:
       operationId: setDomainRedirect
+      x-access-level: write
       summary: Redirect to a custom domain
       description: Redirects the service's platform hostname to this verified domain.
       tags: [Service configuration]
@@ -1120,6 +1156,7 @@ paths:
     parameters: *domainParameters
     put:
       operationId: putDomainCertificate
+      x-access-level: write
       summary: Upload a certificate
       description: Uses your own certificate for the domain. Each PEM value can be up to 32 KiB.
       tags: [Service configuration]
@@ -1141,8 +1178,9 @@ paths:
         "404": *notFound
     delete:
       operationId: useAutomaticCertificate
+      x-access-level: delete
       summary: Use an automatic certificate
-      description: "Removes an uploaded certificate and returns to automatic certificates. Requires a Manage and delete key."
+      description: "Removes an uploaded certificate and returns to automatic certificates."
       tags: [Service configuration]
       responses:
         "200": *json
@@ -1154,6 +1192,7 @@ paths:
     parameters: *domainParameters
     post:
       operationId: checkDomain
+      x-access-level: write
       summary: Check a domain's DNS
       tags: [Service configuration]
       responses:
@@ -1166,8 +1205,9 @@ paths:
     parameters: *serviceParameter
     post:
       operationId: createServiceRoute
+      x-access-level: write
       summary: Add a path route
-      description: Sends requests under a path of this web service to another service in the namespace. The key owner must be a namespace owner or admin.
+      description: Sends requests under a path of this web service to another service in the namespace.
       tags: [Service configuration]
       requestBody:
         required: true
@@ -1192,6 +1232,7 @@ paths:
     parameters: *serviceParameter
     get:
       operationId: listWebhooks
+      x-access-level: read
       summary: List deploy webhooks
       tags: [Service configuration]
       responses:
@@ -1201,6 +1242,7 @@ paths:
         "404": *notFound
     post:
       operationId: createWebhook
+      x-access-level: write
       summary: Create a deploy webhook
       description: The response includes the webhook URL and secret once.
       tags: [Service configuration]
@@ -1225,6 +1267,7 @@ paths:
       - { name: webhook, in: path, required: true, description: Webhook record ID., schema: { type: string } }
     patch:
       operationId: updateWebhook
+      x-access-level: write
       summary: Update a deploy webhook
       description: Omitted fields are kept.
       tags: [Service configuration]
@@ -1237,8 +1280,9 @@ paths:
         "404": *notFound
     delete:
       operationId: deleteWebhook
+      x-access-level: delete
       summary: Delete a deploy webhook
-      description: "Its URL stops accepting deliveries. Requires a Manage and delete key."
+      description: "Its URL stops accepting deliveries."
       tags: [Service configuration]
       responses:
         "204": *deleted
@@ -1250,6 +1294,7 @@ paths:
     parameters: *webhookParameters
     post:
       operationId: rotateWebhook
+      x-access-level: write
       summary: Rotate a webhook secret
       description: The old secret stops working. The response includes the new secret once.
       tags: [Service configuration]
@@ -1262,6 +1307,7 @@ paths:
     parameters: *webhookParameters
     get:
       operationId: listWebhookDeliveries
+      x-access-level: read
       summary: List webhook deliveries
       tags: [Service configuration]
       responses:
@@ -1274,6 +1320,7 @@ paths:
       - { name: id, in: path, required: true, description: Volume record ID., schema: { type: string } }
     get:
       operationId: listVolumeSnapshots
+      x-access-level: read
       summary: List snapshots
       tags: [Volume snapshots]
       responses:
@@ -1283,6 +1330,7 @@ paths:
         "404": *notFound
     post:
       operationId: createVolumeSnapshot
+      x-access-level: write
       summary: Take a snapshot
       description: Queues a snapshot and returns HTTP 202.
       tags: [Volume snapshots]
@@ -1305,6 +1353,7 @@ paths:
       - { name: snapshot, in: path, required: true, description: Snapshot record ID., schema: { type: string } }
     post:
       operationId: restoreVolumeSnapshot
+      x-access-level: write
       summary: Restore a snapshot to a new volume
       description: Queues a new volume created from the snapshot.
       tags: [Volume snapshots]
@@ -1328,8 +1377,8 @@ paths:
     parameters: *domainParameters
     delete:
       operationId: deleteDomain
+      x-access-level: delete
       summary: Remove a custom domain
-      description: "The key owner must be a namespace owner or admin. Requires a Manage and delete key."
       tags: [Service configuration]
       responses:
         "204": *deleted
@@ -1343,8 +1392,8 @@ paths:
       - { name: route, in: path, required: true, description: Path route record ID., schema: { type: string } }
     delete:
       operationId: deleteServiceRoute
+      x-access-level: delete
       summary: Remove a path route
-      description: "The key owner must be a namespace owner or admin. Requires a Manage and delete key."
       tags: [Service configuration]
       responses:
         "204": *deleted
@@ -1358,12 +1407,251 @@ paths:
       - { name: snapshot, in: path, required: true, description: Snapshot record ID., schema: { type: string } }
     delete:
       operationId: deleteVolumeSnapshot
+      x-access-level: delete
       summary: Delete a snapshot
-      description: "Queues the deletion and returns HTTP 202. Requires a Manage and delete key."
+      description: "Queues the deletion and returns HTTP 202."
       tags: [Volume snapshots]
       responses:
         "202": { description: Deletion queued. }
         "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/namespaces/{id}/backup-connections:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+    get:
+      operationId: listBackupConnections
+      x-access-level: read
+      summary: List backup connections
+      description: "Connect Google Drive from the console."
+      tags: [Namespace resources]
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/namespaces/{id}/backup-connections/{connection}:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - { name: connection, in: path, required: true, description: Backup connection record ID., schema: { type: string } }
+    delete:
+      operationId: deleteBackupConnection
+      x-access-level: delete
+      summary: Remove a backup connection
+      description: "Schedules that export to it stop."
+      tags: [Namespace resources]
+      responses:
+        "204": *deleted
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/namespaces/{id}/scheduled-jobs/{job}/run:
+    parameters: *jobParameters
+    post:
+      operationId: runScheduledJob
+      x-access-level: write
+      summary: Run a schedule now
+      description: "Queues one run and returns HTTP 202."
+      tags: [Namespace resources]
+      responses:
+        "202": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/namespaces/{id}/service-options:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+    get:
+      operationId: listServiceOptions
+      x-access-level: write
+      summary: List service choices
+      description: "Lists what can be chosen when creating or changing a service, such as runtimes, tiers, networks, and secrets."
+      tags: [Namespace resources]
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/platform/info:
+    get:
+      operationId: getPlatformInfo
+      x-access-level: read
+      summary: Get platform information
+      description: "Platform settings and prices that clients need. It belongs to no namespace."
+      tags: [Platform]
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/deployed-source:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    get:
+      operationId: getDeployedSource
+      x-access-level: read
+      summary: Get deployed editor source
+      description: "The source of an editor-backed service as its current release runs it."
+      tags: [Service operations]
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/favicon:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    get:
+      operationId: getServiceFavicon
+      x-access-level: read
+      summary: Get a service favicon
+      description: "The icon the service serves, when one was found."
+      tags: [Service operations]
+      responses:
+        "200": { description: Image. }
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/build-cache/clear:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    post:
+      operationId: clearBuildCache
+      x-access-level: write
+      summary: Clear the build cache
+      description: "The next build starts without a cache. Branches share their parent's cache."
+      tags: [Service operations]
+      responses:
+        "204": *deleted
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/repo/reset:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    post:
+      operationId: resetRepository
+      x-access-level: write
+      summary: Reset the repository copy
+      description: "The platform downloads the repository again for the next build. Running cells are not affected."
+      tags: [Service operations]
+      responses:
+        "204": *deleted
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/operations:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    get:
+      operationId: listServiceOperations
+      x-access-level: write
+      summary: List app operations
+      description: "Operations the running app offers. Every operation route needs Read + Write, because operations expose the app's own data."
+      tags: [Service operations]
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/operations/inspect:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    post:
+      operationId: inspectServiceOperation
+      x-access-level: write
+      summary: Inspect an app operation
+      tags: [Service operations]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/operations/{operation}/read:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+      - { name: operation, in: path, required: true, description: Operation name., schema: { type: string } }
+    post:
+      operationId: readServiceOperation
+      x-access-level: write
+      summary: Run a read operation
+      description: "Runs an operation that only reads app data."
+      tags: [Service operations]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/operations/{operation}/invoke:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+      - { name: operation, in: path, required: true, description: Operation name., schema: { type: string } }
+    post:
+      operationId: invokeServiceOperation
+      x-access-level: write
+      summary: Invoke an operation
+      description: "Queues an operation that can change app data and returns HTTP 202. Follow the returned run."
+      tags: [Service operations]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "202": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/operation-tables/{table}/read:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+      - { name: table, in: path, required: true, description: Table name., schema: { type: string } }
+    post:
+      operationId: readServiceOperationTable
+      x-access-level: write
+      summary: Read an operation table
+      tags: [Service operations]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/operation-runs:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    get:
+      operationId: listServiceOperationRuns
+      x-access-level: write
+      summary: List operation runs
+      tags: [Service operations]
+      responses:
+        "200": *json
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/operation-runs/{run}:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+      - { name: run, in: path, required: true, description: Operation run record ID., schema: { type: string } }
+    get:
+      operationId: getServiceOperationRun
+      x-access-level: write
+      summary: Get an operation run
+      tags: [Service operations]
+      responses:
+        "200": *json
         "401": *unauthorized
         "403": *forbidden
         "404": *notFound
@@ -1372,7 +1660,7 @@ components:
     NamespaceKey:
       type: http
       scheme: bearer
-      description: AngelCloud namespace-scoped API key from Profile.
+      description: AngelCloud namespace API key from the Secrets page.
   parameters:
     Page:
       name: page
@@ -1424,7 +1712,7 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/ApiError' }
     Forbidden:
-      description: The key's permission or its owner's current role does not allow this operation.
+      description: The API key's access level, or the user's namespace role, does not allow this operation.
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ApiError' }

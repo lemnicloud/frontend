@@ -12,6 +12,7 @@ import { usePlatformInfo } from "@/components/service-controls";
 import { CopyText } from "@/components/service-domains";
 import { PageHeader } from "@/components/console";
 import { IconTile } from "@/components/icon-tile";
+import { NamespaceAPIKeys } from "@/components/api-keys";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -33,7 +34,7 @@ export function useS3Credentials(nsId?: string) {
   const info = usePlatformInfo();
   const members = useQuery({ queryKey: ["members", nsId], enabled: !!nsId, queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${nsId}/members`, {}) });
   const role = currentUser()?.superadmin ? "owner" : members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
-  return { domain: info.data?.storage_domain ?? "", canManage: !!role && role !== "viewer" };
+  return { domain: info.data?.storage_domain ?? "", canManage: !!role && role !== "viewer", canManageKeys: role === "owner" || role === "admin" };
 }
 
 type Created = Secret & { secret?: string };
@@ -43,7 +44,7 @@ export function SecretsPage() {
   const { kind: focus } = useSearch({ from: "/shell/ns/$ns/secrets" });
   const namespace = useNamespace(ns);
   const nsId = namespace.data?.id;
-  const { domain, canManage } = useS3Credentials(nsId);
+  const { domain, canManage, canManageKeys } = useS3Credentials(nsId);
   const qc = useQueryClient();
   const key = ["secrets", nsId];
   const secrets = useQuery({ queryKey: key, enabled: !!nsId, queryFn: () => pb.send<Secret[]>(`/api/namespaces/${nsId}/secrets`, {}) });
@@ -103,6 +104,7 @@ export function SecretsPage() {
           );
         })
       )}
+      {nsId && secrets.data && <NamespaceAPIKeys nsId={nsId} canManage={canManageKeys} />}
       {!canManage && secrets.data && <p className="text-sm text-muted-foreground">Viewers can see secrets, but only members who edit services can change them.</p>}
 
       {composing && nsId && (
