@@ -177,7 +177,6 @@ function APIKeyComposer({ nsId, editing, onClose, onDone }: { nsId: string; edit
                 </span>
               </label>
             ))}
-            <p className="text-xs text-muted-foreground">No key can open a shell, browse volume files, or manage API keys.</p>
           </fieldset>
         </form>
         <DialogFooter>
