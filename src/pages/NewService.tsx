@@ -74,7 +74,7 @@ export function NewServicePage() {
   const [additionalPorts, setAdditionalPorts] = useState<AdditionalPort[]>([]);
   const [routes, setRoutes] = useState<CreationRoute[]>([]);
   const me = currentUser();
-  const canManageRoutes = !!me?.approved && (!!me.superadmin || !!namespace.data?.admins?.includes(me.id));
+  const canConfigureTraffic = !!me?.approved && (!!me.superadmin || !!namespace.data?.admins?.includes(me.id));
   const [port, setPort] = useState(suggestedPort);
   const [publicHTTP, setPublicHTTP] = useState(true);
   const [modelId, setModelId] = useState("");
@@ -242,10 +242,12 @@ export function NewServicePage() {
 
   // Keep the listener value when switching to a worker, so toggling HTTP back on
   // restores it. Packaged applications determine their own exposure type.
-  const hasPort = (isApp || publicHTTP) && port.trim() !== "";
+  const defaultPort = isApp ? String(selectedRuntime?.default_port || "") : suggestedPort;
+  const listenerPort = canConfigureTraffic ? port : defaultPort;
+  const hasPort = (isApp || publicHTTP) && listenerPort.trim() !== "";
   const isPrivate = hasPort && isApp && !!selectedRuntime?.private;
   const isWeb = !isPrivate && (isApp ? hasPort : publicHTTP);
-  const portNumber = Number(port);
+  const portNumber = Number(listenerPort);
   const hasTrafficStep = !isApp || (!selectedRuntime?.private && !!selectedRuntime?.default_port);
   const stepTitles = creationStepTitles(hasTrafficStep);
   const resourcesStep = hasTrafficStep ? 3 : 2;
@@ -288,9 +290,9 @@ export function NewServicePage() {
     })(),
     ...(hasTrafficStep ? [(() => {
       if (!portValid) return "Use a port between 1 and 65535.";
-      if (isWeb && portsProblem(portNumber, additionalPorts)) return portsProblem(portNumber, additionalPorts);
-      if (isWeb && creationRoutesProblem(routes, additionalPorts)) return creationRoutesProblem(routes, additionalPorts);
-      if (isWeb && routes.length && !canManageRoutes) return "Only namespace administrators can configure routes.";
+      if (isWeb && canConfigureTraffic) {
+        return portsProblem(portNumber, additionalPorts) || creationRoutesProblem(routes, additionalPorts);
+      }
       return "";
     })()] : []),
     (() => {
@@ -340,7 +342,7 @@ export function NewServicePage() {
   const summaries = [
     [name, selectedRuntime?.name].filter(Boolean).join(" · "),
     isApp ? selectedRuntime?.entrypoint ?? "Application command" : [sourceMode === "editor" ? sourceFilename : repo ? `${repo.host}/${repo.path}` : "", entrypoint.trim()].filter(Boolean).join(" · "),
-    ...(hasTrafficStep ? [isWeb ? [`Primary :${port}`, additionalPorts.length ? `${additionalPorts.length} additional ports` : "", routes.length ? `${routes.length} routes` : "Default route"].filter(Boolean).join(" · ") : "Worker · no public traffic"] : []),
+    ...(hasTrafficStep ? [isWeb ? [`Primary :${listenerPort}`, canConfigureTraffic && additionalPorts.length ? `${additionalPorts.length} additional ports` : "", canConfigureTraffic && routes.length ? `${routes.length} routes` : "Default route"].filter(Boolean).join(" · ") : "Worker · no public traffic"] : []),
     [volumeMode === "new" ? `Volume ${volumeName}` : volumeMode === "existing" && existingVolume ? `Volume ${existingVolume.name}` : "No volume", network ? `Network ${network.name}` : "", variableCount ? `${variableCount} ${variableCount === 1 ? "variable" : "variables"}` : ""].filter(Boolean).join(" · "),
     "",
   ];
@@ -360,8 +362,7 @@ export function NewServicePage() {
           : sourceMode === "editor"
             ? { source_filename: sourceFilename.trim(), source_code: sourceCode, build_script: buildScript.trim(), entrypoint: entrypoint.trim(), compiled, target_binary: compiled ? targetBinary.trim() : "" }
             : { repo_url: repoUrl.trim(), git_secret: gitSecret, ref: ref.trim() || "master", root_dir: workDir.trim().replace(/^\/+/, ""), build_script: buildScript.trim(), entrypoint: entrypoint.trim(), compiled, target_binary: compiled ? targetBinary.trim() : "" }),
-        port: hasPort ? portNumber : 0,
-        additional_ports: isWeb ? additionalPorts : [],
+        ...(canConfigureTraffic ? { port: hasPort ? portNumber : 0, additional_ports: isWeb ? additionalPorts : [] } : {}),
         tier,
         runtime,
         stay_current: !!info.data?.stay_current_required || stayCurrent,
@@ -370,7 +371,7 @@ export function NewServicePage() {
       });
       // Configure routes before resources and deployment. A rejected route removes the
       // newly created service (and any routes already saved) so retrying is safe.
-      if (isWeb && routes.length) {
+      if (isWeb && canConfigureTraffic && routes.length) {
         try {
           await saveCreationRoutes(svc.id, routes, (path, options) => pb.send(path, options));
         } catch (error) {
@@ -592,7 +593,7 @@ export function NewServicePage() {
                 <Label htmlFor="entry">Command</Label>
                 <Input id="entry" className="font-mono" placeholder={isApp ? "Set by the application" : selectedRuntime?.example_entrypoint || "./start.sh"} value={isApp ? (selectedRuntime?.entrypoint ?? "") : entrypoint} onChange={(e) => setEntrypoint(e.target.value)} disabled={isApp} spellCheck={false} />
               </div>
-              {isPrivate && <p className="mt-3 text-xs text-muted-foreground">This application listens privately on port <span className="font-mono">{port}</span>. Choose its network in Resources.</p>}
+                {isPrivate && <p className="mt-3 text-xs text-muted-foreground">This application listens privately on port <span className="font-mono">{listenerPort}</span>. Choose its network in Resources.</p>}
             </Section>
           </Step>
           {hasTrafficStep && <Step index={2} {...stepProps}>
@@ -607,12 +608,14 @@ export function NewServicePage() {
                   <div className="grid items-center gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_1.5rem_10rem] sm:p-5">
                     <div className="min-w-0"><p className="mb-1.5 text-xs font-medium text-muted-foreground">Your public address</p><p className="truncate text-sm" title={host || name}>{host || name || "Your service"}<span className="text-primary"> /</span></p><p className="mt-2 text-xs leading-relaxed text-muted-foreground">The main entrance. Path rules below can branch off to other listeners.</p></div>
                     <ArrowRight className="hidden size-4 text-primary/50 sm:block" aria-hidden="true" />
-                    <PrimaryPortInput value={port} onChange={setPort} disabled={create.isPending} />
+                    <PrimaryPortInput value={listenerPort} onChange={setPort} disabled={!canConfigureTraffic || create.isPending} />
                   </div>
                 </div>
-                <AdditionalPortsEditor ports={additionalPorts} onChange={setAdditionalPorts} routeCount={routes.length} disabled={create.isPending}>
-                  {canManageRoutes ? <CreationRoutesEditor namespaceId={namespace.data?.id} name={name} primary={portNumber} ports={additionalPorts} routes={routes} onChange={setRoutes} disabled={create.isPending} /> : <p className="border-t pt-3 text-xs text-muted-foreground">Only namespace administrators can configure routes.</p>}
-                </AdditionalPortsEditor>
+                {canConfigureTraffic ? (
+                  <AdditionalPortsEditor ports={additionalPorts} onChange={setAdditionalPorts} routeCount={routes.length} disabled={create.isPending}>
+                    <CreationRoutesEditor namespaceId={namespace.data?.id} name={name} primary={portNumber} ports={additionalPorts} routes={routes} onChange={setRoutes} disabled={create.isPending} />
+                  </AdditionalPortsEditor>
+                ) : <p className="text-xs text-muted-foreground">Only namespace administrators can configure ports and routes.</p>}
               </div> : <div className="mt-5 flex items-start gap-3 border border-dashed bg-muted/30 p-4"><Workflow className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><div><p className="text-sm font-medium">A worker, behind the scenes</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Ideal for queues, bots, and scheduled work. Turn on Public HTTP when your code needs to receive requests.</p></div></div>}
             </Section>
           </Step>}

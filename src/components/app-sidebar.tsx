@@ -231,7 +231,7 @@ function CreateNamespace({ open, onOpenChange }: { open: boolean; onOpenChange: 
   const [name, setName] = useState("");
   const slug = toSlug(name);
   const create = useMutation({
-    mutationFn: () => pb.collection("namespaces").create<Namespace>({ slug, display_name: name, kind: "shared" }),
+    mutationFn: () => pb.collection("namespaces").create<Namespace>({ slug, kind: "shared" }),
     onSuccess: (n) => {
       qc.invalidateQueries({ queryKey: ["namespaces"] });
       onOpenChange(false);

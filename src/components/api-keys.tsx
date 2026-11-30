@@ -181,7 +181,7 @@ export function APIKeysSection({ user }: { user: Account }) {
                   <Select value={namespace} onValueChange={(id) => { setNamespace(id); setPermission("read"); }} disabled={!namespaces.data?.length}>
                     <SelectTrigger id="api-key-namespace" className="w-full"><SelectValue placeholder="Select a namespace" /></SelectTrigger>
                     <SelectContent>
-                      {namespaces.data?.map((item) => <SelectItem key={item.id} value={item.id}>{item.display_name || item.slug}</SelectItem>)}
+                      {namespaces.data?.map((item) => <SelectItem key={item.id} value={item.id}>{item.slug}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   {namespaces.isError && <p className="text-xs text-muted-foreground">Couldn’t load namespaces.</p>}

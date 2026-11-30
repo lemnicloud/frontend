@@ -27,7 +27,6 @@ pb.afterSend = (response, data, options?: SendOptions) => {
 
 export interface Namespace extends RecordModel {
   slug: string;
-  display_name: string;
   kind: "personal" | "shared" | "system";
   personal_for: string;
   writers?: string[];
@@ -358,9 +357,9 @@ export interface Model {
     /** Smallest tier this runtime accepts. Zero or absent means no minimum. */
     min_cpu?: number;
     min_memory_mb?: number;
-    /** The program a console shell runs. Absent means this runtime has no shell. */
-    shell?: string;
-    rpc?: string;
+    /** Whether the runtime offers a console shell or service operations. */
+    shell?: boolean;
+    rpc?: boolean;
     /** Where an application keeps its data, under /srv. Absent means the path can be chosen. */
     required_mount_path?: string;
     /** A link to the runtime's documentation of its environment variables. */
