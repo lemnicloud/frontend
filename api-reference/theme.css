@@ -209,6 +209,14 @@ body :focus-visible {
   background-size: 100% 100%;
 }
 
+#redoc .menu-content .menu-item-type-separator-primary {
+  --menu-item-text-color: var(--sidebar-muted);
+  --menu-item-font-size: 0.75rem;
+  --menu-item-font-weight: 600;
+  --menu-item-line-height: 1rem;
+  margin-block-start: 0.625rem;
+}
+
 #redoc .menu-content [data-testid="menu-item-label"][data-active="true"] {
   position: relative;
 }
