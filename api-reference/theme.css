@@ -210,6 +210,9 @@ body :focus-visible {
   --search-trigger-color: var(--sidebar-foreground);
   --search-trigger-border-color: var(--sidebar-border);
   --search-trigger-border-color-hover: var(--sidebar-ring);
+  background-image: var(--api-night-sky);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 }
 
 #redoc .menu-content [data-active="true"] {
@@ -248,7 +251,7 @@ body :focus-visible {
 #redoc .menu-content > :last-child {
   padding: 0.75rem 1rem;
   border-top: 1px solid var(--sidebar-border);
-  background: var(--sidebar);
+  background: transparent;
   --segmented-buttons-bg-color-main: var(--sidebar);
   --segmented-buttons-bg-color-inner: var(--sidebar-accent);
   --segmented-buttons-content-color: var(--sidebar-muted);

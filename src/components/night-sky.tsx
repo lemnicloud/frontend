@@ -125,34 +125,46 @@ function StarGroup({ star, tx, ty }: { star: Star; tx: number; ty: number }) {
   );
 }
 
+export function NightSkyScene() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 160 640"
+      preserveAspectRatio="xMidYMax slice"
+      className="absolute inset-0 size-full"
+      shapeRendering="crispEdges"
+    >
+      {LAYERS.map((layer) => (
+        <g key={layer.id} className={`night-layer night-layer-${layer.id}`}>
+          {TILES.map((tile) => (
+            <g key={`${tile.dx}-${tile.dy}`}>
+              {layer.stars.map((star, i) => (
+                <StarGroup key={i} star={star} tx={tile.dx} ty={tile.dy} />
+              ))}
+            </g>
+          ))}
+        </g>
+      ))}
+      {CLOUD_BACK.map((c, i) => (
+        <rect key={`cb${i}`} className="night-cloud-back" x={c.x} y={c.y} width={c.w} height="4" />
+      ))}
+      {CLOUD_FRONT.map((c, i) => (
+        <rect key={`cf${i}`} className="night-cloud-front" x={c.x} y={c.y} width={c.w} height="6" />
+      ))}
+      {/* A rare, short pixel streak. The 20s cycle keeps it from competing with the page. */}
+      <g className="night-shoot">
+        <rect x="0" y="0" width="2" height="1" opacity="0.9" />
+        <rect x="-3" y="1" width="2" height="1" opacity="0.45" />
+        <rect x="-6" y="2" width="1" height="1" opacity="0.2" />
+      </g>
+    </svg>
+  );
+}
+
 export function NightSky() {
   return (
     <div className="night-sky pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden>
-      <svg viewBox="0 0 160 640" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 size-full" shapeRendering="crispEdges">
-        {LAYERS.map((layer) => (
-          <g key={layer.id} className={`night-layer night-layer-${layer.id}`}>
-            {TILES.map((tile) => (
-              <g key={`${tile.dx}-${tile.dy}`}>
-                {layer.stars.map((star, i) => (
-                  <StarGroup key={i} star={star} tx={tile.dx} ty={tile.dy} />
-                ))}
-              </g>
-            ))}
-          </g>
-        ))}
-        {CLOUD_BACK.map((c, i) => (
-          <rect key={`cb${i}`} className="night-cloud-back" x={c.x} y={c.y} width={c.w} height="4" />
-        ))}
-        {CLOUD_FRONT.map((c, i) => (
-          <rect key={`cf${i}`} className="night-cloud-front" x={c.x} y={c.y} width={c.w} height="6" />
-        ))}
-        {/* A rare, short pixel streak. The 20s cycle keeps it from competing with the page. */}
-        <g className="night-shoot">
-          <rect x="0" y="0" width="2" height="1" opacity="0.9" />
-          <rect x="-3" y="1" width="2" height="1" opacity="0.45" />
-          <rect x="-6" y="2" width="1" height="1" opacity="0.2" />
-        </g>
-      </svg>
+      <NightSkyScene />
     </div>
   );
 }

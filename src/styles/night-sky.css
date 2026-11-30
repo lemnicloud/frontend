@@ -1,0 +1,98 @@
+.night-sky {
+  color: var(--sidebar-foreground);
+  overflow: hidden;
+}
+.night-layer {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.night-layer-far {
+  animation: night-drift 120s linear infinite;
+}
+.night-layer-mid {
+  animation: night-drift 90s linear infinite;
+}
+.night-layer-near {
+  animation: night-drift 60s linear infinite;
+}
+@keyframes night-drift {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(-100%, -100%);
+  }
+}
+.night-star,
+.night-plus {
+  fill: currentColor;
+}
+.night-star {
+  animation: night-twinkle var(--star-dur, 4s) ease-in-out var(--star-delay, 0s) infinite;
+}
+.night-plus {
+  opacity: 0;
+  animation: night-plus var(--star-dur, 4s) ease-in-out var(--star-delay, 0s) infinite;
+}
+.night-cloud-back {
+  fill: color-mix(in oklab, var(--sidebar-foreground) 12%, transparent);
+}
+.night-cloud-front {
+  fill: color-mix(in oklab, var(--sidebar-foreground) 20%, transparent);
+}
+.night-shoot {
+  animation: night-shoot 20s linear 3s infinite;
+}
+@keyframes night-twinkle {
+  0%,
+  100% {
+    opacity: var(--star-min, 0.25);
+  }
+  50% {
+    opacity: var(--star-max, 0.9);
+  }
+}
+@keyframes night-plus {
+  0%,
+  44%,
+  56%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@keyframes night-shoot {
+  0%,
+  6%,
+  100% {
+    opacity: 0;
+    transform: translate(18px, 48px);
+  }
+  1.5% {
+    opacity: 0.85;
+  }
+  5% {
+    opacity: 0;
+    transform: translate(128px, 118px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .night-layer-far,
+  .night-layer-mid,
+  .night-layer-near,
+  .night-star,
+  .night-plus,
+  .night-shoot {
+    animation: none;
+  }
+  .night-star {
+    opacity: 0.45;
+  }
+  .night-plus,
+  .night-shoot {
+    opacity: 0;
+  }
+}
