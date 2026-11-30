@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Eye, KeyRound, Plus, Rocket, Settings2, Terminal, Trash2 } from "lucide-react";
+import { Copy, Eye, KeyRound, Plus, Rocket, Settings2, ShieldAlert, Terminal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Account, type Namespace } from "@/lib/pb";
 import { SectionLabel } from "@/components/console";
@@ -15,7 +15,7 @@ interface APIKey {
   id: string;
   name: string;
   namespace: string;
-  permission: "read" | "deploy" | "write";
+  permission: "read" | "deploy" | "write" | "delete";
   preview?: string;
 }
 
@@ -23,6 +23,7 @@ const permissions = [
   { value: "read", label: "Read", detail: "View services and deployments", icon: Eye },
   { value: "deploy", label: "Read + Write", detail: "View services and request deployments", icon: Rocket },
   { value: "write", label: "Manage resources", detail: "Create, update, and deploy resources in this namespace", icon: Settings2 },
+  { value: "delete", label: "Manage and delete", detail: "Also delete resources in this namespace", icon: ShieldAlert },
 ] as const;
 
 export function APIKeysSection({ user }: { user: Account }) {

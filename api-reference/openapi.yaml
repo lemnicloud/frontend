@@ -3,7 +3,7 @@ info:
   title: AngelCloud API
   version: "1.0"
   description: |
-    Read, create, and update resources in one namespace, and request
+    Read, create, update, and delete resources in one namespace, and request
     deployments from scripts or CI.
 
     [Download OpenAPI JSON](/api/openapi.json)
@@ -19,18 +19,21 @@ info:
     - **Manage resources** also creates and updates services, networks, volumes,
       members, secrets, environment variables, domains, routes, webhooks,
       schedules, and volume snapshots.
+    - **Manage and delete** also deletes those resources.
 
     Every operation also checks the key owner's current role. For example, a
     Manage resources key can add members or domains only while its owner is a
-    namespace owner or admin. Keys cannot delete resources, create namespaces,
-    or manage API keys.
+    namespace owner or admin. No key can delete a namespace, create namespaces,
+    manage API keys, or use the volume file explorer to read, upload, or
+    download files.
 
     See the [API key guide](/docs/api-keys/) for setup and rotation.
 
     ## Create and update records
 
     Manage resources keys can `POST` and `PATCH` the record collections marked
-    below with a JSON body. Each collection accepts only the fields listed in
+    below with a JSON body. Manage and delete keys can also `DELETE` services,
+    networks, volumes, and memberships. Each collection accepts only the fields listed in
     its request schema. Other fields, query parameters, and records in another
     namespace are rejected. New records must set `namespace` to the key's
     namespace, and a record cannot be moved to another namespace.
@@ -248,6 +251,18 @@ paths:
         "401": *unauthorized
         "403": *forbidden
         "404": *notFound
+    delete:
+      operationId: deleteService
+      summary: Delete a service
+      description: "Stops and removes the service. Requires a Manage and delete key."
+      tags: [services]
+      parameters: *idParameter
+      responses:
+        "204": &deleted { $ref: '#/components/responses/Deleted' }
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
   /api/collections/releases/records:
     get:
       operationId: listReleases
@@ -382,6 +397,18 @@ paths:
         "401": *unauthorized
         "403": *forbidden
         "404": *notFound
+    delete:
+      operationId: deleteNetwork
+      summary: Delete a network
+      description: "Requires a Manage and delete key."
+      tags: [networks]
+      parameters: *idParameter
+      responses:
+        "204": *deleted
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
   /api/collections/volumes/records:
     get:
       operationId: listVolumes
@@ -451,6 +478,18 @@ paths:
         "401": *unauthorized
         "403": *forbidden
         "404": *notFound
+    delete:
+      operationId: deleteVolume
+      summary: Delete a volume
+      description: "Deletes the volume and its data. Requires a Manage and delete key."
+      tags: [volumes]
+      parameters: *idParameter
+      responses:
+        "204": *deleted
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
   /api/collections/namespace_members/records:
     get:
       operationId: listNamespaceMemberRecords
@@ -496,6 +535,18 @@ paths:
             example: { role: developer }
       responses:
         "200": *record
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+    delete:
+      operationId: removeNamespaceMember
+      summary: Remove a member
+      description: "The key owner must be a namespace owner or admin. A namespace keeps at least one owner. Requires a Manage and delete key."
+      tags: [namespace_members]
+      parameters: *idParameter
+      responses:
+        "204": *deleted
         "400": *badRequest
         "401": *unauthorized
         "403": *forbidden
@@ -820,6 +871,17 @@ paths:
         "401": *unauthorized
         "403": *forbidden
         "404": *notFound
+    delete:
+      operationId: deleteSecret
+      summary: Delete a secret
+      description: "Requires a Manage and delete key."
+      tags: [Namespace resources]
+      responses:
+        "204": *deleted
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
   /api/namespaces/{id}/scheduled-jobs:
     parameters: *namespaceParameter
     get:
@@ -868,6 +930,17 @@ paths:
       requestBody: *scheduleBody
       responses:
         "200": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+    delete:
+      operationId: deleteScheduledJob
+      summary: Delete a schedule
+      description: "Stops future runs. Requires a Manage and delete key."
+      tags: [Namespace resources]
+      responses:
+        "204": *deleted
         "400": *badRequest
         "401": *unauthorized
         "403": *forbidden
@@ -1066,6 +1139,17 @@ paths:
         "401": *unauthorized
         "403": *forbidden
         "404": *notFound
+    delete:
+      operationId: useAutomaticCertificate
+      summary: Use an automatic certificate
+      description: "Removes an uploaded certificate and returns to automatic certificates. Requires a Manage and delete key."
+      tags: [Service configuration]
+      responses:
+        "200": *json
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
   /api/services/{id}/domains/{domain}/check:
     parameters: *domainParameters
     post:
@@ -1151,6 +1235,17 @@ paths:
         "401": *unauthorized
         "403": *forbidden
         "404": *notFound
+    delete:
+      operationId: deleteWebhook
+      summary: Delete a deploy webhook
+      description: "Its URL stops accepting deliveries. Requires a Manage and delete key."
+      tags: [Service configuration]
+      responses:
+        "204": *deleted
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
   /api/services/{id}/webhooks/{webhook}/rotate:
     parameters: *webhookParameters
     post:
@@ -1229,6 +1324,49 @@ paths:
         "401": *unauthorized
         "403": *forbidden
         "404": *notFound
+  /api/services/{id}/domains/{domain}:
+    parameters: *domainParameters
+    delete:
+      operationId: deleteDomain
+      summary: Remove a custom domain
+      description: "The key owner must be a namespace owner or admin. Requires a Manage and delete key."
+      tags: [Service configuration]
+      responses:
+        "204": *deleted
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/services/{id}/routes/{route}:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+      - { name: route, in: path, required: true, description: Path route record ID., schema: { type: string } }
+    delete:
+      operationId: deleteServiceRoute
+      summary: Remove a path route
+      description: "The key owner must be a namespace owner or admin. Requires a Manage and delete key."
+      tags: [Service configuration]
+      responses:
+        "204": *deleted
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
+  /api/volumes/{id}/snapshots/{snapshot}:
+    parameters:
+      - { name: id, in: path, required: true, description: Volume record ID., schema: { type: string } }
+      - { name: snapshot, in: path, required: true, description: Snapshot record ID., schema: { type: string } }
+    delete:
+      operationId: deleteVolumeSnapshot
+      summary: Delete a snapshot
+      description: "Queues the deletion and returns HTTP 202. Requires a Manage and delete key."
+      tags: [Volume snapshots]
+      responses:
+        "202": { description: Deletion queued. }
+        "400": *badRequest
+        "401": *unauthorized
+        "403": *forbidden
+        "404": *notFound
 components:
   securitySchemes:
     NamespaceKey:
@@ -1290,6 +1428,8 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ApiError' }
+    Deleted:
+      description: Deleted.
     Json:
       description: JSON result. Credentials, private keys, and secret values are never returned after creation.
       content:
