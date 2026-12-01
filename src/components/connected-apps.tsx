@@ -1,9 +1,18 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
+import { ChevronDown, Loader2, MoreHorizontal, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { pb } from "@/lib/pb";
+import { timeAgo } from "@/lib/format";
+import { SectionLabel } from "@/components/console";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const path = "/api/account/connected-apps";
-const labels: Record<string, string> = { read: "Read", write: "Read + Write", delete: "Read + Write + Delete" };
+const levels: Record<string, string> = { read: "Read", write: "Read + Write", delete: "Read + Write + Delete" };
+const resources: Record<string, string> = { api: "API", mcp: "MCP" };
+
 type Session = { id: string; created: string; last_used_at: string };
 type Connection = {
   id: string;
@@ -17,60 +26,121 @@ type Connection = {
   sessions: Session[] | null;
 };
 
-function date(value: string) {
-  return new Date(value.replace(" ", "T")).toLocaleString();
+function access(app: Connection) {
+  if (!app.level) return "Sign in with Angelbase";
+  const reach = app.all_namespaces ? "All namespaces" : app.namespaces?.length ? app.namespaces.join(", ") : "No namespaces";
+  return [app.resources.map((resource) => resources[resource] ?? resource).join(", "), reach].filter(Boolean).join(" · ");
 }
 
+function lastUsed(app: Connection) {
+  const latest = (app.sessions ?? []).map((session) => session.last_used_at).sort().at(-1);
+  return latest ? `Used ${timeAgo(latest)}` : "Never used";
+}
+
+/** Apps and agents the user approved, with their sessions. Each can be revoked. */
 export function ConnectedApps() {
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
+  const queryKey = ["connected-apps"];
   const connections = useQuery({
-    queryKey: ["connected-apps"],
-    queryFn: () => pb.send<Connection[]>(path, { requestKey: null }),
+    queryKey,
+    queryFn: ({ signal }) => pb.send<Connection[]>(path, { signal }),
   });
+  const [open, setOpen] = useState<string | null>(null);
+  const [revoking, setRevoking] = useState<Connection | null>(null);
   const revoke = useMutation({
     mutationFn: (target: string) => pb.send(path + "/" + target, { method: "DELETE" }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["connected-apps"] }),
+    onSuccess: (_, target) => {
+      void qc.invalidateQueries({ queryKey });
+      if (target.includes("/sessions/")) toast.success("Session ended");
+      else {
+        setRevoking(null);
+        toast.success("App disconnected");
+      }
+    },
+    onError: (e: Error) => toast.error(e.message),
   });
+  const rows = connections.data ?? [];
+
   return (
     <section className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
       <div>
-        <h2 className="font-medium">Connected Apps</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Apps using your Angelbase identity or namespace permissions.</p>
+        <SectionLabel as="h2">Connected apps</SectionLabel>
+        <p className="mt-1 text-sm text-muted-foreground">Apps and agents you've allowed to use your account or namespaces.</p>
       </div>
-      <div className="min-w-0 space-y-3">
-        {connections.isPending && <p role="status" className="text-sm text-muted-foreground">Loading connections…</p>}
-        {connections.isError && <p role="alert" className="text-sm text-destructive">Could not load connected apps.</p>}
-        {connections.data?.length === 0 && <p className="text-sm text-muted-foreground">No connected apps.</p>}
-        {connections.data?.map((app) => (
-          <article key={app.id} className="space-y-2 rounded-md border p-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="break-words text-sm font-medium">{app.name}{app.disabled ? " (disabled)" : ""}</h3>
-                <p className="text-sm text-muted-foreground">
-                  {app.level ? [app.resources.map((resource) => resource.toUpperCase()).join(", "), labels[app.level], app.all_namespaces ? "All namespaces" : app.namespaces?.join(", ")].filter(Boolean).join(" · ") : "Sign in with Angelbase"}
-                </p>
-              </div>
-              <Button variant="outline" size="sm" disabled={revoke.isPending} onClick={() => {
-                if (window.confirm("Revoke this app and all its Angelbase sessions?")) revoke.mutate(app.id);
-              }}>Revoke</Button>
-            </div>
-            {!!app.sessions?.length && (
-              <details className="text-sm">
-                <summary className="cursor-pointer">{app.sessions.length} {app.sessions.length === 1 ? "session" : "sessions"}</summary>
-                <ul className="mt-2 space-y-2">
-                  {app.sessions.map((session) => (
-                    <li key={session.id} className="flex items-center justify-between gap-3">
-                      <span className="text-xs text-muted-foreground">Connected {date(session.created)} · Last used {date(session.last_used_at)}</span>
-                      <Button variant="ghost" size="sm" disabled={revoke.isPending} onClick={() => revoke.mutate(app.id + "/sessions/" + session.id)}>End session</Button>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </article>
-        ))}
-        {revoke.isError && <p role="alert" className="text-sm text-destructive">Could not revoke access. Try again.</p>}
+      <div className="flex min-w-0 flex-col gap-3">
+        <p className="text-sm text-muted-foreground">{rows.length ? `${rows.length} ${rows.length === 1 ? "app" : "apps"}` : "Apps you connect appear here."}</p>
+        <div className="border bg-card">
+          {connections.isError ? (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm">Connected apps couldn't be loaded.<Button variant="outline" size="sm" onClick={() => void connections.refetch()}>Retry</Button></div>
+          ) : connections.isPending ? (
+            <p className="px-4 py-5 text-sm text-muted-foreground">Loading connected apps…</p>
+          ) : rows.length === 0 ? (
+            <p className="px-4 py-5 text-sm text-muted-foreground">No connected apps yet. When you connect an app or agent to Angelbase, you can review and revoke it here.</p>
+          ) : (
+            <ul className="divide-y">
+              {rows.map((app) => {
+                const sessions = app.sessions ?? [];
+                const expanded = open === app.id;
+                return (
+                  <li key={app.id} className="text-sm">
+                    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_8rem_auto]">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate font-medium" title={app.name}>{app.name}</span>
+                        {app.level && <span className="shrink-0 border px-1.5 py-0.5 text-xs text-muted-foreground">{levels[app.level] ?? app.level}</span>}
+                        {app.disabled && <span className="shrink-0 border px-1.5 py-0.5 text-xs text-muted-foreground">Paused</span>}
+                      </span>
+                      <span className="col-span-2 row-start-2 flex min-w-0 flex-col sm:col-span-1 sm:row-start-auto">
+                        <span className="truncate text-xs text-muted-foreground" title={access(app)}>{access(app)}</span>
+                        {sessions.length > 0 && (
+                          <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : app.id)}
+                            className="flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+                            {sessions.length} {sessions.length === 1 ? "session" : "sessions"}
+                            <ChevronDown aria-hidden="true" className={"size-3 transition-transform" + (expanded ? " rotate-180" : "")} />
+                          </button>
+                        )}
+                      </span>
+                      <span className="hidden text-xs text-muted-foreground sm:block">{lastUsed(app)}</span>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8 justify-self-end" aria-label={`Actions for ${app.name}`}><MoreHorizontal /></Button></DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem variant="destructive" onSelect={() => setRevoking(app)}><Trash2 />Revoke</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                    {expanded && (
+                      <ul className="divide-y border-t bg-muted/30">
+                        {sessions.map((session) => (
+                          <li key={session.id} className="flex items-center justify-between gap-3 px-4 py-2 pl-8">
+                            <span className="min-w-0 text-xs text-muted-foreground">Connected {timeAgo(session.created)} · Used {timeAgo(session.last_used_at)}</span>
+                            <Button variant="ghost" size="sm" disabled={revoke.isPending} onClick={() => revoke.mutate(app.id + "/sessions/" + session.id)}>End session</Button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </div>
+
+      <Dialog open={!!revoking} onOpenChange={(value) => { if (!value && !revoke.isPending) setRevoking(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Revoke {revoking?.name}?</DialogTitle>
+            <DialogDescription>
+              {revoking?.level
+                ? "Every session of this app loses access right away. Webhooks and schedules it created stop running. You can connect it again later."
+                : "The app can no longer sign you in without asking again. You can connect it again later."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" disabled={revoke.isPending} onClick={() => setRevoking(null)}>Cancel</Button>
+            <Button variant="destructive" disabled={revoke.isPending} onClick={() => revoking && revoke.mutate(revoking.id)}>{revoke.isPending && <Loader2 className="animate-spin" />}Revoke app</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
