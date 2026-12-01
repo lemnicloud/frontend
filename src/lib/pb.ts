@@ -29,6 +29,7 @@ export interface Namespace extends RecordModel {
   slug: string;
   kind: "personal" | "shared" | "system";
   personal_for: string;
+  readers?: string[];
   writers?: string[];
   /** The personal namespace owner’s picture URL, supplied by the API. */
   avatar_url?: string;
