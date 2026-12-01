@@ -7,6 +7,7 @@ import { formatCredits } from "@/lib/format";
 import { fileURL, PicturePicker, useAccount } from "@/components/mark";
 import { ActionHint, PageHeader, SectionLabel } from "@/components/console";
 import { AccountAPIKeys } from "@/components/api-keys";
+import { ConnectedApps } from "@/components/connected-apps";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -107,6 +108,7 @@ export function AccountPage() {
         </Card>
       </section>
       <CreditsSection user={user} />
+      <ConnectedApps />
       <section className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
         <div>
           <SectionLabel as="h2">API keys</SectionLabel>

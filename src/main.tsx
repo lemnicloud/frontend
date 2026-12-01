@@ -21,6 +21,7 @@ import { NewServicePage } from "@/pages/NewService";
 import { ServicePage } from "@/pages/Service";
 import { ActivityPage, MembersPage, SettingsPage } from "@/pages/Namespace";
 import { AccountPage } from "@/pages/Account";
+import { OAuthConsent } from "@/pages/OAuthConsent";
 import { NetworksPage } from "@/pages/Networks";
 import { VolumePage } from "@/pages/Volume";
 import { ScheduleEditorPage } from "@/pages/ScheduleEditor";
@@ -34,6 +35,7 @@ const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFou
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/login", component: Login });
 const driveCallbackRoute = createRoute({ getParentRoute: () => rootRoute, path: "/google-drive/callback", component: GoogleDriveCallback });
 const confirmRoute = createRoute({ getParentRoute: () => rootRoute, path: "/confirm-verification", component: ConfirmVerification });
+const oauthConsentRoute = createRoute({ getParentRoute: () => rootRoute, path: "/consent/$handle", component: OAuthConsent });
 const shellRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "shell",
@@ -112,6 +114,7 @@ const router = createRouter({
   routeTree: rootRoute.addChildren([driveCallbackRoute,
     loginRoute,
     confirmRoute,
+    oauthConsentRoute,
     shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, cronJobsRoute, cronJobNewRoute, cronJobDetailRoute, cronJobEditRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSnapshotsRoute, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, secretsRoute, membersRoute, settingsRoute, integrationsRoute, accountRoute, serviceRoute, serviceTabRoute]),
   ]),
   basepath: "/app",
