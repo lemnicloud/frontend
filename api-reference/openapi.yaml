@@ -126,6 +126,7 @@ paths:
   /api/collections/namespaces/records:
     get:
       operationId: listNamespaces
+      x-cli: namespaces list
       x-access-level: read
       summary: List namespaces
       description: Returns at most the single namespace the key belongs to.
@@ -152,6 +153,7 @@ paths:
   /api/collections/namespaces/records/{id}:
     get:
       operationId: getNamespace
+      x-cli: namespaces get
       x-access-level: read
       summary: Get a namespace
       tags: [namespaces]
@@ -168,6 +170,7 @@ paths:
         "404": *notFound
     patch:
       operationId: updateNamespace
+      x-cli: namespaces update
       x-access-level: write
       summary: Update a namespace picture
       description: Replaces a shared namespace's picture.
@@ -194,6 +197,7 @@ paths:
   /api/collections/services/records:
     get:
       operationId: listServices
+      x-cli: services list
       x-access-level: read
       summary: List services
       tags: [services]
@@ -215,6 +219,7 @@ paths:
         "404": *notFound
     post:
       operationId: createService
+      x-cli: services create
       x-access-level: write
       summary: Create a service
       description: Creates a stopped or running service. Request a deployment to build it.
@@ -238,6 +243,7 @@ paths:
   /api/collections/services/records/{id}:
     get:
       operationId: getService
+      x-cli: services get
       x-access-level: read
       summary: Get a service
       tags: [services]
@@ -253,6 +259,7 @@ paths:
         "404": *notFound
     patch:
       operationId: updateService
+      x-cli: services update
       x-access-level: write
       summary: Update a service
       description: Changes a service's configuration. Changes that need a new build take effect on the next deployment.
@@ -276,6 +283,7 @@ paths:
         "404": *notFound
     delete:
       operationId: deleteService
+      x-cli: services delete
       x-access-level: delete
       summary: Delete a service
       description: "Stops and removes the service."
@@ -290,6 +298,7 @@ paths:
   /api/collections/releases/records:
     get:
       operationId: listReleases
+      x-cli: releases list
       x-access-level: read
       summary: List releases
       tags: [releases]
@@ -312,6 +321,7 @@ paths:
   /api/collections/releases/records/{id}:
     get:
       operationId: getRelease
+      x-cli: releases get
       x-access-level: read
       summary: Get a release
       tags: [releases]
@@ -328,6 +338,7 @@ paths:
   /api/collections/deployments/records:
     get:
       operationId: listDeployments
+      x-cli: deployments list
       x-access-level: read
       summary: List deployments
       tags: [deployments]
@@ -350,6 +361,7 @@ paths:
   /api/collections/deployments/records/{id}:
     get:
       operationId: getDeployment
+      x-cli: deployments get
       x-access-level: read
       summary: Get a deployment
       tags: [deployments]
@@ -366,6 +378,7 @@ paths:
   /api/collections/networks/records:
     get:
       operationId: listNetworks
+      x-cli: networks list
       x-access-level: read
       summary: List networks
       tags: [networks]
@@ -382,6 +395,7 @@ paths:
         "404": *notFound
     post:
       operationId: createNetwork
+      x-cli: networks create
       x-access-level: write
       summary: Create a network
       description: Creates a private network. Attach a service by updating its `network` field.
@@ -412,6 +426,7 @@ paths:
   /api/collections/networks/records/{id}:
     get:
       operationId: getNetwork
+      x-cli: networks get
       x-access-level: read
       summary: Get a network
       tags: [networks]
@@ -424,6 +439,7 @@ paths:
         "404": *notFound
     delete:
       operationId: deleteNetwork
+      x-cli: networks delete
       x-access-level: delete
       summary: Delete a network
       tags: [networks]
@@ -437,6 +453,7 @@ paths:
   /api/collections/volumes/records:
     get:
       operationId: listVolumes
+      x-cli: volumes list
       x-access-level: read
       summary: List volumes
       tags: [volumes]
@@ -449,6 +466,7 @@ paths:
         "404": *notFound
     post:
       operationId: createVolume
+      x-cli: volumes create
       x-access-level: write
       summary: Create a volume
       description: Creates a volume in a tier group's pool. Volumes attach only to services in the same group.
@@ -476,6 +494,7 @@ paths:
   /api/collections/volumes/records/{id}:
     get:
       operationId: getVolume
+      x-cli: volumes get
       x-access-level: read
       summary: Get a volume
       tags: [volumes]
@@ -488,6 +507,7 @@ paths:
         "404": *notFound
     patch:
       operationId: updateVolume
+      x-cli: volumes update
       x-access-level: write
       summary: Update a volume
       description: Resizes, attaches, or detaches a volume.
@@ -507,6 +527,7 @@ paths:
         "404": *notFound
     delete:
       operationId: deleteVolume
+      x-cli: volumes delete
       x-access-level: delete
       summary: Delete a volume
       description: "Deletes the volume and its data."
@@ -521,6 +542,7 @@ paths:
   /api/collections/namespace_members/records:
     get:
       operationId: listNamespaceMemberRecords
+      x-cli: namespace-members list
       x-access-level: read
       summary: List memberships
       tags: [namespace_members]
@@ -534,6 +556,7 @@ paths:
   /api/collections/namespace_members/records/{id}:
     get:
       operationId: getNamespaceMemberRecord
+      x-cli: namespace-members get
       x-access-level: read
       summary: Get a membership
       tags: [namespace_members]
@@ -546,6 +569,7 @@ paths:
         "404": *notFound
     patch:
       operationId: updateNamespaceMember
+      x-cli: namespace-members update
       x-access-level: write
       summary: Change a member's role
       description: A key cannot grant or change the owner role.
@@ -570,6 +594,7 @@ paths:
         "404": *notFound
     delete:
       operationId: removeNamespaceMember
+      x-cli: namespace-members delete
       x-access-level: delete
       summary: Remove a member
       description: "A namespace keeps at least one owner, and a key cannot remove an owner."
@@ -584,6 +609,7 @@ paths:
   /api/collections/domains/records:
     get:
       operationId: listDomains
+      x-cli: domains list
       x-access-level: read
       summary: List custom domains
       description: Add domains with the service domain operation.
@@ -598,6 +624,7 @@ paths:
   /api/collections/domains/records/{id}:
     get:
       operationId: getDomain
+      x-cli: domains get
       x-access-level: read
       summary: Get a custom domain
       tags: [domains]
@@ -611,6 +638,7 @@ paths:
   /api/collections/service_routes/records:
     get:
       operationId: listServiceRoutes
+      x-cli: service-routes list
       x-access-level: read
       summary: List path routes
       description: Add routes with the service route operation.
@@ -625,6 +653,7 @@ paths:
   /api/collections/service_routes/records/{id}:
     get:
       operationId: getServiceRoute
+      x-cli: service-routes get
       x-access-level: read
       summary: Get a path route
       tags: [service_routes]
@@ -638,6 +667,7 @@ paths:
   /api/namespaces/{id}/usage:
     get:
       operationId: getNamespaceUsage
+      x-cli: namespaces usage
       x-access-level: read
       summary: Get namespace usage
       description: Returns resolved limits and current allocations. An omitted limit means unlimited.
@@ -663,6 +693,7 @@ paths:
   /api/namespaces/{id}/activity:
     get:
       operationId: listNamespaceActivity
+      x-cli: namespaces activity
       x-access-level: read
       summary: List namespace activity
       description: Returns the newest events first. Keep the same namespace and filters when passing a cursor.
@@ -725,6 +756,7 @@ paths:
   /api/namespaces/{id}/latest-deployments:
     get:
       operationId: listLatestDeployments
+      x-cli: namespaces latest-deployments
       x-access-level: read
       summary: List latest deployments by service
       description: Returns one summary per service with a matching deployment. An empty namespace returns an empty array.
@@ -750,6 +782,7 @@ paths:
   /api/services/{id}/releases/{release}/build-log:
     get:
       operationId: getBuildLog
+      x-cli: services build-log
       x-access-level: read
       summary: Get a release build log
       description: Returns the tail of the build log in chronological order. The release must belong to the service.
@@ -782,6 +815,7 @@ paths:
   /api/services/{id}/deploy:
     post:
       operationId: requestDeploy
+      x-cli: services deploy
       x-access-level: write
       summary: Request a deployment
       description: Follow the returned deployment record to track progress.
@@ -814,6 +848,7 @@ paths:
   /api/platform/models:
     get:
       operationId: listModels
+      x-cli: platform models
       x-access-level: read
       summary: List deployable models
       description: Lists tier groups, tiers, and runtimes available for new services and volumes.
@@ -827,6 +862,7 @@ paths:
       - $ref: '#/components/parameters/NamespaceId'
     get:
       operationId: listNamespaceMembers
+      x-cli: namespace-members list-users
       x-access-level: read
       summary: List members
       tags: [Namespace resources]
@@ -837,6 +873,7 @@ paths:
         "404": *notFound
     post:
       operationId: addNamespaceMember
+      x-cli: namespace-members add
       x-access-level: write
       summary: Add a member
       description: Adds an account to a shared namespace by handle. A key cannot add an owner.
@@ -862,6 +899,7 @@ paths:
     parameters: *namespaceParameter
     get:
       operationId: listSecrets
+      x-cli: secrets list
       x-access-level: read
       summary: List secrets
       description: Returns secret metadata. Stored values are never returned.
@@ -873,6 +911,7 @@ paths:
         "404": *notFound
     post:
       operationId: createSecret
+      x-cli: secrets create
       x-access-level: write
       summary: Create a secret
       description: Stores a Git or S3 credential for services in the namespace.
@@ -898,6 +937,7 @@ paths:
       - { name: secret, in: path, required: true, description: Secret record ID., schema: { type: string } }
     patch:
       operationId: updateSecret
+      x-cli: secrets update
       x-access-level: write
       summary: Update a secret
       description: Renames a secret or replaces its values. Omitted values are kept.
@@ -916,6 +956,7 @@ paths:
         "404": *notFound
     delete:
       operationId: deleteSecret
+      x-cli: secrets delete
       x-access-level: delete
       summary: Delete a secret
       tags: [Namespace resources]
@@ -929,6 +970,7 @@ paths:
     parameters: *namespaceParameter
     get:
       operationId: listScheduledJobs
+      x-cli: scheduled-jobs list
       x-access-level: read
       summary: List schedules
       tags: [Namespace resources]
@@ -939,6 +981,7 @@ paths:
         "404": *notFound
     post:
       operationId: createScheduledJob
+      x-cli: scheduled-jobs create
       x-access-level: write
       summary: Create a schedule
       tags: [Namespace resources]
@@ -960,6 +1003,7 @@ paths:
       - { name: job, in: path, required: true, description: Schedule record ID., schema: { type: string } }
     get:
       operationId: getScheduledJob
+      x-cli: scheduled-jobs get
       x-access-level: read
       summary: Get a schedule
       tags: [Namespace resources]
@@ -970,6 +1014,7 @@ paths:
         "404": *notFound
     put:
       operationId: updateScheduledJob
+      x-cli: scheduled-jobs update
       x-access-level: write
       summary: Update a schedule
       description: Replaces a schedule's name, timing, and settings. Its kind and target cannot change.
@@ -983,6 +1028,7 @@ paths:
         "404": *notFound
     delete:
       operationId: deleteScheduledJob
+      x-cli: scheduled-jobs delete
       x-access-level: delete
       summary: Delete a schedule
       description: "Stops future runs."
@@ -997,6 +1043,7 @@ paths:
     parameters: *jobParameters
     get:
       operationId: listScheduledJobRuns
+      x-cli: scheduled-jobs runs
       x-access-level: read
       summary: List schedule runs
       tags: [Namespace resources]
@@ -1010,6 +1057,7 @@ paths:
       - $ref: '#/components/parameters/ServiceId'
     post:
       operationId: createBranch
+      x-cli: services create-branch
       x-access-level: write
       summary: Create a branch service
       description: Creates a service for another ref of a repository-backed service and requests its first deployment.
@@ -1056,6 +1104,7 @@ paths:
     parameters: *serviceParameter
     get:
       operationId: getEnv
+      x-cli: services env
       x-access-level: read
       summary: List environment variables
       description: Secret values are returned as empty strings.
@@ -1067,6 +1116,7 @@ paths:
         "404": *notFound
     put:
       operationId: putEnv
+      x-cli: services set-env
       x-access-level: write
       summary: Replace environment variables
       description: Replaces the full variable list. Omit `value` to keep an existing variable's value. A change creates a release and redeploys a running service.
@@ -1091,6 +1141,7 @@ paths:
     parameters: *serviceParameter
     get:
       operationId: listTrafficConfigs
+      x-cli: services traffic-configs
       x-access-level: read
       summary: List public traffic profiles
       description: Lists profiles that can be set in a service's `edge_configs`.
@@ -1104,6 +1155,7 @@ paths:
     parameters: *serviceParameter
     post:
       operationId: createDomain
+      x-cli: domains create
       x-access-level: write
       summary: Add a custom domain
       description: Set the returned DNS record, then check the domain.
@@ -1130,6 +1182,7 @@ paths:
       - { name: domain, in: path, required: true, description: Domain record ID., schema: { type: string } }
     put:
       operationId: setDomainVerification
+      x-cli: domains set-verification
       x-access-level: write
       summary: Choose domain verification
       description: Switching methods requires the domain to verify again. A root domain uses TXT.
@@ -1153,6 +1206,7 @@ paths:
     parameters: *domainParameters
     put:
       operationId: setDomainRedirect
+      x-cli: domains set-redirect
       x-access-level: write
       summary: Redirect to a custom domain
       description: Redirects the service's platform hostname to this verified domain.
@@ -1176,6 +1230,7 @@ paths:
     parameters: *domainParameters
     put:
       operationId: putDomainCertificate
+      x-cli: domains upload-certificate
       x-access-level: write
       summary: Upload a certificate
       description: Uses your own certificate for the domain. Each PEM value can be up to 32 KiB.
@@ -1198,6 +1253,7 @@ paths:
         "404": *notFound
     delete:
       operationId: useAutomaticCertificate
+      x-cli: domains remove-certificate
       x-access-level: delete
       summary: Use an automatic certificate
       description: "Removes an uploaded certificate and returns to automatic certificates."
@@ -1212,6 +1268,7 @@ paths:
     parameters: *domainParameters
     post:
       operationId: checkDomain
+      x-cli: domains check
       x-access-level: write
       summary: Check a domain's DNS
       tags: [Service configuration]
@@ -1225,6 +1282,7 @@ paths:
     parameters: *serviceParameter
     post:
       operationId: createServiceRoute
+      x-cli: service-routes create
       x-access-level: write
       summary: Add a path route
       description: Sends requests under a path of this web service to another service in the namespace.
@@ -1252,6 +1310,7 @@ paths:
     parameters: *serviceParameter
     get:
       operationId: listWebhooks
+      x-cli: webhooks list
       x-access-level: read
       summary: List deploy webhooks
       tags: [Service configuration]
@@ -1262,6 +1321,7 @@ paths:
         "404": *notFound
     post:
       operationId: createWebhook
+      x-cli: webhooks create
       x-access-level: write
       summary: Create a deploy webhook
       description: The response includes the webhook URL and secret once.
@@ -1287,6 +1347,7 @@ paths:
       - { name: webhook, in: path, required: true, description: Webhook record ID., schema: { type: string } }
     patch:
       operationId: updateWebhook
+      x-cli: webhooks update
       x-access-level: write
       summary: Update a deploy webhook
       description: Omitted fields are kept.
@@ -1300,6 +1361,7 @@ paths:
         "404": *notFound
     delete:
       operationId: deleteWebhook
+      x-cli: webhooks delete
       x-access-level: delete
       summary: Delete a deploy webhook
       description: "Its URL stops accepting deliveries."
@@ -1314,6 +1376,7 @@ paths:
     parameters: *webhookParameters
     post:
       operationId: rotateWebhook
+      x-cli: webhooks rotate
       x-access-level: write
       summary: Rotate a webhook secret
       description: The old secret stops working. The response includes the new secret once.
@@ -1327,6 +1390,7 @@ paths:
     parameters: *webhookParameters
     get:
       operationId: listWebhookDeliveries
+      x-cli: webhooks deliveries
       x-access-level: read
       summary: List webhook deliveries
       tags: [Service configuration]
@@ -1340,6 +1404,7 @@ paths:
       - { name: id, in: path, required: true, description: Volume record ID., schema: { type: string } }
     get:
       operationId: listVolumeSnapshots
+      x-cli: snapshots list
       x-access-level: read
       summary: List snapshots
       tags: [Volume snapshots]
@@ -1350,6 +1415,7 @@ paths:
         "404": *notFound
     post:
       operationId: createVolumeSnapshot
+      x-cli: snapshots create
       x-access-level: write
       summary: Take a snapshot
       description: Queues a snapshot and returns HTTP 202.
@@ -1373,6 +1439,7 @@ paths:
       - { name: snapshot, in: path, required: true, description: Snapshot record ID., schema: { type: string } }
     post:
       operationId: restoreVolumeSnapshot
+      x-cli: snapshots restore
       x-access-level: write
       summary: Restore a snapshot to a new volume
       description: Queues a new volume created from the snapshot.
@@ -1397,6 +1464,7 @@ paths:
     parameters: *domainParameters
     delete:
       operationId: deleteDomain
+      x-cli: domains delete
       x-access-level: delete
       summary: Remove a custom domain
       tags: [Service configuration]
@@ -1412,6 +1480,7 @@ paths:
       - { name: route, in: path, required: true, description: Path route record ID., schema: { type: string } }
     delete:
       operationId: deleteServiceRoute
+      x-cli: service-routes delete
       x-access-level: delete
       summary: Remove a path route
       tags: [Service configuration]
@@ -1427,6 +1496,7 @@ paths:
       - { name: snapshot, in: path, required: true, description: Snapshot record ID., schema: { type: string } }
     delete:
       operationId: deleteVolumeSnapshot
+      x-cli: snapshots delete
       x-access-level: delete
       summary: Delete a snapshot
       description: "Queues the deletion and returns HTTP 202."
@@ -1442,6 +1512,7 @@ paths:
       - $ref: '#/components/parameters/NamespaceId'
     get:
       operationId: listBackupConnections
+      x-cli: backup-connections list
       x-access-level: read
       summary: List backup connections
       description: "Connect Google Drive from the console."
@@ -1457,6 +1528,7 @@ paths:
       - { name: connection, in: path, required: true, description: Backup connection record ID., schema: { type: string } }
     delete:
       operationId: deleteBackupConnection
+      x-cli: backup-connections delete
       x-access-level: delete
       summary: Remove a backup connection
       description: "Schedules that export to it stop."
@@ -1470,6 +1542,7 @@ paths:
     parameters: *jobParameters
     post:
       operationId: runScheduledJob
+      x-cli: scheduled-jobs run
       x-access-level: write
       summary: Run a schedule now
       description: "Queues one run and returns HTTP 202."
@@ -1484,6 +1557,7 @@ paths:
       - $ref: '#/components/parameters/NamespaceId'
     get:
       operationId: listServiceOptions
+      x-cli: namespaces service-options
       x-access-level: write
       summary: List service choices
       description: "Lists what can be chosen when creating or changing a service, such as runtimes, tiers, networks, and secrets."
@@ -1496,6 +1570,7 @@ paths:
   /api/platform/info:
     get:
       operationId: getPlatformInfo
+      x-cli: platform info
       x-access-level: read
       summary: Get platform information
       description: "Platform settings and prices that clients need. It belongs to no namespace."
@@ -1510,6 +1585,7 @@ paths:
       - $ref: '#/components/parameters/ServiceId'
     get:
       operationId: getDeployedSource
+      x-cli: services deployed-source
       x-access-level: read
       summary: Get deployed editor source
       description: "The source of an editor-backed service as its current release runs it."
@@ -1524,6 +1600,7 @@ paths:
       - $ref: '#/components/parameters/ServiceId'
     get:
       operationId: getServiceFavicon
+      x-cli: services favicon
       x-access-level: read
       summary: Get a service favicon
       description: "The icon the service serves, when one was found."
@@ -1538,6 +1615,7 @@ paths:
       - $ref: '#/components/parameters/ServiceId'
     post:
       operationId: clearBuildCache
+      x-cli: services clear-build-cache
       x-access-level: write
       summary: Clear the build cache
       description: "The next build starts without a cache. Branches share their parent's cache."
@@ -1552,6 +1630,7 @@ paths:
       - $ref: '#/components/parameters/ServiceId'
     post:
       operationId: resetRepository
+      x-cli: services reset-repository
       x-access-level: write
       summary: Reset the repository copy
       description: "The platform downloads the repository again for the next build. Running cells are not affected."
@@ -1566,6 +1645,7 @@ paths:
       - $ref: '#/components/parameters/ServiceId'
     get:
       operationId: listServiceOperations
+      x-cli: operations list
       x-access-level: write
       summary: List app operations
       description: "Operations the running app offers. Every operation route needs Read + Write, because operations expose the app's own data."
@@ -1580,6 +1660,7 @@ paths:
       - $ref: '#/components/parameters/ServiceId'
     post:
       operationId: inspectServiceOperation
+      x-cli: operations inspect
       x-access-level: write
       summary: Inspect an app operation
       tags: [Service operations]
@@ -1598,6 +1679,7 @@ paths:
       - { name: operation, in: path, required: true, description: Operation name., schema: { type: string } }
     post:
       operationId: readServiceOperation
+      x-cli: operations read
       x-access-level: write
       summary: Run a read operation
       description: "Runs an operation that only reads app data."
@@ -1617,6 +1699,7 @@ paths:
       - { name: operation, in: path, required: true, description: Operation name., schema: { type: string } }
     post:
       operationId: invokeServiceOperation
+      x-cli: operations invoke
       x-access-level: write
       summary: Invoke an operation
       description: "Queues an operation that can change app data and returns HTTP 202. Follow the returned run."
@@ -1636,6 +1719,7 @@ paths:
       - { name: table, in: path, required: true, description: Table name., schema: { type: string } }
     post:
       operationId: readServiceOperationTable
+      x-cli: operations read-table
       x-access-level: write
       summary: Read an operation table
       tags: [Service operations]
@@ -1653,6 +1737,7 @@ paths:
       - $ref: '#/components/parameters/ServiceId'
     get:
       operationId: listServiceOperationRuns
+      x-cli: operation-runs list
       x-access-level: write
       summary: List operation runs
       tags: [Service operations]
@@ -1667,6 +1752,7 @@ paths:
       - { name: run, in: path, required: true, description: Operation run record ID., schema: { type: string } }
     get:
       operationId: getServiceOperationRun
+      x-cli: operation-runs get
       x-access-level: write
       summary: Get an operation run
       tags: [Service operations]
