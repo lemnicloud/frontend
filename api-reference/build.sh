@@ -9,7 +9,4 @@ bun build api-reference/theme.css --outdir "$output" --minify
 night_sky=$(bun api-reference/night-sky.tsx "$output")
 printf '\n:root{--api-night-sky:url("/app/api-reference/%s")}\n' "$night_sky" >> "$output/theme.css"
 cp node_modules/redoc/bundles/redoc.standalone.js "$output/redoc.standalone.js"
-hash() { bun -e 'console.log(Bun.hash(await Bun.file(process.argv[1]).arrayBuffer()).toString(16))' "$1"; }
-sed -e "s/__THEME_VERSION__/$(hash "$output/theme.css")/" \
-  -e "s/__REDOC_VERSION__/$(hash "$output/redoc.standalone.js")/" \
-  api-reference/index.html > "$output/index.html"
+bun api-reference/render-page.tsx "$output"

@@ -36,11 +36,21 @@
       });
       addEventListener('DOMContentLoaded', () => {
         const control = document.getElementById('api-theme');
+        const navToggle = document.getElementById('api-nav-toggle');
         applyTheme();
         control.addEventListener('click', () => {
           theme = nextTheme[theme];
           try { localStorage.setItem('theme', theme); } catch {}
           applyTheme();
+        });
+        navToggle.addEventListener('click', () => {
+          navToggle.setAttribute('aria-expanded', String(navToggle.getAttribute('aria-expanded') !== 'true'));
+        });
+        document.querySelector('.api-header').addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && navToggle.getAttribute('aria-expanded') === 'true') {
+            navToggle.setAttribute('aria-expanded', 'false');
+            navToggle.focus();
+          }
         });
       });
     })();
@@ -48,30 +58,49 @@
 </head>
 <body>
   <header class="api-header">
+    <button id="api-nav-toggle" class="api-nav-toggle" type="button" aria-label="Toggle navigation bar" aria-controls="api-site-nav" aria-expanded="false">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path stroke="currentColor" stroke-linecap="round" stroke-width="2" d="M4 7h22M4 15h22M4 23h22"/></svg>
+    </button>
     <a class="api-brand" href="/" aria-label="angelbase home">
-      <img src="/favicon.svg" alt="" width="24" height="24">
+      __BRAND_LOGO__
       <span>angelbase</span>
     </a>
-    <nav aria-label="Angelbase">
+    <nav id="api-site-nav" aria-label="Angelbase">
       <a href="/api/" aria-current="page">API</a>
       <a href="/docs/">Docs</a>
       <a href="/app/">Console</a>
+      <button id="api-theme" class="api-theme" type="button" aria-label="Theme: system. Switch to light">
+        <svg viewBox="0 0 24 24" data-mode="system" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/></svg>
+        <svg viewBox="0 0 24 24" data-mode="light" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"/></svg>
+        <svg viewBox="0 0 24 24" data-mode="dark" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6.5 6.5 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </button>
     </nav>
-    <button id="api-theme" class="api-theme" type="button" aria-label="Theme: system. Switch to light">
-      <svg viewBox="0 0 24 24" data-mode="system" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/></svg>
-      <svg viewBox="0 0 24 24" data-mode="light" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"/></svg>
-      <svg viewBox="0 0 24 24" data-mode="dark" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6.5 6.5 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+    <button id="api-search" class="api-search" type="button" aria-label="Search API reference" aria-haspopup="dialog" disabled>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      <span>Search API</span><kbd aria-hidden="true">Ctrl K</kbd>
     </button>
   </header>
   <div id="redoc"></div>
   <script type="module">
     import { init } from "/app/api-reference/redoc.standalone.js?v=__REDOC_VERSION__";
+    const reference = document.getElementById('redoc');
+    const search = document.getElementById('api-search');
+    const findSearchTrigger = () => reference.querySelector('[data-testid="search-trigger"]');
+    if (navigator.userAgent.includes('Mac')) search.querySelector('kbd').textContent = '⌘ K';
+    search.addEventListener('click', () => findSearchTrigger()?.click());
+    // Keep Redoc's search index, dialog, and shortcuts, with a trigger in the navbar.
+    const searchReady = new MutationObserver(() => {
+      if (!findSearchTrigger()) return;
+      search.disabled = false;
+      searchReady.disconnect();
+    });
+    searchReady.observe(reference, {childList: true, subtree: true});
     // The backend serves the spec it embeds.
     init("/api/openapi.json", {
       scrollYOffset: 56,
       hideDownloadButtons: true,
       disableTelemetry: true,
-    }, document.getElementById("redoc"));
+    }, reference);
   </script>
 </body>
 </html>

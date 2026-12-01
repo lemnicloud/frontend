@@ -31,6 +31,10 @@
   --code-block-bg-color: var(--muted);
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   background: var(--background);
@@ -44,19 +48,32 @@ body {
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: clamp(0.25rem, 2vw, 1.5rem);
+  gap: 0.5rem;
   box-sizing: border-box;
   height: var(--api-header-height);
-  padding-inline: clamp(0.625rem, 3vw, 1.5rem);
-  background: var(--background);
-  box-shadow: inset 0 -1px var(--border);
-  font-size: 0.875rem;
+  padding-inline: 1rem;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklch, var(--background) 80%, transparent);
+  backdrop-filter: blur(8px);
 }
 
 .api-header nav,
 .api-brand {
   display: flex;
   align-items: center;
+}
+
+.api-nav-toggle {
+  display: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.api-nav-toggle svg {
+  display: block;
 }
 
 .api-header a {
@@ -67,7 +84,17 @@ body {
 
 .api-brand {
   gap: 0.5rem;
+  font-size: 15px;
   font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.65;
+}
+
+.api-brand__logo {
+  display: block;
+  height: 18px;
+  width: auto;
+  flex-shrink: 0;
 }
 
 @media (min-width: 672px) {
@@ -75,9 +102,30 @@ body {
     --api-brand-width: 4.25rem;
   }
 
+  #redoc .menu-content:has(button[aria-label="Show sidebar"]) {
+    box-sizing: border-box;
+    width: var(--api-brand-width);
+  }
+}
+
+@media (min-width: 997px) {
   .api-header {
     gap: 0;
     padding-inline-start: 0;
+    border-bottom: 0;
+  }
+
+  .api-header::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--api-brand-width, var(--sidebar-width)) 0;
+    inset-block-end: 0;
+    border-bottom: 1px solid var(--border);
+    pointer-events: none;
+  }
+
+  .api-header nav {
+    gap: 0.75rem;
   }
 
   .api-header .api-brand {
@@ -98,63 +146,45 @@ body {
   :root:has(#redoc .menu-content button[aria-label="Show sidebar"]) .api-brand span {
     display: none;
   }
-
-  #redoc .menu-content:has(button[aria-label="Show sidebar"]) {
-    box-sizing: border-box;
-    width: var(--api-brand-width);
-  }
-
-  .api-header nav {
-    align-self: stretch;
-    margin-inline-start: var(--panel-gap-horizontal);
-  }
-
-  .api-header nav a {
-    display: flex;
-    align-items: center;
-    border-bottom: 2px solid transparent;
-  }
-
-  .api-header nav [aria-current="page"] {
-    border-bottom-color: var(--primary);
-  }
 }
 
-@media (max-width: 360px) {
-  .api-brand span {
-    display: none;
-  }
+.api-header nav {
+  margin-inline-start: auto;
 }
 
-.api-header nav a {
-  padding: 0.5rem clamp(0.25rem, 1vw, 0.75rem);
+.api-header nav > a {
+  padding: 0.25rem 0.5rem;
+  font-weight: 500;
+  line-height: 1.2;
 }
 
-.api-header nav a:hover,
-.api-header [aria-current="page"] {
+.api-header nav > a:is(:hover, :focus-visible) {
+  background: var(--muted);
+}
+
+.api-header nav > [aria-current="page"] {
   color: var(--primary);
-}
-
-.api-header [aria-current="page"] {
-  font-weight: 600;
 }
 
 .api-theme {
   display: grid;
   place-items: center;
-  flex: 0 0 2.25rem;
-  height: 2.25rem;
-  margin-inline-start: auto;
+  flex: 0 0 2rem;
+  height: 2rem;
   padding: 0;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: 0;
   background: transparent;
   color: var(--foreground);
   cursor: pointer;
 }
 
-.api-theme:hover {
-  background: var(--accent);
+.api-theme:is(:hover, :focus-visible) {
+  background: var(--muted);
+}
+
+.dark .api-theme:is(:hover, :focus-visible) {
+  background: color-mix(in oklch, var(--muted) 50%, transparent);
 }
 
 .api-theme svg {
@@ -173,6 +203,102 @@ body {
 [data-theme-choice="light"] .api-theme [data-mode="light"],
 [data-theme-choice="dark"] .api-theme [data-mode="dark"] {
   display: block;
+}
+
+.api-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  box-sizing: border-box;
+  width: 14rem;
+  height: 2.5rem;
+  margin-inline-start: 0.75rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border);
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  cursor: pointer;
+}
+
+.api-search kbd {
+  margin-inline-start: auto;
+  padding-inline: 0.25rem;
+  border: 1px solid var(--border);
+  background: var(--background);
+  font-family: var(--api-mono);
+  font-size: 0.7rem;
+}
+
+.dark .api-search {
+  border-color: var(--input);
+}
+
+.api-search:enabled:is(:hover, :focus-visible) {
+  border-color: var(--primary);
+  color: var(--foreground);
+}
+
+.api-search:disabled {
+  cursor: default;
+}
+
+@media (max-width: 996px) {
+  .api-nav-toggle {
+    display: block;
+  }
+
+  .api-nav-toggle[aria-expanded="false"] ~ nav {
+    display: none;
+  }
+
+  .api-header nav {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    box-sizing: border-box;
+    width: min(16rem, 100%);
+    padding: 0.75rem;
+    border: 1px solid var(--sidebar-border);
+    background: var(--sidebar);
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .api-header nav > a,
+  .api-header .api-theme {
+    color: var(--sidebar-foreground);
+  }
+
+  .api-header nav > [aria-current="page"] {
+    color: var(--sidebar-primary);
+  }
+
+  .api-header nav > a:is(:hover, :focus-visible),
+  .api-header .api-theme:is(:hover, :focus-visible) {
+    background: var(--sidebar-accent);
+  }
+
+  .api-header .api-theme {
+    width: 2rem;
+  }
+
+  .api-search {
+    margin-inline-start: auto;
+  }
+}
+
+@media (max-width: 576px) {
+  .api-search {
+    width: auto;
+    height: 2.25rem;
+  }
+
+  .api-search :is(span, kbd) {
+    display: none;
+  }
 }
 
 body :focus-visible {
@@ -201,13 +327,17 @@ body :focus-visible {
   --tree-content-color-default: var(--sidebar-foreground);
   --tree-content-color-hover: var(--sidebar-accent-foreground);
   --tree-content-color-active: var(--sidebar-primary);
-  --search-trigger-bg-color: var(--sidebar-accent);
-  --search-trigger-color: var(--sidebar-foreground);
-  --search-trigger-border-color: var(--sidebar-border);
-  --search-trigger-border-color-hover: var(--sidebar-ring);
   background-image: var(--api-night-sky);
   background-repeat: no-repeat;
   background-size: 100% 100%;
+}
+
+#redoc .menu-content [data-testid="search-trigger"] {
+  display: none;
+}
+
+#redoc .menu-content :has(> [data-testid="search-trigger"]) {
+  margin: 0;
 }
 
 #redoc .menu-content .menu-item-type-separator-primary {
