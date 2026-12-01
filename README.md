@@ -17,7 +17,8 @@ bun run build      # type-checks, then writes dist/
 
 Add shadcn components with `bunx --bun shadcn@latest add <name>`; they land in `src/components/ui`.
 
-Edit [`api-reference/openapi.yaml`](api-reference/openapi.yaml) to update the public
-API reference. `bun run build:api-reference` validates the spec and refreshes
-`dist/api-reference/`. Start the backend with `--consoleDir` pointing to this
-frontend's `dist/` to serve `/api` and `/api/openapi.json` locally.
+The API reference spec lives in the backend at `api/openapi.yaml`, and the
+backend serves it at `/api/openapi.json`. `bun run build:api-reference` builds
+the page in `dist/api-reference/`, which loads that URL with Redoc. Start the
+backend with `--consoleDir` pointing to this frontend's `dist/` to serve `/api`
+locally.
