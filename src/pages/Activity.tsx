@@ -21,6 +21,7 @@ const actionLabels: Record<string, string> = {
   "deployment.requested": "Requested deployment", "environment.updated": "Updated environment variables",
   "service.branch_created": "Created branch service", "service.runtime_upgrade_requested": "Requested automatic runtime upgrade",
   "service.created": "Created service", "service.updated": "Updated service", "service.deleted": "Deleted service",
+  "service.source_replaced": "Edited service source",
   "service.build_cache_clear_requested": "Requested build cache reset", "service.repository_reset_requested": "Requested repository reset",
   "scheduled_job.dispatched": "Dispatched scheduled action", "scheduled_job.retention_requested": "Requested snapshot retention cleanup",
   "scheduled_job.run_requested": "Requested scheduled action", "scheduled_job.created": "Created schedule",
