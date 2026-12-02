@@ -108,7 +108,7 @@ export function OverviewPage() {
         <div className="flex flex-col gap-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}</div>
       ) : services.data?.length ? (
         <>
-          <div className="flex overflow-x-auto border bg-card sm:grid sm:grid-cols-5 sm:overflow-visible">
+          <div className="flex overflow-x-auto border bg-card sm:grid sm:grid-cols-6 sm:overflow-visible">
             {serviceFilters.map((item) => (
               <button key={item.id} type="button" aria-pressed={filter === item.id} disabled={item.id !== "all" && !healthLoaded} onClick={() => setFilter(item.id)} className={cn("relative flex w-[33%] min-w-[33%] shrink-0 flex-col justify-between gap-2 p-4 text-left transition-colors hover:bg-muted/40 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 sm:w-auto sm:min-w-0 sm:p-5", filter === item.id && "bg-primary/5 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary")}>
                 <span className="flex items-start gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground"><span className={cn("mt-1 size-1.5 shrink-0", item.tone)} aria-hidden />{item.label}</span>
@@ -133,16 +133,18 @@ export function OverviewPage() {
   );
 }
 
-type ServiceFilter = "all" | "ready" | "deploying" | "attention" | "inactive";
+type ServiceFilter = "all" | "ready" | "sleeping" | "deploying" | "attention" | "inactive";
 const serviceFilters: { id: ServiceFilter; label: string; tone: string }[] = [
   { id: "all", label: "All services", tone: "bg-primary" },
   { id: "ready", label: "Ready", tone: "bg-success" },
+  { id: "sleeping", label: "Sleeping", tone: "bg-muted-foreground/40" },
   { id: "deploying", label: "Deploying", tone: "bg-warning" },
   { id: "attention", label: "Needs attention", tone: "bg-destructive" },
   { id: "inactive", label: "Inactive", tone: "bg-muted-foreground" },
 ];
 function matchesFilter(health: Health, filter: ServiceFilter) {
   if (filter === "all") return true;
+  if (filter === "deploying") return health === "deploying" || health === "waking";
   if (filter === "attention") return health === "degraded" || health === "failed" || health === "unpaid";
   if (filter === "inactive") return health === "stopped" || health === "idle";
   return health === filter;
