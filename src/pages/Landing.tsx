@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Activity, ArrowRight, Bot, Check, Cloud, Copy, Database, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, Lock, Moon, Network, Package, Rocket, Route, ScrollText, ShieldCheck, Sun, Wrench, Workflow } from "lucide-react";
+import { Activity, ArrowRight, ArrowUp, Bot, Check, Cloud, Copy, Database, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, LoaderCircle, Lock, Moon, Network, Package, Plug, Rocket, Route, ScrollText, ShieldCheck, Sparkles, Sun, Workflow } from "lucide-react";
 import { pixelRuns } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
@@ -633,13 +633,6 @@ function FreeBsdJails() {
   );
 }
 
-// What agents can do through the hosted MCP server: its built-in skills, then the access the user grants.
-const agentSkills: { icon: LucideIcon; name: string; body: string }[] = [
-  { icon: Package, name: "service-create", body: "Picks the runtime and the smallest size that fits, then sets up the repository, editor code or app and its variables." },
-  { icon: Wrench, name: "service-source-edit", body: "Reads, searches and edits a Code editor service's source, one exact change at a time, then deploys it." },
-  { icon: Rocket, name: "service-deploy", body: "Deploys, follows the rollout, checks the service answers, and reads the build log when it doesn't." },
-];
-
 const agentClients = ["ChatGPT", "Cursor", "Claude", "Any local MCP client"];
 
 /** The MCP address with a copy button. Without clipboard access the address stays selectable. */
@@ -657,23 +650,102 @@ function McpEndpoint() {
   );
 }
 
-function AgentSkills() {
+// One agent session, with made-up names: what it ran through the MCP server, then its reply.
+const agentRun: { command: string; result: string }[] = [
+  { command: "services deploy hello", result: "deployment started" },
+  { command: "deployments get dpl_7k2", result: "succeeded · v12" },
+  { command: "services probe hello", result: "200 OK · 42 ms" },
+];
+
+/**
+ * A chat with an agent that deploys a service. Once it scrolls into view the commands run one
+ * by one, then the reply arrives. With reduced motion it shows the finished chat.
+ */
+function AgentSession() {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = usePrefersReducedMotion();
+  // 0: only the request. 1 to agentRun.length: that many commands have started. Then the reply.
+  const done = agentRun.length + 1;
+  const [step, setStep] = useState(0);
+  const shown = reduced ? done : step;
+  useEffect(() => {
+    const el = ref.current;
+    if (reduced || !el) return;
+    let timer = 0;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting || timer) return;
+      io.disconnect();
+      let at = 0;
+      timer = window.setInterval(() => {
+        at++;
+        setStep(at);
+        if (at >= done) window.clearInterval(timer);
+      }, 900);
+    }, { threshold: 0.6 });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      window.clearInterval(timer);
+    };
+  }, [reduced, done]);
+  return (
+    <div ref={ref} className="min-w-0 border bg-card shadow-sm" role="img" aria-label="A chat: asked to deploy the hello service, an agent deploys it through angelbase, follows the deployment until release v12 succeeds, probes it and gets 200 OK, then replies that hello is live.">
+      <div aria-hidden="true">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
+          <span className="text-xs text-muted-foreground">Deploy hello</span>
+          <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground"><span className="size-1.5 bg-emerald-500" />angelbase · production · Read + Write</span>
+        </div>
+        <div className="space-y-5 p-4 sm:p-5">
+          <div className="flex justify-end">
+            <p className="max-w-[80%] border border-primary/25 bg-primary/10 px-3.5 py-2 text-sm">Deploy hello and check it's up.</p>
+          </div>
+          <div className="flex gap-3">
+            <span className="flex size-7 shrink-0 items-center justify-center bg-primary/10 text-primary"><Sparkles className="size-3.5" /></span>
+            <div className="min-w-0 flex-1 space-y-3">
+              <div className={cn("border bg-background transition-opacity duration-300", shown < 1 && "opacity-0")}>
+                <div className="flex items-center gap-2 border-b px-3 py-1.5 text-xs text-muted-foreground">
+                  <Plug className="size-3" />
+                  <span>angelbase</span>
+                  <span className="ml-auto font-mono">{Math.min(shown, agentRun.length)}/{agentRun.length}</span>
+                </div>
+                <ul className="space-y-1.5 px-3 py-2.5">
+                  {agentRun.map((run, i) => {
+                    const started = shown > i;
+                    const finished = shown > i + 1;
+                    return (
+                      <li key={run.command} className={cn("flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-xs transition-opacity duration-300", !started && "opacity-0")}>
+                        {finished ? <Check className="size-3.5 shrink-0 text-primary" /> : <LoaderCircle className="size-3.5 shrink-0 animate-spin text-muted-foreground" />}
+                        <span className="font-medium">{run.command}</span>
+                        <span className={cn("text-muted-foreground transition-opacity duration-300", !finished && "opacity-0")}>{run.result}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+              <p className={cn("text-sm leading-relaxed transition-all duration-500", shown < done ? "translate-y-1 opacity-0" : "opacity-100")}>
+                Done. <span className="font-mono text-primary">hello</span> is live on release v12 and answers at <span className="text-primary underline decoration-primary/40 underline-offset-2">hello.example.app</span>.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 border-t p-3">
+          <span className="min-w-0 flex-1 truncate border bg-background px-3 py-2 text-sm text-muted-foreground">Ask your agent…</span>
+          <span className="flex size-9 shrink-0 items-center justify-center bg-primary text-primary-foreground"><ArrowUp className="size-4" /></span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AgentAccess() {
   return (
     <div ref={(el) => reveal(el)} className="min-w-0">
-      <div className="grid gap-4 sm:grid-cols-3">
-        {agentSkills.map((skill) => (
-          <article key={skill.name} className="forge-card relative border bg-card p-5">
-            <IconTile icon={skill.icon} />
-            <h3 className="mt-5 font-mono text-sm font-medium">{skill.name}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{skill.body}</p>
-          </article>
-        ))}
-      </div>
+      <AgentSession />
       <article className="forge-card relative mt-4 flex items-start gap-4 border bg-card p-5">
         <IconTile icon={ShieldCheck} />
         <div className="min-w-0">
           <h3 className="font-medium">You choose what it can reach</h3>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Sign in with OAuth, pick the namespaces and Read, Read + Write or Read + Write + Delete. Revoke an agent any time from Connected Apps, or use an API key instead.</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Sign in with OAuth, choose its namespaces and access, and revoke it any time. Or use an API key.</p>
         </div>
       </article>
       <ul className="mt-4 flex flex-wrap gap-2" aria-label="Works with">
@@ -748,11 +820,11 @@ export function LandingRest() {
         <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
           <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
             <div className="min-w-0">
-              <SectionHeading eyebrow="AI agents & MCP" title="Let your agent run the deploy.">Point any MCP client at angelbase. It works with local tools, and with cloud agents on ChatGPT, Cursor and Claude.</SectionHeading>
+              <SectionHeading eyebrow="AI agents & MCP" title="Let your agent run the deploy.">Point any MCP client at angelbase. It works with local tools, and with cloud agents on ChatGPT, Cursor, Claude and more.</SectionHeading>
               <McpEndpoint />
               <a href="/docs/mcp/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Set up MCP <ArrowRight className="size-4" /></a>
             </div>
-            <AgentSkills />
+            <AgentAccess />
           </div>
         </div>
       </section>
