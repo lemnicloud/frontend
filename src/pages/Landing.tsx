@@ -19,6 +19,7 @@ import { IconTile } from "@/components/icon-tile";
 import { formatCredits, formatCreditsTrimmed } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { mcpURL } from "@/lib/mcp";
+import { MCP_DEMO_MAX_INPUT, MCP_DEMO_THINK_MS, mcpDemoReply } from "@/lib/mcp-demo-chat";
 
 // The landing page around landing.html's header, hero and sizes, as a descent from heaven to
 // the FreeBSD underworld (see components/descent.tsx). LandingLead renders between the hero and
@@ -659,80 +660,208 @@ const agentRun: { command: string; result: string }[] = [
 
 /**
  * A chat with an agent that deploys a service. Once it scrolls into view the commands run one
- * by one, then the reply arrives. With reduced motion it shows the finished chat.
+ * by one, then the reply arrives. With reduced motion it shows the finished chat. The composer
+ * is real: a message gets a short demo tool call and a reply that points to the hosted MCP
+ * server.
  */
+function AgentTools({ runs, shown }: { runs: { command: string; result: string }[]; shown: number }) {
+  return (
+    <div className={cn("border bg-background transition-opacity duration-300", shown < 1 && "opacity-0")}>
+      <div className="flex items-center gap-2 border-b px-3 py-1.5 text-xs text-muted-foreground">
+        <Plug className="size-3" />
+        <span>angelbase</span>
+        <span className="ml-auto font-mono">{Math.min(Math.max(shown, 0), runs.length)}/{runs.length}</span>
+      </div>
+      <ul className="space-y-1.5 px-3 py-2.5">
+        {runs.map((run, i) => {
+          const started = shown > i;
+          const finished = shown > i + 1;
+          return (
+            <li key={run.command} className={cn("flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-xs transition-opacity duration-300", !started && "opacity-0")}>
+              {finished ? <Check className="size-3.5 shrink-0 text-primary" /> : <LoaderCircle className="size-3.5 shrink-0 animate-spin text-muted-foreground" />}
+              <span className="font-medium">{run.command}</span>
+              <span className={cn("text-muted-foreground transition-opacity duration-300", !finished && "opacity-0")}>{run.result}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** The `{mcp}` token in a demo reply, as a link to the setup guide. */
+function DemoReplyText({ text, url }: { text: string; url: string }) {
+  const parts = text.split("{mcp}");
+  return (
+    <p className="text-sm leading-relaxed">
+      {parts.map((part, i) => (
+        <span key={i}>
+          {part}
+          {i < parts.length - 1 && <a href="/docs/mcp/" className="font-mono text-primary underline decoration-primary/40 underline-offset-2">{url}</a>}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function McpDemoOffer({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+      <a href="/docs/mcp/" className="font-medium hover:underline">Set up MCP</a>
+      <span className="text-muted-foreground" aria-hidden>·</span>
+      <button type="button" className="font-medium hover:underline" onClick={async () => {
+        try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* the address in the reply stays selectable */ }
+      }}>{copied ? "Copied" : "Copy MCP URL"}</button>
+    </p>
+  );
+}
+
+type DemoTurn = { id: number; text: string; reply: ReturnType<typeof mcpDemoReply>; phase: "thinking" | "done" };
+
 function AgentSession() {
   const ref = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const timerRef = useRef(0);
+  const thinkTimer = useRef(0);
+  const nextId = useRef(1);
+  const inputRef = useRef<HTMLInputElement>(null);
   const reduced = usePrefersReducedMotion();
+  const url = mcpURL();
   // 0: only the request. 1 to agentRun.length: that many commands have started. Then the reply.
   const done = agentRun.length + 1;
   const [step, setStep] = useState(0);
-  const shown = reduced ? done : step;
+  const [turns, setTurns] = useState<DemoTurn[]>([]);
+  const [draft, setDraft] = useState("");
+  const chatting = turns.length > 0;
+  const shown = reduced || chatting ? done : step;
+  const pending = turns.some((t) => t.phase === "thinking");
+  const last = turns.at(-1);
   useEffect(() => {
     const el = ref.current;
     if (reduced || !el) return;
-    let timer = 0;
     const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting || timer) return;
+      if (!e.isIntersecting || timerRef.current) return;
       io.disconnect();
       let at = 0;
-      timer = window.setInterval(() => {
+      timerRef.current = window.setInterval(() => {
         at++;
         setStep(at);
-        if (at >= done) window.clearInterval(timer);
+        if (at >= done) {
+          window.clearInterval(timerRef.current);
+          timerRef.current = 0;
+        }
       }, 900);
     }, { threshold: 0.6 });
     io.observe(el);
     return () => {
       io.disconnect();
-      window.clearInterval(timer);
+      window.clearInterval(timerRef.current);
+      timerRef.current = 0;
     };
   }, [reduced, done]);
+  useEffect(() => () => window.clearTimeout(thinkTimer.current), []);
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || !chatting) return;
+    list.scrollTo({ top: list.scrollHeight, behavior: reduced ? "auto" : "smooth" });
+  }, [turns, chatting, reduced]);
+  function freezeIntro() {
+    if (timerRef.current) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = 0;
+    }
+    setStep(done);
+  }
+  function reset() {
+    window.clearTimeout(thinkTimer.current);
+    thinkTimer.current = 0;
+    freezeIntro();
+    setTurns([]);
+    setDraft("");
+    inputRef.current?.focus();
+  }
+  function send(e: React.FormEvent) {
+    e.preventDefault();
+    const text = draft.trim().slice(0, MCP_DEMO_MAX_INPUT);
+    if (!text || pending) return;
+    freezeIntro();
+    const id = nextId.current++;
+    const reply = mcpDemoReply(text, turns.length);
+    const turn: DemoTurn = { id, text, reply, phase: reduced ? "done" : "thinking" };
+    setTurns((list) => [...list, turn]);
+    setDraft("");
+    if (reduced) return;
+    thinkTimer.current = window.setTimeout(() => {
+      setTurns((list) => list.map((item) => item.id === id ? { ...item, phase: "done" } : item));
+    }, MCP_DEMO_THINK_MS);
+  }
   return (
-    <div ref={ref} className="min-w-0 border bg-card shadow-sm" role="img" aria-label="A chat: asked to deploy the hello service, an agent deploys it through angelbase, follows the deployment until release v12 succeeds, probes it and gets 200 OK, then replies that hello is live.">
-      <div aria-hidden="true">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
+    <div ref={ref} className="min-w-0 border bg-card shadow-sm" role="region" aria-label="A demo chat with an agent">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
+        <span className="flex min-w-0 items-center gap-3">
           <span className="text-xs text-muted-foreground">Deploy hello</span>
-          <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground"><span className="size-1.5 bg-emerald-500" />angelbase · production · Read + Write</span>
+          {chatting && <button type="button" className="text-xs text-muted-foreground hover:text-foreground" onClick={reset}>Reset</button>}
+        </span>
+        <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground"><span className="size-1.5 bg-emerald-500" />angelbase · production · Read + Write</span>
+      </div>
+      <div ref={listRef} className="max-h-96 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-5">
+        <div className="flex justify-end">
+          <p className="max-w-[80%] border border-primary/25 bg-primary/10 px-3.5 py-2 text-sm">Deploy hello and check it's up.</p>
         </div>
-        <div className="space-y-5 p-4 sm:p-5">
-          <div className="flex justify-end">
-            <p className="max-w-[80%] border border-primary/25 bg-primary/10 px-3.5 py-2 text-sm">Deploy hello and check it's up.</p>
+        <div className="flex gap-3">
+          <span className="flex size-7 shrink-0 items-center justify-center bg-primary/10 text-primary"><Sparkles className="size-3.5" /></span>
+          <div className="min-w-0 flex-1 space-y-3">
+            <AgentTools runs={agentRun} shown={shown} />
+            <p className={cn("text-sm leading-relaxed transition-all duration-500", shown < done ? "translate-y-1 opacity-0" : "opacity-100")}>
+              Done. <span className="font-mono text-primary">hello</span> is live on release v12 and answers at <span className="text-primary underline decoration-primary/40 underline-offset-2">hello.example.app</span>.
+            </p>
           </div>
-          <div className="flex gap-3">
-            <span className="flex size-7 shrink-0 items-center justify-center bg-primary/10 text-primary"><Sparkles className="size-3.5" /></span>
-            <div className="min-w-0 flex-1 space-y-3">
-              <div className={cn("border bg-background transition-opacity duration-300", shown < 1 && "opacity-0")}>
-                <div className="flex items-center gap-2 border-b px-3 py-1.5 text-xs text-muted-foreground">
-                  <Plug className="size-3" />
-                  <span>angelbase</span>
-                  <span className="ml-auto font-mono">{Math.min(shown, agentRun.length)}/{agentRun.length}</span>
-                </div>
-                <ul className="space-y-1.5 px-3 py-2.5">
-                  {agentRun.map((run, i) => {
-                    const started = shown > i;
-                    const finished = shown > i + 1;
-                    return (
-                      <li key={run.command} className={cn("flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-xs transition-opacity duration-300", !started && "opacity-0")}>
-                        {finished ? <Check className="size-3.5 shrink-0 text-primary" /> : <LoaderCircle className="size-3.5 shrink-0 animate-spin text-muted-foreground" />}
-                        <span className="font-medium">{run.command}</span>
-                        <span className={cn("text-muted-foreground transition-opacity duration-300", !finished && "opacity-0")}>{run.result}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
+        </div>
+        {turns.map((turn) => {
+          const toolShown = turn.phase === "done" ? 2 : 1;
+          return (
+            <div key={turn.id} className="space-y-5">
+              <div className="flex justify-end">
+                <p className="max-w-[80%] border border-primary/25 bg-primary/10 px-3.5 py-2 text-sm break-words whitespace-pre-wrap">{turn.text}</p>
               </div>
-              <p className={cn("text-sm leading-relaxed transition-all duration-500", shown < done ? "translate-y-1 opacity-0" : "opacity-100")}>
-                Done. <span className="font-mono text-primary">hello</span> is live on release v12 and answers at <span className="text-primary underline decoration-primary/40 underline-offset-2">hello.example.app</span>.
-              </p>
+              <div className="flex gap-3">
+                <span className="flex size-7 shrink-0 items-center justify-center bg-primary/10 text-primary"><Sparkles className="size-3.5" /></span>
+                <div className="min-w-0 flex-1 space-y-3">
+                  <AgentTools runs={[turn.reply.tool]} shown={toolShown} />
+                  {turn.phase === "done" && (
+                    <div className={cn(!reduced && "transition-all duration-500")}>
+                      <DemoReplyText text={turn.reply.text} url={url} />
+                      <McpDemoOffer url={url} />
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 border-t p-3">
-          <span className="min-w-0 flex-1 truncate border bg-background px-3 py-2 text-sm text-muted-foreground">Ask your agent…</span>
-          <span className="flex size-9 shrink-0 items-center justify-center bg-primary text-primary-foreground"><ArrowUp className="size-4" /></span>
+          );
+        })}
+        <div className="sr-only" aria-live="polite">
+          {pending ? "Checking…" : last?.phase === "done" ? last.reply.text.replaceAll("{mcp}", url) : ""}
         </div>
       </div>
+      <form className="flex items-center gap-2 border-t p-3" onSubmit={send}>
+        <input
+          ref={inputRef}
+          type="text"
+          value={draft}
+          maxLength={MCP_DEMO_MAX_INPUT}
+          autoComplete="off"
+          enterKeyHint="send"
+          disabled={pending}
+          aria-label="Ask your agent"
+          placeholder="Ask your agent…"
+          className="min-w-0 flex-1 border bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground disabled:opacity-60"
+          onChange={(e) => setDraft(e.target.value)}
+        />
+        <button type="submit" disabled={pending || draft.trim() === ""} aria-label="Send" className="flex size-9 shrink-0 items-center justify-center bg-primary text-primary-foreground disabled:opacity-60">
+          <ArrowUp className="size-4" />
+        </button>
+      </form>
     </div>
   );
 }
