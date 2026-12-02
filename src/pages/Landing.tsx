@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Activity, ArrowRight, ArrowUp, Bot, Check, Cloud, Copy, Database, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, LoaderCircle, Lock, Moon, Network, Package, Plug, Rocket, Route, ScrollText, ShieldCheck, Sparkles, Sun, Workflow } from "lucide-react";
+import { Activity, ArrowRight, ArrowUp, Check, Cloud, Copy, Database, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, LoaderCircle, Lock, Moon, Network, Package, Plug, Rocket, Route, ScrollText, ShieldCheck, Sparkles, Sun, Workflow } from "lucide-react";
 import { pixelRuns } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
@@ -741,7 +741,7 @@ function AgentAccess() {
   return (
     <div ref={(el) => reveal(el)} className="min-w-0">
       <AgentSession />
-      <article className="forge-card relative mt-4 flex items-start gap-4 border bg-card p-5">
+      <article className="relative mt-4 flex items-start gap-4 border bg-card p-5">
         <IconTile icon={ShieldCheck} />
         <div className="min-w-0">
           <h3 className="font-medium">You choose what it can reach</h3>
@@ -765,14 +765,18 @@ export function LandingLead() {
           <SectionHeading eyebrow="One platform" title="Build the whole application.">The web service is just the beginning. Connect the rest without leaving your project.</SectionHeading>
           <div className="mt-8 grid border bg-card sm:grid-cols-2 lg:grid-cols-3">
             {features.map((feature) => <article key={feature.title} className="group relative border-b border-r p-6"><PixelMascot pose={feature.pose} hop className="absolute top-3 right-5 w-auto" style={{ height: poseHeight(feature.pose, true) }} /><IconTile icon={feature.icon} /><h3 className="mt-5 font-medium">{feature.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.body}</p></article>)}
-            {/* The seventh tile spans the row, so the six above stay even in two and three columns. */}
-            <article className="group relative border-b border-r p-6 sm:col-span-2 lg:col-span-3">
-              <PixelMascot pose="wave" hop className="absolute top-3 right-5 w-auto" style={{ height: poseHeight("wave", true) }} />
-              <IconTile icon={Bot} />
-              <h3 className="mt-5 font-medium">AI agents over MCP</h3>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">Connect ChatGPT, Cursor, Claude or any local MCP client. Agents create, edit, deploy and debug your services, with only the namespaces and access you allow.</p>
-              <a href="#mcp" className="mt-4 inline-flex items-center gap-2 text-sm font-medium hover:underline">Connect an agent <ArrowRight className="size-4" /></a>
-            </article>
+          </div>
+        </div>
+      </section>
+      <section id="mcp" className="relative isolate scroll-mt-14">
+        <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
+          <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
+            <div className="min-w-0">
+              <SectionHeading eyebrow="AI agents & MCP" title="Let your agent run the deploy.">Point any MCP client at angelbase. It works with local tools, and with cloud agents on ChatGPT, Cursor, Claude and more.</SectionHeading>
+              <McpEndpoint />
+              <a href="/docs/mcp/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Set up MCP <ArrowRight className="size-4" /></a>
+            </div>
+            <AgentAccess />
           </div>
         </div>
       </section>
@@ -813,18 +817,6 @@ export function LandingRest() {
           <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
             <SectionHeading eyebrow="The deployment flow" title="From commit to serving traffic.">Keep your workflow. We handle the build and rollout.</SectionHeading>
             <DeployFlow />
-          </div>
-        </div>
-      </section>
-      <section id="mcp" className="forge relative scroll-mt-14 border-b">
-        <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
-          <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
-            <div className="min-w-0">
-              <SectionHeading eyebrow="AI agents & MCP" title="Let your agent run the deploy.">Point any MCP client at angelbase. It works with local tools, and with cloud agents on ChatGPT, Cursor, Claude and more.</SectionHeading>
-              <McpEndpoint />
-              <a href="/docs/mcp/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Set up MCP <ArrowRight className="size-4" /></a>
-            </div>
-            <AgentAccess />
           </div>
         </div>
       </section>
