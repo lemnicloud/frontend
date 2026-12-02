@@ -581,9 +581,9 @@ function pose(name: string, def: PoseDef) {
   const sleep: Opts = { eyes: "sleep", mouth: "o", front: (cv) => gear(cv, 58, 52, false) };
   pose("sleep", { base: sleep, channels: [{ timing: "toggle", frames: [sleep, { ...sleep, front: (cv) => gear(cv, 58, 52, true) }] }], props: [zz(48, 12, 0), zz(54, 4, 0.9)] });
 
-  // Ready-made apps: a present with a database on it, its lid popping open.
+  // Ready-made apps: a present with a database on it, its lid kept closed.
   const gift: Opts = { armL: HUG_L, armR: HUG_R, eyes: "happy", lap: (cv) => present(cv, false) };
-  pose("database", { base: gift, channels: [{ timing: "toggle", frames: [gift, { ...gift, lap: (cv) => present(cv, true) }] }] });
+  pose("database", { base: gift });
 
   // The underworld: Beastie's trident, and a cat smile.
   const fork: Opts = { mouth: "cat", armR: { pts: [[39, 38], [44, 41], [48, 39]] }, front: (cv) => trident(cv, 49, 8, 56) };
