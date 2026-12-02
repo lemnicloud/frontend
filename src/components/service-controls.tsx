@@ -271,20 +271,31 @@ export function Metric({ label, value }: { label: string; value: string }) {
 /** A −/+ stepper for the number of cells. */
 export type CellCount = number | "ondemand";
 
-export function CellStepper({ value, onChange, max = 20, allowOndemand = false }: { value: CellCount; onChange: (n: CellCount) => void; max?: number; allowOndemand?: boolean }) {
+export function CellStepper({ value, onChange, max = 20, allowOndemand = false, plusHint }: { value: CellCount; onChange: (n: CellCount) => void; max?: number; allowOndemand?: boolean; plusHint?: string }) {
   const steps: CellCount[] = [0, ...(allowOndemand ? ["ondemand" as const] : []), ...Array.from({ length: max }, (_, i) => i + 1)];
   const index = steps.indexOf(value);
+  const atEnd = index < 0 || index >= steps.length - 1;
+  const plus = (
+    <Button type="button" variant="ghost" size="icon" className="shrink-0" onClick={() => onChange(steps[index + 1])} disabled={atEnd} aria-label="More cells">
+      <Plus />
+    </Button>
+  );
   return (
-    <div className="pixel-join inline-flex items-center border">
-      <Button type="button" variant="ghost" size="icon" onClick={() => onChange(steps[index - 1])} disabled={index <= 0} aria-label="Fewer cells">
+    <div className="pixel-join relative inline-flex items-center border">
+      <Button type="button" variant="ghost" size="icon" className="shrink-0" onClick={() => onChange(steps[index - 1])} disabled={index <= 0} aria-label="Fewer cells">
         <Minus />
       </Button>
-      <span className="min-w-12 px-2 text-center font-mono text-lg tabular-nums" aria-live="polite">
+      <span className={cn("px-2 text-center font-mono whitespace-nowrap tabular-nums", value === "ondemand" ? "text-sm" : "min-w-12 text-lg")} aria-live="polite">
         {value === "ondemand" ? "On-demand" : value}
       </span>
-      <Button type="button" variant="ghost" size="icon" onClick={() => onChange(steps[index + 1])} disabled={index >= steps.length - 1} aria-label="More cells">
-        <Plus />
-      </Button>
+      {plusHint ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="inline-flex shrink-0" tabIndex={atEnd ? 0 : undefined}>{plus}</span>
+          </TooltipTrigger>
+          <TooltipContent>{plusHint}</TooltipContent>
+        </Tooltip>
+      ) : plus}
     </div>
   );
 }

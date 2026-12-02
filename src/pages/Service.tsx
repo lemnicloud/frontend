@@ -11,7 +11,7 @@ import { RepositorySource } from "@/components/git-credentials";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
 import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envDirty, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, type CellCount, type EnvRow } from "@/components/service-controls";
-import { ActionHint, HostLine, Money } from "@/components/console";
+import { ActionHint, HostLine } from "@/components/console";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -749,11 +749,7 @@ function ScaleCard({ service }: { service: Service }) {
               </div>
             )}
           </div>
-          <div className="flex flex-col items-end gap-1">
-            <CellStepper value={scale} onChange={setScale} allowOndemand={service.type === "web" && (!!service.ondemand || !!(runtime?.ondemand && info.data?.ondemand_available))} max={hasVolumes ? 1 : 20} />
-            {scale === "ondemand" && selected && <span className="text-xs text-muted-foreground">Up to <Money amount={selected.credits_per_hour} /> / hour or <Money amount={selected.credits_per_hour * 720} /> / month. Sleeping compute costs $0 after the one-minute minimum.</span>}
-            {hasVolumes && <span className="text-xs text-muted-foreground">A volume limits this service to one running cell.</span>}
-          </div>
+          <CellStepper value={scale} onChange={setScale} allowOndemand={service.type === "web" && (!!service.ondemand || !!(runtime?.ondemand && info.data?.ondemand_available))} max={hasVolumes ? 1 : 20} plusHint={hasVolumes ? "A volume limits this service to one running cell." : undefined} />
         </div>
       </CardContent>
       {(dirty || save.isPending) && <CardFooter className="mt-auto flex-wrap justify-end gap-2 border-t">

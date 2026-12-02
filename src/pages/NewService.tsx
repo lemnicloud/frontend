@@ -794,7 +794,7 @@ export function NewServicePage() {
                         {hasVolume ? "A service with a volume runs one cell." : `Identical copies of your service${isWeb ? ", with traffic balanced across them" : ""}.`}
                       </div>
                     </div>
-                    {(!hasVolume || allowOndemand) && <CellStepper value={ondemand ? "ondemand" : cells} onChange={setScale} max={hasVolume ? 1 : 20} allowOndemand={allowOndemand} />}
+                    {(!hasVolume || allowOndemand) && <CellStepper value={ondemand ? "ondemand" : cells} onChange={setScale} max={hasVolume ? 1 : 20} allowOndemand={allowOndemand} plusHint={hasVolume ? "A volume limits this service to one running cell." : undefined} />}
                   </div>
                   {(cpuLeft !== undefined || memoryLeft !== undefined) && (
                     <p className="text-sm text-muted-foreground">
