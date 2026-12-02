@@ -10,8 +10,8 @@ import { availableCredits, pb, currentUser, serviceHost, type MemberInfo, type C
 import { RepositorySource } from "@/components/git-credentials";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
-import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envDirty, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, type EnvRow } from "@/components/service-controls";
-import { ActionHint, HostLine } from "@/components/console";
+import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envDirty, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, type CellCount, type EnvRow } from "@/components/service-controls";
+import { ActionHint, HostLine, Money } from "@/components/console";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -224,7 +224,7 @@ export function ServicePage() {
               </CardContent>
             </Card>
             <Card className="h-full min-w-0">
-              <CardHeader><CardTitle className="flex items-center gap-2"><Box className="size-4 text-primary" />Compute</CardTitle><CardDescription>{placed ? `${placed.model.name} · ` : ""}{s.cell_count} {s.cell_count === 1 ? "cell" : "cells"} × {tier?.name ?? "—"}</CardDescription></CardHeader>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Box className="size-4 text-primary" />Compute</CardTitle><CardDescription>{placed ? `${placed.model.name} · ` : ""}{s.ondemand ? "On-demand" : `${s.cell_count} ${s.cell_count === 1 ? "cell" : "cells"}`} × {tier?.name ?? "—"}</CardDescription></CardHeader>
               <CardContent className="flex flex-1 flex-col gap-4">
                 {tier ? <><div className="flex flex-wrap gap-6"><Metric label="Total CPU" value={formatCpu(tier.cpu * s.cell_count)} /><Metric label="Total memory" value={formatMemory(tier.memory_mb * s.cell_count)} /></div><div className="border-t pt-3"><p className="mb-2 text-xs text-muted-foreground">Per-cell throughput</p><TierLimits tier={tier} /></div></> : <p className="text-sm text-muted-foreground">Resource details are unavailable.</p>}
                 <div className="mt-auto flex items-center justify-between gap-2 border-t pt-3 text-xs"><span className="text-muted-foreground">Allocated resources</span><Link to="/ns/$ns/services/$service/$tab" params={{ ns, service: s.name, tab: "settings" }} className="font-medium hover:underline">Adjust scale →</Link></div>
@@ -513,7 +513,7 @@ function CellsCard({ service, cells }: { service: Service; cells: Cell[] }) {
   return (
     <Card className="gap-0 pb-0">
       <CardHeader className="border-b pb-4">
-        <div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="flex items-center gap-2"><Box className="size-4 text-primary" />Cells</CardTitle><span className="text-xs text-muted-foreground">{cells.filter((c) => c.actual_state === "running" && c.desired_state === "running").length} running · {service.cell_count} configured</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="flex items-center gap-2"><Box className="size-4 text-primary" />Cells</CardTitle><span className="text-xs text-muted-foreground">{cells.filter((c) => c.actual_state === "running" && c.desired_state === "running").length} running · {service.ondemand ? "On-demand" : `${service.cell_count} configured`}</span></div>
         <CardDescription>Live instances of your service, with their release and current state.</CardDescription>
       </CardHeader>
       {cells.length ? (
@@ -544,7 +544,7 @@ function CellsCard({ service, cells }: { service: Service; cells: Cell[] }) {
           </TableBody>
         </Table>
       ) : (
-        <CardContent className="py-6 text-sm text-muted-foreground">No cells yet. Deploy to start {service.cell_count === 1 ? "one" : service.cell_count}.</CardContent>
+        <CardContent className="py-6 text-sm text-muted-foreground">{service.ondemand && service.release ? "The service has no allocated cells." : `No cells yet. Deploy to start ${service.cell_count === 1 ? "one" : service.cell_count}.`}</CardContent>
       )}
     </Card>
   );
@@ -688,19 +688,22 @@ function ScaleCard({ service }: { service: Service }) {
   const models = useModels();
   const runtime = allRuntimes(models.data).find((r) => r.id === service.runtime);
   const [tier, setTier] = useState(service.tier);
-  const [cells, setCells] = useState(service.cell_count);
+  const info = usePlatformInfo();
+  const configured = service.ondemand ? "ondemand" : service.cell_count;
+  const [scale, setScale] = useState<CellCount>(configured);
+  const cells = scale === "ondemand" ? 1 : scale;
   useEffect(() => {
     setTier(service.tier);
-    setCells(service.cell_count);
-  }, [service.tier, service.cell_count]);
-  const dirty = tier !== service.tier || cells !== service.cell_count;
+    setScale(configured);
+  }, [service.tier, configured]);
+  const dirty = tier !== service.tier || scale !== configured;
   const save = useMutation({
-    mutationFn: () => pb.collection("services").update(service.id, { tier, cell_count: cells }),
+    mutationFn: () => pb.collection("services").update(service.id, { tier, cell_count: cells, ondemand: scale === "ondemand" }),
     onSuccess: () => {
       toast.success("Scaling");
       qc.invalidateQueries({ queryKey: ["service"] });
     },
-    onError: (e: any) => toast.error(e?.response?.data?.cell_count?.message ?? e?.response?.data?.tier?.message ?? e.message),
+    onError: (e: any) => toast.error(e?.response?.data?.ondemand?.message ?? e?.response?.data?.cell_count?.message ?? e?.response?.data?.tier?.message ?? e.message),
   });
   // A service can move between tier groups on the runner pool it runs on (its volumes and
   // checkout are there), as long as the group offers its runtime.
@@ -747,7 +750,8 @@ function ScaleCard({ service }: { service: Service }) {
             )}
           </div>
           <div className="flex flex-col items-end gap-1">
-            <CellStepper value={cells} onChange={setCells} max={hasVolumes ? 1 : 20} />
+            <CellStepper value={scale} onChange={setScale} allowOndemand={service.type === "web" && (!!service.ondemand || !!(runtime?.ondemand && info.data?.ondemand_available))} max={hasVolumes ? 1 : 20} />
+            {scale === "ondemand" && selected && <span className="text-xs text-muted-foreground">Up to <Money amount={selected.credits_per_hour} /> / hour or <Money amount={selected.credits_per_hour * 720} /> / month. Sleeping compute costs $0 after the one-minute minimum.</span>}
             {hasVolumes && <span className="text-xs text-muted-foreground">A volume limits this service to one running cell.</span>}
           </div>
         </div>
@@ -760,7 +764,7 @@ function ScaleCard({ service }: { service: Service }) {
           onClick={() => {
             setGroupId("");
             setTier(service.tier);
-            setCells(service.cell_count);
+            setScale(configured);
           }}
         >
           Reset

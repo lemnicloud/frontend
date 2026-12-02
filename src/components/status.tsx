@@ -1,9 +1,11 @@
 import { cn } from "@/lib/utils";
 import type { Cell, Deployment, Service } from "@/lib/pb";
 
-export type Health = "ready" | "deploying" | "degraded" | "failed" | "stopped" | "idle" | "unpaid";
+export type Health = "ready" | "deploying" | "degraded" | "failed" | "stopped" | "idle" | "unpaid" | "sleeping" | "waking";
 
 const styles: Record<Health, { dot: string; label: string }> = {
+  sleeping: { dot: "bg-muted-foreground/40", label: "Sleeping" },
+  waking: { dot: "bg-warning animate-pulse motion-reduce:animate-none", label: "Waking" },
   ready: { dot: "bg-success", label: "Ready" },
   deploying: { dot: "bg-warning animate-pulse motion-reduce:animate-none", label: "Deploying" },
   degraded: { dot: "bg-warning", label: "Degraded" },
@@ -18,6 +20,12 @@ export function serviceHealth(service: Service, cells: Cell[], latest?: Pick<Dep
   if (unpaid && service.cell_count > 0) return "unpaid";
   if (!service.release) return latest?.status === "failed" ? "failed" : latest ? "deploying" : "idle";
   if (service.desired_state === "stopped" || service.cell_count === 0) return "stopped";
+  if (service.ondemand) {
+    const allocated = cells.filter(c => c.desired_state === "running");
+    if (allocated.some(c => c.actual_state === "running" && c.ready_at)) return "ready";
+    if (service.waking_since || allocated.some(c => ["pending", "starting"].includes(c.actual_state))) return "waking";
+    if (!allocated.length) return "sleeping";
+  }
   if (latest && (latest.status === "checking_out" || latest.status === "rolling_out" || latest.status === "pending")) return "deploying";
   const healthy = cells.filter((c) => c.desired_state === "running" && c.actual_state === "running").length;
   if (healthy >= service.cell_count) return "ready";

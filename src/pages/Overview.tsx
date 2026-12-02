@@ -199,7 +199,7 @@ function ServiceRow({ ns, service: s, cells, latest, tier, runtime, domain, heal
         {s.repo_url && <MissingRefNotice service={s} className="mt-1 flex items-center gap-1.5 text-xs text-warning" />}
         {!!branches && folded && <p className="mt-1 text-xs text-muted-foreground">{branches} {branches === 1 ? "branch" : "branches"} hidden</p>}
       </div>
-      <div className="min-w-0"><p className="font-mono text-xs">{cellsLoaded ? running : "—"}<span className="text-muted-foreground">/{s.cell_count} cells</span></p><p className="mt-1 text-xs text-muted-foreground">{tier?.name || "Tier unavailable"}</p></div>
+      <div className="min-w-0"><p className="font-mono text-xs">{s.ondemand ? "On-demand" : <>{cellsLoaded ? running : "—"}<span className="text-muted-foreground">/{s.cell_count} cells</span></>}</p><p className="mt-1 text-xs text-muted-foreground">{tier?.name || "Tier unavailable"}</p></div>
       <div className="min-w-0 text-right sm:text-left">
         {latest ? <><p className="flex items-center justify-end gap-1.5 text-xs sm:justify-start">{s.repo_url && latest.commit_sha ? <><GitCommitHorizontal className="size-3.5 text-muted-foreground" /><span className="font-mono">{shortSha(latest.commit_sha)}</span></> : <><Activity className="size-3.5 text-muted-foreground" /><span>{latest.kind === "env_change" ? "Env change" : "Deployment"}</span></>}</p><p className="mt-1 text-xs text-muted-foreground">{timeAgo(latest.created)}</p></> : <p className="text-xs text-muted-foreground">{deploymentsLoaded ? "No recent activity" : "Activity unavailable"}</p>}
       </div>

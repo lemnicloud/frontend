@@ -269,16 +269,20 @@ export function Metric({ label, value }: { label: string; value: string }) {
 }
 
 /** A −/+ stepper for the number of cells. */
-export function CellStepper({ value, onChange, max = 20 }: { value: number; onChange: (n: number) => void; max?: number }) {
+export type CellCount = number | "ondemand";
+
+export function CellStepper({ value, onChange, max = 20, allowOndemand = false }: { value: CellCount; onChange: (n: CellCount) => void; max?: number; allowOndemand?: boolean }) {
+  const steps: CellCount[] = [0, ...(allowOndemand ? ["ondemand" as const] : []), ...Array.from({ length: max }, (_, i) => i + 1)];
+  const index = steps.indexOf(value);
   return (
     <div className="pixel-join inline-flex items-center border">
-      <Button type="button" variant="ghost" size="icon" onClick={() => onChange(Math.max(0, value - 1))} disabled={value <= 0} aria-label="Fewer cells">
+      <Button type="button" variant="ghost" size="icon" onClick={() => onChange(steps[index - 1])} disabled={index <= 0} aria-label="Fewer cells">
         <Minus />
       </Button>
-      <span className="w-12 text-center font-mono text-lg tabular-nums" aria-live="polite">
-        {value}
+      <span className="min-w-12 px-2 text-center font-mono text-lg tabular-nums" aria-live="polite">
+        {value === "ondemand" ? "On-demand" : value}
       </span>
-      <Button type="button" variant="ghost" size="icon" onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label="More cells">
+      <Button type="button" variant="ghost" size="icon" onClick={() => onChange(steps[index + 1])} disabled={index >= steps.length - 1} aria-label="More cells">
         <Plus />
       </Button>
     </div>

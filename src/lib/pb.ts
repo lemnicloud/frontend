@@ -108,6 +108,8 @@ export interface Service extends RecordModel {
   additional_ports?: AdditionalPort[] | null;
   tier: string;
   cell_count: number;
+  ondemand?: boolean;
+  waking_since?: string;
   desired_state: "running" | "stopped";
   release: string;
   env_version: number;
@@ -271,6 +273,7 @@ export interface PlatformInfo {
   /** Upload files larger than this in parts of this many MB; 0 sends each file in one request. */
   file_upload_chunk_mb?: number;
   stay_current_required?: boolean;
+  ondemand_available?: boolean;
   /** Price of one MB of file data a volume export archives, in billionths of a dollar. Zero is free. */
   export_per_mb?: number;
 }
@@ -356,6 +359,7 @@ export interface Model {
     target_binary_example_editor?: string;
     /** A ready-to-use application: its own command, a default port, maybe private. */
     application: boolean;
+    ondemand?: boolean;
     entrypoint?: string;
     default_port?: number;
     private: boolean;

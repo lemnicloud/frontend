@@ -19,7 +19,7 @@ import { LazyCodeEditor } from "@/components/lazy-code-editor";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { privateName, useNetworks } from "@/pages/Networks";
 import { SizeInput, toMB, useVolumes, type Unit } from "@/pages/Volumes";
-import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, runtimeMinimum, runtimeRequirementText, tierFits, useModels, usePlatformInfo, useRuntimeRequirementCheck, TierSlider, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, runtimeMinimum, runtimeRequirementText, tierFits, useModels, usePlatformInfo, useRuntimeRequirementCheck, TierSlider, type CellCount, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -81,7 +81,8 @@ export function NewServicePage() {
   const [tier, setTier] = useState("");
   const [runtime, setRuntime] = useState(() => draft?.runtime ?? "");
   const [stayCurrent, setStayCurrent] = useState(true);
-  const [cells, setCells] = useState(1);
+  const [scale, setScale] = useState<CellCount>(1);
+  const cells = scale === "ondemand" ? 1 : scale;
   const [env, setEnv] = useState<EnvRow[]>([]);
   const [buildEnv, setBuildEnv] = useState<EnvRow[]>([]);
   const [networkId, setNetworkId] = useState("");
@@ -209,7 +210,7 @@ export function NewServicePage() {
   const hasVolume = volumeMode !== "none";
   // A service with a volume runs one cell.
   useEffect(() => {
-    if (hasVolume) setCells(1);
+    if (hasVolume) setScale(previous => previous === "ondemand" ? previous : 1);
   }, [hasVolume]);
 
   // A demo draft fills in everything up to the size. It runs after the effects above, which
@@ -247,6 +248,9 @@ export function NewServicePage() {
   const hasPort = (isApp || publicHTTP) && listenerPort.trim() !== "";
   const isPrivate = hasPort && isApp && !!selectedRuntime?.private;
   const isWeb = !isPrivate && (isApp ? hasPort : publicHTTP);
+  const allowOndemand = !!(isWeb && selectedRuntime?.ondemand && info.data?.ondemand_available);
+  const ondemand = allowOndemand && scale === "ondemand";
+  useEffect(() => { if (!allowOndemand) setScale(previous => previous === "ondemand" ? 1 : previous); }, [allowOndemand]);
   const portNumber = Number(listenerPort);
   const hasTrafficStep = !isApp || (!selectedRuntime?.private && !!selectedRuntime?.default_port);
   const stepTitles = creationStepTitles(hasTrafficStep);
@@ -367,6 +371,7 @@ export function NewServicePage() {
         runtime,
         stay_current: !!info.data?.stay_current_required || stayCurrent,
         cell_count: cells,
+        ondemand,
         network: networkId,
       });
       // Configure routes before resources and deployment. A rejected route removes the
@@ -789,7 +794,7 @@ export function NewServicePage() {
                         {hasVolume ? "A service with a volume runs one cell." : `Identical copies of your service${isWeb ? ", with traffic balanced across them" : ""}.`}
                       </div>
                     </div>
-                    {!hasVolume && <CellStepper value={cells} onChange={setCells} />}
+                    {(!hasVolume || allowOndemand) && <CellStepper value={ondemand ? "ondemand" : cells} onChange={setScale} max={hasVolume ? 1 : 20} allowOndemand={allowOndemand} />}
                   </div>
                   {(cpuLeft !== undefined || memoryLeft !== undefined) && (
                     <p className="text-sm text-muted-foreground">
@@ -808,14 +813,14 @@ export function NewServicePage() {
         {step === lastStep ? (
           <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
             <div className="border border-primary/30 bg-primary/5 p-5" aria-live="polite" aria-atomic="true">
-              <p className="text-sm font-medium">Estimated compute cost</p>
+              <p className="text-sm font-medium">{ondemand ? "Maximum compute cost while awake" : "Estimated compute cost"}</p>
               <div className="mt-4 flex flex-wrap items-baseline gap-2"><span className="break-all tracking-tight">{computePerMonth === undefined ? "—" : <Money amount={computePerMonth} className="text-4xl" />}</span><span className="text-sm text-muted-foreground">/ month</span></div>
               <p className="mt-2 text-sm text-muted-foreground">{computePerHour === undefined ? "Select a tier to see pricing" : <><Money amount={computePerHour} /> / hour</>}</p>
               <dl className="mt-5 grid gap-2 border-t border-primary/15 pt-4 text-xs">
                 <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Per cell / month</dt><dd>{selectedTier ? <Money amount={selectedTier.credits_per_hour * 720} /> : "—"}</dd></div>
-                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Running cells</dt><dd className="font-mono">{cells}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Running cells</dt><dd className="font-mono">{ondemand ? "On-demand" : cells}</dd></div>
               </dl>
-              <p className="mt-4 text-xs leading-relaxed text-muted-foreground">Based on 720 hours (30 days) of continuous running. Compute charges stop when cells stop. Repository and volume storage are billed separately by data stored, including while stopped.</p>
+              <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{ondemand && "Sleeping compute costs $0 after the one-minute minimum. "}Based on 720 hours (30 days) of continuous running. Compute charges stop when cells stop. Repository and volume storage are billed separately by data stored, including while stopped.</p>
               {hasVolume && <p className="mt-3 border-t border-primary/15 pt-3 text-xs leading-relaxed text-muted-foreground">{volumeMode === "new" ? "Your new volume’s capacity is not a fixed storage charge. Billing grows with the data written." : "Attaching an existing volume does not duplicate its storage charge."}</p>}
             </div>
             <Card className="gap-4">
@@ -856,7 +861,7 @@ export function NewServicePage() {
                   <Row label="Model">{model?.name ?? "—"}</Row>
                   <Row label="Tier">
                     <span className="font-mono">
-                      {cells} × {selectedTier?.name ?? "—"}
+                      {ondemand ? "On-demand" : cells} × {selectedTier?.name ?? "—"}
                     </span>
                   </Row>
                   {hasVolume && (
