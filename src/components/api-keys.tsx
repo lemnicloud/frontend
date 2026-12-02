@@ -68,7 +68,7 @@ export function NamespaceAPIKeys({ nsId, canManage }: { nsId: string; canManage:
               <IconTile icon={KeyRound} />
               <div className="min-w-0">
                 <h2 className="flex items-center gap-2 text-base font-medium">API keys{count !== undefined && <span className="border px-1.5 py-0.5 font-mono text-xs text-muted-foreground">{count}</span>}</h2>
-                <p className="mt-0.5 text-sm text-muted-foreground">Access to this namespace for scripts, CI, and the CLI.</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">Access to this namespace for scripts, CI, the CLI, and <a href="/docs/mcp/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-foreground">MCP clients</a>.</p>
               </div>
             </div>
             {canManage && <Button variant="outline" size="sm" onClick={add}><Plus /> Add</Button>}

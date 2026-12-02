@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Activity, ArrowRight, Cloud, Copy, Database, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, Lock, Moon, Network, Package, Rocket, Route, ScrollText, Sun, Workflow } from "lucide-react";
+import { Activity, ArrowRight, Bot, Check, Cloud, Copy, Database, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, Lock, Moon, Network, Package, Rocket, Route, ScrollText, ShieldCheck, Sun, Wrench, Workflow } from "lucide-react";
 import { pixelRuns } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
@@ -18,6 +18,7 @@ import { CloudSeaBand } from "@/components/heaven-sky";
 import { IconTile } from "@/components/icon-tile";
 import { formatCredits, formatCreditsTrimmed } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { mcpURL } from "@/lib/mcp";
 
 // The landing page around landing.html's header, hero and sizes, as a descent from heaven to
 // the FreeBSD underworld (see components/descent.tsx). LandingLead renders between the hero and
@@ -632,6 +633,56 @@ function FreeBsdJails() {
   );
 }
 
+// What agents can do through the hosted MCP server: its built-in skills, then the access the user grants.
+const agentSkills: { icon: LucideIcon; name: string; body: string }[] = [
+  { icon: Package, name: "service-create", body: "Picks the runtime and the smallest size that fits, then sets up the repository, editor code or app and its variables." },
+  { icon: Wrench, name: "service-source-edit", body: "Reads, searches and edits a Code editor service's source, one exact change at a time, then deploys it." },
+  { icon: Rocket, name: "service-deploy", body: "Deploys, follows the rollout, checks the service answers, and reads the build log when it doesn't." },
+];
+
+const agentClients = ["ChatGPT", "Cursor", "Claude", "Any local MCP client"];
+
+/** The MCP address with a copy button. Without clipboard access the address stays selectable. */
+function McpEndpoint() {
+  const url = mcpURL();
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="mt-8 flex min-w-0 items-center gap-2 border bg-card py-1.5 pr-1.5 pl-3">
+      <span className="select-none font-mono text-xs text-brand-turquoise" aria-hidden>MCP</span>
+      <code className="min-w-0 flex-1 truncate font-mono text-sm select-all" title={url}>{url}</code>
+      <Button type="button" variant="outline" size="sm" className="h-7 shrink-0" aria-label={copied ? "Copied" : "Copy MCP address"} onClick={async () => {
+        try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* the text stays selectable */ }
+      }}>{copied ? <Check /> : <Copy />}{copied ? "Copied" : "Copy"}</Button>
+    </div>
+  );
+}
+
+function AgentSkills() {
+  return (
+    <div ref={(el) => reveal(el)} className="min-w-0">
+      <div className="grid gap-4 sm:grid-cols-3">
+        {agentSkills.map((skill) => (
+          <article key={skill.name} className="forge-card relative border bg-card p-5">
+            <IconTile icon={skill.icon} />
+            <h3 className="mt-5 font-mono text-sm font-medium">{skill.name}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{skill.body}</p>
+          </article>
+        ))}
+      </div>
+      <article className="forge-card relative mt-4 flex items-start gap-4 border bg-card p-5">
+        <IconTile icon={ShieldCheck} />
+        <div className="min-w-0">
+          <h3 className="font-medium">You choose what it can reach</h3>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Sign in with OAuth, pick the namespaces and Read, Read + Write or Read + Write + Delete. Revoke an agent any time from Connected Apps, or use an API key instead.</p>
+        </div>
+      </article>
+      <ul className="mt-4 flex flex-wrap gap-2" aria-label="Works with">
+        {agentClients.map((client) => <li key={client} className="border px-2 py-1 font-mono text-xs text-muted-foreground">{client}</li>)}
+      </ul>
+    </div>
+  );
+}
+
 export function LandingLead() {
   return (
     <>
@@ -642,6 +693,14 @@ export function LandingLead() {
           <SectionHeading eyebrow="One platform" title="Build the whole application.">The web service is just the beginning. Connect the rest without leaving your project.</SectionHeading>
           <div className="mt-8 grid border bg-card sm:grid-cols-2 lg:grid-cols-3">
             {features.map((feature) => <article key={feature.title} className="group relative border-b border-r p-6"><PixelMascot pose={feature.pose} hop className="absolute top-3 right-5 w-auto" style={{ height: poseHeight(feature.pose, true) }} /><IconTile icon={feature.icon} /><h3 className="mt-5 font-medium">{feature.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.body}</p></article>)}
+            {/* The seventh tile spans the row, so the six above stay even in two and three columns. */}
+            <article className="group relative border-b border-r p-6 sm:col-span-2 lg:col-span-3">
+              <PixelMascot pose="wave" hop className="absolute top-3 right-5 w-auto" style={{ height: poseHeight("wave", true) }} />
+              <IconTile icon={Bot} />
+              <h3 className="mt-5 font-medium">AI agents over MCP</h3>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">Connect ChatGPT, Cursor, Claude or any local MCP client. Agents create, edit, deploy and debug your services, with only the namespaces and access you allow.</p>
+              <a href="#mcp" className="mt-4 inline-flex items-center gap-2 text-sm font-medium hover:underline">Connect an agent <ArrowRight className="size-4" /></a>
+            </article>
           </div>
         </div>
       </section>
@@ -685,6 +744,18 @@ export function LandingRest() {
           </div>
         </div>
       </section>
+      <section id="mcp" className="forge relative scroll-mt-14 border-b">
+        <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
+          <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
+            <div className="min-w-0">
+              <SectionHeading eyebrow="AI agents & MCP" title="Let your agent run the deploy.">Point any MCP client at angelbase. It works with local tools, and with cloud agents on ChatGPT, Cursor and Claude.</SectionHeading>
+              <McpEndpoint />
+              <a href="/docs/mcp/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Set up MCP <ArrowRight className="size-4" /></a>
+            </div>
+            <AgentSkills />
+          </div>
+        </div>
+      </section>
       <section id="freebsd" className="forge relative scroll-mt-14">
         <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
           <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
@@ -723,6 +794,7 @@ export function LandingClose() {
       <footer className="flex h-[5.25rem] items-center justify-center">
         <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-6 text-xs text-muted-foreground" aria-label="Footer">
           <a className="hover:text-foreground" href="/docs/">Docs</a>
+          <a className="hover:text-foreground" href="/docs/mcp/">MCP</a>
           <a className="hover:text-foreground" href="/privacy">Privacy</a>
           <a className="hover:text-foreground" href="/tos">Terms</a>
         </nav>

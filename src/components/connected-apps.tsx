@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Loader2, MoreHorizontal, Trash2 } from "lucide-react";
+import { Bot, ChevronDown, ExternalLink, Loader2, MoreHorizontal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { pb } from "@/lib/pb";
 import { timeAgo } from "@/lib/format";
 import { SectionLabel } from "@/components/console";
+import { IconTile } from "@/components/icon-tile";
+import { CopyButton } from "@/pages/Secrets";
+import { mcpURL } from "@/lib/mcp";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -35,6 +38,29 @@ function access(app: Connection) {
 function lastUsed(app: Connection) {
   const latest = (app.sessions ?? []).map((session) => session.last_used_at).sort().at(-1);
   return latest ? `Used ${timeAgo(latest)}` : "Never used";
+}
+
+/** How to connect an AI client: the MCP address to paste, with a copy button and the guide. */
+function ConnectAIClient() {
+  const url = mcpURL();
+  return (
+    <div className="flex min-w-0 flex-col gap-3 border bg-card p-4">
+      <div className="flex min-w-0 items-start gap-3">
+        <IconTile icon={Bot} />
+        <div className="min-w-0">
+          <h3 className="text-sm font-medium">Connect an AI client</h3>
+          <p className="mt-0.5 text-sm text-muted-foreground">Paste this MCP address into ChatGPT, Cursor, Claude, or any local MCP client, then sign in and choose the namespaces and access it gets.</p>
+        </div>
+      </div>
+      <div className="flex min-w-0 items-center gap-2 border bg-muted/30 py-1 pr-1 pl-3">
+        <code className="min-w-0 flex-1 truncate font-mono text-xs select-all" title={url}>{url}</code>
+        <CopyButton value={url} label="Copy" />
+      </div>
+      <a href="/docs/mcp/" target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+        MCP setup guide <ExternalLink className="size-3" aria-hidden="true" />
+      </a>
+    </div>
+  );
 }
 
 /** Apps and agents the user approved, with their sessions. Each can be revoked. */
@@ -68,6 +94,7 @@ export function ConnectedApps() {
         <p className="mt-1 text-sm text-muted-foreground">Apps and agents you've allowed to use your account or namespaces.</p>
       </div>
       <div className="flex min-w-0 flex-col gap-3">
+        <ConnectAIClient />
         <p className="text-sm text-muted-foreground">{rows.length ? `${rows.length} ${rows.length === 1 ? "app" : "apps"}` : "Apps you connect appear here."}</p>
         <div className="border bg-card">
           {connections.isError ? (
