@@ -394,8 +394,8 @@ function BillingCard({ ns }: { ns: string }) {
           <p className={cn("mt-3 break-all tracking-tight", creditTone[c.state])}><Money amount={c.balance} className="text-3xl" /></p>
           <p className={cn("mt-3 text-xs text-muted-foreground", creditTone[c.state])}>{runway}</p>
           <dl className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t pt-3 text-xs">
-            <div><dt className="text-muted-foreground">Monthly allowance left</dt><dd className="mt-1"><Money amount={namespace.data?.allowance_credit ?? 0} /></dd></div>
-            <div><dt className="text-muted-foreground">Non-expiring balance</dt><dd className="mt-1"><Money amount={namespace.data?.credits ?? 0} /></dd></div>
+            <div><dt className="text-muted-foreground">Monthly credits</dt><dd className="mt-1"><Money amount={namespace.data?.allowance_credit ?? 0} /></dd></div>
+            <div><dt className="text-muted-foreground">Regular credits</dt><dd className="mt-1"><Money amount={namespace.data?.credits ?? 0} /></dd></div>
           </dl>
         </div>
         <div className="min-w-0 border bg-card p-5">
