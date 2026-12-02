@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Coins } from "lucide-react";
 import { formatCredits } from "@/lib/format";
+import { availableCredits } from "@/lib/pb";
 import { cn } from "@/lib/utils";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 export function useCredits(ns: string) {
   const namespace = useNamespace(ns);
   const usage = useNamespaceUsage(namespace.data?.id);
-  const balance = namespace.data?.credits ?? 0;
+  const balance = availableCredits(namespace.data);
   const perHour = usage.data?.used.credits_per_hour ?? 0;
   const storagePerHour = usage.data?.used.storage_credits_per_hour ?? 0;
   const hoursLeft = perHour > 0 ? Math.max(0, balance / perHour) : Infinity;

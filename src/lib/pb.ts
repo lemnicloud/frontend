@@ -36,8 +36,14 @@ export interface Namespace extends RecordModel {
   admins: string[];
   /** Shared namespaces only. A personal namespace shows its user's picture. */
   avatar: string;
-  /** Balance. The hourly job subtracts cell-hours. Members can read it. */
+  /** Non-expiring balance, in billionths of a dollar. */
   credits: number;
+  /** Remaining free credit for the current month, in the same units. */
+  allowance_credit?: number;
+}
+
+export function availableCredits(namespace?: Pick<Namespace, "credits" | "allowance_credit">) {
+  return (namespace?.credits ?? 0) + (namespace?.allowance_credit ?? 0);
 }
 
 export interface Account extends RecordModel {

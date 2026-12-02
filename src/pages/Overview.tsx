@@ -4,7 +4,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Boxes, ChevronDown, ChevronRight, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Package, Plus, Search } from "lucide-react";
 import { MissingRefNotice } from "@/components/service-branches";
-import { pb, serviceHost, type Cell, type Namespace, type NamespaceUsage, type Model, type Service } from "@/lib/pb";
+import { availableCredits, pb, serviceHost, type Cell, type Namespace, type NamespaceUsage, type Model, type Service } from "@/lib/pb";
 import { parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { serviceHealth, StatusLabel, type Health } from "@/components/status";
 import { ServiceIcon } from "@/components/service-icon";
@@ -62,7 +62,7 @@ export function OverviewPage() {
     const latest = deployments.data?.find((d) => d.service === s.id);
     const tier = findTier(models.data, s.tier)?.tier;
     const runtime = allRuntimes(models.data).find((r) => r.id === s.runtime);
-    const health = serviceHealth(s, serviceCells, latest, (namespace.data?.credits ?? 0) < 0 && (tier?.credits_per_hour ?? 0) > 0);
+    const health = serviceHealth(s, serviceCells, latest, availableCredits(namespace.data) < 0 && (tier?.credits_per_hour ?? 0) > 0);
     return { service: s, cells: serviceCells, latest, tier, runtime, health };
   });
   const search = query.trim().toLowerCase();

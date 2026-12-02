@@ -6,7 +6,7 @@ import { Activity, AlertTriangle, LayoutDashboard, Settings2, SlidersHorizontal,
 import { DynamicIcon, iconNames, type IconName } from "lucide-react/dynamic";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { pb, currentUser, serviceHost, type MemberInfo, type Cell, type Deployment, type ServiceTrafficConfigs, type EnvVar, type Service, type Volume } from "@/lib/pb";
+import { availableCredits, pb, currentUser, serviceHost, type MemberInfo, type Cell, type Deployment, type ServiceTrafficConfigs, type EnvVar, type Service, type Volume } from "@/lib/pb";
 import { RepositorySource } from "@/components/git-credentials";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
@@ -123,7 +123,7 @@ export function ServicePage() {
   const latest = deployments.data?.items[0];
   const placed = findTier(models.data, s.tier);
   const tier = placed?.tier;
-  const health = serviceHealth(s, cells.data ?? [], latest, (namespace.data?.credits ?? 0) < 0 && (tier?.credits_per_hour ?? 0) > 0);
+  const health = serviceHealth(s, cells.data ?? [], latest, availableCredits(namespace.data) < 0 && (tier?.credits_per_hour ?? 0) > 0);
   const repo = parseRepo(s.repo_url);
   const runtime = allRuntimes(models.data).find((r) => r.id === s.runtime);
   const network = networks.data?.find((n) => n.id === s.network);
