@@ -259,7 +259,9 @@ export function NewServicePage() {
   const portValid = (!isWeb && !hasPort) || (hasPort && Number.isInteger(portNumber) && portNumber >= 1 && portNumber <= 65535);
   const nameValid = SERVICE_NAME.test(name);
   const selectedTier = model?.tiers.find((t) => t.id === tier);
-  const computePerHour = selectedTier ? selectedTier.credits_per_hour * cells : undefined;
+  // On-demand is priced as one cell awake a quarter of the time.
+  const computeCells = ondemand ? cells / 4 : cells;
+  const computePerHour = selectedTier ? selectedTier.credits_per_hour * computeCells : undefined;
   const computePerMonth = computePerHour === undefined ? undefined : computePerHour * 24 * 30;
   const host = isWeb && name && namespace.data ? serviceHost({ name, type: "web" }, namespace.data.slug, info.data?.services_domain) : "";
   const network = networks.data?.find((n) => n.id === networkId);
@@ -813,14 +815,14 @@ export function NewServicePage() {
         {step === lastStep ? (
           <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
             <div className="border border-primary/30 bg-primary/5 p-5" aria-live="polite" aria-atomic="true">
-              <p className="text-sm font-medium">{ondemand ? "Maximum compute cost while awake" : "Estimated compute cost"}</p>
+              <p className="text-sm font-medium">Estimated compute cost</p>
               <div className="mt-4 flex flex-wrap items-baseline gap-2"><span className="break-all tracking-tight">{computePerMonth === undefined ? "—" : <Money amount={computePerMonth} className="text-4xl" />}</span><span className="text-sm text-muted-foreground">/ month</span></div>
               <p className="mt-2 text-sm text-muted-foreground">{computePerHour === undefined ? "Select a tier to see pricing" : <><Money amount={computePerHour} /> / hour</>}</p>
               <dl className="mt-5 grid gap-2 border-t border-primary/15 pt-4 text-xs">
-                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Per cell / month</dt><dd>{selectedTier ? <Money amount={selectedTier.credits_per_hour * 720} /> : "—"}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Per cell / month</dt><dd>{selectedTier ? <Money amount={selectedTier.credits_per_hour * 720 * (ondemand ? 0.25 : 1)} /> : "—"}</dd></div>
                 <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Running cells</dt><dd className="font-mono">{ondemand ? "On-demand" : cells}</dd></div>
               </dl>
-              <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{ondemand && "Sleeping compute costs $0 after the one-minute minimum. "}Based on 720 hours (30 days) of continuous running. Compute charges stop when cells stop. Repository and volume storage are billed separately by data stored, including while stopped.</p>
+              <p className="mt-4 text-xs leading-relaxed text-muted-foreground">{ondemand ? "Assumes the cell runs 25% of 720 hours (30 days). Sleeping compute costs $0 after the one-minute minimum. " : "Based on 720 hours (30 days) of continuous running. "}Compute charges stop when cells stop. Repository and volume storage are billed separately by data stored, including while stopped.</p>
               {hasVolume && <p className="mt-3 border-t border-primary/15 pt-3 text-xs leading-relaxed text-muted-foreground">{volumeMode === "new" ? "Your new volume’s capacity is not a fixed storage charge. Billing grows with the data written." : "Attaching an existing volume does not duplicate its storage charge."}</p>}
             </div>
             <Card className="gap-4">
