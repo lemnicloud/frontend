@@ -153,8 +153,8 @@ export function TierLimits({ tier, align = "left" }: { tier: TierOption; align?:
   const rows: { label: string; hint?: string; toward: LimitFigure | null; away: LimitFigure | null }[] = [
     {
       label: "Disk",
-      toward: tier.disk_read_mbps ? { value: tier.disk_read_mbps, unit: "MB/s", dir: "read" } : null,
-      away: tier.disk_write_mbps ? { value: tier.disk_write_mbps, unit: "MB/s", dir: "write" } : null,
+      toward: tier.disk_read_mbps ? { value: tier.disk_read_mbps, unit: "MiB/s", dir: "read" } : null,
+      away: tier.disk_write_mbps ? { value: tier.disk_write_mbps, unit: "MiB/s", dir: "write" } : null,
     },
     {
       label: "Network",
