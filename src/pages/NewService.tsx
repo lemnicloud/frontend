@@ -798,6 +798,13 @@ export function NewServicePage() {
                     </div>
                     {(!hasVolume || allowOndemand) && <CellStepper value={ondemand ? "ondemand" : cells} onChange={setScale} max={hasVolume ? 1 : 20} allowOndemand={allowOndemand} plusHint={hasVolume ? "A volume limits this service to one running cell." : undefined} />}
                   </div>
+                  {allowOndemand && (
+                    <p className="text-sm text-muted-foreground">
+                      {ondemand
+                        ? "On-demand: this service sleeps when idle and wakes on the next request. You pay only while it is awake."
+                        : <>Idle most of the time? <button type="button" className="font-medium text-primary hover:underline" onClick={() => setScale("ondemand")}>Try On-demand</button>. It sleeps when idle and wakes on traffic.</>}
+                    </p>
+                  )}
                   {(cpuLeft !== undefined || memoryLeft !== undefined) && (
                     <p className="text-sm text-muted-foreground">
                       This namespace has{" "}

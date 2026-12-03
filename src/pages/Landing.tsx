@@ -35,7 +35,7 @@ const steps: { icon: LucideIcon; title: string; body: string; pose: Pose }[] = [
 
 const features: { icon: LucideIcon; title: string; body: string; pose: Pose }[] = [
   { icon: KeyRound, pose: "lock", title: "Environment variables", body: "Set configuration and secrets in one place. Secret values can't be read back, and saving rolls out a new release." },
-  { icon: Copy, pose: "scale", title: "Scale out or up", body: "Run more copies of a service, or move it to a bigger size. Traffic is balanced across the copies." },
+  { icon: Copy, pose: "scale", title: "Scale out, up or to zero", body: "Run more copies of a service, or move it to a bigger size. Or choose On-demand, and a web service sleeps when idle and wakes on traffic." },
   { icon: HardDrive, pose: "drive", title: "Volumes", body: "Attach a disk at a path like /srv/data, or turn on S3 to reach your files from anywhere. Your data is encrypted, and outlives deploys, restarts and the service itself." },
   { icon: Network, pose: "network", title: "Private networks", body: "Connect services by names like api.backend.internal, and keep databases off the public internet." },
   { icon: Workflow, pose: "sleep", title: "Workers", body: "Leave the port empty and a service runs in the background, with no public URL." },
@@ -884,7 +884,142 @@ function AgentAccess() {
   );
 }
 
-export function LandingLead() {
+
+
+/** The x1 cell from the server-rendered #sizes table, or the cheapest tier if x1 is missing. */
+export type LandingTier = { name: string; creditsPerHour: number };
+
+export function readLandingX1Tier(): LandingTier | undefined {
+  if (typeof document === "undefined") return undefined;
+  const rows = Array.from(document.querySelectorAll<HTMLElement>("#sizes [data-tier-name][data-per-hour]"));
+  const tiers = rows.flatMap((row) => {
+    const name = row.dataset.tierName?.trim();
+    const creditsPerHour = Number(row.dataset.perHour);
+    return name && Number.isFinite(creditsPerHour) ? [{ name, creditsPerHour }] : [];
+  });
+  return tiers.find((t) => t.name === "x1") ?? [...tiers].sort((a, b) => a.creditsPerHour - b.creditsPerHour)[0];
+}
+
+type DemoPhase = "sleeping" | "waking" | "ready";
+// The real service sleeps after 5 minutes without traffic. The demo plays one minute per second.
+const ONDEMAND_IDLE_MIN = 5;
+// An illustrative day: six hours awake out of 24, a quarter of an always-on service.
+const awakeHours = new Set([8, 9, 13, 14, 19, 20]);
+
+function OnDemandDemo({ tier }: { tier?: LandingTier }) {
+  const reduced = usePrefersReducedMotion();
+  const [phase, setPhase] = useState<DemoPhase>("sleeping");
+  const [idle, setIdle] = useState(0);
+  const [requests, setRequests] = useState(0);
+  const [packets, setPackets] = useState<number[]>([]);
+  const nextPacket = useRef(0);
+
+  useEffect(() => {
+    if (phase !== "waking") return;
+    const t = window.setTimeout(() => { setPhase("ready"); setIdle(0); }, 1100);
+    return () => window.clearTimeout(t);
+  }, [phase]);
+  useEffect(() => {
+    if (phase !== "ready") return;
+    if (idle >= ONDEMAND_IDLE_MIN) { setPhase("sleeping"); return; }
+    const t = window.setTimeout(() => setIdle((n) => n + 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [phase, idle]);
+
+  const send = () => {
+    setRequests((n) => n + 1);
+    const id = ++nextPacket.current;
+    setPackets((list) => [...list.slice(-19), id]);
+    window.setTimeout(() => setPackets((list) => list.filter((p) => p !== id)), 750);
+    if (phase === "sleeping") setPhase("waking");
+    else if (phase === "ready") setIdle(0);
+  };
+  const awake = phase === "ready";
+  const waking = phase === "waking";
+  const left = ONDEMAND_IDLE_MIN - idle;
+  const mascot: Pose = awake ? "plain" : "sleep";
+  return (
+    <div className="min-w-0 border bg-card shadow-sm" role="region" aria-label="A demo of an On-demand service">
+      <style>{`@keyframes od-packet{0%{left:-0.5rem;opacity:1}92%{opacity:1}100%{left:100%;opacity:0}}@keyframes od-packet-y{0%{top:-0.5rem;opacity:1}92%{opacity:1}100%{top:100%;opacity:0}}@keyframes od-ring{0%,100%{opacity:.25}50%{opacity:1}}`}</style>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
+        <span className="text-xs text-muted-foreground">Try it: wake a sleeping service</span>
+        <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground"><span className={cn("size-1.5", awake ? "bg-emerald-500 live" : waking ? "bg-primary live" : "bg-muted-foreground/50")} />{awake ? "Awake" : waking ? "Waking" : "Sleeping"}</span>
+      </div>
+      <div className="grid items-stretch gap-4 p-4 sm:p-6 md:grid-cols-[1fr_minmax(3rem,5rem)_1fr] md:gap-0">
+        <div className="flex min-w-0 flex-col justify-between border bg-background p-4">
+          <div>
+            <p className="text-xs text-muted-foreground">Incoming request</p>
+            <p className="mt-2 font-mono text-sm break-all">GET https://hello.angelbase.app</p>
+          </div>
+          <div className="mt-4 flex items-center gap-3">
+            <Button type="button" size="sm" onClick={send}>Send request</Button>
+            <span className="inline-flex items-center font-mono text-xs leading-none text-muted-foreground" aria-live="polite">
+              {requests === 0 ? "Waiting" : waking ? "Held, not dropped" : <><span className="text-emerald-600 dark:text-emerald-400">200 OK</span></>}
+            </span>
+          </div>
+        </div>
+        <div className="relative flex min-h-6 items-center justify-center overflow-hidden md:min-h-0" aria-hidden>
+          <div className={cn("absolute inset-y-0 left-1/2 w-0 border-l-2 border-dashed md:inset-x-0 md:inset-y-auto md:top-1/2 md:left-0 md:h-0 md:w-full md:border-t-2 md:border-l-0", awake ? "border-emerald-500/60" : waking ? "border-primary/70" : "border-border")} />
+          {!reduced && packets.map((id) => (
+            <span key={id} className="contents">
+              <span className="absolute top-1/2 hidden size-2 -translate-y-1/2 bg-primary md:block" style={{ animation: "od-packet 700ms ease-in forwards" }} />
+              <span className="absolute left-1/2 size-2 -translate-x-1/2 bg-primary md:hidden" style={{ animation: "od-packet-y 700ms ease-in forwards" }} />
+            </span>
+          ))}
+        </div>
+        <div className={cn("relative min-w-0 border-2 p-4 transition-colors duration-500", awake ? "border-emerald-500/70 bg-background" : waking ? "border-primary bg-primary/5" : "border-dashed bg-muted/30 opacity-90")}>
+          {waking && <span className="pointer-events-none absolute -inset-1 border border-primary" style={{ animation: reduced ? undefined : "od-ring 900ms ease-in-out infinite" }} aria-hidden />}
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">Service cell</p>
+              <p className="mt-2 font-mono text-sm">hello · {tier?.name ?? "x1"}</p>
+            </div>
+            <div className="flex h-12 w-16 shrink-0 items-end justify-end" aria-hidden>
+              <PixelMascot pose={mascot} hop={awake} className="w-auto" style={{ height: `${poseHeight(mascot, awake) * 3}px`, maxHeight: "3rem", opacity: awake ? 1 : 0.8 }} />
+            </div>
+          </div>
+          <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+            <div><dt className="text-xs text-muted-foreground">Running</dt><dd className="mt-1 h-5 font-mono tabular-nums">{awake ? "1 cell" : waking ? "Starting…" : "0 cells"}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Compute</dt><dd className="mt-1 h-5 font-mono whitespace-nowrap">{awake ? (tier ? `$${formatCreditsTrimmed(tier.creditsPerHour)}/hr` : "—") : waking ? "Starting" : "$0/hr · paused"}</dd></div>
+          </dl>
+          <div className="mt-4 flex h-8 items-center border-t pt-3">
+            <span className="font-mono text-xs text-muted-foreground" aria-live="off">{awake ? `Sleeps in ${left} min` : waking ? "Starting cell…" : "Sleeps after 5 min idle"}</span>
+          </div>
+        </div>
+      </div>
+      <div className="border-t px-4 py-4 sm:px-6">
+        <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground"><span>A typical day</span><span className="font-mono">6 of 24 hours awake</span></div>
+        <div className="mt-2 grid grid-cols-24 gap-0.5" style={{ gridTemplateColumns: "repeat(24, minmax(0, 1fr))" }} role="img" aria-label="Awake for 6 of 24 hours">
+          {Array.from({ length: 24 }, (_, h) => <span key={h} className={cn("h-3", awakeHours.has(h) ? "bg-emerald-500" : "bg-muted")} />)}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">You pay only for the green hours. Gray hours cost nothing.</p>
+      </div>
+    </div>
+  );
+}
+
+function OnDemandSection({ tier }: { tier?: LandingTier }) {
+  return (
+    <section id="ondemand" className="relative isolate scroll-mt-14">
+      <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
+        <div className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:items-start">
+          <div className="min-w-0">
+            <SectionHeading eyebrow="On-demand" title="Pay only while it's awake.">An On-demand web service goes to sleep after 5 minutes without traffic, and wakes on the next request.</SectionHeading>
+            <ul className="mt-6 space-y-3 text-sm leading-relaxed text-muted-foreground">
+              <li className="flex gap-3"><Moon className="mt-0.5 size-4 shrink-0 text-primary" />Sleeps after 5 minutes of inactivity, so you don't pay for idle compute.</li>
+              <li className="flex gap-3"><Activity className="mt-0.5 size-4 shrink-0 text-primary" />Wakes automatically on incoming HTTP traffic.</li>
+              <li className="flex gap-3"><Check className="mt-0.5 size-4 shrink-0 text-primary" />Pay only for the time the cell is awake.</li>
+            </ul>
+            <a href="/docs/services/scaling/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Read about On-demand <ArrowRight className="size-4" /></a>
+          </div>
+          <div ref={(el) => reveal(el)} className="min-w-0"><OnDemandDemo tier={tier} /></div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function LandingLead({ x1 }: { x1?: LandingTier } = {}) {
   return (
     <>
       <div className="heaven-zone relative isolate">
@@ -897,6 +1032,7 @@ export function LandingLead() {
           </div>
         </div>
       </section>
+      <OnDemandSection tier={x1} />
       <section id="mcp" className="relative isolate scroll-mt-14">
         <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
           <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
