@@ -7,7 +7,7 @@ import { Loader2, Search, Trash2, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { currentUser, pb, type Member, type MemberInfo, type Namespace, type Service } from "@/lib/pb";
 import { Mark, namespacePicture, PicturePicker, useAccount } from "@/components/mark";
-import { formatCpu, formatMemory, timeAgo } from "@/lib/format";
+import { formatCpu, formatMemory, formatStorage, timeAgo } from "@/lib/format";
 import { creditTone, formatRunway, runwayLabel, useCredits } from "@/components/credits";
 import { EmptyPanel, Money, PageHeader, SectionLabel } from "@/components/console";
 import { CopyText } from "@/components/service-domains";
@@ -520,7 +520,7 @@ function LimitsCard({ nsId }: { nsId?: string }) {
       <div className="min-w-0 border-b p-5 sm:border-r"><Meter label="CPU" used={u.cpu} limit={l?.cpu} format={formatCpu} /></div>
       <div className="min-w-0 border-b p-5 xl:border-r"><Meter label="Memory" used={u.memory_mb} limit={l?.memory_mb} format={formatMemory} /></div>
       <div className="min-w-0 border-b p-5 sm:border-r xl:border-r-0"><VolumeMeter reservedMB={u.storage_mb} usedBytes={u.volume_used_bytes} snapshotBytes={u.volume_snapshot_used_bytes} limitMB={l?.storage_mb} /></div>
-      <div className="min-w-0 border-b p-5 sm:border-b-0 xl:border-r"><Meter label="Repository & build cache" used={u.repo_mb} limit={l?.limit_repo_mb} format={formatMemory} /></div>
+      <div className="min-w-0 border-b p-5 sm:border-b-0 xl:border-r"><Meter label="Repository & build cache" used={u.repo_mb} limit={l?.limit_repo_mb} format={formatStorage} /></div>
       <div className="min-w-0 p-5 sm:border-r"><Meter label="Networks" used={u.networks} limit={l?.networks} format={(n) => String(n)} /></div>
     </div>
   );

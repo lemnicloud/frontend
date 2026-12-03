@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Cloud, Folder, HardDrive, History, KeyRound, Link2, Loader2, Settings, Trash2, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { pb, currentUser, type MemberInfo, type Secret, type Service, type Volume } from "@/lib/pb";
-import { formatMemory } from "@/lib/format";
+import { formatStorage } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNamespace } from "@/pages/Overview";
 import { AttachVolume, DeleteVolume, DetachVolume, errorMessage, ResizeVolume, useVolumes, VolumeState, volumeUsage } from "@/pages/Volumes";
@@ -282,7 +282,7 @@ function VolumeSettings({ ns, volume: v, service, services, servicesLoaded }: { 
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span><span className="font-mono text-2xl tracking-tight">{formatMemory(Math.round(used))}</span><span className="ml-2 text-xs text-muted-foreground">of {formatMemory(v.size_mb)}</span></span>
+              <span><span className="font-mono text-2xl tracking-tight">{formatStorage(Math.round(used))}</span><span className="ml-2 text-xs text-muted-foreground">of {formatStorage(v.size_mb)}</span></span>
               <span className="text-xs text-muted-foreground">{Math.round(share)}% used</span>
             </div>
             <div className="h-1 bg-muted" role="meter" aria-label={`${v.name} disk usage`} aria-valuemin={0} aria-valuemax={Math.max(1, v.size_mb)} aria-valuenow={Math.min(Math.max(1, v.size_mb), used)} aria-valuetext={volumeUsage(v)}>

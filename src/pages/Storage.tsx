@@ -4,7 +4,7 @@ import { GitBranch, HardDrive } from "lucide-react";
 import { BuildCachesSection, RepositoriesSection } from "@/pages/Repositories";
 import { VolumesSection } from "@/pages/Volumes";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
-import { formatMemory } from "@/lib/format";
+import { formatStorage } from "@/lib/format";
 import { PageHeader, SectionLabel } from "@/components/console";
 import { IconTile } from "@/components/icon-tile";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,11 +48,11 @@ function StorageUsage({ label, icon: Icon, used, limit, description }: { label: 
         <SectionLabel as="h2">{label}</SectionLabel>
       </div>
       <div>
-        <span className={cn("font-mono text-2xl tracking-tight", over && "text-destructive")}>{formatMemory(used)}</span>
-        <span className="ml-2 text-xs text-muted-foreground">{limit === undefined ? "used · no limit" : `of ${formatMemory(limit)} reserved`}</span>
+        <span className={cn("font-mono text-2xl tracking-tight", over && "text-destructive")}>{formatStorage(used)}</span>
+        <span className="ml-2 text-xs text-muted-foreground">{limit === undefined ? "used · no limit" : `of ${formatStorage(limit)} reserved`}</span>
       </div>
-      {limit !== undefined && <div className="h-1 bg-muted" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={Math.max(1, limit)} aria-valuenow={Math.min(used, Math.max(1, limit))} aria-valuetext={`${formatMemory(used)} of ${formatMemory(limit)} reserved`}><div className={cn("h-full bg-primary", over && "bg-destructive")} style={{ width: `${share * 100}%` }} /></div>}
-      <p className="text-xs leading-relaxed text-muted-foreground">{description}{limit !== undefined && over ? ` · ${formatMemory(used - limit)} over capacity` : ""}</p>
+      {limit !== undefined && <div className="h-1 bg-muted" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={Math.max(1, limit)} aria-valuenow={Math.min(used, Math.max(1, limit))} aria-valuetext={`${formatStorage(used)} of ${formatStorage(limit)} reserved`}><div className={cn("h-full bg-primary", over && "bg-destructive")} style={{ width: `${share * 100}%` }} /></div>}
+      <p className="text-xs leading-relaxed text-muted-foreground">{description}{limit !== undefined && over ? ` · ${formatStorage(used - limit)} over capacity` : ""}</p>
     </div>
   );
 }

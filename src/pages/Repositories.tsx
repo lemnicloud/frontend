@@ -6,7 +6,7 @@ import { ChevronRight, ExternalLink, FileCode2, GitBranch, HardDrive, Loader2 } 
 import { toast } from "sonner";
 import { pb, type Service } from "@/lib/pb";
 import { ServiceIcon } from "@/components/service-icon";
-import { formatMemory, parseRepo, timeAgo } from "@/lib/format";
+import { formatStorage, parseRepo, timeAgo } from "@/lib/format";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { EmptyPanel } from "@/components/console";
 import { Button } from "@/components/ui/button";
@@ -15,11 +15,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { listFrame, listHeader } from "@/components/list";
 
-/** Repository disk in bytes. Under 1 MB stays in KB so a small checkout is not "0 MB". */
+/** Repository disk in bytes. Under 1 MiB stays in KiB so a small checkout is not "0 MiB". */
 export function formatRepoBytes(n: number) {
-  if (n <= 0) return "0 MB";
-  if (n < 1048576) return `${Math.max(1, Math.round(n / 1024))} KB`;
-  return formatMemory(Math.ceil(n / 1048576));
+  if (n <= 0) return "0 MiB";
+  if (n < 1048576) return `${Math.max(1, Math.round(n / 1024))} KiB`;
+  return formatStorage(Math.ceil(n / 1048576));
 }
 
 function hasRepo(s: Service) {

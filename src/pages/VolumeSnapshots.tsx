@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { History, Loader2, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Volume } from "@/lib/pb";
-import { formatCreditsTrimmed, formatMemory, timeAgo, toVolumeName, VOLUME_NAME } from "@/lib/format";
+import { formatCreditsTrimmed, formatStorage, timeAgo, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { formatStored } from "@/components/volume-meter";
 import { errorMessage } from "@/pages/Volumes";
 import { Button } from "@/components/ui/button";
@@ -129,7 +129,7 @@ export function VolumeSnapshots({ ns, volume, writer }: { ns: string; volume: Vo
           </DialogHeader>
           <form className="grid gap-4" onSubmit={(event) => { event.preventDefault(); if (action) mutation.mutate(action); }}>
             {action?.kind !== "delete" && <div className="grid gap-1.5"><Label htmlFor="snapshot-name">{action?.kind === "restore" ? "New volume name" : "Snapshot name (optional)"}</Label><Input id="snapshot-name" autoFocus maxLength={action?.kind === "restore" ? 63 : 100} value={name} disabled={mutation.isPending} onChange={(event) => setName(action?.kind === "restore" ? toVolumeName(event.target.value) : event.target.value)} placeholder={action?.kind === "restore" ? "restored-data" : "A timestamp is used if left blank"} /></div>}
-            {action?.kind === "restore" && <div className="grid gap-1.5"><Label htmlFor="restore-size">Capacity (MB)</Label><Input id="restore-size" type="number" min={snapshot?.size_mb} step={1} value={size} disabled={mutation.isPending} onChange={(event) => setSize(event.target.value)} /><p className="text-xs text-muted-foreground">At least {formatMemory(snapshot?.size_mb ?? 0)}. Counts toward the namespace’s volume allocation.</p></div>}
+            {action?.kind === "restore" && <div className="grid gap-1.5"><Label htmlFor="restore-size">Capacity (MiB)</Label><Input id="restore-size" type="number" min={snapshot?.size_mb} step={1} value={size} disabled={mutation.isPending} onChange={(event) => setSize(event.target.value)} /><p className="text-xs text-muted-foreground">At least {formatStorage(snapshot?.size_mb ?? 0)}. Counts toward the namespace’s volume allocation.</p></div>}
             {action?.kind === "delete" && <p className="text-sm text-muted-foreground">Currently {formatStored(snapshot?.unique_bytes ?? 0)} is exclusive to this snapshot. Reclaimed space can change as other snapshots and live data change.</p>}
             {mutation.isError && <p role="alert" className="text-sm text-destructive">{errorMessage(mutation.error)}</p>}
             <DialogFooter>

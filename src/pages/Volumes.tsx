@@ -9,7 +9,7 @@ import { S3Badge, type S3Level } from "@/components/s3-access";
 import { useS3Credentials } from "@/pages/Secrets";
 import { toast } from "sonner";
 import { pb, type Model, type Service, type Volume } from "@/lib/pb";
-import { formatMemory, toVolumeName, VOLUME_NAME } from "@/lib/format";
+import { formatStorage, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { listFrame, listHeader } from "@/components/list";
 import { useNamespace } from "@/pages/Overview";
@@ -58,7 +58,7 @@ export function VolumeState({ volume }: { volume: Volume }) {
 
 /** Live data against the individual volume ceiling, with retained snapshot storage separately. */
 export function volumeUsage(v: Volume) {
-  return `${formatStored(Math.max(0, (v.used_bytes ?? 0) - (v.snapshot_used_bytes ?? 0)))} of ${formatMemory(v.size_mb)} live${v.snapshot_used_bytes ? ` · ${formatStored(v.snapshot_used_bytes)} snapshots` : ""}`;
+  return `${formatStored(Math.max(0, (v.used_bytes ?? 0) - (v.snapshot_used_bytes ?? 0)))} of ${formatStorage(v.size_mb)} live${v.snapshot_used_bytes ? ` · ${formatStored(v.snapshot_used_bytes)} snapshots` : ""}`;
 }
 
 export function VolumesSection({ ns }: { ns: string }) {
@@ -176,8 +176,8 @@ export function SizeInput({ value, unit, onValue, onUnit, id }: { value: string;
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="MB">MB</SelectItem>
-          <SelectItem value="GB">GB</SelectItem>
+          <SelectItem value="MB">MiB</SelectItem>
+          <SelectItem value="GB">GiB</SelectItem>
         </SelectContent>
       </Select>
     </div>
@@ -283,7 +283,7 @@ export function ResizeVolume({ volume: v, open, onOpenChange }: { volume: Volume
         <div className="grid gap-1.5">
           <Label htmlFor="vol-resize">Size</Label>
           <SizeInput id="vol-resize" value={size} unit={unit} onValue={setSize} onUnit={setUnit} />
-          {sizeMB > 0 && sizeMB < v.size_mb && <p className="text-xs text-destructive">Smaller than {formatMemory(v.size_mb)}.</p>}
+          {sizeMB > 0 && sizeMB < v.size_mb && <p className="text-xs text-destructive">Smaller than {formatStorage(v.size_mb)}.</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -357,7 +357,7 @@ export function AttachVolume({
                   {(volumes ?? []).map((v) => (
                     <SelectItem key={v.id} value={v.id}>
                       <span className="font-mono">{v.name}</span>
-                      <span className="text-muted-foreground">{formatMemory(v.size_mb)}</span>
+                      <span className="text-muted-foreground">{formatStorage(v.size_mb)}</span>
                     </SelectItem>
                   ))}
                 </SelectContent>

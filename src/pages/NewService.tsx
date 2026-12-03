@@ -12,7 +12,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Box, Check, FileCode2, HardDrive,
 import { toast } from "sonner";
 import { pb, currentUser, serviceHost, type AdditionalPort, type Model, type Service, type Volume } from "@/lib/pb";
 import { RepositorySource } from "@/components/git-credentials";
-import { formatCpu, formatMemory, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
+import { formatCpu, formatMemory, formatStorage, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { HostLine, Money, PageHeader } from "@/components/console";
 import { cn } from "@/lib/utils";
 import { LazyCodeEditor } from "@/components/lazy-code-editor";
@@ -305,7 +305,7 @@ export function NewServicePage() {
       if (volumeMode === "new" && !VOLUME_NAME.test(volumeName)) return "Choose a valid volume name.";
       if (volumeMode === "new" && volumeNameTaken) return `A volume named ${volumeName} already exists.`;
       if (volumeMode === "new" && !volumeSizeMB) return "Set the volume's size.";
-      if (volumeMode === "new" && storageLeft !== undefined && volumeSizeMB > storageLeft) return `This namespace has ${formatMemory(storageLeft)} of volume space left.`;
+      if (volumeMode === "new" && storageLeft !== undefined && volumeSizeMB > storageLeft) return `This namespace has ${formatStorage(storageLeft)} of volume space left.`;
       if (volumeMode === "existing" && !existingVolume) return "Choose a volume to attach.";
       if (hasVolume && !mountPath.trim()) return "Choose where to mount the volume.";
       if (requirementText && !ignoreRequirements && requirementCheck.pending) return "Checking requirements…";
@@ -662,7 +662,7 @@ export function NewServicePage() {
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
                     Space is used as data is written, up to the size. Volumes can grow later, never shrink.
-                    {storageLeft !== undefined && ` This namespace has ${formatMemory(storageLeft)} of volume space left.`}
+                    {storageLeft !== undefined && ` This namespace has ${formatStorage(storageLeft)} of volume space left.`}
                   </p>
                 </TabsContent>
                 <TabsContent value="existing">
@@ -675,7 +675,7 @@ export function NewServicePage() {
                         {freeVolumes.map((v) => (
                           <SelectItem key={v.id} value={v.id}>
                             <span className="font-mono">{v.name}</span>
-                            <span className="text-muted-foreground">{formatMemory(v.size_mb)}</span>
+                            <span className="text-muted-foreground">{formatStorage(v.size_mb)}</span>
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -877,9 +877,9 @@ export function NewServicePage() {
                     <Row label="Volume">
                       <span className="font-mono text-xs leading-5">
                         {volumeMode === "new"
-                          ? `${volumeName || "—"} · ${volumeSizeMB ? formatMemory(volumeSizeMB) : "—"}`
+                          ? `${volumeName || "—"} · ${volumeSizeMB ? formatStorage(volumeSizeMB) : "—"}`
                           : existingVolume
-                            ? `${existingVolume.name} · ${formatMemory(existingVolume.size_mb)}`
+                            ? `${existingVolume.name} · ${formatStorage(existingVolume.size_mb)}`
                             : "—"}
                       </span>
                     </Row>

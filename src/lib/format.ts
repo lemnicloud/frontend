@@ -26,6 +26,11 @@ export function formatMemory(mb: number) {
   return mb >= 1024 ? `${+(mb / 1024).toFixed(2)} GB` : `${mb} MB`;
 }
 
+/** Volume and repository sizes. One unit is 1024² bytes, the unit storage billing rounds up to. */
+export function formatStorage(mb: number) {
+  return mb >= 1024 ? `${+(mb / 1024).toFixed(2)} GiB` : `${mb} MiB`;
+}
+
 export function formatCpu(cpu: number) {
   return `${+cpu.toFixed(2)} vCPU`;
 }

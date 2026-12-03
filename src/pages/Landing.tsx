@@ -109,18 +109,13 @@ function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: 
 }
 
 const GB = 1024;
-// Slider stops, in MB of data stored.
+// Slider stops, in MiB of data stored.
 const storedStops = [100, 250, 500, GB, 2 * GB, 5 * GB, 10 * GB, 25 * GB, 50 * GB, 100 * GB];
 const storedTicks = [0, 3, 6, 9];
 
 function formatSize(mb: number) {
-  if (mb < GB) return `${mb} MB`;
-  return mb < 1024 * GB ? `${mb / GB} GB` : `${mb / (1024 * GB)} TB`;
-}
-
-// The way zfs list prints sizes: 512M, 10G, 1T.
-function zfsSize(mb: number) {
-  return formatSize(mb).replace(/ (.)B$/, "$1");
+  if (mb < GB) return `${mb} MiB`;
+  return mb < 1024 * GB ? `${mb / GB} GiB` : `${mb / (1024 * GB)} TiB`;
 }
 
 const storageKinds = {
@@ -235,7 +230,7 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour, exportPerM
   const perMBHour = kind === "s3" ? s3PerMBHour : diskPerMBHour;
   const stored = storedStops[stop];
   const hourly = stored * perMBHour;
-  // Under a cent a month (100 MB on disk is $0.00432), whole cents would round it to $0.00.
+  // Under a cent a month (100 MiB on disk is $0.00432), whole cents would round it to $0.00.
   const monthly = hourly * 24 * 30;
   const progress = (stop / (storedStops.length - 1)) * 100;
 
@@ -299,7 +294,7 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour, exportPerM
             const at = (i / (storedStops.length - 1)) * 100;
             return (
               <span key={i} className="absolute -translate-x-1/2 first:translate-x-0 last:-translate-x-full" style={{ left: `${at}%` }}>
-                {zfsSize(storedStops[i])}
+                {formatSize(storedStops[i])}
               </span>
             );
           })}

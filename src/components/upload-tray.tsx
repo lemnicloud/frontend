@@ -36,7 +36,7 @@ export function measure(t: Transfer, loaded: number, now = performance.now()): P
 
 export function formatBytes(n: number) {
   if (n < 1024) return `${Math.round(n)} B`;
-  const units = ["KB", "MB", "GB", "TB"];
+  const units = ["KiB", "MiB", "GiB", "TiB"];
   let v = n / 1024;
   let i = 0;
   while (v >= 1024 && i < units.length - 1) {

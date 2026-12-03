@@ -93,9 +93,9 @@ const parent = (path: string) => path.split("/").slice(0, -1).join("/");
 const basename = (path: string) => path.split("/").pop() || path;
 function bytes(size: number) {
   if (size < 1024) return `${size} B`;
-  if (size < 1048576) return `${(size / 1024).toFixed(1)} KB`;
-  if (size < 1073741824) return `${(size / 1048576).toFixed(1)} MB`;
-  return `${(size / 1073741824).toFixed(2)} GB`;
+  if (size < 1048576) return `${(size / 1024).toFixed(1)} KiB`;
+  if (size < 1073741824) return `${(size / 1048576).toFixed(1)} MiB`;
+  return `${(size / 1073741824).toFixed(2)} GiB`;
 }
 class FileError extends Error {
   constructor(

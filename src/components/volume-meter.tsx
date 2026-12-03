@@ -1,5 +1,5 @@
 import { HardDrive } from "lucide-react";
-import { formatMemory } from "@/lib/format";
+import { formatStorage } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { SectionLabel } from "@/components/console";
 import { IconTile } from "@/components/icon-tile";
@@ -7,10 +7,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 export function formatStored(bytes: number) {
   const mb = bytes / 1048576;
-  if (mb >= 1024) return `${+(mb / 1024).toFixed(2)} GB`;
-  if (mb >= 1) return `${+mb.toFixed(mb >= 10 ? 1 : 2)} MB`;
-  if (bytes <= 0) return "0 MB";
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (mb >= 1024) return `${+(mb / 1024).toFixed(2)} GiB`;
+  if (mb >= 1) return `${+mb.toFixed(mb >= 10 ? 1 : 2)} MiB`;
+  if (bytes <= 0) return "0 MiB";
+  return `${Math.max(1, Math.round(bytes / 1024))} KiB`;
 }
 
 export function VolumeMeter({ reservedMB, usedBytes, snapshotBytes = 0, limitMB, variant = "compact" }: { reservedMB: number; usedBytes: number; snapshotBytes?: number; limitMB?: number; variant?: "compact" | "card" }) {
@@ -22,7 +22,7 @@ export function VolumeMeter({ reservedMB, usedBytes, snapshotBytes = 0, limitMB,
   const allocated = Math.min(100, capacity / scale * 100);
   const liveWidth = capacity > 0 ? Math.min(100, live / capacity * 100) : 0;
   const snapshotWidth = capacity > 0 ? Math.min(100 - liveWidth, snapshots / capacity * 100) : 0;
-  const allocation = limitMB === undefined ? `${formatMemory(reservedMB)} allocated · No limit` : `${formatMemory(reservedMB)} of ${formatMemory(limitMB)} allocated`;
+  const allocation = limitMB === undefined ? `${formatStorage(reservedMB)} allocated · No limit` : `${formatStorage(reservedMB)} of ${formatStorage(limitMB)} allocated`;
   const label = `${formatStored(live)} live · ${formatStored(snapshots)} snapshots · ${allocation}`;
   return (
     <div className={variant === "card" ? "flex flex-col gap-4 border bg-card p-5" : "grid gap-2"}>

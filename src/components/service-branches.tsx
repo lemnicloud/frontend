@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, GitBranch, GitFork, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type EnvVar, type Service, type Volume } from "@/lib/pb";
-import { branchNameMax, formatMemory } from "@/lib/format";
+import { branchNameMax, formatStorage } from "@/lib/format";
 import { allRuntimes, applyRequired, BuildVariables, EnvEditor, envPayload, findTier, ModelPicker, tierFits, TierSlider, useModels, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -172,7 +172,7 @@ function NewBranchDialog({ ns, parent, open, onOpenChange }: { ns: string; paren
     if (!plan) return [];
     const mb = toMB(plan.size, plan.unit);
     if (!mb) return [`Enter a size for ${volumeName(v, plan)}.`];
-    if (plan.data === "copy" && mb < copyFloorMB(v)) return [`A copy of ${v.name} needs at least ${formatMemory(copyFloorMB(v))}.`];
+    if (plan.data === "copy" && mb < copyFloorMB(v)) return [`A copy of ${v.name} needs at least ${formatStorage(copyFloorMB(v))}.`];
     if (plan.data === "copy" && v.status !== "ready") return [`The volume ${v.name} isn't ready, so its data can't be copied yet.`];
     return [];
   });
@@ -266,7 +266,7 @@ function NewBranchDialog({ ns, parent, open, onOpenChange }: { ns: string; paren
                 const plan = plans[v.id] ?? initialPlan(v);
                 return (
                   <div key={v.id} className="flex flex-col gap-3 border p-3">
-                    <p className="text-sm"><span className="font-mono">/srv/{v.mount_path}</span><span className="text-muted-foreground"> · from {v.name}, {formatMemory(Math.round((v.used_bytes ?? 0) / 1048576))} stored</span></p>
+                    <p className="text-sm"><span className="font-mono">/srv/{v.mount_path}</span><span className="text-muted-foreground"> · from {v.name}, {formatStorage(Math.round((v.used_bytes ?? 0) / 1048576))} stored</span></p>
                     <div className="grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1fr)]">
                       <div className="grid gap-1.5">
                         <Label htmlFor={`vol-data-${v.id}`}>Data</Label>
@@ -289,7 +289,7 @@ function NewBranchDialog({ ns, parent, open, onOpenChange }: { ns: string; paren
                     </div>
                     {plan.data === "copy" && (
                       <p className="text-xs leading-relaxed text-muted-foreground">
-                        Needs at least {formatMemory(copyFloorMB(v))}. Files are copied while {parent.name} keeps running, so a database’s files may not match each other. Stop {parent.name} first for a clean copy of a database.
+                        Needs at least {formatStorage(copyFloorMB(v))}. Files are copied while {parent.name} keeps running, so a database’s files may not match each other. Stop {parent.name} first for a clean copy of a database.
                       </p>
                     )}
                   </div>
