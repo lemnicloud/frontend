@@ -578,7 +578,7 @@ function DeploymentCard({ deployment: d, serviceId, current, compact }: { deploy
               </li>
             ))}
           </ol>
-          {built && rel && <BuildLog serviceId={serviceId} releaseId={rel.id} live={d.status === "checking_out"} failed={d.status === "failed"} />}
+          {built && rel && <BuildLog serviceId={serviceId} releaseId={rel.id} live={d.status === "checking_out" || d.status === "building"} failed={d.status === "failed"} />}
         </CardFooter>
       )}
     </Card>

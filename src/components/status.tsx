@@ -26,7 +26,7 @@ export function serviceHealth(service: Service, cells: Cell[], latest?: Pick<Dep
     if (service.waking_since || allocated.some(c => ["pending", "starting"].includes(c.actual_state))) return "waking";
     if (!allocated.length) return "sleeping";
   }
-  if (latest && (latest.status === "checking_out" || latest.status === "rolling_out" || latest.status === "pending")) return "deploying";
+  if (latest && (latest.status === "checking_out" || latest.status === "building" || latest.status === "rolling_out" || latest.status === "pending")) return "deploying";
   const healthy = cells.filter((c) => c.desired_state === "running" && c.actual_state === "running").length;
   if (healthy >= service.cell_count) return "ready";
   if (latest?.status === "failed") return "failed";
@@ -71,11 +71,12 @@ const deployHealth: Record<string, Health> = {
   failed: "failed",
   pending: "deploying",
   checking_out: "deploying",
+  building: "deploying",
   rolling_out: "deploying",
 };
 
 export function DeploymentState({ deployment }: { deployment: Deployment }) {
-  const label: Record<string, string> = { succeeded: "Ready", failed: "Failed", pending: "Queued", checking_out: "Checking out", rolling_out: "Rolling out" };
+  const label: Record<string, string> = { succeeded: "Ready", failed: "Failed", pending: "Queued", checking_out: "Checking out", building: "Building", rolling_out: "Rolling out" };
   return (
     <span className="inline-flex items-center gap-2 text-sm">
       <StatusDot health={deployHealth[deployment.status] ?? "deploying"} />
