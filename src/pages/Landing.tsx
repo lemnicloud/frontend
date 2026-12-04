@@ -1001,7 +1001,7 @@ function OnDemandSection({ tier }: { tier?: LandingTier }) {
           <div className="min-w-0">
             <SectionHeading eyebrow="On-demand" title="Pay only while it's awake.">An On-demand web service goes to sleep after 5 minutes without traffic, and wakes on the next request.</SectionHeading>
             <ul className="mt-6 space-y-3 text-sm leading-relaxed text-muted-foreground">
-              <li className="flex gap-3"><Moon className="mt-0.5 size-4 shrink-0 text-primary" />Sleeps after 5 minutes of inactivity, so you don't pay for idle compute.</li>
+              <li className="flex gap-3"><Moon className="mt-0.5 size-4 shrink-0 text-primary" />Sleeps when inactive, so you don't pay for idle compute.</li>
               <li className="flex gap-3"><Activity className="mt-0.5 size-4 shrink-0 text-primary" />Wakes automatically on incoming HTTP traffic.</li>
               <li className="flex gap-3"><Check className="mt-0.5 size-4 shrink-0 text-primary" />Pay only for the time the cell is awake.</li>
             </ul>
