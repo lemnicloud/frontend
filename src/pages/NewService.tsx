@@ -478,8 +478,8 @@ export function NewServicePage() {
               <Tabs value={kind} onValueChange={(v) => { setKind(v as Kind); setCatalogFilter(""); }} className="gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <TabsList>
-                    <TabsTrigger value="runtime">Runtime{runtimes.length > 0 && <span className="font-mono text-xs opacity-60">{runtimes.length}</span>}</TabsTrigger>
-                    <TabsTrigger value="application">Application{applications.length > 0 && <span className="font-mono text-xs opacity-60">{applications.length}</span>}</TabsTrigger>
+                    <TabsTrigger value="runtime">Runtime</TabsTrigger>
+                    <TabsTrigger value="application">Application</TabsTrigger>
                   </TabsList>
                   {choices.length > CATALOG_FILTER_MIN && (
                     <div className="relative min-w-40 flex-1">
