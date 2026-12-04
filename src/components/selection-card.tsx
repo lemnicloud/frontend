@@ -45,7 +45,6 @@ export function SelectionCard({ selected, onClick, icon, label, description, dis
         "relative flex border text-left transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
         layout === "inline" ? "min-w-0 items-center gap-2.5 px-3 py-2.5" : "flex-col items-start gap-3 p-4",
         selected && "border-primary bg-primary/5",
-        selected && layout === "inline" && "shadow-[inset_3px_0_0_var(--primary)]",
       )}
     >
       {selected && layout === "stacked" && <Check className="absolute top-3 right-3 size-4 text-primary" aria-hidden />}

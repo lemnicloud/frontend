@@ -322,7 +322,7 @@ export function RuntimePicker({ runtimes, value, onChange, label = "Runtime" }: 
 /** The chosen runtime in full: its description, a guide when there is one, and settings that follow it. */
 export function RuntimeSpotlight({ runtime, docs, children }: { runtime: RuntimeOption; docs?: string; children?: ReactNode }) {
   return (
-    <div className="mt-3 border border-t-2 border-primary/40 border-t-primary bg-primary/5 p-4" aria-live="polite">
+    <div className="mt-3 border border-primary/40 bg-primary/5 p-4" aria-live="polite">
       <div className="flex items-start gap-4">
         <RuntimeIcon runtime={runtime} className="size-11 shrink-0" />
         <div className="min-w-0 flex-1">
