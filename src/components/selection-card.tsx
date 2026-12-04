@@ -11,10 +11,12 @@ type SelectionCardProps = {
   disabled?: boolean;
   name?: string;
   value?: string;
+  /** Inline puts the icon beside the label on one row, without the description or check. */
+  layout?: "stacked" | "inline";
 };
 
 /** Shared radio card for runtime, application, and schedule selections. */
-export function SelectionCard({ selected, onClick, icon, label, description, disabled, name, value }: SelectionCardProps) {
+export function SelectionCard({ selected, onClick, icon, label, description, disabled, name, value, layout = "stacked" }: SelectionCardProps) {
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const direction = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
@@ -40,16 +42,22 @@ export function SelectionCard({ selected, onClick, icon, label, description, dis
       onClick={onClick}
       onKeyDown={onKeyDown}
       className={cn(
-        "relative flex flex-col items-start gap-3 border p-4 text-left transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+        "relative flex border text-left transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+        layout === "inline" ? "min-w-0 items-center gap-2.5 px-3 py-2.5" : "flex-col items-start gap-3 p-4",
         selected && "border-primary bg-primary/5",
+        selected && layout === "inline" && "shadow-[inset_3px_0_0_var(--primary)]",
       )}
     >
-      {selected && <Check className="absolute top-3 right-3 size-4 text-primary" aria-hidden />}
+      {selected && layout === "stacked" && <Check className="absolute top-3 right-3 size-4 text-primary" aria-hidden />}
       {icon}
-      <span className="flex flex-col gap-0.5">
-        <span className="text-sm font-semibold">{label}</span>
-        {description && <span className="text-xs text-muted-foreground">{description}</span>}
-      </span>
+      {layout === "inline" ? (
+        <span className="min-w-0 truncate text-sm font-medium">{label}</span>
+      ) : (
+        <span className="flex flex-col gap-0.5">
+          <span className="text-sm font-semibold">{label}</span>
+          {description && <span className="text-xs text-muted-foreground">{description}</span>}
+        </span>
+      )}
     </button>
   );
 }

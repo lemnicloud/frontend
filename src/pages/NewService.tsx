@@ -8,7 +8,7 @@ import { Link, useBlocker, useLocation, useNavigate, useParams } from "@tanstack
 import { demoServiceName, forgetDemoDraft } from "@/lib/demo-draft";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { postInstallKey } from "@/components/service-operations";
-import { AlertTriangle, ArrowLeft, ArrowRight, Box, Check, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Package, Rocket, Workflow } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Box, Check, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Package, Rocket, Search, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { pb, currentUser, serviceHost, type AdditionalPort, type Model, type Service, type Volume } from "@/lib/pb";
 import { RepositorySource } from "@/components/git-credentials";
@@ -19,7 +19,7 @@ import { LazyCodeEditor } from "@/components/lazy-code-editor";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { privateName, useNetworks } from "@/pages/Networks";
 import { SizeInput, toMB, useVolumes, type Unit } from "@/pages/Volumes";
-import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, runtimeMinimum, runtimeRequirementText, tierFits, useModels, usePlatformInfo, useRuntimeRequirementCheck, TierSlider, type CellCount, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, RuntimeSpotlight, runtimeMinimum, runtimeRequirementText, tierFits, useModels, usePlatformInfo, useRuntimeRequirementCheck, TierSlider, type CellCount, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -81,6 +81,7 @@ export function NewServicePage() {
   const [tier, setTier] = useState("");
   const [runtime, setRuntime] = useState(() => draft?.runtime ?? "");
   const [stayCurrent, setStayCurrent] = useState(true);
+  const [catalogFilter, setCatalogFilter] = useState("");
   const [scale, setScale] = useState<CellCount>(1);
   const cells = scale === "ondemand" ? 1 : scale;
   const [env, setEnv] = useState<EnvRow[]>([]);
@@ -473,28 +474,32 @@ export function NewServicePage() {
               </div>
             </Section>
 
-            <Section title="Runtime / Application" docs={runtimeDocsPath(selectedRuntime)} description="What your service runs: your own code on a runtime, or a ready-to-use application.">
-              <Tabs value={kind} onValueChange={(v) => setKind(v as Kind)} className="gap-4">
-                <TabsList>
-                  <TabsTrigger value="runtime">Runtime</TabsTrigger>
-                  <TabsTrigger value="application">Application</TabsTrigger>
-                </TabsList>
+            <Section title="Runtime / Application" description="What your service runs: your own code on a runtime, or a ready-to-use application.">
+              <Tabs value={kind} onValueChange={(v) => { setKind(v as Kind); setCatalogFilter(""); }} className="gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <TabsList>
+                    <TabsTrigger value="runtime">Runtime{runtimes.length > 0 && <span className="font-mono text-xs opacity-60">{runtimes.length}</span>}</TabsTrigger>
+                    <TabsTrigger value="application">Application{applications.length > 0 && <span className="font-mono text-xs opacity-60">{applications.length}</span>}</TabsTrigger>
+                  </TabsList>
+                  {choices.length > CATALOG_FILTER_MIN && (
+                    <div className="relative min-w-40 flex-1">
+                      <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                      <Input value={catalogFilter} onChange={(e) => setCatalogFilter(e.target.value)} placeholder={isApp ? "Filter applications" : "Filter runtimes"} aria-label={isApp ? "Filter applications" : "Filter runtimes"} className="h-8 pl-8" />
+                    </div>
+                  )}
+                </div>
                 <TabsContent value="runtime">
                   {models.isLoading ? (
-                    <Skeleton className="h-28" />
+                    <Skeleton className="h-24" />
                   ) : runtimes.length ? (
-                    <div className="max-h-[min(22rem,calc(100dvh-24rem))] overflow-y-auto overscroll-contain pr-0.5">
-                      <RuntimePicker runtimes={runtimes} value={runtime} onChange={setRuntime} />
-                    </div>
+                    <CatalogGrid items={filterCatalog(runtimes, catalogFilter)} value={runtime} onChange={setRuntime} label="Runtime" />
                   ) : (
                     <p className="text-sm text-muted-foreground">No runtimes are available yet. Contact your administrator.</p>
                   )}
                 </TabsContent>
                 <TabsContent value="application">
                   {applications.length ? (
-                    <div className="max-h-[min(22rem,calc(100dvh-24rem))] overflow-y-auto overscroll-contain pr-0.5">
-                      <RuntimePicker runtimes={applications} value={runtime} onChange={setRuntime} />
-                    </div>
+                    <CatalogGrid items={filterCatalog(applications, catalogFilter)} value={runtime} onChange={setRuntime} label="Application" />
                   ) : (
                     <div className="flex flex-col items-center gap-2 border border-dashed px-6 py-10 text-center">
                       <Package className="size-6 text-muted-foreground" />
@@ -503,20 +508,24 @@ export function NewServicePage() {
                   )}
                 </TabsContent>
               </Tabs>
-              <div className="mt-5 flex items-center justify-between gap-4 border-t pt-5">
-                <div>
-                  <Label htmlFor="stay-current">Stay Current</Label>
-                  <p className="mt-1 text-sm text-muted-foreground">Redeploy when runtime update is available.</p>
-                </div>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="inline-flex shrink-0" tabIndex={info.data?.stay_current_required ? 0 : undefined}>
-                      <Switch id="stay-current" className={info.data?.stay_current_required ? "pointer-events-none" : undefined} checked={!!info.data?.stay_current_required || stayCurrent} disabled={info.isPending || !!info.data?.stay_current_required} onCheckedChange={setStayCurrent} />
-                    </span>
-                  </TooltipTrigger>
-                  {info.data?.stay_current_required && <TooltipContent>Required during testing phase.</TooltipContent>}
-                </Tooltip>
-              </div>
+              {selectedRuntime && (
+                <RuntimeSpotlight runtime={selectedRuntime} docs={runtimeDocsPath(selectedRuntime)}>
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <Label htmlFor="stay-current">Stay Current</Label>
+                      <p className="mt-1 text-sm text-muted-foreground">Redeploy automatically when a new version of {selectedRuntime.name} is released.</p>
+                    </div>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="inline-flex shrink-0" tabIndex={info.data?.stay_current_required ? 0 : undefined}>
+                          <Switch id="stay-current" className={info.data?.stay_current_required ? "pointer-events-none" : undefined} checked={!!info.data?.stay_current_required || stayCurrent} disabled={info.isPending || !!info.data?.stay_current_required} onCheckedChange={setStayCurrent} />
+                        </span>
+                      </TooltipTrigger>
+                      {info.data?.stay_current_required && <TooltipContent>Required during testing phase.</TooltipContent>}
+                    </Tooltip>
+                  </div>
+                </RuntimeSpotlight>
+              )}
             </Section>
             </div>
           </Step>
@@ -945,6 +954,20 @@ function Step({ index, title, titles, open, reached, problems, summaries, onOpen
       )}
     </section>
   );
+}
+
+// Long catalogs get a filter field; short ones fit at a glance.
+const CATALOG_FILTER_MIN = 12;
+
+function filterCatalog<T extends { name: string; description: string }>(items: T[], query: string) {
+  const q = query.trim().toLowerCase();
+  if (!q) return items;
+  return items.filter((r) => r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q));
+}
+
+function CatalogGrid({ items, value, onChange, label }: { items: Parameters<typeof RuntimePicker>[0]["runtimes"]; value: string; onChange: (id: string) => void; label: string }) {
+  if (!items.length) return <p className="border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">Nothing matches that filter.</p>;
+  return <RuntimePicker runtimes={items} value={value} onChange={onChange} label={label} />;
 }
 
 function Section({ title, description, optional, docs, children }: { title: string; description: string; optional?: boolean; docs?: string; children: React.ReactNode }) {

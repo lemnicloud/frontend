@@ -1,6 +1,7 @@
 import { ServiceSelector, type ServiceSelectorScope } from "@/components/service-selector";
 import { SelectionCard } from "@/components/selection-card";
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
+import { DocsLink } from "@/components/docs-link";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Boxes, Check, ChevronDown, ClipboardPaste, ExternalLink, Eye, EyeOff, Lock, Minus, Plus, Trash2 } from "lucide-react";
 import { pb, type EnvVar, type Model, type Network, type PlatformInfo } from "@/lib/pb";
@@ -301,19 +302,38 @@ export function CellStepper({ value, onChange, max = 20, allowOndemand = false, 
 }
 
 /** Picks a runtime from a grid of cards: icon, name and the operator's description. */
-export function RuntimePicker({ runtimes, value, onChange }: { runtimes: RuntimeOption[]; value: string; onChange: (id: string) => void }) {
+export function RuntimePicker({ runtimes, value, onChange, label = "Runtime" }: { runtimes: RuntimeOption[]; value: string; onChange: (id: string) => void; label?: string }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2" role="radiogroup" aria-label="Runtime">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-1.5" role="radiogroup" aria-label={label}>
       {runtimes.map((r) => (
         <SelectionCard
           key={r.id}
+          layout="inline"
           selected={value === r.id}
           onClick={() => onChange(r.id)}
-          icon={<RuntimeIcon runtime={r} className="size-9" />}
+          icon={<RuntimeIcon runtime={r} className="size-7 shrink-0" />}
           label={r.name}
-          description={r.description}
         />
       ))}
+    </div>
+  );
+}
+
+/** The chosen runtime in full: its description, a guide when there is one, and settings that follow it. */
+export function RuntimeSpotlight({ runtime, docs, children }: { runtime: RuntimeOption; docs?: string; children?: ReactNode }) {
+  return (
+    <div className="mt-3 border border-t-2 border-primary/40 border-t-primary bg-primary/5 p-4" aria-live="polite">
+      <div className="flex items-start gap-4">
+        <RuntimeIcon runtime={runtime} className="size-11 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline gap-2">
+            <p className="truncate text-sm font-semibold">{runtime.name}</p>
+            {docs && <DocsLink path={docs} topic={runtime.name} />}
+          </div>
+          {runtime.description && <p className="mt-1 text-sm text-muted-foreground">{runtime.description}</p>}
+        </div>
+      </div>
+      {children && <div className="mt-4 border-t border-dashed border-primary/30 pt-4">{children}</div>}
     </div>
   );
 }
