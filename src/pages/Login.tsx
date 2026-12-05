@@ -77,6 +77,8 @@ export function Login() {
     setBusy(true);
     setError("");
     try {
+      // A stale session would make the backend refuse these requests with 401.
+      pb.authStore.clear();
       if (mode === "signup") {
         const fullName = name.trim();
         if (!fullName) {

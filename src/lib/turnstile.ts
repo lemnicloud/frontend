@@ -19,12 +19,22 @@ export const captchaHeader = "X-Turnstile-Token";
 
 /** The site key, or "" when the captcha is off. */
 export async function captchaSiteKey(): Promise<string> {
-  try {
-    const info = await pb.send<{ site_key?: string }>("/api/auth/captcha", { method: "GET", requestKey: null });
-    return info.site_key ?? "";
-  } catch {
-    // An older backend has no such route. If the captcha is on after all, the request says so.
-    return "";
+  // The SDK sends any stored session, even an expired one, and the backend answers 401 to a
+  // session it doesn't know. The sign-in page has no use for it.
+  if (!pb.authStore.isValid) pb.authStore.clear();
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const info = await pb.send<{ site_key?: string }>("/api/auth/captcha", { method: "GET", requestKey: null });
+      return info.site_key ?? "";
+    } catch (err: any) {
+      // A session revoked before it expired, like after a password change elsewhere.
+      if (err?.status === 401 && pb.authStore.token && attempt === 0) {
+        pb.authStore.clear();
+        continue;
+      }
+      // An older backend has no such route. If the captcha is on after all, the request says so.
+      return "";
+    }
   }
 }
 
