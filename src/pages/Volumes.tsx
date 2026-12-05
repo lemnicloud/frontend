@@ -392,7 +392,7 @@ export function AttachVolume({
               <Input id="vol-path" className="font-mono" value={fixedPath || path} onChange={(e) => setPath(e.target.value)} placeholder="uploads" spellCheck={false} disabled={!!fixedPath} />
             </div>
             <p className="text-xs text-muted-foreground">
-              {fixedPath ? "This application keeps its data at this path." : "A directory in your repository. Anything the repository has there is hidden while the volume is mounted."}
+              {fixedPath ? "This service keeps its data at this path." : "A directory in your repository. Anything the repository has there is hidden while the volume is mounted."}
             </p>
           </div>
         </div>

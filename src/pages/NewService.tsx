@@ -717,7 +717,9 @@ export function NewServicePage() {
                   <p className="text-xs text-muted-foreground">
                     {isApp
                       ? "Where the application keeps its data."
-                      : "A directory in your repository. Anything the repository has there is hidden while the volume is mounted."}
+                      : fixedMount
+                        ? "Where this runtime keeps its data."
+                        : "A directory in your repository. Anything the repository has there is hidden while the volume is mounted."}
                   </p>
                 </div>
               )}
