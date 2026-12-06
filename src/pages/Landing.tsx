@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Activity, ArrowRight, ArrowUp, Check, Cloud, Copy, Database, FileCode, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, LoaderCircle, Lock, Moon, Network, Package, Plug, Rocket, Route, ScrollText, ShieldCheck, Sparkles, Sun, Workflow } from "lucide-react";
+import { Activity, ArrowRight, ArrowUp, Check, Cloud, Copy, Database, FileCode, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, LoaderCircle, Lock, Moon, Network, Package, Plug, Rocket, Route, ScrollText, Sparkles, Sun, Workflow } from "lucide-react";
 import { pixelRuns } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
@@ -921,13 +921,6 @@ function AgentAccess() {
   return (
     <div ref={(el) => reveal(el)} className="min-w-0">
       <AgentSession />
-      <article className="relative mt-4 flex items-start gap-4 border bg-card p-5">
-        <IconTile icon={ShieldCheck} />
-        <div className="min-w-0">
-          <h3 className="font-medium">You choose what it can reach</h3>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Sign in with OAuth, choose its namespaces and access, and revoke it any time. Or use an API key.</p>
-        </div>
-      </article>
       <ul className="mt-4 flex flex-wrap gap-2" aria-label="Works with">
         {agentClients.map((client) => <li key={client} className="border px-2 py-1 font-mono text-xs text-muted-foreground">{client}</li>)}
       </ul>
