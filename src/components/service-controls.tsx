@@ -87,7 +87,7 @@ export function RegionName({ name, className }: { name?: string; className?: str
   return <RegionLabel region={region ?? { name, display_name: "", country: "" }} className={className} />;
 }
 
-/** Picks a region. With one region on offer it's a label, not a choice. */
+/** Picks a region, as cards like ModelPicker's, even when there is only one. */
 export function RegionPicker({
   regions,
   value,
@@ -102,7 +102,6 @@ export function RegionPicker({
   /** Why a region can't be picked right now, if it can't. */
   unavailable?: (r: Pick<Region, "id">) => string | undefined;
 }) {
-  if (regions.length === 1) return <RegionLabel region={regions[0]} name className="text-sm" />;
   return (
     <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Region">
       {regions.map((r) => {

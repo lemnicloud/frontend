@@ -479,7 +479,7 @@ export function NewServicePage() {
         <div className="flex min-w-0 flex-col gap-5">
           <Step index={0} {...stepProps}>
             <div className="grid items-stretch gap-5 xl:grid-cols-2">
-            <Section title="Name" description="Give this service a name and choose where it runs. Use 3–50 lowercase letters, digits, or dashes.">
+            <Section title="Name" description="Give this service a name. Use 3–50 lowercase letters, digits, or dashes.">
               <div className="flex flex-col gap-2">
                 <Input
                   className="font-mono"
@@ -497,12 +497,6 @@ export function NewServicePage() {
                   <HostLine host={host} href={`https://${host}`} label="public address" className="text-muted-foreground" />
                 )}
               </div>
-              {region && (
-                <div className="mt-5 grid gap-2">
-                  <div className="text-sm font-medium">Region</div>
-                  <RegionPicker regions={regionList} value={region.id} onChange={setRegionId} unavailable={regionUnavailable} />
-                </div>
-              )}
             </Section>
 
             <Section title="Runtime / Application" description="What your service runs: your own code on a runtime, or a ready-to-use application.">
@@ -805,6 +799,10 @@ export function NewServicePage() {
                 <p className="text-sm text-muted-foreground">No capacity is available yet. Contact your administrator.</p>
               ) : (
                 <div className="flex flex-col gap-6">
+                  <div className="grid gap-2">
+                    <div className="font-medium">Region</div>
+                    <RegionPicker regions={regionList} value={region.id} onChange={setRegionId} unavailable={regionUnavailable} />
+                  </div>
                   <div className="grid gap-2">
                     <div className="font-medium">Model</div>
                     <ModelPicker
