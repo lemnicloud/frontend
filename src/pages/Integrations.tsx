@@ -21,7 +21,7 @@ export function IntegrationsPage() {
   return <div className="flex min-w-0 w-full flex-col gap-8 p-4 sm:p-6">
     <PageHeader title="Settings" description="Connect external accounts for this namespace." />
     <NamespaceSettingsNav ns={ns} active="integrations" />
-    <div><SectionLabel as="h2">Integrations</SectionLabel><p className="mt-1 text-sm text-muted-foreground">Accounts this namespace can send exports to.</p></div>
+    <div><SectionLabel as="h2">Integrations</SectionLabel><p className="mt-1 text-sm text-muted-foreground">Third-party services and accounts connected to this namespace.</p></div>
     {namespace.isError || members.isError ? <div role="alert" className="flex items-center justify-between gap-3 border p-4 text-sm">Integrations couldn’t be loaded.<Button variant="outline" onClick={() => { void namespace.refetch(); void members.refetch(); }}>Retry</Button></div> : !nsId || members.isPending ? <Skeleton className="h-44" /> : <GoogleDriveIntegration key={nsId} namespace={nsId} namespaceSlug={ns} canManage={canManage} jobs={jobs.data} />}
   </div>;
 }
