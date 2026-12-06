@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useParams } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowRight, Boxes, Fingerprint, Globe2, Loader2, Plug2, ShieldCheck } from "lucide-react";
+import { ArrowRight, BadgeCheck, Boxes, Fingerprint, Globe2, Loader2, Plug2, ShieldAlert, ShieldCheck } from "lucide-react";
 import { currentUser, pb } from "@/lib/pb";
 import { Logo } from "@/components/logo";
 import { NightSky } from "@/components/night-sky";
@@ -42,6 +42,10 @@ function ConsentShell({ account, children }: { account?: string; children: React
 
 type Request = {
   client_name: string;
+  /** The operator has checked that this request's callback belongs to the named app. */
+  verified?: boolean;
+  /** Where the app receives access. */
+  redirect_host?: string;
   scopes: string[];
   resources: string[];
   choices?: { id: string; slug: string }[];
@@ -50,6 +54,31 @@ type Request = {
   login_required?: boolean;
   auto_approve?: boolean;
 };
+
+const loopbackHosts = ["127.0.0.1", "localhost", "::1", "[::1]"];
+
+/** Where access goes, said for a person: a site, or an app on this computer. */
+function destination(host?: string) {
+  if (!host) return "an address Angelbase hasn’t checked";
+  return loopbackHosts.includes(host) ? "an app on this computer" : host;
+}
+
+/** Verified apps get a quiet line; others a warning to read before allowing access. */
+function ClientTrust({ info }: { info: Request }) {
+  const to = destination(info.redirect_host);
+  if (info.verified) {
+    return <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><BadgeCheck className="size-3.5 shrink-0 text-primary" aria-hidden="true" />Verified app · access goes to <span className="font-mono text-foreground">{to}</span></p>;
+  }
+  return (
+    <div role="note" className="flex items-start gap-3 border border-warning/40 bg-warning/10 px-3 py-2.5 text-sm">
+      <ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+      <div className="min-w-0 space-y-1">
+        <p className="font-medium">Unverified app</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">Angelbase hasn’t verified this app, so its name could be made up. Access goes to <span className="font-mono break-all text-foreground">{to}</span>. Allow it only if you started this connection yourself and recognise that address.</p>
+      </div>
+    </div>
+  );
+}
 
 export function OAuthConsent() {
   const { handle } = useParams({ strict: false }) as { handle: string };
@@ -104,6 +133,7 @@ export function OAuthConsent() {
       <ConsentShell>
         <h1 className="text-2xl font-semibold [overflow-wrap:anywhere] sm:text-3xl">Sign in to connect {info.client_name}</h1>
         <p className="mt-3 text-sm text-muted-foreground">Sign in to Angelbase to review this request.</p>
+        {info.verified === false && <div className="mt-4"><ClientTrust info={info} /></div>}
         <Button className="mt-6" asChild><a href={"/app/login?next=" + encodeURIComponent(next)}>Sign in <ArrowRight /></a></Button>
       </ConsentShell>
     );
@@ -121,6 +151,7 @@ export function OAuthConsent() {
         <div className="min-w-0 space-y-2">
           <h1 className="text-2xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-3xl">Connect <span className="text-primary">{info.client_name}</span></h1>
           <p className="text-sm text-muted-foreground">{resourceAccess ? "Choose which namespaces this app can use and what it can do in them." : "This app is requesting the following information from your Angelbase account."}</p>
+          {info.verified !== undefined && <ClientTrust info={info} />}
         </div>
       </header>
       {resourceAccess ? (
