@@ -877,12 +877,12 @@ function BuildCard({ service }: { service: Service }) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><Workflow className="size-4 text-primary" />Deployment workflow<DocsLink path="services/build-and-run/" topic="Deployment workflow" /></CardTitle>
         <CardDescription>From source code to a running service. Changes apply on your next deploy.</CardDescription>
-        {runtime && (service.repo_url || !runtime.required_mount_path) && <CardAction>
+        {runtime && <CardAction>
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8" aria-label="Workflow actions"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               {service.repo_url && <DropdownMenuItem onSelect={() => setAsk("repo")}>Reset repository</DropdownMenuItem>}
-              {!runtime.required_mount_path && <DropdownMenuItem onSelect={() => setChangeOpen(true)}>Change runtime…</DropdownMenuItem>}
+              <DropdownMenuItem disabled={!!runtime.required_mount_path} onSelect={() => setChangeOpen(true)}>Change runtime…</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </CardAction>}
