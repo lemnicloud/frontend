@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Loader2, Rocket } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Model, type Service } from "@/lib/pb";
-import { DocsLink } from "@/components/docs-link";
+import { DocsLink, runtimeDocsPath } from "@/components/docs-link";
 import { allRuntimes, findTier, RuntimeIcon, RuntimeSpotlight, runtimeMinimum, tierFits, useModels } from "@/components/service-controls";
 import { SelectionCard } from "@/components/selection-card";
 import { Button } from "@/components/ui/button";
@@ -36,7 +36,8 @@ export function runtimeChoices(models: Model[] | undefined, service: Service): R
     .filter((runtime) => !runtime.application)
     .map((runtime) => {
       let problem = "";
-      if (!tierFits(placed.tier, runtime)) problem = `This runtime needs at least ${runtimeMinimum(runtime)}.`;
+      if (runtime.required_mount_path) problem = `${runtime.name} keeps its data on a volume, so a service can't change to it.`;
+      else if (!tierFits(placed.tier, runtime)) problem = `This runtime needs at least ${runtimeMinimum(runtime)}.`;
       else if (service.ondemand && !runtime.ondemand) problem = "This runtime doesn't support On-demand.";
       return { runtime, problem, current: runtime.id === service.runtime };
     });
@@ -83,7 +84,7 @@ export function RuntimeCards({ choices, value, onChange }: { choices: RuntimeCho
         ))}
       </div>
       {chosen && (
-        <RuntimeSpotlight runtime={chosen.runtime}>
+        <RuntimeSpotlight runtime={chosen.runtime} docs={runtimeDocsPath(chosen.runtime)}>
           <p className="text-sm text-muted-foreground">
             {chosen.current ? "The service runs this runtime now." : `The next deploy builds the service on ${chosen.runtime.name}.`}
           </p>
@@ -139,6 +140,7 @@ export function ServiceRuntime({ service, models }: { service: Service; models: 
       <RuntimeIcon runtime={running} className="size-4 shrink-0" />
       {running?.name ?? "—"}
       {release?.runtime_version_string && <span className="font-mono text-xs text-muted-foreground">{release.runtime_version_string}</span>}
+      {runtimeDocsPath(running) && <DocsLink path={runtimeDocsPath(running)!} topic={running!.name} className="ml-1" />}
       {pending && (
         <span className="inline-flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           <span aria-hidden>→</span>
@@ -208,7 +210,7 @@ export function ChangeRuntimeDialog({ ns, service, open, onOpenChange }: { ns: s
     <Dialog open={open} onOpenChange={(o) => !change.isPending && onOpenChange(o)}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">Change runtime<DocsLink path="services/changing-the-runtime/" topic="Change runtime" /></DialogTitle>
+          <DialogTitle className="flex items-center gap-2 pr-8">Change runtime<DocsLink path="services/changing-the-runtime/" topic="Change runtime" /></DialogTitle>
           <DialogDescription>
             The service keeps its name, address, domains, variables, volumes and history. The next deploy builds it on the new runtime.
           </DialogDescription>

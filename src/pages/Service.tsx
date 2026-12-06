@@ -882,7 +882,9 @@ function BuildCard({ service }: { service: Service }) {
             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8" aria-label="Workflow actions"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               {service.repo_url && <DropdownMenuItem onSelect={() => setAsk("repo")}>Reset repository</DropdownMenuItem>}
-              <DropdownMenuItem onSelect={() => setChangeOpen(true)}>Change runtime…</DropdownMenuItem>
+              {runtime.required_mount_path
+                ? <DropdownMenuItem disabled className="flex-col items-start gap-0.5"><span>Change runtime…</span><span className="text-xs text-muted-foreground">{runtime.name} keeps its data on a volume, so it can't change.</span></DropdownMenuItem>
+                : <DropdownMenuItem onSelect={() => setChangeOpen(true)}>Change runtime…</DropdownMenuItem>}
             </DropdownMenuContent>
           </DropdownMenu>
         </CardAction>}
