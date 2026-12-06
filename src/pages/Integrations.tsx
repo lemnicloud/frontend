@@ -4,7 +4,8 @@ import { currentUser, pb, type MemberInfo } from "@/lib/pb";
 import { useNamespace } from "@/pages/Overview";
 import { GoogleDriveIntegration } from "@/components/backup-providers/google-drive";
 import { NamespaceSettingsNav } from "@/components/namespace-settings-nav";
-import { PageHeader } from "@/components/console";
+import { PageHeader, SectionLabel } from "@/components/console";
+import { useScheduledJobs } from "@/lib/scheduled-jobs";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -16,10 +17,11 @@ export function IntegrationsPage() {
   const me = currentUser();
   const role = me?.superadmin ? "owner" : members.data?.find((member) => member.handle === me?.handle)?.role;
   const canManage = !!role && role !== "viewer";
+  const jobs = useScheduledJobs(nsId);
   return <div className="flex min-w-0 w-full flex-col gap-8 p-4 sm:p-6">
     <PageHeader title="Settings" description="Connect external accounts for this namespace." />
     <NamespaceSettingsNav ns={ns} active="integrations" />
-    <div><h2 className="text-lg font-medium">Integrations</h2><p className="mt-1 text-sm text-muted-foreground">Manage the accounts your namespace uses to export data.</p></div>
-    {namespace.isError || members.isError ? <div role="alert" className="flex items-center justify-between gap-3 border p-4 text-sm">Integrations couldn’t be loaded.<Button variant="outline" onClick={() => { void namespace.refetch(); void members.refetch(); }}>Retry</Button></div> : !nsId || members.isPending ? <Skeleton className="h-44" /> : <GoogleDriveIntegration key={nsId} namespace={nsId} canManage={canManage} />}
+    <div><SectionLabel as="h2">Integrations</SectionLabel><p className="mt-1 text-sm text-muted-foreground">Accounts this namespace can send exports to.</p></div>
+    {namespace.isError || members.isError ? <div role="alert" className="flex items-center justify-between gap-3 border p-4 text-sm">Integrations couldn’t be loaded.<Button variant="outline" onClick={() => { void namespace.refetch(); void members.refetch(); }}>Retry</Button></div> : !nsId || members.isPending ? <Skeleton className="h-44" /> : <GoogleDriveIntegration key={nsId} namespace={nsId} namespaceSlug={ns} canManage={canManage} jobs={jobs.data} />}
   </div>;
 }
