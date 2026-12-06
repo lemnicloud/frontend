@@ -303,6 +303,8 @@ export interface NamespaceUsage {
     credits_per_hour: number;
     /** Disk part of credits_per_hour. Cells are the rest. */
     storage_credits_per_hour: number;
+    /** Planning estimate for running on-demand services: one cell each, awake 25% of the time. Not in credits_per_hour. */
+    ondemand_estimated_credits_per_hour?: number;
     repo_mb: number;
     /** Each service's repository disk, in bytes, without its build cache. A service with none is left out. */
     repos?: { service_id: string; bytes: number }[];

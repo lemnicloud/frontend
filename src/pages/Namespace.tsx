@@ -386,6 +386,7 @@ function BillingCard({ ns }: { ns: string }) {
   if (namespace.isError || usage.isError || jobs.isError || volumes.isError) return <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Billing couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => { void namespace.refetch(); void usage.refetch(); void jobs.refetch(); void volumes.refetch(); }}>Retry</Button></div>;
   if (!c.loaded || !usage.data || !jobs.data || !volumes.data || !info.data) return <Skeleton className="h-48" />;
   const runway = runwayLabel(c);
+  const ondemandPerHour = usage.data.used.ondemand_estimated_credits_per_hour ?? 0;
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 md:grid-cols-3">
@@ -408,9 +409,10 @@ function BillingCard({ ns }: { ns: string }) {
         </div>
         <div className="min-w-0 border bg-card p-5">
           <SectionLabel>Estimated monthly cost</SectionLabel>
-          <p className="mt-3 break-all tracking-tight"><Money amount={c.perHour * 720 + exportsPerMonth} className="text-2xl" /></p>
+          <p className="mt-3 break-all tracking-tight"><Money amount={(c.perHour + ondemandPerHour) * 720 + exportsPerMonth} className="text-2xl" /></p>
           <dl className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t pt-3 text-xs">
             <div><dt className="text-muted-foreground">Compute</dt><dd className="mt-1"><Money amount={(c.perHour - c.storagePerHour) * 720} /></dd></div>
+            {ondemandPerHour > 0 && <div><dt className="text-muted-foreground">On-demand</dt><dd className="mt-1"><Money amount={ondemandPerHour * 720} /></dd></div>}
             <div><dt className="text-muted-foreground">Storage</dt><dd className="mt-1"><Money amount={c.storagePerHour * 720} /></dd></div>
             <div><dt className="text-muted-foreground">Exports</dt><dd className="mt-1"><Money amount={exportsPerMonth} /></dd></div>
           </dl>
@@ -419,7 +421,7 @@ function BillingCard({ ns }: { ns: string }) {
       {c.state !== "ok" && <p role="status" className={cn("border p-3 text-sm", c.state === "out" ? "border-destructive/40 text-destructive" : "border-warning/40 text-warning")}>
         {c.state === "out" ? "The balance is below zero." : `At this rate the balance runs out in ${formatRunway(c.hoursLeft)}.`} Ask your administrator to add to the balance.
       </p>}
-      <p className="text-xs leading-relaxed text-muted-foreground">Stopped cells incur no compute charges; storage is still billed. The monthly estimate covers the next 30 days at current usage, including scheduled volume exports at current volume sizes. Manual exports are billed when they run.</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">{`Stopped cells incur no compute charges; storage is still billed. The monthly estimate covers the next 30 days at current usage, including scheduled volume exports at current volume sizes.${ondemandPerHour > 0 ? " On-demand services are estimated as one cell running 25% of the time, and are billed only while awake." : ""} Manual exports are billed when they run.`}</p>
     </div>
   );
 }
