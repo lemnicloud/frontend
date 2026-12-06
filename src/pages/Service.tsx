@@ -162,7 +162,6 @@ export function ServicePage() {
                   {runtime?.name ?? "Application"}
                 </span>
               )}
-              <span>{s.type === "web" ? "Web service" : s.type === "private" ? "Private service" : "Worker"}</span>
               <BranchOf ns={ns} service={s} />
               <MissingRefNotice service={s} />
             </div>
