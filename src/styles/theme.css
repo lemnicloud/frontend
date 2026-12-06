@@ -924,6 +924,16 @@ header.sticky nav {
 #runtimes li {
   transition: border-color 200ms, background-color 200ms;
 }
+/* Every runtime card is the same height: the description takes three lines, no more and no
+   less, and a longer one ends in an ellipsis (its full text is on the docs page). */
+#runtimes li > a > span.text-sm {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  min-height: calc(3 * 1.625em);
+}
 /* Each runtime card is a link to its page in the docs. */
 #runtimes li > a {
   outline: none;
