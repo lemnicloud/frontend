@@ -35,6 +35,27 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 // Deploy your own code on a runtime or configure a packaged application.
 
+/** Well-known listeners from 1025 to 9999. A new service should not land on one of these. */
+const reservedPorts = new Set([
+  1080, 1099, 1194, 1433, 1434, 1521, 1723, 1812, 1813, 1883, 2049, 2082, 2083, 2086, 2087, 2095, 2096, 2181, 2222, 2375, 2376, 2379, 2380,
+  2483, 2484, 3000, 3001, 3050, 3128, 3260, 3306, 3307, 3389, 3478, 3690, 4000, 4040, 4200, 4369, 4444, 4500, 4567, 4848, 5000, 5001, 5060, 5061,
+  5222, 5223, 5269, 5353, 5355, 5432, 5433, 5555, 5601, 5671, 5672, 5984, 5985, 5986, 6379, 6380, 6443, 6697, 6969, 7000, 7001, 7070, 7199, 7474,
+  7687, 8000, 8005, 8008, 8009, 8010, 8042, 8060, 8069, 8161, 8181, 8200, 8222, 8333, 8443, 8500, 8529, 8530, 8600, 8686, 8761, 8834, 8880, 8883,
+  8888, 8983, 9000, 9001, 9042, 9090, 9092, 9093, 9100, 9160, 9200, 9300, 9418, 9443, 9999,
+  ...Array.from({ length: 11 }, (_, i) => 5900 + i), // VNC
+  ...Array.from({ length: 64 }, (_, i) => 6000 + i), // X11
+  ...Array.from({ length: 10 }, (_, i) => 6660 + i), // IRC
+  ...Array.from({ length: 9 }, (_, i) => 6881 + i), // BitTorrent
+  ...Array.from({ length: 11 }, (_, i) => 8080 + i),
+]);
+
+function randomServicePort() {
+  for (;;) {
+    const port = 1025 + Math.floor(Math.random() * (9999 - 1025 + 1));
+    if (!reservedPorts.has(port)) return String(port);
+  }
+}
+
 type Kind = "runtime" | "application";
 type SourceMode = "repository" | "editor";
 
@@ -71,11 +92,14 @@ export function NewServicePage() {
   const [name, setName] = useState("");
   const [nameTouched, setNameTouched] = useState(false);
   const [entrypoint, setEntrypoint] = useState("");
-  const suggestedPort = "3000";
   const [additionalPorts, setAdditionalPorts] = useState<AdditionalPort[]>([]);
   const [routes, setRoutes] = useState<CreationRoute[]>([]);
   const me = currentUser();
   const canConfigureTraffic = !!me?.approved && (!!me.superadmin || !!namespace.data?.admins?.includes(me.id));
+  // Your own code gets one random port for this form, off the well-known listeners. Only
+  // namespace admins choose a port; everyone else gets the platform's default, 3000.
+  const [randomPort] = useState(randomServicePort);
+  const suggestedPort = canConfigureTraffic ? randomPort : "3000";
   const [port, setPort] = useState(suggestedPort);
   const [publicHTTP, setPublicHTTP] = useState(true);
   const [regionId, setRegionId] = useState("");
@@ -152,7 +176,7 @@ export function NewServicePage() {
     if (!models.data) return;
     if (!choices.some((r) => r.id === runtime)) setRuntime(choices[0]?.id ?? "");
   }, [models.data, choices, runtime]);
-  // Start with the runtime’s default port; users can configure a public listener.
+  // An application starts on its own port; your own code on the suggested one.
   useEffect(() => {
     setAdditionalPorts([]);
     setRoutes([]);
