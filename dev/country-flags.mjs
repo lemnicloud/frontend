@@ -1,4 +1,4 @@
-// Every country's flat 3:2 flag (country-flag-icons), at /app/flags/<CODE>.svg. The console and
+// Every country's flat 3:2 flag (country-flag-icons), at /app/assets/flags/<CODE>.svg. The console and
 // the landing page's region switch show a region's flag from its country code, so all of them
 // ship, not only the regions configured now; a page loads only the flags it shows.
 import { readdirSync, readFileSync } from "node:fs";
@@ -12,7 +12,7 @@ export function countryFlags() {
     name: "country-flags",
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const m = req.url?.match(/^\/app\/flags\/([A-Z]{2}\.svg)$/);
+        const m = req.url?.match(/^\/app\/assets\/flags\/([A-Z]{2}\.svg)$/);
         if (!m) return next();
         try {
           const svg = readFileSync(flagDir + m[1]);
@@ -25,7 +25,7 @@ export function countryFlags() {
     },
     generateBundle() {
       for (const file of readdirSync(flagDir)) {
-        if (flagFile.test(file)) this.emitFile({ type: "asset", fileName: "flags/" + file, source: readFileSync(flagDir + file) });
+        if (flagFile.test(file)) this.emitFile({ type: "asset", fileName: "assets/flags/" + file, source: readFileSync(flagDir + file) });
       }
     },
   };

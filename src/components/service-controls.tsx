@@ -65,13 +65,13 @@ function countryCode(country: string | undefined) {
   return /^[A-Z]{2}$/.test(code) ? code : "";
 }
 
-/** A country's flat 3:2 flag (country-flag-icons, served at /app/flags/), or nothing for an unknown code. */
+/** A country's flat 3:2 flag (country-flag-icons, served at /app/assets/flags/), or nothing for an unknown code. */
 export function CountryFlag({ country, className }: { country?: string; className?: string }) {
   const code = countryCode(country);
   if (!code) return null;
   return (
     <img
-      src={`${import.meta.env.BASE_URL}flags/${code}.svg`}
+      src={`${import.meta.env.BASE_URL}assets/flags/${code}.svg`}
       alt=""
       aria-hidden
       width={21}
