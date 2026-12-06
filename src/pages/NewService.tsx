@@ -498,7 +498,6 @@ export function NewServicePage() {
                 <div className="mt-5 grid gap-2">
                   <div className="text-sm font-medium">Region</div>
                   <RegionPicker regions={regionList} value={region.id} onChange={setRegionId} />
-                  <p className="text-xs text-muted-foreground">Where the service runs. It decides which runtimes, applications and sizes you can choose, and its public address.</p>
                 </div>
               )}
             </Section>
