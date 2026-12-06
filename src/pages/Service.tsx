@@ -10,7 +10,7 @@ import { availableCredits, pb, currentUser, type MemberInfo, type Cell, type Dep
 import { RepositorySource } from "@/components/git-credentials";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
-import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envDirty, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, networkInRegion, RegionLabel, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, useRegions, useServiceHost, useServiceRegion, type CellCount, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, BuildVariables, CellStepper, CountryFlag, EnvReference, EnvEditor, envDirty, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, networkInRegion, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, useRegions, useServiceHost, useServiceRegion, type CellCount, type EnvRow } from "@/components/service-controls";
 import { ActionHint, HostLine } from "@/components/console";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -207,8 +207,7 @@ export function ServicePage() {
                 {host ? <div className="border bg-muted/20 p-3"><HostLine host={host} href={`https://${host}`} label="public address" /></div> : <p className="border bg-muted/20 p-3 text-sm text-muted-foreground">{s.type === "private" ? network ? "Available inside its private network" : "Join a private network to connect to this service" : s.type === "web" ? "Public address is not available yet" : "This service runs without a public address"}</p>}
                 {s.type === "web" && <CustomDomainLinks serviceId={s.id} />}
                 {network && <Field label="Private hostname"><HostLine host={`${privateName(s.name, network.name)}${s.type === "private" ? `:${s.port}` : ""}`} label="private hostname" /></Field>}
-                {(region || s.region_name) && <Field label="Region"><span className="text-sm">{region ? <RegionLabel region={region} name /> : <span className="font-mono">{s.region_name}</span>}</span></Field>}
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs"><span className="capitalize text-muted-foreground">{s.type} service</span><Link to="/ns/$ns/services/$service/$tab" params={{ ns, service: s.name, tab: s.type === "web" ? "domains" : "settings" }} className="font-medium hover:underline">{s.type === "web" ? "Manage domains" : "Connection settings"} →</Link></div>
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs"><span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">{region ? <span className="inline-flex items-center gap-1.5" title={region.name}><CountryFlag country={region.country} className="h-3 w-auto" />{region.display_name || region.name}</span> : s.region_name && <span className="font-mono">{s.region_name}</span>}{(region || s.region_name) && <span aria-hidden>·</span>}<span className="capitalize">{s.type} service</span></span><Link to="/ns/$ns/services/$service/$tab" params={{ ns, service: s.name, tab: s.type === "web" ? "domains" : "settings" }} className="font-medium hover:underline">{s.type === "web" ? "Manage domains" : "Connection settings"} →</Link></div>
               </CardContent>
             </Card>
             <Card className="h-full min-w-0">
