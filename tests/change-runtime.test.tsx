@@ -48,15 +48,15 @@ describe("changing a service's runtime", () => {
     });
   });
 
-  test("draws the cards like service creation, with the reasons listed under them", () => {
+  test("draws the cards like service creation, greyed out without reasons", () => {
     const choices = runtimeChoices(models, service({ ondemand: true }));
     const html = renderToStaticMarkup(createElement(RuntimeCards, { choices, value: "node", onChange: () => {} }));
     expect(html).toContain("Node.js 24");
     expect(html).toContain("24.22.3");
     expect(html).toContain("1.4.5");
     expect(html).toContain("The service runs this runtime now.");
-    expect(html).toContain("Bun: This runtime doesn&#x27;t support On-demand.");
-    expect(html).toContain("workerd: This runtime needs at least 0.5 vCPU.");
+    expect(html).not.toContain("On-demand.");
+    expect(html).not.toContain("0.5 vCPU");
     expect(html).toContain("disabled");
     expect(html).not.toContain("WordPress");
     const chosen = renderToStaticMarkup(createElement(RuntimeCards, { choices, value: "bun", onChange: () => {} }));

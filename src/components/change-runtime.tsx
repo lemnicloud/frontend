@@ -27,7 +27,7 @@ export type RuntimeChoice = {
 /**
  * The runtimes the service can move to, in the operator's order. An application can't be a
  * runtime change, so applications are left out; a runtime the tier is too small for, or that
- * lacks On-demand for an On-demand service, is offered with the reason it can't be picked.
+ * lacks On-demand for an On-demand service, stays in the list but can't be picked.
  */
 export function runtimeChoices(models: Model[] | undefined, service: Service): RuntimeChoice[] {
   const placed = findTier(models, service.tier);
@@ -89,13 +89,6 @@ export function RuntimeCards({ choices, value, onChange }: { choices: RuntimeCho
             {chosen.current ? "The service runs this runtime now." : `The next deploy builds the service on ${chosen.runtime.name}.`}
           </p>
         </RuntimeSpotlight>
-      )}
-      {choices.some((c) => c.problem) && (
-        <ul className="grid gap-1 text-xs text-muted-foreground">
-          {choices.filter((c) => c.problem).map((c) => (
-            <li key={c.runtime.id}>{c.runtime.name}: {c.problem}</li>
-          ))}
-        </ul>
       )}
     </div>
   );
