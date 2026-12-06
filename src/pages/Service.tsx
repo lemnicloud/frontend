@@ -163,7 +163,6 @@ export function ServicePage() {
                 </span>
               )}
               <span>{s.type === "web" ? "Web service" : s.type === "private" ? "Private service" : "Worker"}</span>
-              {region ? <RegionLabel region={region} /> : s.region_name && <span className="font-mono">{s.region_name}</span>}
               <BranchOf ns={ns} service={s} />
               <MissingRefNotice service={s} />
             </div>
@@ -208,6 +207,7 @@ export function ServicePage() {
                 {host ? <div className="border bg-muted/20 p-3"><HostLine host={host} href={`https://${host}`} label="public address" /></div> : <p className="border bg-muted/20 p-3 text-sm text-muted-foreground">{s.type === "private" ? network ? "Available inside its private network" : "Join a private network to connect to this service" : s.type === "web" ? "Public address is not available yet" : "This service runs without a public address"}</p>}
                 {s.type === "web" && <CustomDomainLinks serviceId={s.id} />}
                 {network && <Field label="Private hostname"><HostLine host={`${privateName(s.name, network.name)}${s.type === "private" ? `:${s.port}` : ""}`} label="private hostname" /></Field>}
+                {(region || s.region_name) && <Field label="Region"><span className="text-sm">{region ? <RegionLabel region={region} name /> : <span className="font-mono">{s.region_name}</span>}</span></Field>}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs"><span className="capitalize text-muted-foreground">{s.type} service</span><Link to="/ns/$ns/services/$service/$tab" params={{ ns, service: s.name, tab: s.type === "web" ? "domains" : "settings" }} className="font-medium hover:underline">{s.type === "web" ? "Manage domains" : "Connection settings"} →</Link></div>
               </CardContent>
             </Card>
