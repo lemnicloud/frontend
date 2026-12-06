@@ -901,10 +901,12 @@ function AgentSession() {
           maxLength={MCP_DEMO_MAX_INPUT}
           autoComplete="off"
           enterKeyHint="send"
-          disabled={pending}
+          // Read-only, not disabled, while the agent replies: a disabled input loses focus.
+          readOnly={pending}
+          aria-busy={pending}
           aria-label="Ask your agent"
           placeholder="Ask your agent…"
-          className="min-w-0 flex-1 border bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground disabled:opacity-60"
+          className="min-w-0 flex-1 border bg-background px-3 py-2 text-sm outline-none placeholder:text-muted-foreground read-only:opacity-60"
           onChange={(e) => setDraft(e.target.value)}
         />
         <button type="submit" disabled={pending || draft.trim() === ""} aria-label="Send" className="flex size-9 shrink-0 items-center justify-center bg-primary text-primary-foreground disabled:opacity-60">
