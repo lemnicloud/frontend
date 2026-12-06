@@ -237,6 +237,8 @@ interface Release extends RecordModel {
   port: number;
   additional_ports?: AdditionalPort[] | null;
   version: number;
+  /** The runtime's own version this release runs, such as Bun's `1.4.5`, or empty when unknown. */
+  runtime_version_string?: string;
   reason: "deploy" | "env";
   ref: string;
   source_filename: string;
