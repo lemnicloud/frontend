@@ -683,7 +683,6 @@ function FreeBsdCore() {
   );
 }
 
-const agentClients = ["ChatGPT", "Claude", "Cursor", "Gemini", "Grok", "Any local MCP client"];
 
 /** The MCP address with a copy button. Without clipboard access the address stays selectable. */
 function McpEndpoint() {
@@ -921,9 +920,6 @@ function AgentAccess() {
   return (
     <div ref={(el) => reveal(el)} className="min-w-0">
       <AgentSession />
-      <ul className="mt-4 flex flex-wrap gap-2" aria-label="Works with">
-        {agentClients.map((client) => <li key={client} className="border px-2 py-1 font-mono text-xs text-muted-foreground">{client}</li>)}
-      </ul>
     </div>
   );
 }
