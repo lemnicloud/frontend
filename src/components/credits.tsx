@@ -7,16 +7,18 @@ import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-/** A namespace's balance, what it spends an hour, and how long the balance lasts at that rate. */
+/** A namespace's balance, what it spends an hour, and how long the balance lasts at that rate.
+    perHour includes running on-demand services at their estimate (one cell awake 25% of the time). */
 export function useCredits(ns: string) {
   const namespace = useNamespace(ns);
   const usage = useNamespaceUsage(namespace.data?.id);
   const balance = availableCredits(namespace.data);
-  const perHour = usage.data?.used.credits_per_hour ?? 0;
+  const ondemandPerHour = usage.data?.used.ondemand_estimated_credits_per_hour ?? 0;
+  const perHour = (usage.data?.used.credits_per_hour ?? 0) + ondemandPerHour;
   const storagePerHour = usage.data?.used.storage_credits_per_hour ?? 0;
   const hoursLeft = perHour > 0 ? Math.max(0, balance / perHour) : Infinity;
   const state: "ok" | "low" | "out" = balance < 0 ? "out" : hoursLeft < 24 ? "low" : "ok";
-  return { loaded: namespace.isSuccess, balance, perHour, storagePerHour, hoursLeft, state };
+  return { loaded: namespace.isSuccess, balance, perHour, storagePerHour, ondemandPerHour, hoursLeft, state };
 }
 
 /** How long the balance lasts, as billing and the balance's tooltip say it: "About 3 days at
