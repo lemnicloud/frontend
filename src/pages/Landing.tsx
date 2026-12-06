@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Activity, ArrowRight, ArrowUp, Check, Cloud, Copy, Database, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, LoaderCircle, Lock, Moon, Network, Package, Plug, Rocket, Route, ScrollText, ShieldCheck, Sparkles, Sun, Workflow } from "lucide-react";
+import { Activity, ArrowRight, ArrowUp, Check, Cloud, Copy, Database, FileCode, FileKey, GitBranch, Globe, Hammer, HardDrive, KeyRound, LoaderCircle, Lock, Moon, Network, Package, Plug, Rocket, Route, ScrollText, ShieldCheck, Sparkles, Sun, Workflow } from "lucide-react";
 import { pixelRuns } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "next-themes";
@@ -1068,6 +1068,99 @@ function OnDemandSection({ tier }: { tier?: LandingTier }) {
   );
 }
 
+// The Cloudflare Workers section's sample wrangler.jsonc, line by line. A line with a binding names
+// it, so hovering that binding's badge lights the line up.
+const wranglerLines: { text: string; binding?: string }[] = [
+  { text: "{" },
+  { text: '  "name": "shop",' },
+  { text: '  "main": "src/index.ts",' },
+  { text: '  "compatibility_date": "2026-12-01",' },
+  { text: '  "kv_namespaces": [{ "binding": "CACHE", "id": "cache" }],', binding: "KV" },
+  { text: '  "d1_databases": [{ "binding": "DB", "database_name": "shop" }],', binding: "D1" },
+  { text: '  "r2_buckets": [{ "binding": "FILES", "bucket_name": "files" }],', binding: "R2" },
+  { text: '  "durable_objects": { "bindings": [{ "name": "CARTS", "class_name": "Cart" }] },', binding: "Durable Objects" },
+  { text: '  "triggers": { "crons": ["0 * * * *"] },', binding: "Cron triggers" },
+  { text: '  "assets": { "directory": "public" }', binding: "Static assets" },
+  { text: "}" },
+];
+const workerBindings = ["KV", "D1", "R2", "Durable Objects", "Queues", "Workflows", "Cron triggers", "Static assets", "Rate limits", "Secrets Store"];
+
+/** A wrangler project's config in a card like the routes card, with the bindings that work on
+    angelbase as badges under it. Hovering or focusing a badge lights up its line in the config. */
+function WranglerCard() {
+  const [lit, setLit] = useState<string | null>(null);
+  return (
+    <div ref={(el) => reveal(el)} className="min-w-0 border bg-card shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5 sm:px-5">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="flex size-6 shrink-0 items-center justify-center bg-primary/10 text-primary"><FileCode className="size-3.5" /></span>
+          <span className="truncate font-mono text-sm font-medium">wrangler.jsonc</span>
+        </span>
+        <span className="flex flex-wrap gap-1.5 text-xs">
+          <span className="inline-flex items-center gap-1.5 border border-primary/20 bg-primary/5 px-2 py-1 text-primary">workerd</span>
+          <span className="inline-flex items-center gap-1.5 border px-2 py-1 text-muted-foreground">TypeScript</span>
+        </span>
+      </div>
+      <pre className="overflow-x-auto bg-background py-3 font-mono text-[13px] leading-6" aria-label="An example wrangler.jsonc with KV, D1, R2, Durable Objects, a cron trigger and static assets">
+        {wranglerLines.map((line, i) => (
+          <div key={i} className={cn("flex border-l-2 border-transparent pr-4 transition-colors", line.binding && lit === line.binding && "border-primary bg-primary/10")}>
+            <span className="w-10 shrink-0 pr-3 text-right text-muted-foreground/60 select-none" aria-hidden>{i + 1}</span>
+            <span className="whitespace-pre">{line.text}</span>
+          </div>
+        ))}
+      </pre>
+      <div className="border-t px-4 py-4 sm:px-5">
+        <p className="text-xs text-muted-foreground">Bindings that run inside your service</p>
+        <ul className="mt-3 flex flex-wrap gap-1.5">
+          {workerBindings.map((b) => {
+            const inConfig = wranglerLines.some((l) => l.binding === b);
+            return (
+              <li key={b}>
+                <span
+                  tabIndex={inConfig ? 0 : undefined}
+                  onMouseEnter={() => inConfig && setLit(b)}
+                  onMouseLeave={() => setLit(null)}
+                  onFocus={() => inConfig && setLit(b)}
+                  onBlur={() => setLit(null)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 border px-2 py-1 text-xs outline-none transition-colors",
+                    lit === b ? "border-primary/40 bg-primary/10 text-primary" : "border-primary/20 bg-primary/5 text-primary",
+                    inConfig && "cursor-default focus-visible:ring-2 focus-visible:ring-ring",
+                  )}
+                >
+                  <Check className="size-3" aria-hidden />{b}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function WorkersSection() {
+  return (
+    <section id="workers" className="relative isolate scroll-mt-14">
+      <SkyPuffs items={[{ x: "91%", y: "78%", s: 5, kind: 1, delay: -6 }]} />
+      <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
+        <div className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:items-start">
+          <div className="min-w-0">
+            <SectionHeading eyebrow="Cloudflare Workers" title="Bring your Workers.">Deploy a Cloudflare Workers project on workerd, Cloudflare's open-source Workers runtime, straight from its wrangler.json or wrangler.jsonc.</SectionHeading>
+            <ul className="mt-6 space-y-3 text-sm leading-relaxed text-muted-foreground">
+              <li className="flex gap-3"><Check className="mt-0.5 size-4 shrink-0 text-primary" />A project made with npm create cloudflare deploys as it is, TypeScript included.</li>
+              <li className="flex gap-3"><Database className="mt-0.5 size-4 shrink-0 text-primary" />KV, D1, R2 and Durable Objects run inside your service, with their data kept on your volume.</li>
+              <li className="flex gap-3"><Moon className="mt-0.5 size-4 shrink-0 text-primary" />Make it On-demand, and it sleeps when idle like any web service.</li>
+            </ul>
+            <a href="/docs/runtimes/workerd/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Read about workerd <ArrowRight className="size-4" /></a>
+          </div>
+          <WranglerCard />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function LandingLead({ x1 }: { x1?: LandingTier } = {}) {
   return (
     <>
@@ -1125,6 +1218,7 @@ export function LandingLead({ x1 }: { x1?: LandingTier } = {}) {
           </div>
         </div>
       </section>
+      <WorkersSection />
     </>
   );
 }
