@@ -33,11 +33,11 @@ export function runtimeChoices(models: Model[] | undefined, service: Service): R
   const placed = findTier(models, service.tier);
   if (!placed) return [];
   return placed.model.runtimes
-    .filter((runtime) => !runtime.application)
+    // Applications and runtimes that keep their data on a volume (workerd) can't be changed to.
+    .filter((runtime) => !runtime.application && !runtime.required_mount_path)
     .map((runtime) => {
       let problem = "";
-      if (runtime.required_mount_path) problem = `${runtime.name} keeps its data on a volume, so a service can't change to it.`;
-      else if (!tierFits(placed.tier, runtime)) problem = `This runtime needs at least ${runtimeMinimum(runtime)}.`;
+      if (!tierFits(placed.tier, runtime)) problem = `This runtime needs at least ${runtimeMinimum(runtime)}.`;
       else if (service.ondemand && !runtime.ondemand) problem = "This runtime doesn't support On-demand.";
       return { runtime, problem, current: runtime.id === service.runtime };
     });
