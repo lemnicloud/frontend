@@ -108,8 +108,14 @@ export function NewServicePage() {
     if (!nameTouched && repo) setName(toServiceName(repo.name, serviceNameMax));
   }, [repo?.name, nameTouched]);
 
-  // The runtime comes first; models are the ones that offer it, and tiers belong to a model.
-  const everything = allRuntimes(models.data);
+  // The region comes first: runtimes are built per region, so the region's tier groups decide
+  // which runtimes and applications are offered. Then the runtime, then a model that offers it,
+  // and a tier of that model.
+  const regionList = (regions.data ?? []).filter((r) => models.data?.some((m) => m.region?.id === r.id));
+  const region = regionList.find((r) => r.id === regionId) ?? regionList[0];
+  const inRegion = (m: Model) => m.region?.id === region?.id;
+  const regionModels = (models.data ?? []).filter(inRegion);
+  const everything = allRuntimes(regionModels);
   const runtimes = everything.filter((r) => !r.application);
   const applications = everything.filter((r) => r.application);
   const choices = kind === "application" ? applications : runtimes;
@@ -130,12 +136,16 @@ export function NewServicePage() {
   const offers = (m: { runtimes: { id: string }[] }) => m.runtimes.some((r) => r.id === runtime);
   // A model suits the runtime when it offers it and has a tier at least the runtime's minimum.
   const suits = (m: Model) => offers(m) && m.tiers.some((t) => tierFits(t, selectedRuntime));
-  // Regions with tier groups on offer, in order. The first is the default.
-  const regionList = (regions.data ?? []).filter((r) => models.data?.some((m) => m.region?.id === r.id));
-  const region = regionList.find((r) => r.id === regionId) ?? regionList[0];
-  const inRegion = (m: Model) => m.region?.id === region?.id;
-  const regionModels = (models.data ?? []).filter(inRegion);
   const model = regionModels.find((m) => m.id === modelId);
+  // A runtime picked before the page opened (from the landing demo) starts in the first region
+  // that offers it.
+  const draftRegionApplied = useRef(false);
+  useEffect(() => {
+    if (draftRegionApplied.current || !models.data || !regions.data || !draft?.runtime) return;
+    draftRegionApplied.current = true;
+    const home = regionList.find((r) => models.data!.some((m) => m.region?.id === r.id && m.runtimes.some((rt) => rt.id === draft.runtime)));
+    if (home) setRegionId(home.id);
+  }, [models.data, regions.data]);
   // Switching between runtimes and applications picks the first of the other list.
   // Nothing is picked before the list loads, so a runtime chosen up front survives.
   useEffect(() => {
@@ -187,25 +197,12 @@ export function NewServicePage() {
     enableBeforeUnload: () => editorTouched.current,
   });
   // Choosing a runtime the current model doesn't suit switches to the first model in the region
-  // that does, or, when none does, at least to one that offers it. A runtime the region doesn't
-  // offer at all switches to the first region that does.
+  // that does, or, when none does, at least to one that offers it.
   useEffect(() => {
     if (!models.data || !region || !runtime || (model && suits(model))) return;
-    const next =
-      regionModels.find(suits) ??
-      (model && offers(model) ? undefined : regionModels.find(offers)) ??
-      (regionModels.some(offers) ? undefined : models.data.find(suits) ?? models.data.find(offers));
-    if (!next) return;
-    setModelId(next.id);
-    if (next.region?.id !== region.id) setRegionId(next.region.id);
+    const next = regionModels.find(suits) ?? (model && offers(model) ? undefined : regionModels.find(offers));
+    if (next) setModelId(next.id);
   }, [models.data, model, runtime, selectedRuntime, region?.id]);
-  // A region without the runtime can't be picked.
-  const regionUnavailable = (r: { id: string }) => {
-    if (!runtime) return undefined;
-    const here = (models.data ?? []).filter((m) => m.region?.id === r.id);
-    if (!here.some(offers)) return `Not available for ${selectedRuntime?.name ?? "this runtime"}`;
-    return undefined;
-  };
   useEffect(() => {
     if (!model) return;
     const ok = model.tiers.filter((t) => tierFits(t, selectedRuntime));
@@ -479,7 +476,7 @@ export function NewServicePage() {
         <div className="flex min-w-0 flex-col gap-5">
           <Step index={0} {...stepProps}>
             <div className="grid items-stretch gap-5 xl:grid-cols-2">
-            <Section title="Name" description="Give this service a name. Use 3–50 lowercase letters, digits, or dashes.">
+            <Section title="Name" description="Give this service a name and choose where it runs. Use 3–50 lowercase letters, digits, or dashes.">
               <div className="flex flex-col gap-2">
                 <Input
                   className="font-mono"
@@ -497,6 +494,13 @@ export function NewServicePage() {
                   <HostLine host={host} href={`https://${host}`} label="public address" className="text-muted-foreground" />
                 )}
               </div>
+              {regionList.length > 0 && region && (
+                <div className="mt-5 grid gap-2">
+                  <div className="text-sm font-medium">Region</div>
+                  <RegionPicker regions={regionList} value={region.id} onChange={setRegionId} />
+                  <p className="text-xs text-muted-foreground">Where the service runs. It decides which runtimes, applications and sizes you can choose, and its public address.</p>
+                </div>
+              )}
             </Section>
 
             <Section title="Runtime / Application" description="What your service runs: your own code on a runtime, or a ready-to-use application.">
@@ -799,10 +803,6 @@ export function NewServicePage() {
                 <p className="text-sm text-muted-foreground">No capacity is available yet. Contact your administrator.</p>
               ) : (
                 <div className="flex flex-col gap-6">
-                  <div className="grid gap-2">
-                    <div className="font-medium">Region</div>
-                    <RegionPicker regions={regionList} value={region.id} onChange={setRegionId} unavailable={regionUnavailable} />
-                  </div>
                   <div className="grid gap-2">
                     <div className="font-medium">Model</div>
                     <ModelPicker
