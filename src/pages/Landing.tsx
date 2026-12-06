@@ -21,11 +21,11 @@ import { cn } from "@/lib/utils";
 import { mcpURL } from "@/lib/mcp";
 import { MCP_DEMO_MAX_INPUT, MCP_DEMO_THINK_MS, mcpDemoReply } from "@/lib/mcp-demo-chat";
 
-// The landing page around landing.html's header, hero and sizes, as a descent from heaven to
-// the FreeBSD underworld (see components/descent.tsx). LandingLead renders between the hero and
-// the sizes: the heaven sections, down to the horizon. LandingRest renders after the sizes, in the
-// underworld: the deploy forge and FreeBSD, down to the lava. LandingClose is the closing card,
-// rising back up, and the footer.
+// The landing page around landing.html's header, hero, runtimes and sizes, as a descent from
+// heaven to the FreeBSD underworld (see components/descent.tsx). LandingLead renders the heaven
+// sections after the hero, down to the deployment flow; then come the server-rendered runtimes and
+// sizes, and LandingHorizon, the sunset. LandingRest is the underworld, one screen: FreeBSD
+// underneath, down to the lava. LandingClose is the closing card, rising back up, and the footer.
 
 const steps: { icon: LucideIcon; title: string; body: string; pose: Pose }[] = [
   { icon: GitBranch, pose: "branch", title: "Check out", body: "angelbase fetches your repository and checks out the branch or tag you choose." },
@@ -286,7 +286,7 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour, exportPerM
           aria-valuetext={formatSize(stored)}
           className="mt-3 h-1.5 w-full cursor-pointer appearance-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-background [&::-moz-range-thumb]:bg-foreground [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-background [&::-webkit-slider-thumb]:bg-foreground"
           style={{
-            background: `linear-gradient(var(--ember), var(--ember)) 0 / ${progress}% 100% no-repeat, var(--muted)`,
+            background: `linear-gradient(var(--primary), var(--primary)) 0 / ${progress}% 100% no-repeat, var(--muted)`,
           }}
         />
         <div className="relative mt-2 h-4 font-mono text-[11px] text-muted-foreground" aria-hidden>
@@ -541,10 +541,10 @@ function DeployFlow() {
   );
 }
 
-const jails: { icon: LucideIcon; name: string; ip: string; body: string }[] = [
-  { icon: Globe, name: "web", ip: "10.0.1.2", body: "Its own jail, files and address. Answers on your public URL." },
-  { icon: Workflow, name: "worker", ip: "10.0.1.3", body: "Its own jail, files and address. Runs in the background." },
-  { icon: Database, name: "database", ip: "10.0.1.4", body: "Its own jail, files and address. Keeps its data on a volume." },
+const jails: { icon: LucideIcon; name: string; ip: string; role: string }[] = [
+  { icon: Globe, name: "web", ip: "10.0.1.2", role: "Answers on your public URL" },
+  { icon: Workflow, name: "worker", ip: "10.0.1.3", role: "Runs in the background" },
+  { icon: Database, name: "database", ip: "10.0.1.4", role: "Keeps its data on a volume" },
 ];
 
 function usePrefersReducedMotion() {
@@ -552,15 +552,42 @@ function usePrefersReducedMotion() {
   return reduced;
 }
 
+/** A seeded random number generator, so the bedrock's crystals sit in the same places on every visit. */
+function seededRandom(seed: number) {
+  let v = seed;
+  return () => {
+    v = (v * 16807) % 2147483647;
+    return v / 2147483647;
+  };
+}
+
+// The bedrock under the chambers: 240 by 16 art pixels of dark stone with veins of crystal in
+// violet and turquoise, the volume's data. Drawn wide and cropped at the sides like the horizon.
+const BEDROCK_W = 240;
+const BEDROCK_H = 16;
+const BEDROCK = (() => {
+  const rand = seededRandom(41);
+  const out: { x: number; y: number; w: number; fill: string }[] = [];
+  for (let i = 0; i < 160; i++) out.push({ x: Math.floor(rand() * BEDROCK_W), y: Math.floor(rand() * BEDROCK_H), w: 1 + Math.floor(rand() * 3), fill: rand() < 0.5 ? "#2a1512" : "#1a0c0a" });
+  // Crystals: small pixel diamonds, denser toward the right, under the database.
+  for (let i = 0; i < 46; i++) {
+    const x = Math.floor(Math.pow(rand(), 0.55) * (BEDROCK_W - 6)) + 2;
+    const y = 3 + Math.floor(rand() * (BEDROCK_H - 6));
+    const [edge, face] = rand() < 0.55 ? ["#7a62d6", "#c4b5ff"] : ["#2fa89a", "#8ff0e2"];
+    out.push({ x: x + 1, y: y - 1, w: 1, fill: face }, { x, y, w: 3, fill: edge }, { x: x + 1, y, w: 1, fill: face }, { x: x + 1, y: y + 1, w: 1, fill: edge });
+  }
+  return out;
+})();
+
 /**
- * The FreeBSD section's services, in the same forge cards as the deploy steps: web, worker and
- * database, each in its own jail with its own private address and a house, all inside one
- * private network, where any of them can reach the
- * others. The database's ZFS volume hangs under it. The hot card moves from one service to the
- * next while on screen and the tab is visible, and the mascot peeks over the hot card's roof,
- * ducking behind the others; with reduced motion the database stays hot.
+ * FreeBSD underneath, as a cross-section of the ground under the horizon: each service is a
+ * house in its own chamber carved into the rock (a jail), with its own address; a glowing
+ * turquoise vein joins the chambers (the private network) with data running along it; and under
+ * the database, its volume's data lies as crystals in the bedrock (ZFS). The lit chamber moves
+ * from one service to the next while on screen, and the mascot peeks over its roof; with reduced
+ * motion the database stays lit and nothing runs along the vein. A legend explains the drawing.
  */
-function FreeBsdJails() {
+function FreeBsdCore() {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = usePrefersReducedMotion();
   const [hot, setHot] = useState(2);
@@ -588,43 +615,65 @@ function FreeBsdJails() {
   }, [reduced]);
   return (
     <div ref={ref} className="min-w-0">
-      <div className="flex items-center justify-between gap-4 pb-5">
-        <img src={freebsdLogoOnDark} alt="FreeBSD" className="h-10 w-auto shrink-0 sm:h-12" />
-        <span className="whitespace-nowrap font-mono text-xs text-muted-foreground">3 jails · 1 volume</span>
-      </div>
-      <div className="border border-brand-turquoise/35 p-3 sm:p-4" role="group" aria-label="One private network">
-        <div className="flex items-baseline justify-between gap-2 font-mono text-xs">
-          <span className="text-brand-turquoise">private network</span>
+      <div className="core-rock relative border border-[oklch(0.8_0.13_45/14%)] px-4 pt-5 pb-0 sm:px-8 sm:pt-8" role="img" aria-label="Three services, web, worker and database, each in its own jail with its own address, joined by one private network. The database keeps its data on a ZFS volume.">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.14em] sm:tracking-[0.2em]" aria-hidden>
+          <span className="whitespace-nowrap text-[var(--ember)]">Cross-section</span>
+          <span className="whitespace-nowrap text-muted-foreground">3 jails · 1 volume</span>
+        </div>
+        {/* The chambers, each with its shaft down to the vein. */}
+        <div className="relative mt-5 grid gap-4 pl-6 sm:mt-6 sm:grid-cols-3 sm:gap-6 sm:pl-0" aria-hidden>
+          {jails.map((jail, i) => (
+            <div key={jail.name} className="relative min-w-0">
+              <div className={cn("core-chamber relative flex items-end gap-4 px-4 pt-4 pb-3 sm:flex-col sm:items-center sm:px-3 sm:pt-5 sm:text-center", i === hot && "core-chamber-hot")}>
+                <PeekingHouse up={i === hot} className="w-auto shrink-0" style={{ height: 33 * 2 }} />
+                <div className="min-w-0 sm:mt-1">
+                  <div className="flex items-center gap-2 sm:justify-center">
+                    <jail.icon className="size-3.5 shrink-0 text-[var(--ember-hot)]" />
+                    <span className="font-mono text-sm font-medium text-foreground">{jail.name}</span>
+                  </div>
+                  <p className="mt-1 font-mono text-xs text-brand-turquoise">{jail.ip}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{jail.role}</p>
+                </div>
+              </div>
+              {/* Shaft from the chamber down to the vein: left of the chamber on a phone, under it from sm up. */}
+              <span className="core-shaft absolute top-1/2 -left-6 h-px w-6 sm:top-auto sm:left-1/2 sm:h-6 sm:w-px sm:-translate-x-1/2" />
+              {jail.name === "database" && <span className="core-drip absolute top-full left-1/2 hidden w-px -translate-x-1/2 sm:block" />}
+            </div>
+          ))}
+          {/* The vein: down the left on a phone, across under the chambers from sm up. */}
+          <div className="core-vein absolute top-0 bottom-0 left-0 w-[3px] sm:top-auto sm:-bottom-[27px] sm:left-[16.67%] sm:right-[16.67%] sm:h-[3px] sm:w-auto">
+            {!reduced && [0, 1, 2].map((k) => <span key={k} className="core-packet" style={{ animationDelay: `${k * -1.4}s` }} />)}
+          </div>
+        </div>
+        <div className="core-netlabel mt-4 flex justify-between gap-3 font-mono text-[11px] text-brand-turquoise sm:mt-12" aria-hidden>
+          <span>private network</span>
           <span className="text-muted-foreground">10.0.1.0/24</span>
         </div>
-        {/* The network's shared line, with every jail on it. */}
-        <div className="relative mt-3 grid gap-4 sm:mt-4 sm:grid-cols-3 sm:pt-5">
-          <span className="absolute top-0 right-[16.67%] left-[16.67%] hidden h-px bg-brand-turquoise/60 sm:block" aria-hidden />
-          {jails.map((jail, i) => (
-            <article key={jail.name} className={cn("forge-card relative border bg-card p-5", i === hot && "forge-hot")}>
-              <span className="absolute -top-[21px] left-1/2 hidden h-5 w-px -translate-x-1/2 bg-brand-turquoise/60 sm:block" aria-hidden />
-              <div className="flex items-center justify-between"><IconTile icon={jail.icon} /><span className="font-mono text-xs text-brand-turquoise">{jail.ip}</span></div>
-              <PeekingHouse up={i === hot} className="mt-5 w-auto" style={{ height: 33 * 2 }} />
-              <h3 className="mt-4 font-mono font-medium">{jail.name}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{jail.body}</p>
-            </article>
-          ))}
+        {/* The database's shaft down into the bedrock, where its volume's data lies as crystals. */}
+        <div className="relative mt-3 -mx-4 sm:-mx-8" aria-hidden>
+          <div className="relative h-[clamp(56px,5.5vw,84px)] overflow-hidden border-t border-[oklch(0.8_0.13_45/14%)] bg-[#120807]">
+            <svg viewBox={`0 0 ${BEDROCK_W} ${BEDROCK_H}`} preserveAspectRatio="xMaxYMid slice" className="absolute inset-0 size-full" shapeRendering="crispEdges">
+              {BEDROCK.map((r, i) => <rect key={i} x={r.x} y={r.y} width={r.w} height="1" fill={r.fill} />)}
+            </svg>
+            <span className="absolute bottom-2 left-3 bg-[#120807] px-1.5 py-0.5 font-mono text-[11px] text-[#c4b5ff] sm:left-7">ZFS · pgdata · encrypted</span>
+          </div>
         </div>
       </div>
-      {/* The database's volume, attached under it. */}
-      <div className="grid sm:grid-cols-3 sm:gap-4 sm:px-4">
-        <div className="min-w-0 sm:col-start-3">
-          <div className="ml-8 h-6 w-px bg-[var(--ember)] sm:mx-auto" aria-hidden />
-          <article className="forge-card relative flex items-center gap-4 border bg-card p-4">
-            <PixelMascot pose="drive" className="w-auto shrink-0" style={{ height: poseHeight("drive") }} />
-            <div className="min-w-0">
-              <h3 className="font-mono text-sm font-medium">pgdata</h3>
-              <p className="mt-1 text-xs text-muted-foreground">ZFS volume, on database</p>
-            </div>
-          </article>
+      {/* The legend, like a map's. */}
+      <dl className="mt-7 grid gap-6 sm:grid-cols-3">
+        <div>
+          <dt className="flex items-center gap-2.5 font-medium"><span className="core-key-chamber size-3 shrink-0" aria-hidden />Jails</dt>
+          <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">Every service runs alone in its own jail, with its own files, users and address. One app can't trip over another.</dd>
         </div>
-      </div>
-      <p className="mt-4 text-xs text-muted-foreground sm:-mt-12 sm:max-w-[60%]">Isolated services. One private network. Persistent volumes.</p>
+        <div>
+          <dt className="flex items-center gap-2.5 font-medium"><span className="size-3 shrink-0 bg-brand-turquoise" aria-hidden />Private networks</dt>
+          <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">Services reach each other by name on their own network. A database never has to face the internet.</dd>
+        </div>
+        <div>
+          <dt className="flex items-center gap-2.5 font-medium"><span className="size-3 shrink-0 bg-[#7a62d6]" aria-hidden />ZFS volumes</dt>
+          <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">Data is encrypted at rest, snapshotted on your schedule, and outlives deploys, restarts and the service itself.</dd>
+        </div>
+      </dl>
     </div>
   );
 }
@@ -1017,7 +1066,6 @@ function OnDemandSection({ tier }: { tier?: LandingTier }) {
 export function LandingLead({ x1 }: { x1?: LandingTier } = {}) {
   return (
     <>
-      <div className="heaven-zone relative isolate">
       <section id="features" className="relative isolate scroll-mt-14">
         <SkyPuffs items={[{ x: "1%", y: "3%", s: 6 }, { x: "82%", y: "4%", s: 6, kind: 1, delay: -8 }, { x: "58%", y: "84%", s: 5, delay: -20 }]} />
         <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
@@ -1063,16 +1111,8 @@ export function LandingLead({ x1 }: { x1?: LandingTier } = {}) {
           <RoutesIllustration />
         </div>
       </section>
-        <Horizon />
-      </div>
-    </>
-  );
-}
-
-export function LandingRest() {
-  return (
-    <>
-      <section id="deploy" className="forge relative scroll-mt-14 border-b">
+      <section id="deploy" className="relative isolate scroll-mt-14">
+        <SkyPuffs items={[{ x: "88%", y: "10%", s: 5, delay: -10 }]} />
         <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
           <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
             <SectionHeading eyebrow="The deployment flow" title="From commit to serving traffic.">Keep your workflow. We handle the build and rollout.</SectionHeading>
@@ -1080,16 +1120,34 @@ export function LandingRest() {
           </div>
         </div>
       </section>
-      <section id="freebsd" className="forge relative scroll-mt-14">
-        <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
-          <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
-            <div><SectionHeading eyebrow="FreeBSD underneath" title="Built on FreeBSD, kept apart by design.">Each service runs in its own private space, so one app can't trip over another, and your data lives on storage that sticks around.</SectionHeading><a href="https://www.freebsd.org/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Meet FreeBSD <ArrowRight className="size-4" /></a></div>
-            <FreeBsdJails />
-          </div>
-        </div>
-      </section>
-      <LavaFloor className="mt-4" />
     </>
+  );
+}
+
+/** The horizon at the foot of the heaven zone, after the server-rendered runtimes and sizes. */
+export function LandingHorizon() {
+  return <Horizon />;
+}
+
+/** The underworld: one screen, FreeBSD underneath, down to the lava. */
+export function LandingRest() {
+  return (
+    <section id="freebsd" className="relative flex min-h-[calc(100svh-3.5rem)] scroll-mt-14 flex-col">
+      <div className="mx-auto w-full max-w-6xl flex-1 px-6 pt-12 pb-8 sm:pt-14">
+        <div ref={(el) => reveal(el)} className="flex flex-col items-center text-center">
+          <div className="core-emblem relative">
+            <img src={freebsdLogoOnDark} alt="FreeBSD" className="relative h-10 w-auto sm:h-11" />
+          </div>
+          <p className="eyebrow mt-6 flex items-center gap-2 text-sm font-medium"><PixelPuff className="h-1.5 w-auto shrink-0 opacity-70" />FreeBSD underneath</p>
+          <h2 className="mt-3 max-w-4xl text-4xl font-medium tracking-tight sm:text-5xl">Built on FreeBSD, kept apart by design.</h2>
+          <p className="mt-4 max-w-2xl text-muted-foreground">Under every service is a jail, a private network and a ZFS volume: proven FreeBSD building blocks, put together for you. <a href="https://www.freebsd.org/" className="inline-flex items-center gap-1 font-medium whitespace-nowrap text-foreground hover:underline">Meet FreeBSD <ArrowRight className="size-3.5" /></a></p>
+        </div>
+        <div ref={(el) => reveal(el, 120)} className="mt-9">
+          <FreeBsdCore />
+        </div>
+      </div>
+      <LavaFloor />
+    </section>
   );
 }
 

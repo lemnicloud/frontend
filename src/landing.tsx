@@ -3,7 +3,7 @@ import ReactDOM from "react-dom/client";
 import { ThemeProvider } from "next-themes";
 import "@/styles/theme.css";
 import { saveDemoDraft } from "@/lib/demo-draft";
-import { DemoPerch, HeroHosts, LandingClose, LandingLead, LandingRest, ThemeToggle, VolumeSlider, reveal, readLandingX1Tier } from "@/pages/Landing";
+import { DemoPerch, HeroHosts, LandingClose, LandingHorizon, LandingLead, LandingRest, ThemeToggle, VolumeSlider, reveal, readLandingX1Tier } from "@/pages/Landing";
 import { HeavenGate } from "@/components/heaven-gate";
 import { HeavenSky } from "@/components/heaven-sky";
 import { Companion, Embers } from "@/components/descent";
@@ -120,6 +120,15 @@ if (before) {
       <ThemeProvider {...options}>
         <LandingLead x1={readLandingX1Tier()} />
       </ThemeProvider>
+    </React.StrictMode>,
+  );
+}
+
+const horizon = document.getElementById("landing-horizon");
+if (horizon) {
+  ReactDOM.createRoot(horizon).render(
+    <React.StrictMode>
+      <LandingHorizon />
     </React.StrictMode>,
   );
 }

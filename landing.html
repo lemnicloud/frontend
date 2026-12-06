@@ -110,14 +110,14 @@
             angelbase
           </a>
           <nav class="hidden items-center gap-4 whitespace-nowrap text-sm text-muted-foreground md:flex lg:gap-6" aria-label="Page">
-            <a class="transition-colors hover:text-foreground" href="#deploy">How it works</a>
             <a class="transition-colors hover:text-foreground" href="#features">Features</a>
             <a class="transition-colors hover:text-foreground md:max-lg:hidden" href="#mcp">AI agents</a>
             <a class="transition-colors hover:text-foreground" href="#monitoring">Monitoring</a>
             <a class="transition-colors hover:text-foreground md:max-lg:hidden" href="#domains">Domains</a>
+            <a class="transition-colors hover:text-foreground" href="#deploy">How it works</a>
             <a class="transition-colors hover:text-foreground md:max-lg:hidden" href="#runtimes">Runtimes</a>
-            <a class="transition-colors hover:text-foreground" href="#freebsd">FreeBSD</a>
             <a class="transition-colors hover:text-foreground" href="#sizes">Pricing</a>
+            <a class="transition-colors hover:text-foreground" href="#freebsd">FreeBSD</a>
           </nav>
           <div class="ml-auto flex items-center gap-1 sm:gap-2">
             <div id="theme-toggle"></div>
@@ -157,17 +157,14 @@
           <a href="#features" class="descend-cue absolute bottom-5 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground transition-colors hover:text-foreground sm:flex">Descend<svg viewBox="0 0 5 3" class="h-1.5 w-auto" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1h1v1h1V1h1V0h1v1H4v1H3v1H2V2H1V1H0z" fill="currentColor"></path></svg></a>
         </section>
 
-        <div id="landing-before"></div>
-
-        <!-- The underworld: everything from here to the lava floor wears its colors (.hell in theme.css). -->
-        <div id="underworld" class="hell underworld relative isolate">
-          <!-- Sparks rising through it (src/components/descent.tsx), stuck to the screen while it scrolls by. -->
-          <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true"><div id="underworld-fx" class="sticky top-0 h-svh"></div></div>
+        <!-- Heaven, below the hero: the React sections, then the server-rendered runtimes and sizes, down to the horizon. -->
+        <div class="heaven-zone relative isolate">
+          <div id="landing-before"></div>
 
         <!-- angel-runtimes -->
 
-        <section id="sizes" class="scroll-mt-14 border-b border-border">
-          <div class="mx-auto max-w-7xl px-6 py-20">
+        <section id="sizes" class="scroll-mt-14">
+          <div class="mx-auto max-w-7xl px-6 py-16 sm:py-20">
             <p class="eyebrow text-sm font-medium text-primary">Resource pricing</p>
             <h2 class="mt-2 text-3xl">Small start. Room to grow.</h2>
             <p class="mt-3 max-w-2xl text-muted-foreground">
@@ -177,7 +174,14 @@
           </div>
         </section>
 
-        <div id="landing-after"></div>
+          <div id="landing-horizon"></div>
+        </div>
+
+        <!-- The underworld: one screen of FreeBSD, down to the lava floor, in its colors (.hell in theme.css). -->
+        <div id="underworld" class="hell underworld relative isolate">
+          <!-- Sparks rising through it (src/components/descent.tsx), stuck to the screen while it scrolls by. -->
+          <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true"><div id="underworld-fx" class="sticky top-0 h-svh"></div></div>
+          <div id="landing-after"></div>
         </div>
 
         <div id="landing-close"></div>

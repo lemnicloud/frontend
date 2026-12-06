@@ -6,9 +6,8 @@ import ascendImg from "@/assets/hero/ascend.webp";
 import ascendImg2x from "@/assets/hero/ascend@2x.webp";
 
 // Heaven and Hell: the landing page is a descent. The hero is a bright sky, the sky warms into a
-// pixel sunset at the horizon (Horizon), and under it lies the FreeBSD underworld, where builds
-// are forged: a dark ember gradient with sparks rising through it (Embers) and a lava floor
-// (LavaFloor). The closing card rises back up a beam of light (AscendBeam) to a sea of clouds
+// pixel sunset at the horizon (Horizon), and under it lies the FreeBSD underworld, one screen of
+// it: a dark ember gradient with sparks rising through it (Embers) and a lava floor (LavaFloor). The closing card rises back up a beam of light (AscendBeam) to a sea of clouds
 // (CloudSeaBand, from heaven-sky.tsx). The mascot keeps the reader company down the side (Companion): she waves in
 // heaven, takes up Beastie's trident under the horizon, and cheers, wings flapping, on the way back up.
 // Everything is pixel art on a whole-pixel grid. With reduced motion nothing moves.
