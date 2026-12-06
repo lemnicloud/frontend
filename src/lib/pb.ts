@@ -237,6 +237,8 @@ interface Release extends RecordModel {
   port: number;
   additional_ports?: AdditionalPort[] | null;
   version: number;
+  /** The runtime the release runs, copied from its version. */
+  runtime: string;
   /** The runtime's own version this release runs, such as Bun's `1.4.5`, or empty when unknown. */
   runtime_version_string?: string;
   reason: "deploy" | "env";
@@ -381,6 +383,8 @@ export interface Model {
   runtimes: {
     id: string;
     name: string;
+    /** The newest ready build for the model's pool, such as Bun's `1.4.5`. Absent until one is ready. */
+    version?: string;
     /** The runtime's record name, for example `mariadb`. `name` is the display name. */
     slug?: string;
     description: string;

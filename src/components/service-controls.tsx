@@ -248,10 +248,10 @@ export function tierFits(t: { cpu: number; memory_mb: number }, min?: { min_cpu?
   return true;
 }
 
-/** "0.5 CPU and 512 MB", or "" when the runtime sets no minimum. */
+/** "0.5 vCPU and 512 MB", or "" when the runtime sets no minimum. */
 export function runtimeMinimum(min?: { min_cpu?: number; min_memory_mb?: number }) {
   const parts = [];
-  if ((min?.min_cpu ?? 0) > 0) parts.push(`${formatCpu(min!.min_cpu!)} CPU`);
+  if ((min?.min_cpu ?? 0) > 0) parts.push(formatCpu(min!.min_cpu!));
   if ((min?.min_memory_mb ?? 0) > 0) parts.push(formatMemory(min!.min_memory_mb!));
   return parts.join(" and ");
 }

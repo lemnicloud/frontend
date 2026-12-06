@@ -43,6 +43,7 @@ import { LazyCodeDiff } from "@/components/lazy-code-diff";
 
 import { ServiceDomains } from "@/components/service-domains";
 import { BranchesCard, BranchOf, MissingRefNotice, useBranches } from "@/components/service-branches";
+import { ChangeRuntimeDialog, ServiceRuntime } from "@/components/change-runtime";
 
 const live = { refetchInterval: 2000 };
 type SourceDraft = { filename: string; code: string; savedAt: string };
@@ -214,7 +215,7 @@ export function ServicePage() {
               <CardContent className="flex flex-1 flex-col gap-4">
                 {repo ? <a href={`https://${repo.host}/${repo.path}`} target="_blank" rel="noreferrer" className="flex items-start gap-2 font-mono text-sm hover:underline"><span className="min-w-0 flex-1 break-all">{repo.host}/{repo.path}</span><ExternalLink className="mt-1 size-3 shrink-0 text-muted-foreground" /></a> : <p className="break-all font-mono text-sm">{s.source_filename || runtime?.name || "Managed application"}</p>}
                 <div className="grid min-w-0 grid-cols-2 gap-4">
-                  <Field label="Runtime"><span className="inline-flex items-center gap-1.5 text-sm"><RuntimeIcon runtime={runtime} className="size-4 shrink-0" />{runtime?.name ?? "—"}{s.expand?.release?.runtime_version_string && <span className="font-mono text-xs text-muted-foreground">{s.expand.release.runtime_version_string}</span>}</span></Field>
+                  <Field label="Runtime"><ServiceRuntime service={s} models={models.data} /></Field>
                   <Field label={s.repo_url ? "Branch or tag" : "Current release"}><span className="break-all font-mono text-xs">{s.repo_url ? s.ref || "Default branch" : s.expand?.release ? `v${s.expand.release.version} · ${shortSha(s.expand.release.commit_sha)}` : "Not deployed"}</span>{s.repo_url && <MissingRefNotice service={s} className="mt-1 flex items-center gap-1.5 text-xs text-warning" />}</Field>
                 </div>
                 <div className="min-w-0 border-t pt-3"><p className="mb-1.5 text-xs text-muted-foreground">Start command</p><p className="break-all font-mono text-xs">{s.entrypoint || "Provided by runtime"}</p></div>
@@ -799,6 +800,7 @@ function BuildCard({ service }: { service: Service }) {
   const storedBuildRows = (): EnvRow[] => (vars.data ?? []).filter((v) => v.stage === "build").map((v) => ({ key: v.key, value: v.secret ? "" : v.value, secret: v.secret, stored: v.secret, stage: "build" }));
   const [buildVars, setBuildVars] = useState<EnvRow[]>([]);
   const [ask, setAsk] = useState<null | "cache" | "repo">(null);
+  const [changeOpen, setChangeOpen] = useState(false);
   const storeRecord = useQuery({
     queryKey: ["service", "store", service.parent],
     enabled: !!service.parent,
@@ -875,11 +877,12 @@ function BuildCard({ service }: { service: Service }) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><Workflow className="size-4 text-primary" />Deployment workflow<DocsLink path="services/build-and-run/" topic="Deployment workflow" /></CardTitle>
         <CardDescription>From source code to a running service. Changes apply on your next deploy.</CardDescription>
-        {service.repo_url && <CardAction>
+        {runtime && <CardAction>
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8" aria-label="Workflow actions"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuItem onSelect={() => setAsk("repo")}>Reset repository</DropdownMenuItem>
+              {service.repo_url && <DropdownMenuItem onSelect={() => setAsk("repo")}>Reset repository</DropdownMenuItem>}
+              <DropdownMenuItem onSelect={() => setChangeOpen(true)}>Change runtime…</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </CardAction>}
@@ -968,6 +971,7 @@ function BuildCard({ service }: { service: Service }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ChangeRuntimeDialog service={service} open={changeOpen} onOpenChange={setChangeOpen} onClearCache={() => { setChangeOpen(false); setAsk("cache"); }} />
       {(dirty || save.isPending) && <CardFooter className="mt-auto flex-wrap justify-end gap-2 border-t">
         <span className="mr-auto text-xs text-muted-foreground">Saved changes apply on the next deploy</span>
         <Button variant="outline" disabled={save.isPending} onClick={reset}>Reset</Button>
