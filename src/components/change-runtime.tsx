@@ -3,13 +3,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Loader2, Rocket } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Model, type Service } from "@/lib/pb";
-import { allRuntimes, findTier, RuntimeIcon, runtimeMinimum, tierFits, useModels } from "@/components/service-controls";
+import { allRuntimes, findTier, RuntimeIcon, RuntimeSpotlight, runtimeMinimum, tierFits, useModels } from "@/components/service-controls";
 import { SelectionCard } from "@/components/selection-card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 type RuntimeOption = Model["runtimes"][number];
 
@@ -58,24 +59,41 @@ export function runtimeChangeBody(runtime: RuntimeOption, draft: RuntimeChangeDr
 
 /** The runtime cards of the dialog: icon, name and version, with the current one marked. */
 export function RuntimeCards({ choices, value, onChange }: { choices: RuntimeChoice[]; value: string; onChange: (id: string) => void }) {
+  const chosen = choices.find((c) => c.runtime.id === value);
   return (
-    <div className="grid gap-1.5" role="radiogroup" aria-label="Runtime">
-      {choices.map((c) => (
-        <SelectionCard
-          key={c.runtime.id}
-          selected={value === c.runtime.id}
-          disabled={c.current || !!c.problem}
-          onClick={() => onChange(c.runtime.id)}
-          icon={<RuntimeIcon runtime={c.runtime} className="size-7 shrink-0" />}
-          label={
-            <span className="flex items-baseline gap-1.5">
-              {c.runtime.name}
-              {c.runtime.version && <span className="font-mono text-xs text-muted-foreground">{c.runtime.version}</span>}
-            </span>
-          }
-          description={c.problem || (c.current ? "Runs now" : c.runtime.description)}
-        />
-      ))}
+    <div className="grid gap-3">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-1.5" role="radiogroup" aria-label="Runtime">
+        {choices.map((c) => (
+          <SelectionCard
+            key={c.runtime.id}
+            layout="inline"
+            selected={value === c.runtime.id}
+            disabled={c.current || !!c.problem}
+            onClick={() => onChange(c.runtime.id)}
+            icon={<RuntimeIcon runtime={c.runtime} className="size-7 shrink-0" />}
+            label={
+              <span className="flex min-w-0 items-baseline gap-1.5">
+                <span className="truncate">{c.runtime.name}</span>
+                {c.runtime.version && <span className="font-mono text-xs text-muted-foreground">{c.runtime.version}</span>}
+              </span>
+            }
+          />
+        ))}
+      </div>
+      {chosen && (
+        <RuntimeSpotlight runtime={chosen.runtime}>
+          <p className="text-sm text-muted-foreground">
+            {chosen.current ? "The service runs this runtime now." : `The next deploy builds the service on ${chosen.runtime.name}.`}
+          </p>
+        </RuntimeSpotlight>
+      )}
+      {choices.some((c) => c.problem) && (
+        <ul className="grid gap-1 text-xs text-muted-foreground">
+          {choices.filter((c) => c.problem).map((c) => (
+            <li key={c.runtime.id}>{c.runtime.name}: {c.problem}</li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -202,7 +220,7 @@ export function ChangeRuntimeDialog({ service, open, onOpenChange, onClearCache 
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="change-runtime-build">Build command</Label>
-            <Input id="change-runtime-build" className="font-mono" value={buildScript} onChange={(e) => setBuildScript(e.target.value)} placeholder={next?.example_build_script} />
+            <Textarea id="change-runtime-build" className="min-h-24 bg-muted/20 font-mono text-sm" value={buildScript} onChange={(e) => setBuildScript(e.target.value)} placeholder={next?.example_build_script} spellCheck={false} />
           </div>
           {next?.compiled_default ? (
             <div className="grid gap-1.5 border p-3">
