@@ -629,7 +629,7 @@ function FreeBsdJails() {
   );
 }
 
-const agentClients = ["ChatGPT", "Cursor", "Claude", "Any local MCP client"];
+const agentClients = ["ChatGPT", "Claude", "Cursor", "Gemini", "Grok", "Any local MCP client"];
 
 /** The MCP address with a copy button. Without clipboard access the address stays selectable. */
 function McpEndpoint() {
@@ -1032,7 +1032,7 @@ export function LandingLead({ x1 }: { x1?: LandingTier } = {}) {
         <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
           <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
             <div className="min-w-0">
-              <SectionHeading eyebrow="AI agents & MCP" title="Let your agent run the deploy.">Point any MCP client at angelbase. It works with local tools, and with cloud agents on ChatGPT, Cursor, Claude and more.</SectionHeading>
+              <SectionHeading eyebrow="AI agents & MCP" title="Let your agent run the deploy.">Point any MCP client at angelbase. It works with local tools, and with cloud agents on ChatGPT, Claude, Cursor, Gemini, Grok and more.</SectionHeading>
               <McpEndpoint />
               <a href="/docs/mcp/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Set up MCP <ArrowRight className="size-4" /></a>
             </div>

@@ -49,7 +49,7 @@ function ConnectAIClient() {
         <IconTile icon={Bot} />
         <div className="min-w-0">
           <h3 className="text-sm font-medium">Connect an AI client</h3>
-          <p className="mt-0.5 text-sm text-muted-foreground">Paste this MCP address into ChatGPT, Cursor, Claude, or any local MCP client, then sign in and choose the namespaces and access it gets.</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">Paste this MCP address into ChatGPT, Claude, Cursor, Gemini, Grok, or any local MCP client, then sign in and choose the namespaces and access it gets.</p>
         </div>
       </div>
       <div className="flex min-w-0 items-center gap-2 border bg-muted/30 py-1 pr-1 pl-3">
