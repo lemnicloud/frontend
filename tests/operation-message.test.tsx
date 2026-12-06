@@ -24,7 +24,6 @@ function render(page = false, host = true, available = true) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
-  client.setQueryData(["info"], { services_domain: host ? "apps.test" : "" });
   client.setQueryData(["operation-namespace", "ns-id"], { slug: "personal" });
   client.setQueryData(["service-operations", "svc", undefined], {
     descriptor: { protocol: 1, operations: { "setup.open": op } },
@@ -40,6 +39,7 @@ function render(page = false, host = true, available = true) {
     name: "pocket-id",
     type: "web",
     namespace: "ns-id",
+    url: host ? "https://pocket-id.personal.apps.test" : "",
   } as any;
   return renderToStaticMarkup(
     createElement(

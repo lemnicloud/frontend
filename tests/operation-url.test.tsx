@@ -11,12 +11,12 @@ const url = "https://blog.personal.apps.test";
 
 function render({ page = false, saved, domain = "apps.test" }: { page?: boolean; saved?: string; domain?: string } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  client.setQueryData(["info"], { services_domain: domain });
   client.setQueryData(["operation-namespace", "ns"], { slug: "personal" });
   client.setQueryData(["service-operations", "svc", undefined], { descriptor: { protocol: 1, operations: { "site.configure": operation } }, runtime_version: "v1", descriptor_hash: "digest" });
   client.setQueryData(["service-operation-inspection", "svc", undefined, "v1", "digest"], { status: "ready", operations: { "site.configure": { available: true } } });
   client.setQueryData(["service-operation-values", "svc", "site.configure", "v1", "digest"], { values: saved ? { site_url: saved } : {} });
-  const service = { id: "svc", name: "blog", type: "web", namespace: "ns" } as any;
+  // A web service's record carries its full URL; without a region domain it's empty.
+  const service = { id: "svc", name: "blog", type: "web", namespace: "ns", url: domain ? `https://blog.personal.${domain}` : "" } as any;
   return renderToStaticMarkup(createElement(QueryClientProvider, { client }, page ? createElement(PostInstallPage, { service, onFinish: () => {} }) : createElement(ServiceOperations, { service })));
 }
 

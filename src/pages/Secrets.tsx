@@ -4,11 +4,11 @@ import { useParams, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Cloud, Copy, Eye, EyeOff, Fingerprint, GitBranch, KeyRound, Loader2, MoreHorizontal, Plus, RefreshCw, ShieldAlert, Sparkles, Terminal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { currentUser, pb, type MemberInfo, type Secret, type SecretKind } from "@/lib/pb";
+import { currentUser, pb, s3Endpoint, type MemberInfo, type Region, type Secret, type SecretKind } from "@/lib/pb";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNamespace } from "@/pages/Overview";
-import { usePlatformInfo } from "@/components/service-controls";
+import { countryFlag, useRegions } from "@/components/service-controls";
 import { CopyText } from "@/components/service-domains";
 import { PageHeader } from "@/components/console";
 import { IconTile } from "@/components/icon-tile";
@@ -29,12 +29,13 @@ const kinds: Record<SecretKind, { label: string; icon: LucideIcon; blurb: string
 };
 const kindOrder: SecretKind[] = ["git_https", "git_ssh", "s3"];
 
-/** Whether S3 is offered, and whether this user can change a namespace's secrets: writers can. */
+/** The regions S3 is offered in, and whether this user can change a namespace's secrets: writers can. */
 export function useS3Credentials(nsId?: string) {
-  const info = usePlatformInfo();
+  const regions = useRegions();
+  const s3Regions = (regions.data ?? []).filter((r) => !!r.s3_domain);
   const members = useQuery({ queryKey: ["members", nsId], enabled: !!nsId, queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${nsId}/members`, {}) });
   const role = currentUser()?.superadmin ? "owner" : members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
-  return { domain: info.data?.storage_domain ?? "", canManage: !!role && role !== "viewer", canManageKeys: role === "owner" || role === "admin" };
+  return { s3Regions, canManage: !!role && role !== "viewer", canManageKeys: role === "owner" || role === "admin" };
 }
 
 type Created = Secret & { secret?: string };
@@ -44,15 +45,15 @@ export function SecretsPage() {
   const { kind: focus } = useSearch({ from: "/shell/ns/$ns/secrets" });
   const namespace = useNamespace(ns);
   const nsId = namespace.data?.id;
-  const { domain, canManage, canManageKeys } = useS3Credentials(nsId);
+  const { s3Regions, canManage, canManageKeys } = useS3Credentials(nsId);
   const qc = useQueryClient();
   const key = ["secrets", nsId];
   const secrets = useQuery({ queryKey: key, enabled: !!nsId, queryFn: () => pb.send<Secret[]>(`/api/namespaces/${nsId}/secrets`, {}) });
   const [composing, setComposing] = useState<{ kind?: SecretKind; editing?: Secret } | null>(null);
   const [revealed, setRevealed] = useState<Created | null>(null);
   const [deleting, setDeleting] = useState<Secret | null>(null);
-  const available = kindOrder.filter((k) => k !== "s3" || domain);
-  const endpoint = namespace.data ? `https://${namespace.data.slug}.${domain}` : "";
+  const available = kindOrder.filter((k) => k !== "s3" || s3Regions.length > 0);
+  const endpoints = s3Endpoints(s3Regions, namespace.data?.slug);
   // A link like Storage's Manage credentials opens on its kind's group.
   useEffect(() => {
     if (focus && secrets.data) document.getElementById(`secrets-${focus}`)?.scrollIntoView({ block: "start" });
@@ -87,7 +88,7 @@ export function SecretsPage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  {k === "s3" && namespace.data && <span className="flex items-center gap-2 text-xs text-muted-foreground">Endpoint <CopyText value={endpoint} label="S3 endpoint" /></span>}
+                  {k === "s3" && namespace.data && <S3Endpoints endpoints={endpoints} />}
                   {canManage && <Button variant="outline" size="sm" onClick={() => setComposing({ kind: k })}><Plus /> Add</Button>}
                 </div>
               </div>
@@ -111,7 +112,7 @@ export function SecretsPage() {
         <SecretComposer nsId={nsId} kinds={available} initial={composing} onClose={() => setComposing(null)}
           onDone={(created) => { setComposing(null); void qc.invalidateQueries({ queryKey: key }); if (created.secret || (created.kind === "git_ssh" && created.public_key && !composing.editing)) setRevealed(created); else toast.success("Secret saved"); }} />
       )}
-      <SecretReveal created={revealed} endpoint={endpoint} onDone={() => setRevealed(null)} />
+      <SecretReveal created={revealed} endpoints={endpoints} onDone={() => setRevealed(null)} />
       <Dialog open={!!deleting} onOpenChange={(open) => { if (!open) setDeleting(null); }}>
         <DialogContent>
           <DialogHeader>
@@ -125,6 +126,28 @@ export function SecretsPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+type S3RegionEndpoint = { region: Pick<Region, "name" | "display_name" | "country">; url: string };
+
+/** A namespace's S3 endpoint in each region that offers S3, in region order. */
+function s3Endpoints(regions: Region[], slug: string | undefined): S3RegionEndpoint[] {
+  return regions.map((region) => ({ region, url: s3Endpoint(slug, region.s3_domain) })).filter((e) => e.url);
+}
+
+/** The S3 endpoints, one per region. With one region it's labeled Endpoint alone. */
+function S3Endpoints({ endpoints }: { endpoints: S3RegionEndpoint[] }) {
+  if (endpoints.length <= 1) return <span className="flex items-center gap-2 text-xs text-muted-foreground">Endpoint <CopyText value={endpoints[0]?.url ?? ""} label="S3 endpoint" /></span>;
+  return (
+    <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+      {endpoints.map((e) => (
+        <div key={e.region.name} className="contents">
+          <dt className="flex items-center gap-1.5">{countryFlag(e.region.country) && <span aria-hidden>{countryFlag(e.region.country)}</span>}{e.region.display_name || e.region.name}</dt>
+          <dd className="min-w-0"><CopyText value={e.url} label={`${e.region.display_name || e.region.name} S3 endpoint`} /></dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -268,9 +291,11 @@ export function SecretComposer({ nsId, kinds: available, initial, onClose, onDon
 }
 
 /** What can only be copied once: an S3 key's secret, or a generated key's public half to add to a repository. */
-export function SecretReveal({ created, endpoint, onDone }: { created: Created | null; endpoint: string; onDone: () => void }) {
+export function SecretReveal({ created, endpoints, onDone }: { created: Created | null; endpoints: S3RegionEndpoint[]; onDone: () => void }) {
   const s3 = created?.kind === "s3";
-  const text = !created ? "" : s3 ? `AWS_ACCESS_KEY_ID=${created.access_key_id}\nAWS_SECRET_ACCESS_KEY=${created.secret}\nAWS_ENDPOINT_URL=${endpoint}\nAWS_REGION=auto` : created.public_key;
+  // With S3 in several regions the endpoint depends on where the volumes are, so it's listed apart.
+  const endpointLine = endpoints.length === 1 ? `\nAWS_ENDPOINT_URL=${endpoints[0].url}` : "";
+  const text = !created ? "" : s3 ? `AWS_ACCESS_KEY_ID=${created.access_key_id}\nAWS_SECRET_ACCESS_KEY=${created.secret}${endpointLine}\nAWS_REGION=auto` : created.public_key;
   return (
     <Dialog open={!!created} onOpenChange={(open) => { if (!open) onDone(); }}>
       <DialogContent className="sm:max-w-2xl" onInteractOutside={(e) => s3 && e.preventDefault()}>
@@ -288,6 +313,12 @@ export function SecretReveal({ created, endpoint, onDone }: { created: Created |
           <div className="flex items-center justify-between border-b py-1 pr-1 pl-3 text-xs text-muted-foreground">{s3 ? ".env" : "Public key"}<CopyButton value={text} label="Copy" /></div>
           <pre className="overflow-x-auto p-3 font-mono text-xs leading-6 whitespace-pre-wrap break-all">{text}</pre>
         </div>
+        {s3 && endpoints.length > 1 && (
+          <div className="grid gap-2 text-xs">
+            <p className="text-muted-foreground">Set <span className="font-mono text-foreground">AWS_ENDPOINT_URL</span> to the endpoint of the region your volumes are in.</p>
+            <S3Endpoints endpoints={endpoints} />
+          </div>
+        )}
         {!s3 && created?.fingerprint && <p className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground"><Fingerprint className="size-3.5" />{created.fingerprint}</p>}
         <DialogFooter><Button onClick={onDone}>{s3 ? "I've saved it" : "Done"}</Button></DialogFooter>
       </DialogContent>

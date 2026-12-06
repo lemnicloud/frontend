@@ -4,16 +4,15 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, HardDrive, KeyRound, Link2, Loader2, Plus, Trash2 } from "lucide-react";
-import { usePlatformInfo } from "@/components/service-controls";
 import { S3Badge, type S3Level } from "@/components/s3-access";
 import { useS3Credentials } from "@/pages/Secrets";
 import { toast } from "sonner";
-import { pb, type Model, type Service, type Volume } from "@/lib/pb";
+import { pb, type Model, type Region, type Service, type Volume } from "@/lib/pb";
 import { formatStorage, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { listFrame, listHeader } from "@/components/list";
 import { useNamespace } from "@/pages/Overview";
-import { ModelPicker, useModels } from "@/components/service-controls";
+import { ModelPicker, modelsInRegion, RegionName, RegionPicker, useModels, useRegions } from "@/components/service-controls";
 import { EmptyPanel } from "@/components/console";
 import { IconTile } from "@/components/icon-tile";
 import { Button } from "@/components/ui/button";
@@ -66,9 +65,12 @@ export function VolumesSection({ ns }: { ns: string }) {
   const nsId = namespace.data?.id;
   const volumes = useVolumes(nsId);
   const models = useModels();
+  const regions = useRegions();
   const services = useNamespaceServices(nsId);
-  const info = usePlatformInfo();
   const s3 = useS3Credentials(nsId);
+  // S3 gets a column when any volume is in a region that offers it.
+  const slug = namespace.data?.slug ?? "";
+  const s3Column = !!slug && !!volumes.data?.some((v) => v.s3_domain);
   const [creating, setCreating] = useState(false);
 
   return (
@@ -82,7 +84,7 @@ export function VolumesSection({ ns }: { ns: string }) {
         </div>
         {nsId && (
           <div className="flex flex-wrap items-center gap-2">
-            {s3.domain && s3.canManage && (
+            {s3.s3Regions.length > 0 && s3.canManage && (
               <Button variant="outline" size="sm" asChild>
                 <Link to="/ns/$ns/secrets" params={{ ns }} search={{ kind: "s3" }}><KeyRound /> Manage credentials</Link>
               </Button>
@@ -101,16 +103,16 @@ export function VolumesSection({ ns }: { ns: string }) {
       ) : volumes.data?.length ? (
         <div className={listFrame}>
           {/* Column names for the wide layout. Each row stacks and labels itself when narrow. */}
-          <div aria-hidden className={cn("hidden items-center gap-4 lg:grid", listHeader, volumeColumns(!!info.data?.storage_domain && !!namespace.data?.slug))}>
+          <div aria-hidden className={cn("hidden items-center gap-4 lg:grid", listHeader, volumeColumns(s3Column))}>
             <span>Volume</span>
             <span>Usage</span>
             <span>Attached to</span>
-            {!!info.data?.storage_domain && !!namespace.data?.slug && <span>S3 access</span>}
+            {s3Column && <span>S3 access</span>}
             <span className="size-4" />
           </div>
           <div className="divide-y">
             {volumes.data.map((v) => (
-              <VolumeRow key={v.id} ns={ns} slug={namespace.data?.slug ?? ""} storageDomain={info.data?.storage_domain ?? ""} volume={v} services={services.data ?? []} servicesLoaded={services.isSuccess} />
+              <VolumeRow key={v.id} ns={ns} slug={slug} s3Column={s3Column} volume={v} services={services.data ?? []} servicesLoaded={services.isSuccess} />
             ))}
           </div>
         </div>
@@ -122,7 +124,7 @@ export function VolumesSection({ ns }: { ns: string }) {
         </EmptyPanel>
       )}
 
-      {nsId && <CreateVolume nsId={nsId} models={models.data ?? []} open={creating} onOpenChange={setCreating} />}
+      {nsId && <CreateVolume nsId={nsId} models={models.data ?? []} regions={regions.data ?? []} open={creating} onOpenChange={setCreating} />}
     </section>
   );
 }
@@ -134,19 +136,19 @@ function volumeColumns(s3: boolean) {
 }
 
 /** One volume in the list. The whole row opens the volume's page. */
-function VolumeRow({ ns, slug, storageDomain, volume: v, services, servicesLoaded }: { ns: string; slug: string; storageDomain: string; volume: Volume; services: Service[]; servicesLoaded: boolean }) {
+function VolumeRow({ ns, slug, s3Column, volume: v, services, servicesLoaded }: { ns: string; slug: string; s3Column: boolean; volume: Volume; services: Service[]; servicesLoaded: boolean }) {
   const service = services.find((s) => s.id === v.service);
   const gone = v.desired_state === "deleted";
-  const s3Offered = !!storageDomain && !!slug;
+  const s3Offered = !!v.s3_domain && !!slug;
   const s3Level: S3Level = !v.s3 ? "off" : v.public ? "public" : "private";
   return (
-    <div className={cn("group relative grid items-center gap-4 p-4 transition-colors hover:bg-muted/20 sm:px-5 grid-cols-[minmax(0,1fr)_auto]", volumeColumns(s3Offered), gone && "opacity-60")}>
+    <div className={cn("group relative grid items-center gap-4 p-4 transition-colors hover:bg-muted/20 sm:px-5 grid-cols-[minmax(0,1fr)_auto]", volumeColumns(s3Column), gone && "opacity-60")}>
       <div className="flex min-w-0 items-center gap-3">
         <IconTile icon={HardDrive} />
         <div className="min-w-0">
           {/* The link covers the row; the service link below sits above it. */}
           <h3 className="truncate font-mono text-sm font-medium" title={v.name}><Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }} className="group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{v.name}</Link></h3>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"><VolumeState volume={v} />{s3Offered && <span className="lg:hidden"><S3Badge level={s3Level} /></span>}</div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"><VolumeState volume={v} /><RegionName name={v.region_name} className="text-xs text-muted-foreground" />{s3Offered && <span className="lg:hidden"><S3Badge level={s3Level} /></span>}</div>
         </div>
       </div>
       <div className="min-w-0 col-start-1 lg:col-auto">
@@ -157,7 +159,7 @@ function VolumeRow({ ns, slug, storageDomain, volume: v, services, servicesLoade
         {service ? <><Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="relative z-10 inline-flex max-w-full items-center gap-1.5 font-mono text-xs hover:underline"><Link2 className="size-3 shrink-0" /><span className="truncate">{service.name}</span></Link><p className="mt-1 truncate font-mono text-xs text-muted-foreground" title={`/srv/${v.mount_path}`}>/srv/{v.mount_path}</p></> : <span className="text-xs text-muted-foreground">{v.service ? servicesLoaded ? "Attached service unavailable" : "Loading attachment…" : "Not attached"}</span>}
       </div>
       {/* Wide screens give S3 its own column, off included, so it can be read down the list. */}
-      {s3Offered && <div className="hidden min-w-0 lg:block"><S3Badge level={s3Level} showOff bare /></div>}
+      {s3Column && <div className="hidden min-w-0 lg:block">{s3Offered && <S3Badge level={s3Level} showOff bare />}</div>}
       <ChevronRight aria-hidden className="col-start-2 row-start-1 size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground lg:col-auto lg:row-auto" />
       {v.last_error && <p className="break-words text-xs text-destructive sm:col-span-full">{v.last_error}</p>}
     </div>
@@ -189,13 +191,17 @@ export function toMB(value: string, unit: Unit) {
   return Number.isFinite(n) && n > 0 ? Math.round(n * units[unit]) : 0;
 }
 
-function CreateVolume({ nsId, models, open, onOpenChange }: { nsId: string; models: Model[]; open: boolean; onOpenChange: (o: boolean) => void }) {
+function CreateVolume({ nsId, models: allModels, regions: allRegions, open, onOpenChange }: { nsId: string; models: Model[]; regions: Region[]; open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient();
   const [name, setName] = useState("");
   const [size, setSize] = useState("1");
   const [unit, setUnit] = useState<Unit>("GB");
-  // A volume lives on a runner pool. With more than one, the user picks a tier group and the
-  // volume goes on its pool; groups on the same pool are interchangeable here.
+  // A volume is in a region, on one of its runner pools. With more than one pool there, the user
+  // picks a tier group and the volume goes on its pool; groups on the same pool are interchangeable.
+  const regions = allRegions.filter((r) => allModels.some((m) => m.region?.id === r.id));
+  const [regionId, setRegionId] = useState("");
+  const region = regions.find((r) => r.id === regionId) ?? regions[0];
+  const models = modelsInRegion(allModels, region?.id);
   const [modelId, setModelId] = useState("");
   const pools = new Set(models.map((m) => m.pool));
   const chosen = models.find((m) => m.id === modelId) ?? models[0];
@@ -233,6 +239,13 @@ function CreateVolume({ nsId, models, open, onOpenChange }: { nsId: string; mode
             <Label htmlFor="vol-size">Size</Label>
             <SizeInput id="vol-size" value={size} unit={unit} onValue={setSize} onUnit={setUnit} />
           </div>
+          {region && (
+            <div className="grid gap-1.5">
+              <Label>Region</Label>
+              {regions.length > 1 && <p className="text-xs text-muted-foreground">Only services in the same region can attach it.</p>}
+              <RegionPicker regions={regions} value={region.id} onChange={setRegionId} />
+            </div>
+          )}
           {pools.size > 1 && (
             <div className="grid gap-1.5">
               <Label>Model</Label>
@@ -250,7 +263,7 @@ function CreateVolume({ nsId, models, open, onOpenChange }: { nsId: string; mode
               </Button>
             </div>
             {(!VOLUME_NAME.test(name) || !sizeMB || !pool) && !create.isPending && (
-              <p className="text-xs text-muted-foreground">{!VOLUME_NAME.test(name) ? "Enter a valid volume name" : !sizeMB ? "Choose a size" : "Choose a model"}</p>
+              <p className="text-xs text-muted-foreground">{!VOLUME_NAME.test(name) ? "Enter a valid volume name" : !sizeMB ? "Choose a size" : !region ? "No region is available" : "Choose a model"}</p>
             )}
           </DialogFooter>
         </form>

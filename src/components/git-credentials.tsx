@@ -193,7 +193,7 @@ export function GitCredentials({ ns, nsId, transport, value, onChange, id = "git
           }}
         />
       )}
-      <SecretReveal created={revealed} endpoint="" onDone={() => setRevealed(null)} />
+      <SecretReveal created={revealed} endpoints={[]} onDone={() => setRevealed(null)} />
     </div>
   );
 }

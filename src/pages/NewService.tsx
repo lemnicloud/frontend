@@ -19,7 +19,7 @@ import { LazyCodeEditor } from "@/components/lazy-code-editor";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { privateName, useNetworks } from "@/pages/Networks";
 import { SizeInput, toMB, useVolumes, type Unit } from "@/pages/Volumes";
-import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envPayload, ModelPicker, NetworkSelect, RuntimeIcon, RuntimePicker, RuntimeSpotlight, runtimeMinimum, runtimeRequirementText, tierFits, useModels, usePlatformInfo, useRuntimeRequirementCheck, TierSlider, type CellCount, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envPayload, ModelPicker, NetworkSelect, networkInRegion, RegionLabel, RegionPicker, RuntimeIcon, RuntimePicker, RuntimeSpotlight, runtimeMinimum, runtimeRequirementText, tierFits, useModels, usePlatformInfo, useRegions, useRuntimeRequirementCheck, TierSlider, type CellCount, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -47,6 +47,7 @@ export function NewServicePage() {
   const qc = useQueryClient();
   const namespace = useNamespace(ns);
   const models = useModels();
+  const regions = useRegions();
   const info = usePlatformInfo();
   const networks = useNetworks(namespace.data?.id);
   const volumes = useVolumes(namespace.data?.id);
@@ -77,6 +78,7 @@ export function NewServicePage() {
   const canConfigureTraffic = !!me?.approved && (!!me.superadmin || !!namespace.data?.admins?.includes(me.id));
   const [port, setPort] = useState(suggestedPort);
   const [publicHTTP, setPublicHTTP] = useState(true);
+  const [regionId, setRegionId] = useState("");
   const [modelId, setModelId] = useState("");
   const [tier, setTier] = useState("");
   const [runtime, setRuntime] = useState(() => draft?.runtime ?? "");
@@ -128,7 +130,12 @@ export function NewServicePage() {
   const offers = (m: { runtimes: { id: string }[] }) => m.runtimes.some((r) => r.id === runtime);
   // A model suits the runtime when it offers it and has a tier at least the runtime's minimum.
   const suits = (m: Model) => offers(m) && m.tiers.some((t) => tierFits(t, selectedRuntime));
-  const model = models.data?.find((m) => m.id === modelId);
+  // Regions with tier groups on offer, in order. The first is the default.
+  const regionList = (regions.data ?? []).filter((r) => models.data?.some((m) => m.region?.id === r.id));
+  const region = regionList.find((r) => r.id === regionId) ?? regionList[0];
+  const inRegion = (m: Model) => m.region?.id === region?.id;
+  const regionModels = (models.data ?? []).filter(inRegion);
+  const model = regionModels.find((m) => m.id === modelId);
   // Switching between runtimes and applications picks the first of the other list.
   // Nothing is picked before the list loads, so a runtime chosen up front survives.
   useEffect(() => {
@@ -179,13 +186,26 @@ export function NewServicePage() {
     shouldBlockFn: () => editorTouched.current && !window.confirm("Discard your source edits?"),
     enableBeforeUnload: () => editorTouched.current,
   });
-  // Choosing a runtime the current model doesn't suit switches to the first model that does,
-  // or, when none does, at least to one that offers it.
+  // Choosing a runtime the current model doesn't suit switches to the first model in the region
+  // that does, or, when none does, at least to one that offers it. A runtime the region doesn't
+  // offer at all switches to the first region that does.
   useEffect(() => {
-    if (!runtime || (model && suits(model))) return;
-    const next = models.data?.find(suits) ?? (model && offers(model) ? undefined : models.data?.find(offers));
-    if (next) setModelId(next.id);
-  }, [models.data, model, runtime, selectedRuntime]);
+    if (!models.data || !region || !runtime || (model && suits(model))) return;
+    const next =
+      regionModels.find(suits) ??
+      (model && offers(model) ? undefined : regionModels.find(offers)) ??
+      (regionModels.some(offers) ? undefined : models.data.find(suits) ?? models.data.find(offers));
+    if (!next) return;
+    setModelId(next.id);
+    if (next.region?.id !== region.id) setRegionId(next.region.id);
+  }, [models.data, model, runtime, selectedRuntime, region?.id]);
+  // A region without the runtime can't be picked.
+  const regionUnavailable = (r: { id: string }) => {
+    if (!runtime) return undefined;
+    const here = (models.data ?? []).filter((m) => m.region?.id === r.id);
+    if (!here.some(offers)) return `Not available for ${selectedRuntime?.name ?? "this runtime"}`;
+    return undefined;
+  };
   useEffect(() => {
     if (!model) return;
     const ok = model.tiers.filter((t) => tierFits(t, selectedRuntime));
@@ -249,7 +269,7 @@ export function NewServicePage() {
   const hasPort = (isApp || publicHTTP) && listenerPort.trim() !== "";
   const isPrivate = hasPort && isApp && !!selectedRuntime?.private;
   const isWeb = !isPrivate && (isApp ? hasPort : publicHTTP);
-  const allowOndemand = !!(isWeb && selectedRuntime?.ondemand && info.data?.ondemand_available);
+  const allowOndemand = !!(isWeb && selectedRuntime?.ondemand && region?.ondemand_available);
   const ondemand = allowOndemand && scale === "ondemand";
   useEffect(() => { if (!allowOndemand) setScale(previous => previous === "ondemand" ? 1 : previous); }, [allowOndemand]);
   const portNumber = Number(listenerPort);
@@ -264,8 +284,13 @@ export function NewServicePage() {
   const computeCells = ondemand ? cells / 4 : cells;
   const computePerHour = selectedTier ? selectedTier.credits_per_hour * computeCells : undefined;
   const computePerMonth = computePerHour === undefined ? undefined : computePerHour * 24 * 30;
-  const host = isWeb && name && namespace.data ? serviceHost({ name, type: "web" }, namespace.data.slug, info.data?.services_domain) : "";
-  const network = networks.data?.find((n) => n.id === networkId);
+  const host = isWeb && name && namespace.data ? serviceHost({ name, type: "web" }, namespace.data.slug, region?.services_domain) : "";
+  // A service joins only a network in its region.
+  const regionNetworks = (networks.data ?? []).filter((n) => networkInRegion(n, region?.id));
+  const network = regionNetworks.find((n) => n.id === networkId);
+  useEffect(() => {
+    if (networkId && networks.data && !network) setNetworkId("");
+  }, [networkId, networks.data, network]);
   const missingRequired = env.find((r) => r.required && !r.stored && !r.value.trim());
 
   // What the namespace has left under its limits, and what this service would take.
@@ -454,7 +479,7 @@ export function NewServicePage() {
         <div className="flex min-w-0 flex-col gap-5">
           <Step index={0} {...stepProps}>
             <div className="grid items-stretch gap-5 xl:grid-cols-2">
-            <Section title="Name" description="Give this service a name. Use 3–50 lowercase letters, digits, or dashes.">
+            <Section title="Name" description="Give this service a name and choose where it runs. Use 3–50 lowercase letters, digits, or dashes.">
               <div className="flex flex-col gap-2">
                 <Input
                   className="font-mono"
@@ -472,6 +497,12 @@ export function NewServicePage() {
                   <HostLine host={host} href={`https://${host}`} label="public address" className="text-muted-foreground" />
                 )}
               </div>
+              {region && (
+                <div className="mt-5 grid gap-2">
+                  <div className="text-sm font-medium">Region</div>
+                  <RegionPicker regions={regionList} value={region.id} onChange={setRegionId} unavailable={regionUnavailable} />
+                </div>
+              )}
             </Section>
 
             <Section title="Runtime / Application" description="What your service runs: your own code on a runtime, or a ready-to-use application.">
@@ -726,9 +757,9 @@ export function NewServicePage() {
             </Section>
 
             <Section docs="domains-and-networks/#connect-services-privately" title="Private network" description="Lets this service reach other services in the network by name." optional={!requirementText || ignoreRequirements}>
-              {networks.data?.length ? (
+              {regionNetworks.length ? (
                 <div className="flex flex-col gap-2">
-                  <NetworkSelect networks={networks.data} value={networkId} onChange={setNetworkId} />
+                  <NetworkSelect networks={regionNetworks} region={region?.id} value={networkId} onChange={setNetworkId} />
                   {network && (
                     <p className="text-sm text-muted-foreground">
                       Reachable at <span className="font-mono text-foreground">{privateName(name || "my-app", network.name)}</span> from the network's other services.
@@ -739,7 +770,7 @@ export function NewServicePage() {
               ) : (
                 <div className="flex flex-col gap-2">
                   <p className="text-sm text-muted-foreground">
-                    This namespace has no networks.{" "}
+                    {networks.data?.length && region ? `This namespace has no networks in ${region.display_name}.` : "This namespace has no networks."}{" "}
                     <Link to="/ns/$ns/networks" params={{ ns }} className="text-foreground underline underline-offset-4">
                       Create one
                     </Link>{" "}
@@ -768,16 +799,16 @@ export function NewServicePage() {
           </Step>
           <Step index={computeStep} {...stepProps}>
             <Section docs="services/scaling/" title="Tier" description="The resources each cell gets. Scale out by adding cells.">
-              {models.isLoading ? (
+              {models.isLoading || regions.isLoading ? (
                 <Skeleton className="h-40" />
-              ) : !models.data?.length ? (
+              ) : !models.data?.length || !region ? (
                 <p className="text-sm text-muted-foreground">No capacity is available yet. Contact your administrator.</p>
               ) : (
                 <div className="flex flex-col gap-6">
                   <div className="grid gap-2">
                     <div className="font-medium">Model</div>
                     <ModelPicker
-                      models={models.data}
+                      models={regionModels}
                       value={modelId}
                       onChange={setModelId}
                       unavailable={(m) =>
@@ -878,6 +909,7 @@ export function NewServicePage() {
                       "—"
                     )}
                   </Row>
+                  <Row label="Region">{region ? <RegionLabel region={region} /> : "—"}</Row>
                   <Row label="Model">{model?.name ?? "—"}</Row>
                   <Row label="Tier">
                     <span className="font-mono">

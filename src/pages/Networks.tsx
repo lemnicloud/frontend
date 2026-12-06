@@ -9,6 +9,7 @@ import { checkRange, rangesOverlap, suggestRange, toServiceName } from "@/lib/fo
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { EmptyPanel, PageHeader } from "@/components/console";
 import { IconTile } from "@/components/icon-tile";
+import { RegionName, RegionPicker, useRegions } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -116,7 +117,10 @@ function NetworkPanel({ ns, network, services, servicesLoaded, servicesError, on
               <h2 id={`network-${network.id}`} className="break-all font-mono text-sm font-medium">{network.name}</h2>
               {servicesLoaded && <span className="border px-1.5 py-0.5 text-xs text-muted-foreground">{services.length} {services.length === 1 ? "service" : "services"}</span>}
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">Subnet <span className="ml-1 font-mono text-foreground">{network.ip_range}</span></p>
+            <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <span>Subnet <span className="ml-1 font-mono text-foreground">{network.ip_range}</span></span>
+              {network.region_name && <span className="inline-flex items-center gap-1.5">Region <RegionName name={network.region_name} className="text-foreground" /></span>}
+            </p>
           </div>
         </div>
         <DropdownMenu>
@@ -158,12 +162,16 @@ function CreateNetwork({ nsId, existing, open, onOpenChange }: { nsId: string; e
   const qc = useQueryClient();
   const [name, setName] = useState("");
   const [range, setRange] = useState("");
+  // A network is in one region, and only services there can join it.
+  const regions = useRegions();
+  const [regionId, setRegionId] = useState("");
+  const region = regions.data?.find((r) => r.id === regionId) ?? regions.data?.[0];
   const suggested = suggestRange(existing.map((n) => n.ip_range));
   const value = range.trim() || suggested;
   const overlap = existing.find((n) => rangesOverlap(n.ip_range, value));
   const problem = checkRange(value) || (overlap ? `Overlaps ${overlap.name} (${overlap.ip_range}).` : "");
   const create = useMutation({
-    mutationFn: () => pb.collection("networks").create<Network>({ namespace: nsId, name, ip_range: value }),
+    mutationFn: () => pb.collection("networks").create<Network>({ namespace: nsId, name, ip_range: value, region: region?.id }),
     onSuccess: (n) => {
       qc.invalidateQueries({ queryKey: ["networks"] });
       qc.invalidateQueries({ queryKey: ["usage"] });
@@ -174,7 +182,7 @@ function CreateNetwork({ nsId, existing, open, onOpenChange }: { nsId: string; e
     },
     onError: (e: any) => {
       const data = e?.response?.data ?? {};
-      toast.error(data.namespace?.message ?? data.ip_range?.message ?? data.name?.message ?? e.message);
+      toast.error(data.namespace?.message ?? data.region?.message ?? data.ip_range?.message ?? data.name?.message ?? e.message);
     },
   });
   return (
@@ -182,7 +190,7 @@ function CreateNetwork({ nsId, existing, open, onOpenChange }: { nsId: string; e
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Create a network</DialogTitle>
-          <DialogDescription>The name and IP range can't be changed later.</DialogDescription>
+          <DialogDescription>The name, region and IP range can't be changed later.</DialogDescription>
         </DialogHeader>
         <form
           className="grid gap-4"
@@ -199,6 +207,11 @@ function CreateNetwork({ nsId, existing, open, onOpenChange }: { nsId: string; e
             </p>
           </div>
           <div className="grid gap-1.5">
+            <Label>Region</Label>
+            {regions.isPending ? <Skeleton className="h-6" /> : region ? <RegionPicker regions={regions.data ?? []} value={region.id} onChange={setRegionId} /> : <p className="text-sm text-muted-foreground">No region is available yet.</p>}
+            {(regions.data?.length ?? 0) > 1 && <p className="text-xs text-muted-foreground">Only services in this region can join it.</p>}
+          </div>
+          <div className="grid gap-1.5">
             <Label htmlFor="net-range">IP range</Label>
             <Input id="net-range" className="font-mono" value={range} onChange={(e) => setRange(e.target.value)} placeholder={suggested} aria-invalid={!!problem} spellCheck={false} />
             <p className={problem ? "text-xs text-destructive" : "text-xs text-muted-foreground"}>{problem || "A private range from /8 to /28."}</p>
@@ -208,11 +221,11 @@ function CreateNetwork({ nsId, existing, open, onOpenChange }: { nsId: string; e
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={!name || !!problem || create.isPending}>
+              <Button type="submit" disabled={!name || !!problem || !region || create.isPending}>
                 {create.isPending && <Loader2 className="animate-spin" />} Create
               </Button>
             </div>
-            {(!name || !!problem) && !create.isPending && <p className="text-xs text-muted-foreground">{!name ? "Enter a name first" : problem}</p>}
+            {(!name || !!problem || !region) && !create.isPending && <p className="text-xs text-muted-foreground">{!name ? "Enter a name first" : problem || "Choose a region"}</p>}
           </DialogFooter>
         </form>
       </DialogContent>

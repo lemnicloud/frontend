@@ -6,11 +6,11 @@ import { Activity, AlertTriangle, LayoutDashboard, Settings2, SlidersHorizontal,
 import { DynamicIcon, iconNames, type IconName } from "lucide-react/dynamic";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { availableCredits, pb, currentUser, serviceHost, type MemberInfo, type Cell, type Deployment, type ServiceTrafficConfigs, type EnvVar, type Service, type Volume } from "@/lib/pb";
+import { availableCredits, pb, currentUser, type MemberInfo, type Cell, type Deployment, type ServiceTrafficConfigs, type EnvVar, type Service, type Volume } from "@/lib/pb";
 import { RepositorySource } from "@/components/git-credentials";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
-import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envDirty, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, type CellCount, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envDirty, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, networkInRegion, RegionLabel, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, useRegions, useServiceHost, useServiceRegion, type CellCount, type EnvRow } from "@/components/service-controls";
 import { ActionHint, HostLine } from "@/components/console";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -105,6 +105,8 @@ export function ServicePage() {
   const info = usePlatformInfo();
   const models = useModels();
   const networks = useNetworks(svc.data?.namespace);
+  const region = useServiceRegion(svc.data);
+  const host = useServiceHost(svc.data, ns);
   const requested = tabParam === "manage" ? "actions" : tabParam ?? "overview";
   useEffect(() => { if (tabParam === "manage") void navigate({ to: "/ns/$ns/services/$service/$tab", params: { ns, service: name, tab: "actions" }, replace: true }); }, [tabParam, ns, name, navigate]);
 
@@ -118,7 +120,6 @@ export function ServicePage() {
   if (namespace.isError || svc.isError) return <div className="p-6">Service not found.</div>;
   if (!svc.data) return <div className="p-6"><Skeleton className="h-40" /></div>;
   const s = svc.data;
-  const host = serviceHost(s, ns, info.data?.services_domain);
   const monitoringUrl = info.data?.monitoring_url;
   const latest = deployments.data?.items[0];
   const placed = findTier(models.data, s.tier);
@@ -162,6 +163,7 @@ export function ServicePage() {
                 </span>
               )}
               <span>{s.type === "web" ? "Web service" : s.type === "private" ? "Private service" : "Worker"}</span>
+              {region ? <RegionLabel region={region} /> : s.region_name && <span className="font-mono">{s.region_name}</span>}
               <BranchOf ns={ns} service={s} />
               <MissingRefNotice service={s} />
             </div>
@@ -688,7 +690,7 @@ function ScaleCard({ service }: { service: Service }) {
   const models = useModels();
   const runtime = allRuntimes(models.data).find((r) => r.id === service.runtime);
   const [tier, setTier] = useState(service.tier);
-  const info = usePlatformInfo();
+  const regions = useRegions();
   const configured = service.ondemand ? "ondemand" : service.cell_count;
   const [scale, setScale] = useState<CellCount>(configured);
   const cells = scale === "ondemand" ? 1 : scale;
@@ -708,6 +710,7 @@ function ScaleCard({ service }: { service: Service }) {
   // A service can move between tier groups on the runner pool it runs on (its volumes and
   // checkout are there), as long as the group offers its runtime.
   const current = findTier(models.data, service.tier)?.model;
+  const ondemandAvailable = !!regions.data?.find((r) => r.id === current?.region?.id || (!current && r.name === service.region_name))?.ondemand_available;
   const groups = (models.data ?? []).filter((m) => current && m.pool === current.pool && m.runtimes.some((r) => r.id === service.runtime));
   const [groupId, setGroupId] = useState("");
   const model = groups.find((m) => m.id === groupId) ?? current;
@@ -749,7 +752,7 @@ function ScaleCard({ service }: { service: Service }) {
               </div>
             )}
           </div>
-          <CellStepper value={scale} onChange={setScale} allowOndemand={service.type === "web" && (!!service.ondemand || !!(runtime?.ondemand && info.data?.ondemand_available))} max={hasVolumes ? 1 : 20} plusHint={hasVolumes ? "A volume limits this service to one running cell." : undefined} />
+          <CellStepper value={scale} onChange={setScale} allowOndemand={service.type === "web" && (!!service.ondemand || !!(runtime?.ondemand && ondemandAvailable))} max={hasVolumes ? 1 : 20} plusHint={hasVolumes ? "A volume limits this service to one running cell." : undefined} />
         </div>
       </CardContent>
       {(dirty || save.isPending) && <CardFooter className="mt-auto flex-wrap justify-end gap-2 border-t">
@@ -1035,6 +1038,9 @@ function HttpCard({ service }: { service: Service }) {
 function NetworkCard({ ns, service }: { ns: string; service: Service }) {
   const qc = useQueryClient();
   const networks = useNetworks(service.namespace);
+  // Only networks in the service's region can be joined.
+  const region = useServiceRegion(service);
+  const joinable = (networks.data ?? []).filter((n) => networkInRegion(n, region?.id) || n.id === service.network);
   const [network, setNetwork] = useState(service.network);
   useEffect(() => setNetwork(service.network), [service.network]);
   const save = useMutation({
@@ -1054,9 +1060,9 @@ function NetworkCard({ ns, service }: { ns: string; service: Service }) {
         <CardDescription>Connect to other services using a private hostname. Network changes replace cells one at a time.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
-        {networks.data?.length ? (
+        {joinable.length ? (
           <>
-            <NetworkSelect networks={networks.data} value={network} onChange={setNetwork} />
+            <NetworkSelect networks={joinable} region={region?.id} value={network} onChange={setNetwork} />
             {selected && (
               <p className="mt-2 border bg-muted/30 p-3 text-xs text-muted-foreground">
                 {network === service.network ? "Private hostname" : "Hostname after applying"}<HostLine className="mt-1 text-foreground" host={privateName(service.name, selected.name)} label="private hostname" />
@@ -1065,7 +1071,7 @@ function NetworkCard({ ns, service }: { ns: string; service: Service }) {
           </>
         ) : (
           <p className="text-sm text-muted-foreground">
-            This namespace has no networks.{" "}
+            {networks.data?.length && region ? `This namespace has no networks in ${region.display_name}.` : "This namespace has no networks."}{" "}
             <Link to="/ns/$ns/networks" params={{ ns }} className="text-foreground underline underline-offset-4">
               Create one
             </Link>{" "}

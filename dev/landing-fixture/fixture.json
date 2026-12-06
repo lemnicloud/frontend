@@ -139,7 +139,14 @@
           "example_entrypoint": "",
           "slug": "vaultwarden"
         }
-      ]
+      ],
+      "region": {
+        "id": "sgp1region0000",
+        "name": "sgp1",
+        "display_name": "Singapore",
+        "country": "SG",
+        "services_domain": "in.angelbase.ai.id"
+      }
     },
     {
       "id": "xd",
@@ -184,7 +191,14 @@
           "credits_per_hour": 11250000
         }
       ],
-      "runtimes": []
+      "runtimes": [],
+      "region": {
+        "id": "sgp1region0000",
+        "name": "sgp1",
+        "display_name": "Singapore",
+        "country": "SG",
+        "services_domain": "in.angelbase.ai.id"
+      }
     }
   ],
   "demo": {

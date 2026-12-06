@@ -181,6 +181,33 @@ if (volume) {
   );
 }
 
+// With several regions, the sizes table has a switch: it shows the chosen region's tier groups.
+const regionSwitch = document.querySelector<HTMLElement>("#sizes .sizes-regions");
+if (regionSwitch) {
+  const buttons = Array.from(regionSwitch.querySelectorAll<HTMLButtonElement>(".sizes-region"));
+  const choose = (button: HTMLButtonElement, focus = false) => {
+    const region = button.dataset.region;
+    for (const b of buttons) {
+      const on = b === button;
+      b.setAttribute("aria-checked", String(on));
+      b.tabIndex = on ? 0 : -1;
+    }
+    document.querySelectorAll<HTMLElement>("#sizes tbody[data-region]").forEach((body) => {
+      body.hidden = body.dataset.region !== region;
+    });
+    if (focus) button.focus();
+  };
+  buttons.forEach((button, i) => {
+    button.addEventListener("click", () => choose(button));
+    button.addEventListener("keydown", (e) => {
+      const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      choose(buttons[(i + step + buttons.length) % buttons.length], true);
+    });
+  });
+}
+
 // The sizes block is server-rendered HTML, so its headings and cards are marked here.
 document.querySelectorAll("#sizes h2, #sizes h2 + p, #sizes .sizes-scroll, #volume-price").forEach((el) => reveal(el));
 // No stagger on the cards: the delay would also hold back their hover lift.

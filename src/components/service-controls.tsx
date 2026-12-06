@@ -4,7 +4,7 @@ import { Fragment, useRef, useState, type ReactNode } from "react";
 import { DocsLink } from "@/components/docs-link";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Boxes, Check, ChevronDown, ClipboardPaste, ExternalLink, Eye, EyeOff, Lock, Minus, Plus, Trash2 } from "lucide-react";
-import { pb, type EnvVar, type Model, type Network, type PlatformInfo } from "@/lib/pb";
+import { pb, serviceHost, serviceURLHost, type EnvVar, type Model, type ModelRegion, type Network, type PlatformInfo, type Region, type Service } from "@/lib/pb";
 import { formatCpu, formatMemory, parseDotenv } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useIconInvert } from "@/lib/icon-contrast";
@@ -20,6 +20,115 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 /** The models (runner pools) a user can deploy to, each with its tiers and runtimes. */
 export function useModels() {
   return useQuery({ queryKey: ["models"], queryFn: () => pb.send<Model[]>("/api/platform/models", {}), staleTime: 60_000 });
+}
+
+/** The regions a user can create services, volumes and networks in, in display order. */
+export function useRegions() {
+  return useQuery({
+    queryKey: ["regions"],
+    queryFn: async () => (await pb.send<{ items: Region[] }>("/api/platform/regions", {})).items ?? [],
+    staleTime: 60_000,
+  });
+}
+
+/** The region a service runs in: its tier's group's, if that tier is still offered. */
+export function regionOfTier(models: Model[] | undefined, tierId: string) {
+  return findTier(models, tierId)?.model.region;
+}
+
+/**
+ * The region a service runs in: its tier's group's, or, when that tier is no longer offered, the
+ * region named on the service if it's still on offer.
+ */
+export function useServiceRegion(service: Pick<Service, "tier" | "region_name"> | undefined): ModelRegion | undefined {
+  const models = useModels();
+  const regions = useRegions();
+  if (!service) return undefined;
+  return regionOfTier(models.data, service.tier) ?? regions.data?.find((r) => !!service.region_name && r.name === service.region_name);
+}
+
+/** A web service's public hostname: from its URL when it has one, else built from its region's domain. */
+export function useServiceHost(service: (Pick<Service, "name" | "type" | "tier" | "url" | "region_name">) | undefined, slug: string | undefined) {
+  const region = useServiceRegion(service);
+  if (!service) return "";
+  return serviceURLHost(service) || serviceHost(service, slug, region?.services_domain);
+}
+
+/** The tier groups in a region, in the operator's order. */
+export function modelsInRegion(models: Model[] | undefined, regionId: string | undefined) {
+  return (models ?? []).filter((m) => m.region?.id === regionId);
+}
+
+/** A country's flag emoji from its ISO 3166-1 alpha-2 code, or "" for anything else. */
+export function countryFlag(country: string | undefined) {
+  const code = (country ?? "").toUpperCase();
+  if (!/^[A-Z]{2}$/.test(code)) return "";
+  return String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+}
+
+/** A region as a flag and its display name, with its name in mono when `name` is set. */
+export function RegionLabel({ region, name, className }: { region?: Pick<ModelRegion, "name" | "display_name" | "country">; name?: boolean; className?: string }) {
+  if (!region) return null;
+  const flag = countryFlag(region.country);
+  return (
+    <span className={cn("inline-flex min-w-0 items-center gap-1.5", className)} title={region.name}>
+      {flag && <span aria-hidden className="leading-none">{flag}</span>}
+      <span className="truncate">{region.display_name || region.name}</span>
+      {name && region.display_name && <span className="font-mono text-xs text-muted-foreground">{region.name}</span>}
+    </span>
+  );
+}
+
+/** A region named on a record (`region_name`), shown with its flag and display name when it's on offer. */
+export function RegionName({ name, className }: { name?: string; className?: string }) {
+  const regions = useRegions();
+  if (!name) return null;
+  const region = regions.data?.find((r) => r.name === name);
+  return <RegionLabel region={region ?? { name, display_name: "", country: "" }} className={className} />;
+}
+
+/** Picks a region. With one region on offer it's a label, not a choice. */
+export function RegionPicker({
+  regions,
+  value,
+  onChange,
+  disabled,
+  unavailable,
+}: {
+  regions: Pick<Region, "id" | "name" | "display_name" | "country">[];
+  value: string;
+  onChange: (id: string) => void;
+  disabled?: boolean;
+  /** Why a region can't be picked right now, if it can't. */
+  unavailable?: (r: Pick<Region, "id">) => string | undefined;
+}) {
+  if (regions.length === 1) return <RegionLabel region={regions[0]} name className="text-sm" />;
+  return (
+    <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Region">
+      {regions.map((r) => {
+        const flag = countryFlag(r.country);
+        return (
+          <button
+            key={r.id}
+            type="button"
+            role="radio"
+            aria-checked={value === r.id}
+            disabled={(disabled && value !== r.id) || !!unavailable?.(r)}
+            title={unavailable?.(r)}
+            onClick={() => onChange(r.id)}
+            className={cn(
+              "flex items-center gap-2.5 border p-3 text-left transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-50",
+              value === r.id && "border-primary bg-primary/5",
+            )}
+          >
+            {flag && <span aria-hidden className="text-lg leading-none">{flag}</span>}
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{r.display_name || r.name}</span>
+            <span className="font-mono text-xs text-muted-foreground">{r.name}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 type TierOption = Model["tiers"][number];
@@ -88,8 +197,14 @@ export function ModelPicker({
   );
 }
 
-/** Picks one of a namespace's networks, or none ("" means none). */
-export function NetworkSelect({ networks, value, onChange }: { networks: Network[]; value: string; onChange: (id: string) => void }) {
+/** Whether a network is in a region. A network made before regions has none and fits any. */
+export function networkInRegion(network: Pick<Network, "region">, regionId: string | undefined) {
+  return !network.region || !regionId || network.region === regionId;
+}
+
+/** Picks one of a namespace's networks in a region, or none ("" means none). */
+export function NetworkSelect({ networks: all, region, value, onChange }: { networks: Network[]; /** Only networks in this region are offered. */ region: string | undefined; value: string; onChange: (id: string) => void }) {
+  const networks = all.filter((n) => networkInRegion(n, region) || n.id === value);
   return (
     <Select value={value || "none"} onValueChange={(v) => onChange(v === "none" ? "" : v)}>
       <SelectTrigger className="w-full sm:w-80" aria-label="Network">

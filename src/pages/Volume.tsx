@@ -5,14 +5,14 @@ import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-ro
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Cloud, Folder, HardDrive, History, KeyRound, Link2, Loader2, Settings, Trash2, Unlink } from "lucide-react";
 import { toast } from "sonner";
-import { pb, currentUser, type MemberInfo, type Secret, type Service, type Volume } from "@/lib/pb";
+import { pb, currentUser, s3Endpoint, type MemberInfo, type Secret, type Service, type Volume } from "@/lib/pb";
 import { formatStorage } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNamespace } from "@/pages/Overview";
 import { AttachVolume, DeleteVolume, DetachVolume, errorMessage, ResizeVolume, useVolumes, VolumeState, volumeUsage } from "@/pages/Volumes";
 import { VolumeFiles } from "@/pages/VolumeFiles";
 import { CopyButton } from "@/pages/Secrets";
-import { useModels, usePlatformInfo } from "@/components/service-controls";
+import { RegionName, useModels } from "@/components/service-controls";
 import { CopyText } from "@/components/service-domains";
 import { dnsLabel, S3Badge, S3LevelPicker, s3SaveLabel, type S3Level } from "@/components/s3-access";
 import { IconTile } from "@/components/icon-tile";
@@ -39,19 +39,19 @@ export function VolumePage() {
   const namespace = useNamespace(ns);
   const nsId = namespace.data?.id;
   const volumes = useVolumes(nsId);
-  const info = usePlatformInfo();
   const members = useQuery({ queryKey: ["members", nsId], enabled: !!nsId, queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${nsId}/members`, {}) });
   const role = currentUser()?.superadmin ? "owner" : members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
   const writer = !!role && role !== "viewer";
   const services = useNamespaceServices(nsId);
   const v = volumes.data?.find((x) => x.name === name);
-  const domain = info.data?.storage_domain ?? "";
+  // S3 is offered per region: the volume carries its region's S3 domain, empty without one.
+  const domain = v?.s3_domain ?? "";
   const s3Offered = !!domain && !!namespace.data;
-  // Without S3 on the platform there is no S3 tab to show.
-  const tab: VolumeTab = requested === "s3" && info.isFetched && !s3Offered ? "files" : requested;
+  // Without S3 in the volume's region there is no S3 tab to show.
+  const tab: VolumeTab = requested === "s3" && !!v && !s3Offered ? "files" : requested;
   useEffect(() => {
-    if (requested === "s3" && info.isFetched && !domain) navigate({ to: "/ns/$ns/storage/$volume/files", params: { ns, volume: name }, search: { path: "" }, replace: true });
-  }, [requested, info.isFetched, domain, ns, name, navigate]);
+    if (requested === "s3" && v && !domain) navigate({ to: "/ns/$ns/storage/$volume/files", params: { ns, volume: name }, search: { path: "" }, replace: true });
+  }, [requested, v, domain, ns, name, navigate]);
 
   if (namespace.isError || volumes.isError) {
     return (
@@ -86,6 +86,7 @@ export function VolumePage() {
               <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                 <VolumeState volume={v} />
                 <span className="font-mono text-xs">{volumeUsage(v)}</span>
+                <RegionName name={v.region_name} className="text-xs" />
                 {service ? (
                   <Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="inline-flex min-w-0 items-center gap-1.5 text-xs hover:underline">
                     <Link2 className="size-3 shrink-0" /><span className="truncate font-mono">{service.name}</span>
@@ -148,7 +149,7 @@ function VolumeS3({ ns, nsId, slug, domain, volume: v, writer }: { ns: string; n
   const keys = useQuery({ queryKey: ["secrets", nsId], enabled: writer, queryFn: () => pb.send<Secret[]>(`/api/namespaces/${nsId}/secrets`, {}) });
   const keyCount = keys.data?.filter((k) => k.kind === "s3").length ?? 0;
   const ready = v.status === "ready" && v.desired_state !== "deleted";
-  const endpoint = `https://${slug}.${domain}`;
+  const endpoint = s3Endpoint(slug, domain);
   const virtual = dnsLabel.test(v.name);
   const objectBase = virtual ? `https://${v.name}.${slug}.${domain}` : `${endpoint}/${v.name}`;
   const env = `export AWS_ACCESS_KEY_ID=<access key id>\nexport AWS_SECRET_ACCESS_KEY=<secret>\nexport AWS_ENDPOINT_URL=${endpoint}\nexport AWS_REGION=auto`;
@@ -192,7 +193,7 @@ function VolumeS3({ ns, nsId, slug, domain, volume: v, writer }: { ns: string; n
                 <dd className="min-w-0"><CopyText value={endpoint} label="S3 endpoint" /></dd>
                 <dt className="text-muted-foreground">Bucket</dt>
                 <dd className="min-w-0"><CopyText value={v.name} label="bucket name" /></dd>
-                <dt className="text-muted-foreground">Region</dt>
+                <dt className="text-muted-foreground">S3 region</dt>
                 <dd className="min-w-0 font-mono">auto</dd>
                 {!virtual && (
                   <>

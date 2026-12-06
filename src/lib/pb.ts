@@ -121,6 +121,10 @@ export interface Service extends RecordModel {
   ref_missing_since?: string;
   /** The last reason a runner could not reset this family's Git store. */
   git_reset_error?: string;
+  /** The full https URL of a web service, empty for other types. */
+  url?: string;
+  /** The name of the region the service's tier runs in. */
+  region_name?: string;
   expand?: { release?: Release };
 }
 
@@ -158,6 +162,11 @@ export interface Volume extends RecordModel {
   public?: boolean;
   /** A branch's volume made as a copy of this volume's files. */
   copy_from?: string;
+  /** The region of the volume's pool. */
+  region?: string;
+  region_name?: string;
+  /** The region's S3 parent domain, or "" when S3 is off there. */
+  s3_domain?: string;
 }
 
 /** A private network in a namespace: its services reach each other by name. */
@@ -165,6 +174,9 @@ export interface Network extends RecordModel {
   namespace: string;
   name: string;
   ip_range: string;
+  /** The region the network is in, fixed once created. Empty on a network made before regions. */
+  region: string;
+  region_name?: string;
 }
 
 // A cell is the smallest unit of deployment: one running copy of one release of a service.
@@ -263,9 +275,6 @@ export interface MemberInfo {
 }
 
 export interface PlatformInfo {
-  services_domain: string;
-  /** S3 parent domain, or "" when the endpoint is off. */
-  storage_domain?: string;
   /** Whether users may create shared namespaces. */
   namespace_creation: boolean;
   /** The Grafana host behind the Monitoring tab, or "" when monitoring isn't set up. */
@@ -273,7 +282,6 @@ export interface PlatformInfo {
   /** Upload files larger than this in parts of this many MB; 0 sends each file in one request. */
   file_upload_chunk_mb?: number;
   stay_current_required?: boolean;
-  ondemand_available?: boolean;
   /** Price of one MB of file data a volume export archives, in billionths of a dollar. Zero is free. */
   export_per_mb?: number;
 }
@@ -313,9 +321,36 @@ export interface NamespaceUsage {
   };
 }
 
-/** A web service's public hostname: `<name>.<namespace slug>.<domain>`. */
+/** A web service's public hostname: `<name>.<namespace slug>.<domain>`, where domain is its region's. */
 export function serviceHost(s: Pick<Service, "name" | "type">, slug: string | undefined, domain?: string) {
   return s.type === "web" && domain && slug ? `${s.name}.${slug}.${domain}` : "";
+}
+
+/** A web service's public hostname from its record's URL, or "" when it has none. */
+export function serviceURLHost(s: Pick<Service, "url">) {
+  return (s.url ?? "").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+}
+
+/** A place services, volumes and networks run in, as `GET /api/platform/regions` lists it. */
+export interface Region {
+  id: string;
+  /** DNS label, like `sgp1`. */
+  name: string;
+  display_name: string;
+  /** ISO 3166-1 alpha-2 code, uppercase. */
+  country: string;
+  services_domain: string;
+  /** S3 parent domain, or "" when the endpoint is off in this region. */
+  s3_domain?: string;
+  ondemand_available: boolean;
+}
+
+/** A region as a tier group carries it. */
+export type ModelRegion = Pick<Region, "id" | "name" | "display_name" | "country" | "services_domain">;
+
+/** A namespace's S3 endpoint in a region: `https://<slug>.<s3 domain>`, or "" without one. */
+export function s3Endpoint(slug: string | undefined, s3Domain: string | undefined) {
+  return slug && s3Domain ? `https://${slug}.${s3Domain}` : "";
 }
 
 /** A tier group as users see it: its tiers, and the runtimes built for its runner pool. */
@@ -325,6 +360,8 @@ export interface Model {
   description: string;
   /** The runner pool it's on. Volumes live on a pool; groups on the same pool share them. */
   pool: string;
+  /** The region its pool is in. */
+  region: ModelRegion;
   tiers: {
     id: string;
     name: string;
