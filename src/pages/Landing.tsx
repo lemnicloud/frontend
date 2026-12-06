@@ -199,29 +199,29 @@ function VolumeIllustration({ kind, stop }: { kind: StorageKind; stop: number })
   );
 }
 
-/** The volume being priced, as a card like the FreeBSD section's jails: its icon and that it's
-    encrypted, the drive (or bucket) filling up with the mascot beside it, keeping it secret (a wink,
-    a finger to her lips, a padlock), then its name. */
+/** The volume being priced, in the calculator's side panel: its icon and that it's encrypted, the
+    drive (or bucket) filling up with the mascot beside it, keeping it secret (a wink, a finger to
+    her lips, a padlock), then its name. */
 function VolumePreview({ kind, stop }: { kind: StorageKind; stop: number }) {
   return (
-    <article className="forge-card relative flex h-full flex-col border bg-card p-5">
+    <div className="flex h-full flex-col">
       <div className="flex items-center justify-between">
         <IconTile icon={kind === "s3" ? Cloud : HardDrive} />
-        <span className="inline-flex items-center gap-1.5 font-mono text-xs text-brand-turquoise"><Lock className="size-3" aria-hidden="true" />Encrypted</span>
+        <span className="inline-flex items-center gap-1.5 border border-primary/20 bg-primary/5 px-2 py-1 text-xs text-primary"><Lock className="size-3" aria-hidden="true" />Encrypted</span>
       </div>
       <div className="mt-5 flex flex-1 items-center justify-center">
         <VolumeIllustration kind={kind} stop={stop} />
       </div>
-      <h3 className="mt-4 font-mono font-medium">pgdata</h3>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Persistent volume{kind === "s3" ? " + S3" : ""}</p>
-    </article>
+      <p className="mt-4 font-mono text-sm font-medium">pgdata</p>
+      <p className="mt-1 text-sm text-muted-foreground">Persistent volume{kind === "s3" ? " + S3" : ""}</p>
+    </div>
   );
 }
 
-/** The landing's volume price as a slider over the data stored, with a switch between disk and S3.
-    Rates are storage.disk_per_mb_hour and storage.s3_per_mb_hour, in billionths of a dollar. With
-    one price for both, there's nothing to switch. exportPerMB (storage.export_per_mb) prices one
-    export of the data stored. */
+/** The landing's volume price as a slider over the data stored, with a switch between disk and S3,
+    in a card like the routes card. Rates are storage.disk_per_mb_hour and storage.s3_per_mb_hour, in
+    billionths of a dollar. With one price for both, there's nothing to switch. exportPerMB
+    (storage.export_per_mb) prices one export of the data stored. */
 export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour, exportPerMB = 0 }: { perMBHour: number; s3PerMBHour: number; exportPerMB?: number }) {
   const [stop, setStop] = useState(3);
   const [chosen, setChosen] = useState<StorageKind>("disk");
@@ -235,90 +235,95 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour, exportPerM
   const progress = (stop / (storedStops.length - 1)) * 100;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
-      <div className="min-w-0">
-        <h3 className="text-xl">Volumes</h3>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          Persistent volume backed by ZFS and encrypted at rest. Keep your data across deploys and restarts, and pay only for the bytes stored.
-        </p>
-
-        {priced && (
-          <div role="radiogroup" aria-label="Storage type" className="mt-6 inline-grid grid-cols-2 border">
-            {(Object.keys(storageKinds) as StorageKind[]).map((k) => (
-              <button
-                key={k}
-                type="button"
-                role="radio"
-                aria-checked={kind === k}
-                onClick={() => setChosen(k)}
-                onKeyDown={(e) => {
-                  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
-                    e.preventDefault();
-                    const next = k === "disk" ? "s3" : "disk";
-                    setChosen(next);
-                    e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-kind="${next}"]`)?.focus();
-                  }
-                }}
-                tabIndex={kind === k ? 0 : -1}
-                data-kind={k}
-                className={cn(
-                  "volume-kind flex h-8 min-w-20 items-center justify-center px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                  kind !== k && "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {storageKinds[k].label}
-              </button>
-            ))}
+    <div className="min-w-0">
+      <h3 className="text-xl">Volumes</h3>
+      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+        Persistent volume backed by ZFS and encrypted at rest. Keep your data across deploys and restarts, and pay only for the bytes stored.
+      </p>
+      <div className="mt-6 grid min-w-0 border bg-card shadow-sm lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label htmlFor="volume-stored" className="text-sm font-medium">Data stored</label>
+            {priced && (
+              <div role="radiogroup" aria-label="Storage type" className="inline-grid grid-cols-2 border bg-background p-0.5">
+                {(Object.keys(storageKinds) as StorageKind[]).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={kind === k}
+                    onClick={() => setChosen(k)}
+                    onKeyDown={(e) => {
+                      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+                        e.preventDefault();
+                        const next = k === "disk" ? "s3" : "disk";
+                        setChosen(next);
+                        e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-kind="${next}"]`)?.focus();
+                      }
+                    }}
+                    tabIndex={kind === k ? 0 : -1}
+                    data-kind={k}
+                    className={cn(
+                      "volume-kind flex h-7 min-w-16 items-center justify-center px-3 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                      kind !== k && "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {storageKinds[k].label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-        )}
 
-        <label htmlFor="volume-stored" className="mt-8 block text-sm text-muted-foreground">
-          Data stored
-        </label>
-        <input
-          id="volume-stored"
-          type="range"
-          min={0}
-          max={storedStops.length - 1}
-          step={1}
-          value={stop}
-          onChange={(e) => setStop(Number(e.target.value))}
-          aria-valuetext={formatSize(stored)}
-          className="mt-3 h-1.5 w-full cursor-pointer appearance-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-background [&::-moz-range-thumb]:bg-foreground [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-background [&::-webkit-slider-thumb]:bg-foreground"
-          style={{
-            background: `linear-gradient(var(--primary), var(--primary)) 0 / ${progress}% 100% no-repeat, var(--muted)`,
-          }}
-        />
-        <div className="relative mt-2 h-4 font-mono text-[11px] text-muted-foreground" aria-hidden>
-          {storedTicks.map((i) => {
-            const at = (i / (storedStops.length - 1)) * 100;
-            return (
-              <span key={i} className="absolute -translate-x-1/2 first:translate-x-0 last:-translate-x-full" style={{ left: `${at}%` }}>
-                {formatSize(storedStops[i])}
-              </span>
-            );
-          })}
+          <input
+            id="volume-stored"
+            type="range"
+            min={0}
+            max={storedStops.length - 1}
+            step={1}
+            value={stop}
+            onChange={(e) => setStop(Number(e.target.value))}
+            aria-valuetext={formatSize(stored)}
+            className="volume-range mt-6 h-1.5 w-full cursor-pointer appearance-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+            style={{
+              background: `linear-gradient(var(--primary), var(--primary)) 0 / ${progress}% 100% no-repeat, var(--muted)`,
+            }}
+          />
+          <div className="relative mt-2.5 h-4 text-xs whitespace-nowrap text-muted-foreground tabular-nums" aria-hidden>
+            {storedTicks.map((i) => {
+              const at = (i / (storedStops.length - 1)) * 100;
+              return (
+                <span key={i} className="absolute -translate-x-1/2 first:translate-x-0 last:-translate-x-full" style={{ left: `${at}%` }}>
+                  {formatSize(storedStops[i])}
+                </span>
+              );
+            })}
+          </div>
+
+          {/* The estimate: what it costs a month, then by the hour and what's stored. */}
+          <div className="mt-8 border-t pt-5" aria-live="polite">
+            {perMBHour > 0 ? (
+              <>
+                <p className="flex items-baseline gap-1.5">
+                  <span className="text-3xl font-semibold tracking-tight tabular-nums">${monthly >= 10000000 ? formatCredits(monthly) : formatCreditsTrimmed(monthly)}</span>
+                  <span className="text-sm text-muted-foreground">/ month</span>
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground tabular-nums">${formatCreditsTrimmed(hourly)} an hour for {formatSize(stored)} stored</p>
+              </>
+            ) : (
+              <p className="text-3xl font-semibold tracking-tight">Free</p>
+            )}
+            {exportPerMB > 0 && (
+              <p className="mt-3 text-xs text-muted-foreground tabular-nums">
+                Off-host export of this data: <span className="text-foreground">${formatCreditsTrimmed(stored * exportPerMB)}</span> each
+              </p>
+            )}
+          </div>
         </div>
-
-        {/* The estimate, in one line: what's stored, then what it costs. */}
-        <p className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t pt-4 font-mono text-sm text-muted-foreground" aria-live="polite">
-          <span><span className="text-foreground">{formatSize(stored)}</span> stored</span>
-          {perMBHour > 0 ? (
-            <>
-              <span><span className="text-lg font-medium text-foreground">${monthly >= 10000000 ? formatCredits(monthly) : formatCreditsTrimmed(monthly)}</span>/month</span>
-              <span>${formatCreditsTrimmed(hourly)}/hour</span>
-            </>
-          ) : (
-            <span className="text-lg font-medium text-foreground">Free</span>
-          )}
-        </p>
-        {exportPerMB > 0 && (
-          <p className="mt-3 font-mono text-xs text-muted-foreground" aria-live="polite">
-            Off-host export of this data: <span className="text-foreground">${formatCreditsTrimmed(stored * exportPerMB)}</span> each
-          </p>
-        )}
+        <div className="min-w-0 border-t bg-background p-5 sm:p-6 lg:border-t-0 lg:border-l">
+          <VolumePreview kind={kind} stop={stop} />
+        </div>
       </div>
-      <VolumePreview kind={kind} stop={stop} />
     </div>
   );
 }
@@ -636,12 +641,12 @@ function FreeBsdCore() {
                 </div>
               </div>
               {/* Shaft from the chamber down to the vein: left of the chamber on a phone, under it from sm up. */}
-              <span className="core-shaft absolute top-1/2 -left-6 h-px w-6 sm:top-auto sm:left-1/2 sm:h-6 sm:w-px sm:-translate-x-1/2" />
-              {jail.name === "database" && <span className="core-drip absolute top-full left-1/2 hidden w-px -translate-x-1/2 sm:block" />}
+              <span className="core-shaft absolute top-1/2 -left-6 h-[9px] w-6 -translate-y-1/2 sm:top-full sm:left-1/2 sm:h-6 sm:w-[9px] sm:-translate-x-1/2 sm:translate-y-0" />
+              {jail.name === "database" && <span className="core-drip absolute left-1/2 hidden w-[9px] -translate-x-1/2 sm:block" />}
             </div>
           ))}
           {/* The vein: down the left on a phone, across under the chambers from sm up. */}
-          <div className="core-vein absolute top-0 bottom-0 left-0 w-[3px] sm:top-auto sm:-bottom-[27px] sm:left-[16.67%] sm:right-[16.67%] sm:h-[3px] sm:w-auto">
+          <div className="core-vein absolute top-0 bottom-0 left-0 w-[9px] sm:top-auto sm:-bottom-[33px] sm:left-[calc(16.67%-4.5px)] sm:right-[calc(16.67%-4.5px)] sm:h-[9px] sm:w-auto">
             {!reduced && [0, 1, 2].map((k) => <span key={k} className="core-packet" style={{ animationDelay: `${k * -1.4}s` }} />)}
           </div>
         </div>

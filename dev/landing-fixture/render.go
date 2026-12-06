@@ -17,6 +17,7 @@ import (
 type fixture struct {
 	DiskPerMBHour float64          `json:"disk_per_mb_hour"`
 	S3PerMBHour   float64          `json:"s3_per_mb_hour"`
+	ExportPerMB   float64          `json:"export_per_mb"`
 	Models        []platform.Model `json:"models"`
 	Demo          *platform.Demo   `json:"demo"`
 }
@@ -27,7 +28,7 @@ func main() {
 	check(err)
 	var f fixture
 	check(json.Unmarshal(raw, &f))
-	sizes, err := platform.RenderSizes(f.Models, f.DiskPerMBHour, f.S3PerMBHour)
+	sizes, err := platform.RenderSizes(f.Models, f.DiskPerMBHour, f.S3PerMBHour, f.ExportPerMB)
 	check(err)
 	runtimes, err := platform.RenderRuntimes(f.Models)
 	check(err)

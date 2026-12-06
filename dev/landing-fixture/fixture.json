@@ -66,7 +66,8 @@
           "icon": "/api/files/pbc_2621610410/hr6x6sflxjrrlzt/go_logo_blue_vxyc51jrwz.svg.webp",
           "application": false,
           "private": false,
-          "example_entrypoint": ""
+          "example_entrypoint": "",
+          "slug": "go"
         },
         {
           "id": "rt2",
@@ -75,7 +76,8 @@
           "icon": "/api/files/pbc_2621610410/v47gi6tuwbbphu3/python_logo_notext_smjlrvcj00.svg.webp",
           "application": false,
           "private": false,
-          "example_entrypoint": ""
+          "example_entrypoint": "",
+          "slug": "python-3"
         },
         {
           "id": "rt3",
@@ -84,7 +86,8 @@
           "icon": "/api/files/pbc_2621610410/plnfj6e0lwf4pr3/bun_f3r1tb3jf9.png",
           "application": false,
           "private": false,
-          "example_entrypoint": ""
+          "example_entrypoint": "",
+          "slug": "bun"
         },
         {
           "id": "rt4",
@@ -93,7 +96,8 @@
           "icon": "",
           "application": false,
           "private": false,
-          "example_entrypoint": ""
+          "example_entrypoint": "",
+          "slug": "none"
         },
         {
           "id": "rt5",
@@ -102,7 +106,8 @@
           "icon": "/api/files/pbc_2621610410/i2cz0uerg42v2cd/197418917_l5wn5if100.png",
           "application": true,
           "private": false,
-          "example_entrypoint": ""
+          "example_entrypoint": "",
+          "slug": "pocketid"
         },
         {
           "id": "rt6",
@@ -111,7 +116,8 @@
           "icon": "/api/files/pbc_2621610410/r48ysnntfe4zd1s/logo_qu0ta6el0h.svg",
           "application": true,
           "private": false,
-          "example_entrypoint": ""
+          "example_entrypoint": "",
+          "slug": "pocketbase"
         },
         {
           "id": "rt7",
@@ -120,7 +126,8 @@
           "icon": "/api/files/pbc_2621610410/y0bvvzek6nkrzw6/postgresql_v2l7itujm2.webp",
           "application": true,
           "private": false,
-          "example_entrypoint": ""
+          "example_entrypoint": "",
+          "slug": "postgresql"
         },
         {
           "id": "rt8",
@@ -129,7 +136,8 @@
           "icon": "/api/files/pbc_2621610410/67fncdnvi2fl7se/vaultwarden_dga9nx553p.webp",
           "application": true,
           "private": false,
-          "example_entrypoint": ""
+          "example_entrypoint": "",
+          "slug": "vaultwarden"
         }
       ]
     },
