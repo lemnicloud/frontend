@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { landingFixture } from "./dev/landing-fixture/plugin.mjs";
+import { countryFlags } from "./dev/country-flags.mjs";
 import { defaultSiteUrl } from "./site-url";
 
 function resolveSiteUrl(): string {
@@ -57,7 +58,7 @@ function landingAtRoot() {
 
 export default defineConfig({
   base: "/app/",
-  plugins: [landingAtRoot(), replaceSiteUrl(), landingFixture(), react(), tailwindcss()],
+  plugins: [landingAtRoot(), replaceSiteUrl(), landingFixture(), countryFlags(), react(), tailwindcss()],
   resolve: { alias: { "@": "/src" } },
   build: {
     rollupOptions: {

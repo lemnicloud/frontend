@@ -8,7 +8,7 @@ import { currentUser, pb, s3Endpoint, type MemberInfo, type Region, type Secret,
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNamespace } from "@/pages/Overview";
-import { countryFlag, useRegions } from "@/components/service-controls";
+import { CountryFlag, useRegions } from "@/components/service-controls";
 import { CopyText } from "@/components/service-domains";
 import { PageHeader } from "@/components/console";
 import { IconTile } from "@/components/icon-tile";
@@ -143,7 +143,7 @@ function S3Endpoints({ endpoints }: { endpoints: S3RegionEndpoint[] }) {
     <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
       {endpoints.map((e) => (
         <div key={e.region.name} className="contents">
-          <dt className="flex items-center gap-1.5">{countryFlag(e.region.country) && <span aria-hidden>{countryFlag(e.region.country)}</span>}{e.region.display_name || e.region.name}</dt>
+          <dt className="flex items-center gap-1.5"><CountryFlag country={e.region.country} />{e.region.display_name || e.region.name}</dt>
           <dd className="min-w-0"><CopyText value={e.url} label={`${e.region.display_name || e.region.name} S3 endpoint`} /></dd>
         </div>
       ))}

@@ -59,20 +59,36 @@ export function modelsInRegion(models: Model[] | undefined, regionId: string | u
   return (models ?? []).filter((m) => m.region?.id === regionId);
 }
 
-/** A country's flag emoji from its ISO 3166-1 alpha-2 code, or "" for anything else. */
-export function countryFlag(country: string | undefined) {
+/** A country's ISO 3166-1 alpha-2 code, uppercase, or "" for anything else. */
+function countryCode(country: string | undefined) {
   const code = (country ?? "").toUpperCase();
-  if (!/^[A-Z]{2}$/.test(code)) return "";
-  return String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+  return /^[A-Z]{2}$/.test(code) ? code : "";
+}
+
+/** A country's flat 3:2 flag (country-flag-icons, served at /app/flags/), or nothing for an unknown code. */
+export function CountryFlag({ country, className }: { country?: string; className?: string }) {
+  const code = countryCode(country);
+  if (!code) return null;
+  return (
+    <img
+      src={`${import.meta.env.BASE_URL}flags/${code}.svg`}
+      alt=""
+      aria-hidden
+      width={21}
+      height={14}
+      loading="lazy"
+      className={cn("h-3.5 w-auto shrink-0 ring-1 ring-foreground/10", className)}
+      onError={(e) => { e.currentTarget.hidden = true; }}
+    />
+  );
 }
 
 /** A region as a flag and its display name, with its name in mono when `name` is set. */
 export function RegionLabel({ region, name, className }: { region?: Pick<ModelRegion, "name" | "display_name" | "country">; name?: boolean; className?: string }) {
   if (!region) return null;
-  const flag = countryFlag(region.country);
   return (
     <span className={cn("inline-flex min-w-0 items-center gap-1.5", className)} title={region.name}>
-      {flag && <span aria-hidden className="leading-none">{flag}</span>}
+      <CountryFlag country={region.country} />
       <span className="truncate">{region.display_name || region.name}</span>
       {name && region.display_name && <span className="font-mono text-xs text-muted-foreground">{region.name}</span>}
     </span>
@@ -105,7 +121,6 @@ export function RegionPicker({
   return (
     <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Region">
       {regions.map((r) => {
-        const flag = countryFlag(r.country);
         return (
           <button
             key={r.id}
@@ -120,7 +135,7 @@ export function RegionPicker({
               value === r.id && "border-primary bg-primary/5",
             )}
           >
-            {flag && <span aria-hidden className="text-lg leading-none">{flag}</span>}
+            <CountryFlag country={r.country} className="h-4" />
             <span className="min-w-0 flex-1 truncate text-sm font-semibold">{r.display_name || r.name}</span>
             <span className="font-mono text-xs text-muted-foreground">{r.name}</span>
           </button>
