@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Loader2, Rocket } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Model, type Service } from "@/lib/pb";
+import { DocsLink } from "@/components/docs-link";
 import { allRuntimes, findTier, RuntimeIcon, RuntimeSpotlight, runtimeMinimum, tierFits, useModels } from "@/components/service-controls";
 import { SelectionCard } from "@/components/selection-card";
 import { Button } from "@/components/ui/button";
@@ -154,7 +156,7 @@ export function ServiceRuntime({ service, models }: { service: Service; models: 
  * Moves a service to another runtime. The name, address, domains, variables, volumes and
  * history stay; the next deploy builds the service on the new runtime.
  */
-export function ChangeRuntimeDialog({ service, open, onOpenChange, onClearCache }: { service: Service; open: boolean; onOpenChange: (open: boolean) => void; onClearCache: () => void }) {
+export function ChangeRuntimeDialog({ ns, service, open, onOpenChange }: { ns: string; service: Service; open: boolean; onOpenChange: (open: boolean) => void }) {
   const qc = useQueryClient();
   const models = useModels();
   const choices = runtimeChoices(models.data, service);
@@ -206,7 +208,7 @@ export function ChangeRuntimeDialog({ service, open, onOpenChange, onClearCache 
     <Dialog open={open} onOpenChange={(o) => !change.isPending && onOpenChange(o)}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Change runtime</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">Change runtime<DocsLink path="services/changing-the-runtime/" topic="Change runtime" /></DialogTitle>
           <DialogDescription>
             The service keeps its name, address, domains, variables, volumes and history. The next deploy builds it on the new runtime.
           </DialogDescription>
@@ -240,9 +242,7 @@ export function ChangeRuntimeDialog({ service, open, onOpenChange, onClearCache 
           )}
           <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
             <AlertTriangle className="size-3.5 shrink-0" />
-            The build cache still holds the old runtime's files.
-            <button type="button" className="font-medium text-foreground hover:underline" onClick={onClearCache}>Clear cache</button>
-            if the first build misbehaves.
+            The build cache still holds the old runtime's files. <Link to="/ns/$ns/storage" params={{ ns }} hash="build-caches" className="font-medium text-foreground hover:underline">Clear cache</Link> if the first build misbehaves.
           </p>
         </div>
         <DialogFooter>

@@ -971,7 +971,7 @@ function BuildCard({ service }: { service: Service }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <ChangeRuntimeDialog service={service} open={changeOpen} onOpenChange={setChangeOpen} onClearCache={() => { setChangeOpen(false); setAsk("cache"); }} />
+      <ChangeRuntimeDialog ns={ns} service={service} open={changeOpen} onOpenChange={setChangeOpen} />
       {(dirty || save.isPending) && <CardFooter className="mt-auto flex-wrap justify-end gap-2 border-t">
         <span className="mr-auto text-xs text-muted-foreground">Saved changes apply on the next deploy</span>
         <Button variant="outline" disabled={save.isPending} onClick={reset}>Reset</Button>

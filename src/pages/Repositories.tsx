@@ -126,7 +126,7 @@ export function BuildCachesSection({ ns }: { ns: string }) {
     .sort((a, b) => b.cache.bytes - a.cache.bytes || a.service.name.localeCompare(b.service.name));
 
   return (
-    <section className="flex flex-col gap-4">
+    <section id="build-caches" className="flex scroll-mt-24 flex-col gap-4">
       <div>
         <h2 className="flex items-center gap-2 text-base font-medium">Build caches {services.isSuccess && <span className="border px-1.5 py-0.5 font-mono text-xs text-muted-foreground">{rows.length}</span>}</h2>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Files a build keeps so the next one can reuse them.</p>
