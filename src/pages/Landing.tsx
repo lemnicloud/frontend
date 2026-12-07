@@ -853,7 +853,8 @@ function AgentSession() {
         </span>
         <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground"><span className="size-1.5 bg-emerald-500" />angelbase · production · Read + Write</span>
       </div>
-      <div ref={listRef} className="max-h-96 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-5">
+      {/* Its own scroller only where the page has room beside it; on a phone the list grows and the page keeps the scroll. */}
+      <div ref={listRef} className="space-y-5 p-4 sm:p-5 lg:max-h-96 lg:overflow-y-auto lg:overscroll-contain">
         <div className="flex justify-end">
           <p className="max-w-[80%] border border-primary/25 bg-primary/10 px-3.5 py-2 text-sm">Deploy hello and check it's up.</p>
         </div>
