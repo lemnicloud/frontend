@@ -690,7 +690,6 @@ function McpEndpoint() {
   const [copied, setCopied] = useState(false);
   return (
     <div className="mt-8 flex min-w-0 items-center gap-2 border bg-card py-1.5 pr-1.5 pl-3">
-      <span className="select-none font-mono text-xs text-brand-turquoise" aria-hidden>MCP</span>
       <code className="min-w-0 flex-1 truncate font-mono text-sm select-all" title={url}>{url}</code>
       <Button type="button" variant="outline" size="sm" className="h-7 shrink-0" aria-label={copied ? "Copied" : "Copy MCP address"} onClick={async () => {
         try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* the text stays selectable */ }
