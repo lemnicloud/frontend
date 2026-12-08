@@ -96,7 +96,7 @@ export function GoogleDriveIntegration({ namespace, namespaceSlug, canManage, jo
         <div><p className="text-sm font-medium">No accounts connected</p><p className="mt-1 max-w-md text-sm text-muted-foreground">Connect an account, then choose it as the destination when you create a volume export schedule.</p></div>
         <ActionHint hint={addHint} className="items-start sm:items-end">{addButton}</ActionHint>
       </div>}
-    {!!choices.length && <p className="border-t px-5 py-3 text-xs text-muted-foreground">Exports are saved to an Angelbase exports folder in each account. Disconnecting keeps the files already there.</p>}
+    {!!choices.length && <p className="border-t px-5 py-3 text-xs text-muted-foreground">Exports are saved to an angelbase exports folder in each account. Disconnecting keeps the files already there.</p>}
     <AddDriveAccount namespace={namespace} open={adding} onOpenChange={setAdding} onConnected={() => void connections.refetch()} />
     <DisconnectDriveAccount namespace={namespace} connection={removing} schedules={removing ? usedBy(removing.id) : []} onClose={() => setRemoving(null)} onDone={() => void connections.refetch()} />
   </section>;
@@ -191,7 +191,7 @@ export function GoogleDriveCallback() {
   useEffect(() => {
     const code = parameters.get("code"), state = parameters.get("state");
     window.history.replaceState(null, "", window.location.pathname);
-    if (!currentUser() || !code || !state) { setMessage("Connection was not completed. Sign in to Angelbase and connect Google Drive again."); return; }
+    if (!currentUser() || !code || !state) { setMessage("Connection was not completed. Sign in to angelbase and connect Google Drive again."); return; }
     pending.current ??= pb.send("/api/backup-connections/google-drive/complete", { method: "POST", body: { code, state } });
     void pending.current.then((result) => {
       setMessage("Google Drive connected. You can close this window and refresh accounts in Settings → Integrations.");

@@ -12,7 +12,7 @@ const levels = [
   { scope: "namespaces:write", label: "Read + Write", detail: "Also create resources, make changes, and deploy." },
   { scope: "namespaces:delete", label: "Read + Write + Delete", detail: "Also remove resources from your namespaces." },
 ];
-const identityLabels: Record<string, string> = { openid: "Your Angelbase identity", profile: "Your name and profile picture", email: "Your email address" };
+const identityLabels: Record<string, string> = { openid: "Your angelbase identity", profile: "Your name and profile picture", email: "Your email address" };
 
 const choiceClass = "flex min-h-11 cursor-pointer items-center gap-3 border border-border bg-background px-3 py-2.5 text-sm transition-colors hover:border-primary/50 has-checked:border-primary has-checked:bg-primary/7 has-disabled:cursor-default has-disabled:opacity-65";
 const inputClass = "size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -59,7 +59,7 @@ const loopbackHosts = ["127.0.0.1", "localhost", "::1", "[::1]"];
 
 /** Where access goes, said for a person: a site, or an app on this computer. */
 function destination(host?: string) {
-  if (!host) return "an address Angelbase hasn’t checked";
+  if (!host) return "an address angelbase hasn’t checked";
   return loopbackHosts.includes(host) ? "an app on this computer" : host;
 }
 
@@ -74,7 +74,7 @@ function ClientTrust({ info }: { info: Request }) {
       <ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
       <div className="min-w-0 space-y-1">
         <p className="font-medium">Unverified app</p>
-        <p className="text-xs leading-relaxed text-muted-foreground">Angelbase hasn’t verified this app, so its name could be made up. Access goes to <span className="font-mono break-all text-foreground">{to}</span>. Allow it only if you started this connection yourself and recognise that address.</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">angelbase hasn’t verified this app, so its name could be made up. Access goes to <span className="font-mono break-all text-foreground">{to}</span>. Allow it only if you started this connection yourself and recognise that address.</p>
       </div>
     </div>
   );
@@ -132,7 +132,7 @@ export function OAuthConsent() {
     return (
       <ConsentShell>
         <h1 className="text-2xl font-semibold [overflow-wrap:anywhere] sm:text-3xl">Sign in to connect {info.client_name}</h1>
-        <p className="mt-3 text-sm text-muted-foreground">Sign in to Angelbase to review this request.</p>
+        <p className="mt-3 text-sm text-muted-foreground">Sign in to angelbase to review this request.</p>
         {info.verified === false && <div className="mt-4"><ClientTrust info={info} /></div>}
         <Button className="mt-6" asChild><a href={"/app/login?next=" + encodeURIComponent(next)}>Sign in <ArrowRight /></a></Button>
       </ConsentShell>
@@ -150,7 +150,7 @@ export function OAuthConsent() {
         </div>
         <div className="min-w-0 space-y-2">
           <h1 className="text-2xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-3xl">Connect <span className="text-primary">{info.client_name}</span></h1>
-          <p className="text-sm text-muted-foreground">{resourceAccess ? "Choose which namespaces this app can use and what it can do in them." : "This app is requesting the following information from your Angelbase account."}</p>
+          <p className="text-sm text-muted-foreground">{resourceAccess ? "Choose which namespaces this app can use and what it can do in them." : "This app is requesting the following information from your angelbase account."}</p>
           {info.verified !== undefined && <ClientTrust info={info} />}
         </div>
       </header>

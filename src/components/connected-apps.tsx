@@ -30,7 +30,7 @@ type Connection = {
 };
 
 function access(app: Connection) {
-  if (!app.level) return "Sign in with Angelbase";
+  if (!app.level) return "Sign in with angelbase";
   const reach = app.all_namespaces ? "All namespaces" : app.namespaces?.length ? app.namespaces.join(", ") : "No namespaces";
   return [app.resources.map((resource) => resources[resource] ?? resource).join(", "), reach].filter(Boolean).join(" · ");
 }
@@ -102,7 +102,7 @@ export function ConnectedApps() {
           ) : connections.isPending ? (
             <p className="px-4 py-5 text-sm text-muted-foreground">Loading connected apps…</p>
           ) : rows.length === 0 ? (
-            <p className="px-4 py-5 text-sm text-muted-foreground">No connected apps yet. When you connect an app or agent to Angelbase, you can review and revoke it here.</p>
+            <p className="px-4 py-5 text-sm text-muted-foreground">No connected apps yet. When you connect an app or agent to angelbase, you can review and revoke it here.</p>
           ) : (
             <ul className="divide-y">
               {rows.map((app) => {
