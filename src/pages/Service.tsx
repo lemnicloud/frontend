@@ -354,8 +354,8 @@ export function ServicePage() {
               <CardDescription>Choose when this service redeploys automatically.</CardDescription>
             </CardHeader>
             <CardContent className="grid min-w-0 gap-3">
-              <StayCurrentSettings service={s} />
               {s.git_provider === "github" && <ProviderDeploysCard service={s} />}
+              <StayCurrentSettings service={s} />
               {s.repo_url && !s.source_filename && !runtime?.application && <WebhookCard service={s} />}
             </CardContent>
           </Card>
