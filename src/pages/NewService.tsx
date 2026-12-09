@@ -135,7 +135,7 @@ export function NewServicePage() {
   // GitHub is the default when the integration is available and the namespace has a live
   // connection; otherwise plain Git is.
   useEffect(() => {
-    if (providerTouched.current || !githubConnections.data) return;
+    if (providerTouched.current || repoUrl.trim() || githubSelection || !githubConnections.data) return;
     setProvider(githubConnections.data.available && githubConnections.data.items.some((c) => c.live) ? "github" : "git");
   }, [githubConnections.data]);
   useEffect(() => {
