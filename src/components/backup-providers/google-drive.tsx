@@ -86,7 +86,7 @@ export function GoogleDriveIntegration({ namespace, namespaceSlug, canManage, jo
         })}
       </ul>
       : <div className="flex flex-col items-start gap-4 px-5 py-8 sm:flex-row sm:items-center sm:justify-between">
-        <div><p className="text-sm font-medium">No accounts connected</p><p className="mt-1 max-w-md text-sm text-muted-foreground">Connect an account, then choose it as the destination when you create a volume export schedule.</p></div>
+        <div><p className="text-sm font-medium">No Google Drive accounts connected</p><p className="mt-1 max-w-md text-sm text-muted-foreground">Connect an account, then choose it as the destination when you create a volume export schedule.</p></div>
         <ActionHint hint={addHint} className="items-start sm:items-end">{addButton}</ActionHint>
       </div>}
     <AddDriveAccount namespace={namespace} open={adding} onOpenChange={setAdding} onConnected={() => void connections.refetch()} />
