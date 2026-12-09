@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Loader2, Plus, RefreshCw, Unplug } from "lucide-react";
+import { ExternalLink, Loader2, MoreHorizontal, Plus, RefreshCw, Unplug } from "lucide-react";
 import { toast } from "sonner";
 import { currentUser, pb } from "@/lib/pb";
 import { useGitHubConnections, useGitHubRepositories } from "@/lib/github";
@@ -9,6 +9,7 @@ import { ActionHint } from "@/components/console";
 import { IntegrationAccount, IntegrationCard, IntegrationCount, IntegrationHeader } from "@/components/integration-card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** Settings → Integrations: connect the account and install the App, then the console only picks repos. */
@@ -81,7 +82,12 @@ export function GitHubIntegration({ namespace, canManage }: { namespace: string;
           name={installURL ? <a href={installURL} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline" title="Configure the GitHub App">{item.account_login}</a> : item.account_login}
           badges={item.mine ? <span className="border px-1.5 py-0.5 text-xs text-muted-foreground">you</span> : undefined}
           detail={item.live ? "Connected" : item.revoked ? "Reconnect needed" : "Not active"}
-          actions={canManage ? <Button type="button" variant="outline" size="sm" disabled={disconnect.isPending} onClick={() => disconnect.mutate(item.id)}><Unplug />Disconnect</Button> : undefined}
+          actions={canManage ? <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" className="size-8" aria-label={`Actions for ${item.account_login}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem variant="destructive" disabled={disconnect.isPending} onSelect={() => disconnect.mutate(item.id)}><Unplug />Disconnect</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu> : undefined}
         />)}
       </ul>
       : <div className="flex flex-col items-start gap-4 px-5 py-8 sm:flex-row sm:items-center sm:justify-between">

@@ -60,7 +60,7 @@ export function GoogleDriveIntegration({ namespace, namespaceSlug, canManage, jo
       count={connections.isSuccess && (choices.length
         ? <IntegrationCount>{choices.length} {choices.length === 1 ? "account" : "accounts"}</IntegrationCount>
         : <IntegrationCount>{available ? "Not connected" : "Unavailable"}</IntegrationCount>)}
-      description="Send scheduled volume exports to a folder in your Drive. Credentials are encrypted and never shown."
+      description="Connect Google Drive to angelbase."
       actions={<>
         {!!choices.length && <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="Refresh Google Drive accounts" onClick={() => void connections.refetch()}><RefreshCw className="size-4" /></Button>}
         {!!choices.length && <ActionHint hint={addHint}>{addButton}</ActionHint>}
