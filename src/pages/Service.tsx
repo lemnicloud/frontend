@@ -877,7 +877,7 @@ function BuildCard({ service }: { service: Service }) {
   const sourceEditable = !isBranch && !(branches.data?.length);
   // A Git parent with branches keeps its URL but can still change the credentials its
   // branches share. A branch always uses its parent's.
-  const credentialsEditable = !isBranch && provider === "git" && !!service.repo_url;
+  const credentialsEditable = !isBranch && serviceProvider === "git" && !!service.repo_url;
   function switchProvider(next: "github" | "git") {
     if (next === provider) return;
     setProvider(next);
