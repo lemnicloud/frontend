@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-type Connection = { id: string; name: string; provider: string; folder_id: string };
+type Connection = { id: string; name: string; provider: string; folder_id: string; avatar_url?: string };
 type Connections = { items: Connection[]; google_drive_available: boolean };
 
 function useConnections(namespace: string) {
@@ -73,7 +73,7 @@ export function GoogleDriveIntegration({ namespace, namespaceSlug, canManage, jo
           const used = usedBy(item.id);
           return <IntegrationAccount
             key={item.id}
-            icon={<DriveMark className="size-4.5" />}
+            icon={item.avatar_url ? <img src={item.avatar_url} alt="" className="size-full object-cover" /> : <DriveMark className="size-4.5" />}
             name={item.name}
             detail={!jobs ? "—" : used.length ? <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1"><CalendarClock className="size-3.5 shrink-0" />{used.slice(0, 2).map((job, i) => <span key={job.id}><Link to="/ns/$ns/cron/$job" params={{ ns: namespaceSlug, job: job.id }} className="text-foreground underline-offset-4 hover:underline">{job.name}</Link>{i < Math.min(used.length, 2) - 1 ? "," : ""}</span>)}{used.length > 2 && <span>and {used.length - 2} more</span>}</span> : "No export schedules yet"}
             actions={<>
