@@ -172,7 +172,7 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
         <Button type="button" variant="outline" size="sm" onClick={() => setSearch("")}>Clear search</Button>
       </div> : <div className="flex flex-col gap-4">
         {groups.map(({ installation, rows }) => <section key={installation.id}>
-          <header className="mb-2 flex items-center gap-2 px-2">
+          <header className="sticky top-0 z-10 flex items-center gap-2 bg-card px-2 pt-1 pb-2">
             {installation.avatar_url
               ? <img src={installation.avatar_url} alt="" className="pixel-corners-sm size-5 shrink-0 bg-muted" />
               : <span className="pixel-corners-sm flex size-5 shrink-0 items-center justify-center bg-muted/30"><GitHubMark className="size-3" /></span>}
