@@ -178,14 +178,14 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
         <Button type="button" variant="outline" size="sm" onClick={() => setSearch("")}>Clear search</Button>
       </div> : <div className="flex flex-col gap-4">
         {groups.map(({ installation, rows }) => <section key={installation.id}>
-          <header className="mb-1 flex items-center gap-2 px-2">
+          <header className="mb-2 flex items-center gap-2 px-2">
             {installation.avatar_url
               ? <img src={installation.avatar_url} alt="" className="pixel-corners-sm size-5 shrink-0 bg-muted" />
               : <span className="pixel-corners-sm flex size-5 shrink-0 items-center justify-center bg-muted/30"><GitHubMark className="size-3" /></span>}
             <span className="min-w-0 truncate font-mono text-xs font-medium">{installation.account_login}</span>
             <span className="shrink-0 text-[11px] text-muted-foreground">{rows.length}{needle ? ` of ${installation.repositories.length}` : ""} {rows.length === 1 ? "repo" : "repos"}</span>
           </header>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-0.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-2">
             {rows.map((repo) => <RepoItem
               key={repo.id}
               repo={repo}
@@ -208,12 +208,12 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
 
 function RepoItem({ repo, onSelect }: { repo: GitHubRepository; onSelect: () => void }) {
   const name = repo.full_name.split("/").slice(1).join("/") || repo.full_name;
-  return <button type="button" onClick={onSelect} title={repo.full_name} className="w-full min-w-0 px-2 py-1.5 text-left transition-colors hover:bg-muted/50">
+  return <button type="button" onClick={onSelect} title={repo.full_name} className="w-full min-w-0 border bg-background px-2.5 py-2 text-left transition-colors hover:border-foreground/25 hover:bg-muted/40">
     <span className="flex min-w-0 items-center gap-1.5">
       <span className="truncate font-mono text-[13px] font-medium">{name}</span>
       {repo.private && <Lock className="size-3 shrink-0 text-muted-foreground" aria-label="Private" />}
     </span>
-    <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground"><GitBranch className="size-3 shrink-0" />{repo.default_branch}</span>
+    <span className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground"><GitBranch className="size-3 shrink-0" />{repo.default_branch}</span>
   </button>;
 }
 
@@ -224,8 +224,8 @@ function PickerSkeleton() {
       <Skeleton className="h-8 w-48" />
     </div>
     <Skeleton className="h-9 w-full max-w-md" />
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-1">
-      {Array.from({ length: 8 }, (_, index) => <Skeleton key={index} className="h-10" />)}
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-2">
+      {Array.from({ length: 8 }, (_, index) => <Skeleton key={index} className="h-12" />)}
     </div>
   </div>;
 }
