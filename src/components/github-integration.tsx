@@ -89,7 +89,7 @@ export function GitHubIntegration({ namespace, canManage }: { namespace: string;
         <ActionHint hint={addHint} className="items-start sm:items-end">{addButton}</ActionHint>
       </div>}
     {available && installURL && <p className="flex flex-wrap items-center gap-2 border-t px-5 py-3 text-xs text-muted-foreground">
-      <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={install}>Configure<ExternalLink className="size-3" /></button>
+      <a className="inline-flex items-center gap-1 hover:text-foreground" href={installURL} target="_blank" rel="noreferrer">Configure<ExternalLink className="size-3" /></a>
     </p>}
     <AddGitHubConnection namespace={namespace} open={adding} onOpenChange={setAdding} />
   </IntegrationCard>;
