@@ -618,7 +618,6 @@ export function NewServicePage() {
                           onSelect={() => { providerTouched.current = true; setProvider("github"); }}
                           icon={<GitHubMark className="size-7" />}
                           title="GitHub"
-                          connected={githubReady}
                           description={githubConnections.isPending ? "Checking the GitHub connection…" : githubConnections.data && !githubConnections.data.available ? "Not available on this platform yet." : githubReady ? "Browse repositories through the GitHub App." : "Connect it in Settings → Integrations."}
                         />
                         <ProviderOption
@@ -1063,13 +1062,12 @@ function filterCatalog<T extends { name: string; description: string }>(items: T
 }
 
 /** The GitHub/Git choice as two cards, in the same shape as the runtime cards. */
-function ProviderOption({ selected, onSelect, icon, title, description, connected }: {
+function ProviderOption({ selected, onSelect, icon, title, description }: {
   selected: boolean;
   onSelect: () => void;
   icon: React.ReactNode;
   title: string;
   description: string;
-  connected?: boolean;
 }) {
   return <button
     type="button"
@@ -1082,7 +1080,6 @@ function ProviderOption({ selected, onSelect, icon, title, description, connecte
     <span className="min-w-0 flex-1">
       <span className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-semibold">{title}</span>
-        {connected && <span className="text-[10px] text-muted-foreground">Connected</span>}
       </span>
       <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{description}</span>
     </span>
