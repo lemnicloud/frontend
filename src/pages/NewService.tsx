@@ -1082,7 +1082,7 @@ function ProviderOption({ selected, onSelect, icon, title, description, connecte
     <span className="min-w-0 flex-1">
       <span className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-semibold">{title}</span>
-        {connected && <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground"><span className="size-1.5 bg-success" aria-hidden />Connected</span>}
+        {connected && <span className="text-[10px] text-muted-foreground">Connected</span>}
       </span>
       <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{description}</span>
     </span>
