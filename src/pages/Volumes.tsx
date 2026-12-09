@@ -1,4 +1,5 @@
 import { useNamespaceServices } from "@/hooks/use-namespace-services";
+import { useRealtimeInvalidation } from "@/hooks/use-realtime";
 import { formatStored } from "@/components/volume-meter";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -27,9 +28,19 @@ export function useVolumes(nsId?: string) {
   return useQuery({
     queryKey: ["volumes", nsId],
     enabled: !!nsId,
-    refetchInterval: 3000,
+    refetchInterval: 60_000,
     queryFn: () => pb.collection("volumes").getFullList<Volume>({ filter: pb.filter("namespace = {:n}", { n: nsId }), sort: "name" }),
   });
+}
+
+export function useVolumesRealtime(nsId?: string) {
+  useRealtimeInvalidation([{
+    collection: "volumes",
+    topic: "*",
+    fields: "id,namespace",
+    match: (record) => record.namespace === nsId,
+    keys: [["volumes", nsId]],
+  }], !!nsId);
 }
 
 export function errorMessage(e: any) {
@@ -64,6 +75,7 @@ export function VolumesSection({ ns }: { ns: string }) {
   const namespace = useNamespace(ns);
   const nsId = namespace.data?.id;
   const volumes = useVolumes(nsId);
+  useVolumesRealtime(nsId);
   const models = useModels();
   const regions = useRegions();
   const services = useNamespaceServices(nsId);

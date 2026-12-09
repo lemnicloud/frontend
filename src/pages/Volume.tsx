@@ -9,7 +9,7 @@ import { pb, currentUser, s3Endpoint, type MemberInfo, type Secret, type Service
 import { formatStorage } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNamespace } from "@/pages/Overview";
-import { AttachVolume, DeleteVolume, DetachVolume, errorMessage, ResizeVolume, useVolumes, VolumeState, volumeUsage } from "@/pages/Volumes";
+import { AttachVolume, DeleteVolume, DetachVolume, errorMessage, ResizeVolume, useVolumes, useVolumesRealtime, VolumeState, volumeUsage } from "@/pages/Volumes";
 import { VolumeFiles } from "@/pages/VolumeFiles";
 import { CopyButton } from "@/pages/Secrets";
 import { RegionName, useModels } from "@/components/service-controls";
@@ -39,6 +39,7 @@ export function VolumePage() {
   const namespace = useNamespace(ns);
   const nsId = namespace.data?.id;
   const volumes = useVolumes(nsId);
+  useVolumesRealtime(nsId);
   const members = useQuery({ queryKey: ["members", nsId], enabled: !!nsId, queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${nsId}/members`, {}) });
   const role = currentUser()?.superadmin ? "owner" : members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
   const writer = !!role && role !== "viewer";

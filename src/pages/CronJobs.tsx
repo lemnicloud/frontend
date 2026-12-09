@@ -8,7 +8,7 @@ import { pb, type Volume } from "@/lib/pb";
 import { timeAgo } from "@/lib/format";
 import { formatStored } from "@/components/volume-meter";
 import { cn } from "@/lib/utils";
-import { jobPayload, readTiming, scheduleDate, timingLabel, useJobRuns, useRefreshSchedules, useScheduleContext, useScheduledJob, useScheduledJobs, type JobRun, type ScheduledJob } from "@/lib/scheduled-jobs";
+import { jobPayload, readTiming, scheduleDate, timingLabel, useJobRuns, useRefreshSchedules, useScheduleContext, useScheduleRealtime, useScheduledJob, useScheduledJobs, type JobRun, type ScheduledJob } from "@/lib/scheduled-jobs";
 import { errorMessage } from "@/pages/Volumes";
 import { EmptyPanel, PageHeader, SectionLabel } from "@/components/console";
 import { listFrame, listHeader } from "@/components/list";
@@ -29,6 +29,7 @@ export function CronJobsPage() {
 export function ScheduledJobsPanel({ ns, volume }: { ns: string; volume?: Volume }) {
   const { namespace, nsId, volumes, writer } = useScheduleContext(ns);
   const jobs = useScheduledJobs(nsId);
+  useScheduleRealtime(nsId);
   const items = (jobs.data ?? []).filter((job) => !volume || (job.kind === "volume.snapshot" && job.target_id === volume.id));
   const createLink = <Button size="sm" asChild><Link to="/ns/$ns/cron/new" params={{ ns }} search={{ volume: volume?.id }}><Plus />Create a schedule</Link></Button>;
   if (namespace.isError || jobs.isError) return <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Schedules couldn’t be loaded.<Button size="sm" variant="outline" onClick={() => { void namespace.refetch(); void jobs.refetch(); }}>Retry</Button></div>;
@@ -100,6 +101,7 @@ export function ScheduledJobPage() {
   const { namespace, nsId, volumes, writer } = useScheduleContext(ns);
   const job = useScheduledJob(nsId, id);
   const runs = useJobRuns(nsId, id);
+  useScheduleRealtime(nsId, id);
   const navigate = useNavigate();
   if (namespace.isError || job.isError) return <div className="grid gap-4 p-6"><p role="alert">This schedule couldn’t be loaded.</p><div className="flex gap-2"><Button variant="outline" onClick={() => { void namespace.refetch(); void job.refetch(); }}>Retry</Button><Button variant="outline" asChild><Link to="/ns/$ns/cron" params={{ ns }}>Back to scheduled jobs</Link></Button></div></div>;
   if (!job.data) return <div className="p-6"><Skeleton className="h-64" /></div>;

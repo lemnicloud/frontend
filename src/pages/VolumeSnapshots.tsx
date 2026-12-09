@@ -9,6 +9,7 @@ import { pb, type Volume } from "@/lib/pb";
 import { formatCreditsTrimmed, formatStorage, timeAgo, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { formatStored } from "@/components/volume-meter";
 import { errorMessage } from "@/pages/Volumes";
+import { useRealtimeInvalidation } from "@/hooks/use-realtime";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -45,8 +46,15 @@ export function VolumeSnapshots({ ns, volume, writer }: { ns: string; volume: Vo
   const snapshots = useQuery({
     queryKey: ["volume-snapshots", volume.id],
     queryFn: () => pb.send<SnapshotListing>(`/api/volumes/${volume.id}/snapshots`, {}),
-    refetchInterval: 3000,
+    refetchInterval: 60_000,
   });
+  useRealtimeInvalidation([{
+    collection: "volume_snapshots",
+    topic: "*",
+    fields: "id,volume,namespace",
+    match: (record) => record.volume === volume.id,
+    keys: [["volume-snapshots", volume.id], ["volumes"], ["usage"]],
+  }], !!volume.id);
   const ready = volume.status === "ready" && volume.desired_state !== "deleted";
   const open = (next: Action) => {
     mutation.reset();

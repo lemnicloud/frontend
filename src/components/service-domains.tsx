@@ -56,7 +56,7 @@ export function ServiceDomains({ service, namespace, host }: { service: Service;
   const canManage = !!me?.approved && (!!me.superadmin || !!namespace.admins?.includes(me.id));
   const key = ["domains", service.id];
   const domains = useQuery({
-    queryKey: key, refetchInterval: 5000,
+    queryKey: key, refetchInterval: 60_000,
     queryFn: () => pb.collection("domains").getFullList<CustomDomain>({ filter: pb.filter("service = {:id}", { id: service.id }), sort: "created" }),
   });
   const refresh = () => cache.invalidateQueries({ queryKey: key });

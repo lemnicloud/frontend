@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRealtimeInvalidation, type RealtimeRule } from "@/hooks/use-realtime";
 import { currentUser, pb, type MemberInfo, type Volume } from "@/lib/pb";
 import { useNamespace } from "@/pages/Overview";
 import { useVolumes } from "@/pages/Volumes";
@@ -32,13 +33,25 @@ export function useScheduleContext(ns: string) {
   return { namespace, nsId, volumes, members, writer: !!role && role !== "viewer" };
 }
 export function useScheduledJobs(nsId?: string) {
-  return useQuery({ queryKey: ["scheduled-jobs", nsId], enabled: !!nsId, queryFn: () => pb.send<ScheduledJob[]>(`/api/namespaces/${nsId}/scheduled-jobs`, {}), refetchInterval: 5000 });
+  return useQuery({ queryKey: ["scheduled-jobs", nsId], enabled: !!nsId, queryFn: () => pb.send<ScheduledJob[]>(`/api/namespaces/${nsId}/scheduled-jobs`, {}), refetchInterval: 60_000 });
 }
 export function useScheduledJob(nsId?: string, job?: string) {
-  return useQuery({ queryKey: ["scheduled-job", nsId, job], enabled: !!nsId && !!job, queryFn: () => pb.send<ScheduledJob>(`/api/namespaces/${nsId}/scheduled-jobs/${job}`, {}), refetchInterval: 5000 });
+  return useQuery({ queryKey: ["scheduled-job", nsId, job], enabled: !!nsId && !!job, queryFn: () => pb.send<ScheduledJob>(`/api/namespaces/${nsId}/scheduled-jobs/${job}`, {}), refetchInterval: 60_000 });
 }
 export function useJobRuns(nsId?: string, job?: string) {
-  return useQuery({ queryKey: ["scheduled-job-runs", nsId, job], enabled: !!nsId && !!job, queryFn: () => pb.send<JobRun[]>(`/api/namespaces/${nsId}/scheduled-jobs/${job}/runs`, {}), refetchInterval: 5000 });
+  return useQuery({ queryKey: ["scheduled-job-runs", nsId, job], enabled: !!nsId && !!job, queryFn: () => pb.send<JobRun[]>(`/api/namespaces/${nsId}/scheduled-jobs/${job}/runs`, {}), refetchInterval: 60_000 });
+}
+
+/** Keeps a schedule list or detail current from the scheduled_jobs records. */
+export function useScheduleRealtime(nsId?: string, job?: string) {
+  const rules: RealtimeRule[] = [
+    { collection: "scheduled_jobs", topic: "*", fields: "id,namespace", match: (record) => record.namespace === nsId, keys: [["scheduled-jobs", nsId]] },
+    ...(job ? [
+      { collection: "scheduled_jobs", topic: job, fields: "id,namespace", match: (record) => record.id === job, keys: [["scheduled-job", nsId, job]] },
+      { collection: "scheduled_job_runs", topic: "*", fields: "id,job,namespace", match: (record) => record.job === job, keys: [["scheduled-job-runs", nsId, job]] },
+    ] as RealtimeRule[] : []),
+  ];
+  useRealtimeInvalidation(rules, !!nsId);
 }
 export function useRefreshSchedules(nsId?: string) {
   const qc = useQueryClient();

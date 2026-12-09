@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { pb, type Volume } from "@/lib/pb";
 import { formatStored } from "@/components/volume-meter";
 import { cronNextRuns, cronRunsWithin } from "@/lib/cron";
-import { exportRunCost, jobPayload, newJobDraft, readTiming, scheduleDate, timingExpression, timingLabel, useRefreshSchedules, useScheduleContext, useScheduledJob, weekdays, type JobDraft, type ScheduledJob, type TimingMode } from "@/lib/scheduled-jobs";
+import { exportRunCost, jobPayload, newJobDraft, readTiming, scheduleDate, timingExpression, timingLabel, useRefreshSchedules, useScheduleContext, useScheduleRealtime, useScheduledJob, weekdays, type JobDraft, type ScheduledJob, type TimingMode } from "@/lib/scheduled-jobs";
 import { cn } from "@/lib/utils";
 import { errorMessage } from "@/pages/Volumes";
 import { Money, PageHeader, SectionLabel } from "@/components/console";
@@ -26,6 +26,7 @@ export function ScheduleEditorPage() {
   const search = useSearch({ strict: false }) as { volume?: string };
   const { namespace, nsId, members, volumes, writer } = useScheduleContext(ns);
   const job = useScheduledJob(nsId, id);
+  useScheduleRealtime(nsId, id);
   if (namespace.isError || members.isError || volumes.isError || id && job.isError) return <div className="grid gap-4 p-6"><p role="alert">The schedule editor couldn’t be loaded.</p><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => { void namespace.refetch(); void members.refetch(); void volumes.refetch(); if (id) void job.refetch(); }}>Retry</Button><Button variant="outline" asChild><Link to="/ns/$ns/cron" params={{ ns }}>Back to scheduled jobs</Link></Button></div></div>;
   if (!nsId || members.isPending || volumes.isPending || id && job.isPending) return <div className="grid gap-6 p-6"><Skeleton className="h-20" /><Skeleton className="h-96" /></div>;
   if (!writer) return <div className="grid gap-4 p-6"><p role="alert">Only namespace owners, admins, and developers can create or change schedules.</p><Button className="w-fit" variant="outline" asChild><Link to="/ns/$ns/cron" params={{ ns }}>Back to scheduled jobs</Link></Button></div>;

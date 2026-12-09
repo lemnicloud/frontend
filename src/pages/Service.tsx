@@ -139,6 +139,13 @@ export function ServicePage() {
       match: (record) => record.service === id,
       keys: [["deployments", "service", id], ["service", ns, name]],
     },
+    {
+      collection: "domains",
+      topic: "*",
+      fields: "id,service,namespace",
+      match: (record) => record.service === id,
+      keys: [["domains", id]],
+    },
   ], !!id);
   const info = usePlatformInfo();
   const models = useModels();
