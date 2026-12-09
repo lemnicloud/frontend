@@ -612,11 +612,22 @@ export function NewServicePage() {
                   </TabsList>
                   <TabsContent value="repository">
                     <div className="flex flex-col gap-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div role="radiogroup" aria-label="Repository source" className="pixel-corners inline-flex h-8 shrink-0 border p-0.5">
-                          {(["github", "git"] as const).map((option) => <button key={option} type="button" role="radio" aria-checked={provider === option} onClick={() => { providerTouched.current = true; setProvider(option); }} className={cn("inline-flex items-center gap-1.5 px-2.5 text-xs transition-colors", provider === option ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{option === "github" ? <GitHubMark className="size-3.5" /> : <GitBranch className="size-3.5" />}{option === "github" ? "GitHub" : "Git"}</button>)}
-                        </div>
-                        <p className="text-xs text-muted-foreground">{provider === "github" ? (githubConnections.isPending ? "Checking GitHub…" : githubReady ? "Connected through the GitHub App" : "Set up GitHub in Settings → Integrations") : "Any HTTPS or SSH Git host"}</p>
+                      <div role="radiogroup" aria-label="Repository source" className="grid gap-2 sm:grid-cols-2">
+                        <ProviderOption
+                          selected={provider === "github"}
+                          onSelect={() => { providerTouched.current = true; setProvider("github"); }}
+                          icon={<GitHubMark className="size-7" />}
+                          title="GitHub"
+                          connected={githubReady}
+                          description={githubConnections.isPending ? "Checking the GitHub connection…" : githubConnections.data && !githubConnections.data.available ? "Not available on this platform yet." : githubReady ? "Browse repositories through the GitHub App." : "Connect it in Settings → Integrations."}
+                        />
+                        <ProviderOption
+                          selected={provider === "git"}
+                          onSelect={() => { providerTouched.current = true; setProvider("git"); }}
+                          icon={<GitBranch className="size-6" />}
+                          title="Git"
+                          description="Clone any HTTPS or SSH repository."
+                        />
                       </div>
                       {provider === "github" ? (
                         <GitHubSource ns={ns} nsId={namespace.data?.id} selection={githubSelection} onSelection={(next) => { setGithubSelection(next); if (next) setRepoUrl(`https://github.com/${next.fullName}.git`); }} ref={ref} onRefChange={setRef} large />
@@ -1049,6 +1060,33 @@ function filterCatalog<T extends { name: string; description: string }>(items: T
   const q = query.trim().toLowerCase();
   if (!q) return items;
   return items.filter((r) => r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q));
+}
+
+/** The GitHub/Git choice as two cards, in the same shape as the runtime cards. */
+function ProviderOption({ selected, onSelect, icon, title, description, connected }: {
+  selected: boolean;
+  onSelect: () => void;
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  connected?: boolean;
+}) {
+  return <button
+    type="button"
+    role="radio"
+    aria-checked={selected}
+    onClick={onSelect}
+    className={cn("flex min-w-0 items-center gap-3 border p-3 text-left transition-colors hover:bg-muted/50", selected && "border-primary bg-primary/5")}
+  >
+    <span className="flex size-8 shrink-0 items-center justify-center">{icon}</span>
+    <span className="min-w-0 flex-1">
+      <span className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-semibold">{title}</span>
+        {connected && <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground"><span className="size-1.5 bg-success" aria-hidden />Connected</span>}
+      </span>
+      <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{description}</span>
+    </span>
+  </button>;
 }
 
 function CatalogGrid({ items, value, onChange, label }: { items: Parameters<typeof RuntimePicker>[0]["runtimes"]; value: string; onChange: (id: string) => void; label: string }) {

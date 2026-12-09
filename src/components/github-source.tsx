@@ -8,8 +8,6 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-type Visibility = "all" | "private" | "public";
-
 /**
  * The GitHub side of the Repository source. Setup (connect and install) lives in Settings →
  * Integrations; once that is done, this is a repository shelf with a branch picker.
@@ -28,7 +26,6 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
   const repositories = useGitHubRepositories(nsId, live.length > 0);
   const refs = useGitHubRefs(nsId, selection?.repoId);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<Visibility>("all");
   const settings = `/app/ns/${encodeURIComponent(ns)}/settings/integrations`;
   const settingsLink = <Button type="button" variant="outline" size="sm" asChild><a href={settings} target="_blank" rel="noreferrer">Open GitHub settings<ExternalLink /></a></Button>;
 
@@ -37,16 +34,10 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
   const needle = search.trim().toLowerCase();
   const groups = useMemo(() => installations.map((installation) => ({
     installation,
-    rows: installation.repositories.filter((repo) => {
-      if (filter === "private" && !repo.private) return false;
-      if (filter === "public" && repo.private) return false;
-      return !needle || repo.full_name.toLowerCase().includes(needle);
-    }),
-  })).filter((group) => group.rows.length > 0), [installations, filter, needle]);
+    rows: installation.repositories.filter((repo) => !needle || repo.full_name.toLowerCase().includes(needle)),
+  })).filter((group) => group.rows.length > 0), [installations, needle]);
   const total = allRepositories.length;
-  const privateCount = allRepositories.filter((repo) => repo.private).length;
   const shown = groups.reduce((count, group) => count + group.rows.length, 0);
-  const counts: Record<Visibility, number> = { all: total, private: privateCount, public: total - privateCount };
   const accountLabel = installations.length === 1 ? installations[0].account_login : `${installations.length} accounts`;
 
   if (!nsId || connections.isPending) return <PickerSkeleton />;
@@ -177,35 +168,18 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
         <Button type="button" variant="outline" size="sm" asChild><a href={settings} target="_blank" rel="noreferrer">Manage access<ExternalLink /></a></Button>
       </div>
     </div>
-    <div className="flex flex-wrap items-center gap-2 border-b bg-muted/10 px-4 py-2.5">
-      <div className="relative min-w-44 flex-1">
+    <div className="border-b bg-muted/10 px-4 py-2.5">
+      <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input className="h-9 pl-9" placeholder="Search repositories" value={search} onChange={(e) => setSearch(e.target.value)} spellCheck={false} aria-label="Search repositories" />
-      </div>
-      <div role="radiogroup" aria-label="Repository visibility" className="pixel-corners inline-flex h-9 shrink-0 border p-0.5">
-        {(["all", "private", "public"] as const).map((value) => {
-          const active = filter === value;
-          return <button
-            key={value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => setFilter(value)}
-            className={cn("inline-flex items-center gap-1.5 px-2.5 text-[11px] transition-colors", active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
-          >
-            {value === "private" && <Lock className="size-3" />}
-            <span className="capitalize">{value}</span>
-            <span className={cn("font-mono text-[10px]", active ? "text-primary-foreground/70" : "text-muted-foreground/70")}>{counts[value]}</span>
-          </button>;
-        })}
       </div>
     </div>
     <div className="max-h-[26rem] overflow-y-auto">
       {shown === 0 ? <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
         <span className="pixel-corners flex size-9 items-center justify-center border bg-muted/30 text-muted-foreground" aria-hidden><Search className="size-4.5" /></span>
         <p className="mt-1 text-sm font-medium">No repositories match</p>
-        <p className="max-w-sm text-xs text-muted-foreground">Try a different search or visibility filter.</p>
-        <Button type="button" variant="outline" size="sm" onClick={() => { setSearch(""); setFilter("all"); }}>Clear filters</Button>
+        <p className="max-w-sm text-xs text-muted-foreground">Try a different search.</p>
+        <Button type="button" variant="outline" size="sm" onClick={() => setSearch("")}>Clear search</Button>
       </div> : <div className="flex flex-col gap-4 p-3">
         {groups.map(({ installation, rows }) => <section key={installation.id}>
           <header className="mb-2 flex items-center gap-2 px-1">
@@ -213,7 +187,7 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
               ? <img src={installation.avatar_url} alt="" className="pixel-corners-sm size-5 shrink-0 bg-muted" />
               : <span className="pixel-corners-sm flex size-5 shrink-0 items-center justify-center border bg-muted/30"><GitHubMark className="size-3" /></span>}
             <span className="min-w-0 truncate font-mono text-xs font-medium">{installation.account_login}</span>
-            <span className="shrink-0 text-[11px] text-muted-foreground">{rows.length} of {installation.repositories.length}</span>
+            <span className="shrink-0 text-[11px] text-muted-foreground">{rows.length}{needle ? ` of ${installation.repositories.length}` : ""} {rows.length === 1 ? "repo" : "repos"}</span>
             <span className="ml-1 h-px flex-1 bg-border" aria-hidden />
           </header>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2">
@@ -231,7 +205,7 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
     </div>
     {installations.some((installation) => installation.truncated) && <p className="border-t bg-warning/10 px-4 py-2 text-xs text-warning">More than 1,000 repositories are available in one installation. Use GitHub to narrow the App’s access.</p>}
     <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
-      <span><span className="font-mono text-foreground">{shown}</span> of <span className="font-mono text-foreground">{total}</span> repositories</span>
+      <span><span className="font-mono text-foreground">{shown}</span>{needle ? <> of <span className="font-mono text-foreground">{total}</span></> : null} repositories</span>
       <span>Showing repositories the connected people can read.</span>
     </div>
   </div>;
