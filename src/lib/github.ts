@@ -7,10 +7,8 @@ export type GitHubConnection = {
   account_login: string;
   account_type: string;
   avatar_url: string;
-  user: string;
   live: boolean;
   revoked: boolean;
-  mine: boolean;
 };
 
 export type GitHubConnections = {

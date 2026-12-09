@@ -80,7 +80,6 @@ export function GitHubIntegration({ namespace, canManage }: { namespace: string;
           key={item.id}
           icon={item.avatar_url ? <img src={item.avatar_url} alt="" className="size-full object-cover" /> : <GitHubMark className="size-4.5" />}
           name={installURL ? <a href={installURL} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline" title="Configure the GitHub App">{item.account_login}</a> : item.account_login}
-          badges={item.mine ? <span className="border px-1.5 py-0.5 text-xs text-muted-foreground">you</span> : undefined}
           detail={item.live ? "Connected" : item.revoked ? "Reconnect needed" : "Not active"}
           actions={canManage ? <DropdownMenu>
             <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" className="size-8" aria-label={`Actions for ${item.account_login}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
