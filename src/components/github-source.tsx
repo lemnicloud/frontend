@@ -139,8 +139,7 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
           />
         </div>}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-3 text-[11px] text-muted-foreground">
-        <span>Leave empty to follow <span className="font-mono text-foreground">{selection.defaultBranch}</span>.</span>
+      <div className="flex flex-wrap items-center justify-end gap-2 px-4 pb-3 text-[11px] text-muted-foreground">
         <a className="inline-flex items-center gap-1 hover:text-foreground" href={settings} target="_blank" rel="noreferrer">Manage access<ExternalLink className="size-3" /></a>
       </div>
     </div>;
