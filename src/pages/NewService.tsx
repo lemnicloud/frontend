@@ -615,7 +615,7 @@ export function NewServicePage() {
                       <SourceProviderCards
                         value={provider}
                         onChange={(next) => { providerTouched.current = true; setProvider(next); }}
-                        githubDescription={githubConnections.isPending ? "Checking the GitHub connection…" : githubConnections.data && !githubConnections.data.available ? "Not available on this platform yet." : githubReady ? "Browse repositories through the GitHub App." : "Connect it in Settings → Integrations."}
+                        githubDescription={githubConnections.isPending ? "Checking the GitHub connection…" : githubConnections.data && !githubConnections.data.available ? "Not available on this platform yet." : githubReady ? "Clone from GitHub repository." : "Connect it in Settings → Integrations."}
                       />
                       {provider === "github" ? (
                         <GitHubSource ns={ns} nsId={namespace.data?.id} selection={githubSelection} onSelection={(next) => { setGithubSelection(next); if (next) setRepoUrl(`https://github.com/${next.fullName}.git`); }} ref={ref} onRefChange={setRef} large />

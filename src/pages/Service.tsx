@@ -833,6 +833,7 @@ function BuildCard({ service }: { service: Service }) {
   const [ref, setRef] = useState(service.ref);
   const [repoUrl, setRepoUrl] = useState(service.repo_url);
   const [gitSecret, setGitSecret] = useState(service.git_secret ?? "");
+  const [rootDir, setRootDir] = useState(service.root_dir ?? "");
   const [buildScript, setBuildScript] = useState(service.build_script ?? "");
   const [compiled, setCompiled] = useState(!!service.compiled);
   const [targetBinary, setTargetBinary] = useState(service.target_binary ?? "");
@@ -866,13 +867,14 @@ function BuildCard({ service }: { service: Service }) {
     setRef(service.ref);
     setRepoUrl(service.repo_url);
     setGitSecret(service.git_secret ?? "");
+    setRootDir(service.root_dir ?? "");
     setBuildScript(service.build_script ?? "");
     setCompiled(!!service.compiled);
     setTargetBinary(service.target_binary ?? "");
     setEntrypoint(service.entrypoint);
     setBuildVars(storedBuildRows());
   };
-  useEffect(reset, [serviceProvider, service.git_installation, service.git_repo_id, service.git_repo, service.git_default_branch, service.ref, service.repo_url, service.git_secret, service.build_script, service.compiled, service.target_binary, service.entrypoint, vars.data]);
+  useEffect(reset, [serviceProvider, service.git_installation, service.git_repo_id, service.git_repo, service.git_default_branch, service.ref, service.repo_url, service.git_secret, service.root_dir, service.build_script, service.compiled, service.target_binary, service.entrypoint, vars.data]);
   // A branch builds from its parent's repository with its parent's credentials. A parent with
   // branches keeps its repository, though its credentials can change.
   const isBranch = !!service.parent;
@@ -924,7 +926,7 @@ function BuildCard({ service }: { service: Service }) {
   const allowsCompiled = runtime ? !!runtime.compiled_default : true;
   const compiledOn = allowsCompiled && compiled;
   const next: Partial<Service> = {
-    ...(service.repo_url ? { ref: ref.trim() } : {}),
+    ...(service.repo_url ? { ref: ref.trim(), root_dir: rootDir.trim().replace(/^\/+/, "") } : {}),
     build_script: buildScript.trim(),
     compiled: compiledOn,
     target_binary: compiledOn ? targetBinary.trim() : "",
@@ -954,7 +956,8 @@ function BuildCard({ service }: { service: Service }) {
           ref.trim() !== service.ref
         : repoUrl.trim() !== service.repo_url || ref.trim() !== service.ref || gitSecret !== (service.git_secret ?? ""))
     : ref.trim() !== service.ref || (credentialsEditable && gitSecret !== (service.git_secret ?? ""));
-  const workflowDirty = sourceDirty || next.build_script !== (service.build_script ?? "") || next.compiled !== !!service.compiled || next.target_binary !== (service.target_binary ?? "") || next.entrypoint !== service.entrypoint;
+  const rootDirty = !!service.repo_url && rootDir.trim().replace(/^\/+/, "") !== (service.root_dir ?? "");
+  const workflowDirty = sourceDirty || rootDirty || next.build_script !== (service.build_script ?? "") || next.compiled !== !!service.compiled || next.target_binary !== (service.target_binary ?? "") || next.entrypoint !== service.entrypoint;
   const dirty = workflowDirty || varsDirty;
   const save = useMutation({
     mutationFn: async () => {
@@ -1003,7 +1006,7 @@ function BuildCard({ service }: { service: Service }) {
                     <SourceProviderCards
                       value={provider}
                       onChange={switchProvider}
-                      githubDescription={githubConnections.isPending ? "Checking the GitHub connection…" : githubConnections.data && !githubConnections.data.available ? "Not available on this platform yet." : githubReady ? "Browse repositories through the GitHub App." : "Connect it in Settings → Integrations."}
+                      githubDescription={githubConnections.isPending ? "Checking the GitHub connection…" : githubConnections.data && !githubConnections.data.available ? "Not available on this platform yet." : githubReady ? "Clone from GitHub repository." : "Connect it in Settings → Integrations."}
                     />
                     {provider === "github" ? (
                       <GitHubSource ns={ns} nsId={service.namespace} selection={githubSelection} onSelection={setGithubSelection} ref={ref} onRefChange={setRef} />
@@ -1028,6 +1031,11 @@ function BuildCard({ service }: { service: Service }) {
                   <Label htmlFor="build-ref">Branch or tag</Label>
                   <Input id="build-ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} placeholder={provider === "github" ? `Default branch (${service.git_default_branch || "default"})` : "master"} spellCheck={false} />
                 </div>}
+                <div className="grid gap-1.5 sm:max-w-xs">
+                  <Label htmlFor="build-workdir">Working directory</Label>
+                  <Input id="build-workdir" className="font-mono" placeholder="/" value={rootDir} onChange={(e) => setRootDir(e.target.value)} spellCheck={false} />
+                  <p className="text-xs leading-relaxed text-muted-foreground">The folder in the repository to build from. Leave empty for the repository root.</p>
+                </div>
                 {provider === "github" && serviceProvider === "github" && <div className="flex items-start justify-between gap-4 border-t pt-3">
                   <div><Label htmlFor="auto-deploy">Automatic deploys</Label><p className="mt-1 text-xs text-muted-foreground">Deploy every push to {service.ref || service.git_default_branch || "the default branch"}.</p></div>
                   <Switch id="auto-deploy" checked={!!service.auto_deploy} disabled={autoDeploy.isPending} onCheckedChange={(checked) => autoDeploy.mutate(checked)} />

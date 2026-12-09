@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 export type SourceProvider = "github" | "git";
 
 /** The GitHub/Git choice as two cards, shared by creation and the service's build settings. */
-export function SourceProviderCards({ value, onChange, githubDescription = "Browse repositories through the GitHub App.", gitDescription = "Clone any HTTPS or SSH repository." }: {
+export function SourceProviderCards({ value, onChange, githubDescription = "Clone from GitHub repository.", gitDescription = "Clone any HTTPS or SSH repository." }: {
   value: SourceProvider;
   onChange: (value: SourceProvider) => void;
   githubDescription?: string;
