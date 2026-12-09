@@ -196,10 +196,7 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
       </div>}
     </div>
     {installations.some((installation) => installation.truncated) && <p className="text-xs text-warning">More than 1,000 repositories are available in one installation. Use GitHub to narrow the App’s access.</p>}
-    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
-      <span><span className="font-mono text-foreground">{shown}</span>{needle ? <> of <span className="font-mono text-foreground">{total}</span></> : null} repositories</span>
-      <span>Showing repositories the connected people can read.</span>
-    </div>
+    <p className="text-[11px] text-muted-foreground"><span className="font-mono text-foreground">{shown}</span>{needle ? <> of <span className="font-mono text-foreground">{total}</span></> : null} repositories</p>
   </div>;
 }
 
