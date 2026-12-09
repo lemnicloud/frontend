@@ -633,7 +633,7 @@ export function NewServicePage() {
                       ) : (
                         <RepositorySource ns={ns} nsId={namespace.data?.id} url={repoUrl} onUrlChange={setRepoUrl} secret={gitSecret} onSecretChange={setGitSecret} large />
                       )}
-                      <div className="grid gap-4 sm:grid-cols-2">
+                      <div className={cn("grid gap-4", provider === "git" && "sm:grid-cols-2")}>
                         {provider === "git" && <div className="grid gap-1.5">
                           <Label htmlFor="ref">Branch or tag</Label>
                           <Input id="ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} />
