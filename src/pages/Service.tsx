@@ -348,7 +348,6 @@ export function ServicePage() {
             {!runtime?.application && <BuildCard service={s} />}
             <ScaleCard service={s} />
           </div>
-          {s.git_provider === "github" && <ProviderDeploysCard service={s} />}
           <Card className="min-w-0">
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Rocket className="size-4 text-primary" />Automatic deploys</CardTitle>
@@ -356,6 +355,7 @@ export function ServicePage() {
             </CardHeader>
             <CardContent className="grid min-w-0 gap-3">
               <StayCurrentSettings service={s} />
+              {s.git_provider === "github" && <ProviderDeploysCard service={s} />}
               {s.repo_url && !s.source_filename && !runtime?.application && <WebhookCard service={s} />}
             </CardContent>
           </Card>
@@ -866,21 +866,13 @@ function ProviderDeploysCard({ service }: { service: Service }) {
     onError: (e: any) => toast.error(e?.response?.message ?? e.message),
   });
   if (service.git_provider !== "github") return null;
-  return <Card className="min-w-0">
-    <CardHeader>
+  return <div className="flex min-w-0 items-center justify-between gap-3 border p-4">
+    <div className="min-w-0">
       <CardTitle className="flex items-center gap-2"><GitHubMark className="size-4 text-primary" />GitHub</CardTitle>
-      <CardDescription>Deploy this service when a commit is pushed to GitHub.</CardDescription>
-    </CardHeader>
-    <CardContent>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <Label htmlFor="auto-deploy">Automatic deploys</Label>
-          <p className="mt-1 text-xs text-muted-foreground">Deploy every push to {service.ref || service.git_default_branch || "the default branch"}.</p>
-        </div>
-        <Switch id="auto-deploy" checked={!!service.auto_deploy} disabled={autoDeploy.isPending} onCheckedChange={(checked) => autoDeploy.mutate(checked)} />
-      </div>
-    </CardContent>
-  </Card>;
+      <CardDescription className="mt-1.5">Deploy every push to {service.ref || service.git_default_branch || "the default branch"}.</CardDescription>
+    </div>
+    <Switch id="auto-deploy" aria-label="Automatic deploys" checked={!!service.auto_deploy} disabled={autoDeploy.isPending} onCheckedChange={(checked) => autoDeploy.mutate(checked)} />
+  </div>;
 }
 
 /**
