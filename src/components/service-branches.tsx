@@ -21,7 +21,7 @@ export function useBranches(service?: Service) {
   return useQuery({
     queryKey: ["branches", service?.id],
     enabled: !!service && !service.parent,
-    refetchInterval: 5000,
+    refetchInterval: 60_000,
     queryFn: () => pb.collection("services").getFullList<Service>({ filter: pb.filter("parent = {:p}", { p: service!.id }), sort: "name" }),
   });
 }
