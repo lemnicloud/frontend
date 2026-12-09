@@ -92,6 +92,14 @@ export interface Service extends RecordModel {
   repo_url: string;
   /** The Git secret a checkout signs in with, if any. */
   git_secret: string;
+  /** "github" uses the App connection; empty or "git" is a plain Git URL. */
+  git_provider?: "git" | "github" | "";
+  git_installation?: string;
+  git_repo_id?: string;
+  git_repo?: string;
+  git_default_branch?: string;
+  /** Deploy on every push to ref. */
+  auto_deploy?: boolean;
   ref: string;
   source_filename: string;
   source_code: string;

@@ -1,4 +1,5 @@
 import { GoogleDriveCallback } from "@/components/backup-providers/google-drive";
+import { GitHubCallback } from "@/components/github-integration";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -34,6 +35,7 @@ import type { SecretKind } from "@/lib/pb";
 const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFoundPage });
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/login", component: Login });
 const driveCallbackRoute = createRoute({ getParentRoute: () => rootRoute, path: "/google-drive/callback", component: GoogleDriveCallback });
+const githubCallbackRoute = createRoute({ getParentRoute: () => rootRoute, path: "/github/callback", component: GitHubCallback });
 const confirmRoute = createRoute({ getParentRoute: () => rootRoute, path: "/confirm-verification", component: ConfirmVerification });
 const oauthConsentRoute = createRoute({ getParentRoute: () => rootRoute, path: "/consent/$handle", component: OAuthConsent });
 const shellRoute = createRoute({
@@ -111,7 +113,7 @@ const serviceRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/
 const serviceTabRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/services/$service/$tab", component: ServicePage });
 
 const router = createRouter({
-  routeTree: rootRoute.addChildren([driveCallbackRoute,
+  routeTree: rootRoute.addChildren([driveCallbackRoute, githubCallbackRoute,
     loginRoute,
     confirmRoute,
     oauthConsentRoute,

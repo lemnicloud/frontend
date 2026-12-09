@@ -780,6 +780,10 @@ function ScaleCard({ service }: { service: Service }) {
  * next deploy copies these into its release. Applications bring their own command and have
  * no repository, so they don't get this card.
  */
+function checkedMessage(checked: boolean | undefined) {
+  return checked ? "Automatic deploys enabled." : "Automatic deploys disabled.";
+}
+
 function BuildCard({ service }: { service: Service }) {
   const qc = useQueryClient();
   const models = useModels();
@@ -822,6 +826,7 @@ function BuildCard({ service }: { service: Service }) {
   // A branch builds from its parent's repository with its parent's credentials. A parent with
   // branches keeps its repository, though its credentials can change.
   const isBranch = !!service.parent;
+  const isGitHub = service.git_provider === "github";
   const usage = useNamespaceUsage(service.namespace);
   const parent = useQuery({
     queryKey: ["service-by-id", service.parent],
@@ -849,11 +854,19 @@ function BuildCard({ service }: { service: Service }) {
     },
     onError: (e: any) => toast.error(e?.response?.message ?? e.message),
   });
+  const autoDeploy = useMutation({
+    mutationFn: (checked: boolean) => pb.collection("services").update(service.id, { auto_deploy: checked }),
+    onSuccess: () => {
+      toast.success(checkedMessage(autoDeploy.variables));
+      void qc.invalidateQueries({ queryKey: ["service"] });
+    },
+    onError: (e: any) => toast.error(e?.response?.message ?? e.message),
+  });
   const allowsCompiled = runtime ? !!runtime.compiled_default : true;
   const compiledOn = allowsCompiled && compiled;
-  const next = { ...(service.repo_url ? { ...(isBranch ? {} : { repo_url: repoUrl.trim(), git_secret: gitSecret }), ref: ref.trim() } : {}), build_script: buildScript.trim(), compiled: compiledOn, target_binary: compiledOn ? targetBinary.trim() : "", entrypoint: entrypoint.trim() };
+  const next = { ...(service.repo_url ? { ...(isBranch || isGitHub ? {} : { repo_url: repoUrl.trim(), git_secret: gitSecret }), ref: ref.trim() } : {}), build_script: buildScript.trim(), compiled: compiledOn, target_binary: compiledOn ? targetBinary.trim() : "", entrypoint: entrypoint.trim() };
   const varsDirty = JSON.stringify(buildVars.filter((r) => r.key.trim())) !== JSON.stringify(storedBuildRows());
-  const workflowDirty = (service.repo_url ? repoUrl.trim() !== service.repo_url || ref.trim() !== service.ref || gitSecret !== (service.git_secret ?? "") : false) || next.build_script !== (service.build_script ?? "") || next.compiled !== !!service.compiled || next.target_binary !== (service.target_binary ?? "") || next.entrypoint !== service.entrypoint;
+  const workflowDirty = (service.repo_url ? (isGitHub ? ref.trim() !== service.ref : repoUrl.trim() !== service.repo_url || ref.trim() !== service.ref || gitSecret !== (service.git_secret ?? "")) : false) || next.build_script !== (service.build_script ?? "") || next.compiled !== !!service.compiled || next.target_binary !== (service.target_binary ?? "") || next.entrypoint !== service.entrypoint;
   const dirty = workflowDirty || varsDirty;
   const save = useMutation({
     mutationFn: async () => {
@@ -898,13 +911,23 @@ function BuildCard({ service }: { service: Service }) {
                 {isBranch ? (
                   <div className="grid gap-1.5">
                     <Label>Repository</Label>
-                    <div className="flex min-w-0 items-center gap-2 border bg-muted/20 px-3 py-2"><GitBranch className="size-4 shrink-0 text-muted-foreground" /><span className="truncate font-mono text-sm">{repo ? `${repo.host}/${repo.path}` : service.repo_url}</span></div>
+                    <div className="flex min-w-0 items-center gap-2 border bg-muted/20 px-3 py-2">{isGitHub ? <GitBranch className="size-4 shrink-0 text-muted-foreground" /> : <GitBranch className="size-4 shrink-0 text-muted-foreground" />}<span className="truncate font-mono text-sm">{isGitHub ? service.git_repo : repo ? `${repo.host}/${repo.path}` : service.repo_url}</span></div>
                     <p className="text-xs text-muted-foreground">A branch builds from its parent’s repository, with its parent’s credentials.</p>
+                  </div>
+                ) : isGitHub ? (
+                  <div className="grid gap-1.5">
+                    <Label>Repository</Label>
+                    <a href={`https://github.com/${service.git_repo}`} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 border bg-muted/20 px-3 py-2 hover:underline"><GitBranch className="size-4 shrink-0 text-muted-foreground" /><span className="truncate font-mono text-sm">{service.git_repo}</span><ExternalLink className="ml-auto size-3 shrink-0 text-muted-foreground" /></a>
+                    <p className="text-xs text-muted-foreground">Connected through the GitHub App. Change the repository by creating a new service.</p>
                   </div>
                 ) : (
                   <RepositorySource ns={ns} nsId={service.namespace} url={repoUrl} onUrlChange={setRepoUrl} secret={gitSecret} onSecretChange={setGitSecret} id="build-repo" urlLocked={branches.data?.length ? "This service has branches, so its repository stays the same. Its credentials can still change, and its branches use them too." : undefined} />
                 )}
                 <div className="grid gap-1.5 sm:max-w-xs"><Label htmlFor="build-ref">Branch or tag</Label><Input id="build-ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} /></div>
+                {isGitHub && <div className="flex items-start justify-between gap-4 border-t pt-3">
+                  <div><Label htmlFor="auto-deploy">Automatic deploys</Label><p className="mt-1 text-xs text-muted-foreground">Deploy every push to {service.ref || service.git_default_branch || "the default branch"}.</p></div>
+                  <Switch id="auto-deploy" checked={!!service.auto_deploy} disabled={autoDeploy.isPending} onCheckedChange={(checked) => autoDeploy.mutate(checked)} />
+                </div>}
               </div>
             ) : (
               <div className="min-w-0"><p className="text-xs text-muted-foreground">Source file</p><p className="mt-2 break-all font-mono text-xs">{service.source_filename}</p></div>

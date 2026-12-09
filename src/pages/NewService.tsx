@@ -12,6 +12,8 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Box, Check, FileCode2, HardDrive,
 import { toast } from "sonner";
 import { pb, currentUser, serviceHost, type AdditionalPort, type Model, type Service, type Volume } from "@/lib/pb";
 import { RepositorySource } from "@/components/git-credentials";
+import { GitHubSource } from "@/components/github-source";
+import { useGitHubConnections, type GitHubSelection } from "@/lib/github";
 import { formatCpu, formatMemory, formatStorage, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { HostLine, Money, PageHeader } from "@/components/console";
 import { cn } from "@/lib/utils";
@@ -84,6 +86,10 @@ export function NewServicePage() {
   const [repoUrl, setRepoUrl] = useState("");
   const [gitSecret, setGitSecret] = useState("");
   const [sourceMode, setSourceMode] = useState<SourceMode>("repository");
+  const [provider, setProvider] = useState<"github" | "git">("git");
+  const [githubSelection, setGithubSelection] = useState<GitHubSelection | null>(null);
+  const providerTouched = useRef(false);
+  const githubConnections = useGitHubConnections(namespace.data?.id);
   const [sourceFilename, setSourceFilename] = useState("");
   const [sourceCode, setSourceCode] = useState("");
   const editorTouched = useRef(false);
@@ -125,6 +131,16 @@ export function NewServicePage() {
   const [volumeUnit, setVolumeUnit] = useState<Unit>("GB");
   const [volumeId, setVolumeId] = useState("");
   const [mountPath, setMountPath] = useState("data");
+
+  // GitHub is the default when the integration is available and the namespace has a live
+  // connection; otherwise plain Git is.
+  useEffect(() => {
+    if (providerTouched.current || !githubConnections.data) return;
+    setProvider(githubConnections.data.available && githubConnections.data.items.some((c) => c.live) ? "github" : "git");
+  }, [githubConnections.data]);
+  useEffect(() => {
+    if (provider === "github") setRef("");
+  }, [provider]);
 
   const repo = parseRepo(repoUrl);
   // The name follows the repository until the user edits it.
@@ -331,9 +347,10 @@ export function NewServicePage() {
       return "";
     })(),
     (() => {
-      if (!isApp && sourceMode === "repository" && !repo) return "Add a repository URL.";
-      if (!isApp && sourceMode === "repository" && repo?.hasCredentials) return "Take the username and password out of the URL.";
-      if (!isApp && sourceMode === "repository" && repo?.transport === "ssh" && !gitSecret) return "Choose an SSH key for the repository.";
+      if (!isApp && sourceMode === "repository" && provider === "github" && !githubSelection) return "Choose a repository.";
+      if (!isApp && sourceMode === "repository" && provider === "git" && !repo) return "Add a repository URL.";
+      if (!isApp && sourceMode === "repository" && provider === "git" && repo?.hasCredentials) return "Take the username and password out of the URL.";
+      if (!isApp && sourceMode === "repository" && provider === "git" && repo?.transport === "ssh" && !gitSecret) return "Choose an SSH key for the repository.";
       if (!isApp && sourceMode === "editor" && (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(sourceFilename) || [".", "..", ".git"].includes(sourceFilename))) return "Choose a valid source filename.";
       if (!isApp && sourceMode === "editor" && !sourceCode) return "Add some code.";
       if (!isApp && sourceMode === "editor" && new TextEncoder().encode(sourceCode).length > 512000) return "Source code must be 512 KB or smaller.";
@@ -394,7 +411,7 @@ export function NewServicePage() {
   const variableCount = env.filter((r) => r.key.trim()).length;
   const summaries = [
     [name, selectedRuntime?.name].filter(Boolean).join(" · "),
-    isApp ? selectedRuntime?.entrypoint ?? "Application command" : [sourceMode === "editor" ? sourceFilename : repo ? `${repo.host}/${repo.path}` : "", entrypoint.trim()].filter(Boolean).join(" · "),
+    isApp ? selectedRuntime?.entrypoint ?? "Application command" : [sourceMode === "editor" ? sourceFilename : provider === "github" ? githubSelection?.fullName ?? "" : repo ? `${repo.host}/${repo.path}` : "", entrypoint.trim()].filter(Boolean).join(" · "),
     ...(hasTrafficStep ? [isWeb ? [`Primary :${listenerPort}`, canConfigureTraffic && additionalPorts.length ? `${additionalPorts.length} additional ports` : "", canConfigureTraffic && routes.length ? `${routes.length} routes` : "Default route"].filter(Boolean).join(" · ") : "Worker · no public traffic"] : []),
     [volumeMode === "new" ? `Volume ${volumeName}` : volumeMode === "existing" && existingVolume ? `Volume ${existingVolume.name}` : "No volume", network ? `Network ${network.name}` : "", variableCount ? `${variableCount} ${variableCount === 1 ? "variable" : "variables"}` : ""].filter(Boolean).join(" · "),
     "",
@@ -414,7 +431,9 @@ export function NewServicePage() {
           ? {}
           : sourceMode === "editor"
             ? { source_filename: sourceFilename.trim(), source_code: sourceCode, build_script: buildScript.trim(), entrypoint: entrypoint.trim(), compiled, target_binary: compiled ? targetBinary.trim() : "" }
-            : { repo_url: repoUrl.trim(), git_secret: gitSecret, ref: ref.trim() || "master", root_dir: workDir.trim().replace(/^\/+/, ""), build_script: buildScript.trim(), entrypoint: entrypoint.trim(), compiled, target_binary: compiled ? targetBinary.trim() : "" }),
+            : provider === "github"
+              ? { git_provider: "github", git_installation: githubSelection?.installation ?? "", git_repo_id: githubSelection?.repoId ?? "", ref: ref.trim(), auto_deploy: true, root_dir: workDir.trim().replace(/^\/+/, ""), build_script: buildScript.trim(), entrypoint: entrypoint.trim(), compiled, target_binary: compiled ? targetBinary.trim() : "" }
+              : { repo_url: repoUrl.trim(), git_secret: gitSecret, ref: ref.trim() || "master", root_dir: workDir.trim().replace(/^\/+/, ""), build_script: buildScript.trim(), entrypoint: entrypoint.trim(), compiled, target_binary: compiled ? targetBinary.trim() : "" }),
         ...(canConfigureTraffic ? { port: hasPort ? portNumber : 0, additional_ports: isWeb ? additionalPorts : [] } : {}),
         tier,
         runtime,
@@ -591,12 +610,21 @@ export function NewServicePage() {
                   </TabsList>
                   <TabsContent value="repository">
                     <div className="flex flex-col gap-4">
-                      <RepositorySource ns={ns} nsId={namespace.data?.id} url={repoUrl} onUrlChange={setRepoUrl} secret={gitSecret} onSecretChange={setGitSecret} large />
+                      <div className="flex items-center justify-end gap-2">
+                        <div role="radiogroup" aria-label="Repository source" className="inline-flex h-7 shrink-0 border p-0.5">
+                          {(["github", "git"] as const).map((option) => <button key={option} type="button" role="radio" aria-checked={provider === option} onClick={() => { providerTouched.current = true; setProvider(option); }} className={cn("px-2.5 text-[11px] transition-colors", provider === option ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{option === "github" ? "GitHub" : "Git"}</button>)}
+                        </div>
+                      </div>
+                      {provider === "github" ? (
+                        <GitHubSource ns={ns} nsId={namespace.data?.id} selection={githubSelection} onSelection={(next) => { setGithubSelection(next); if (next) setRepoUrl(`https://github.com/${next.fullName}.git`); }} ref={ref} onRefChange={setRef} large />
+                      ) : (
+                        <RepositorySource ns={ns} nsId={namespace.data?.id} url={repoUrl} onUrlChange={setRepoUrl} secret={gitSecret} onSecretChange={setGitSecret} large />
+                      )}
                       <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="grid gap-1.5">
+                        {provider === "git" && <div className="grid gap-1.5">
                           <Label htmlFor="ref">Branch or tag</Label>
                           <Input id="ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} />
-                        </div>
+                        </div>}
                         <div className="grid gap-1.5">
                           <Label htmlFor="workdir">Working directory</Label>
                           <Input id="workdir" className="font-mono" placeholder="/" value={workDir} onChange={(e) => setWorkDir(e.target.value)} spellCheck={false} />
