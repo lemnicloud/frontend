@@ -104,9 +104,8 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
       <div className="grid gap-2.5 px-4 pt-3 pb-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Label htmlFor="github-ref" className="inline-flex items-center gap-1.5"><GitBranch className="size-3.5 text-muted-foreground" />Branch or tag</Label>
-          {(refs.isError || ref) && <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            {refs.isError && <button type="button" className="text-destructive underline-offset-2 hover:underline" onClick={() => void refs.refetch()}>Refs couldn’t be loaded. Retry</button>}
-            {ref && <button type="button" className="text-foreground underline-offset-2 hover:underline" onClick={() => onRefChange("")}>Use default</button>}
+          {refs.isError && <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+            <button type="button" className="text-destructive underline-offset-2 hover:underline" onClick={() => void refs.refetch()}>Refs couldn’t be loaded. Retry</button>
           </div>}
         </div>
         <div className="relative">
