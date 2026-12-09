@@ -103,42 +103,44 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
         </div>
         <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => { onSelection(null); onRefChange(""); }}>Change repository</Button>
       </div>
-      <div className="grid gap-2.5 px-4 pt-3 pb-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Label htmlFor="github-ref" className="inline-flex items-center gap-1.5"><GitBranch className="size-3.5 text-muted-foreground" />Branch or tag</Label>
-          {refs.isError && <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <button type="button" className="text-destructive underline-offset-2 hover:underline" onClick={() => void refs.refetch()}>Refs couldn’t be loaded. Retry</button>
+      <div className={cn("grid gap-3 px-4 pt-3 pb-4", onWorkDirChange && "sm:grid-cols-2")}>
+        <div className="grid min-w-0 content-start gap-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Label htmlFor="github-ref" className="inline-flex items-center gap-1.5"><GitBranch className="size-3.5 text-muted-foreground" />Branch or tag</Label>
+            {refs.isError && <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+              <button type="button" className="text-destructive underline-offset-2 hover:underline" onClick={() => void refs.refetch()}>Refs couldn’t be loaded. Retry</button>
+            </div>}
+          </div>
+          <div className="relative">
+            <GitBranch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="github-ref"
+              className={cn("branch-ref pl-9 font-mono", large && "h-11")}
+              list="github-refs"
+              value={ref}
+              placeholder={`Default branch (${selection.defaultBranch})`}
+              onChange={(e) => onRefChange(e.target.value)}
+              spellCheck={false}
+            />
+          </div>
+          <datalist id="github-refs">
+            {branches.map((branch) => <option key={`b-${branch}`} value={branch} />)}
+            {tags.map((tag) => <option key={`t-${tag}`} value={tag} />)}
+          </datalist>
+          {chips.length > 0 && <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-[11px] text-muted-foreground">Branches</span>
+            {chips.map((branch) => {
+              const active = branch === selection.defaultBranch ? !ref || ref === branch : ref === branch;
+              return <button
+                key={branch}
+                type="button"
+                onClick={() => onRefChange(branch === selection.defaultBranch ? "" : branch)}
+                className={cn("px-1.5 py-0.5 font-mono text-[11px] transition-colors", active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}
+              >{branch}</button>;
+            })}
           </div>}
         </div>
-        <div className="relative">
-          <GitBranch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            id="github-ref"
-            className={cn("branch-ref pl-9 font-mono", large && "h-11")}
-            list="github-refs"
-            value={ref}
-            placeholder={`Default branch (${selection.defaultBranch})`}
-            onChange={(e) => onRefChange(e.target.value)}
-            spellCheck={false}
-          />
-        </div>
-        <datalist id="github-refs">
-          {branches.map((branch) => <option key={`b-${branch}`} value={branch} />)}
-          {tags.map((tag) => <option key={`t-${tag}`} value={tag} />)}
-        </datalist>
-        {chips.length > 0 && <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[11px] text-muted-foreground">Branches</span>
-          {chips.map((branch) => {
-            const active = branch === selection.defaultBranch ? !ref || ref === branch : ref === branch;
-            return <button
-              key={branch}
-              type="button"
-              onClick={() => onRefChange(branch === selection.defaultBranch ? "" : branch)}
-              className={cn("px-1.5 py-0.5 font-mono text-[11px] transition-colors", active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}
-            >{branch}</button>;
-          })}
-        </div>}
-        {onWorkDirChange && <div className="grid gap-1.5 sm:max-w-xs">
+        {onWorkDirChange && <div className="grid min-w-0 content-start gap-1.5">
           <Label htmlFor="github-workdir">Working directory</Label>
           <Input
             id="github-workdir"

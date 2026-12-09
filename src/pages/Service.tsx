@@ -1067,14 +1067,16 @@ function BuildCard({ service }: { service: Service }) {
                     <p className="text-xs leading-relaxed text-muted-foreground">{isBranch ? "A branch builds from its parent’s repository, with its parent’s credentials." : "This service has branches, so its repository stays the same. Delete them to switch sources."}</p>
                   </div>
                 )}
-                {(!sourceEditable || provider === "git") && <div className="grid gap-1.5 sm:max-w-xs">
-                  <Label htmlFor="build-ref">Branch or tag</Label>
-                  <Input id="build-ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} placeholder={provider === "github" ? `Default branch (${service.git_default_branch || "default"})` : "master"} spellCheck={false} />
-                </div>}
-                {(provider !== "github" || !sourceEditable) && <div className="grid gap-1.5 sm:max-w-xs">
-                  <Label htmlFor="build-workdir">Working directory</Label>
-                  <Input id="build-workdir" className="font-mono" placeholder="/" value={rootDir} onChange={(e) => setRootDir(e.target.value)} spellCheck={false} />
-                  <p className="text-xs leading-relaxed text-muted-foreground">The folder in the repository to build from. Leave empty for the repository root.</p>
+                {(!sourceEditable || provider === "git") && <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="build-ref">Branch or tag</Label>
+                    <Input id="build-ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} placeholder={provider === "github" ? `Default branch (${service.git_default_branch || "default"})` : "master"} spellCheck={false} />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="build-workdir">Working directory</Label>
+                    <Input id="build-workdir" className="font-mono" placeholder="/" value={rootDir} onChange={(e) => setRootDir(e.target.value)} spellCheck={false} />
+                    <p className="text-xs leading-relaxed text-muted-foreground">The folder in the repository to build from. Leave empty for the repository root.</p>
+                  </div>
                 </div>}
                 {provider === "github" && serviceProvider === "github" && <div className="flex items-start justify-between gap-4 border-t pt-3">
                   <div><Label htmlFor="auto-deploy">Automatic deploys</Label><p className="mt-1 text-xs text-muted-foreground">Deploy every push to {service.ref || service.git_default_branch || "the default branch"}.</p></div>
