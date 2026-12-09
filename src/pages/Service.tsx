@@ -9,6 +9,7 @@ import { ClientResponseError } from "pocketbase";
 import { cn } from "@/lib/utils";
 import { availableCredits, pb, currentUser, type MemberInfo, type Cell, type Deployment, type ServiceTrafficConfigs, type EnvVar, type Service, type Volume } from "@/lib/pb";
 import { RepositorySource } from "@/components/git-credentials";
+import { GitHubMark } from "@/components/github-mark";
 import { GitHubSource } from "@/components/github-source";
 import { SourceProviderCards } from "@/components/source-provider";
 import { useGitHubConnections, type GitHubSelection } from "@/lib/github";
@@ -347,6 +348,7 @@ export function ServicePage() {
             {!runtime?.application && <BuildCard service={s} />}
             <ScaleCard service={s} />
           </div>
+          {s.git_provider === "github" && <ProviderDeploysCard service={s} />}
           <Card className="min-w-0">
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Rocket className="size-4 text-primary" />Automatic deploys</CardTitle>
@@ -848,15 +850,44 @@ function ScaleCard({ service }: { service: Service }) {
   );
 }
 
+function checkedMessage(checked: boolean | undefined) {
+  return checked ? "Automatic deploys enabled." : "Automatic deploys disabled.";
+}
+
+/** Push auto-deploys belong to the connected provider, not the build-settings card. */
+function ProviderDeploysCard({ service }: { service: Service }) {
+  const qc = useQueryClient();
+  const autoDeploy = useMutation({
+    mutationFn: (checked: boolean) => pb.collection("services").update(service.id, { auto_deploy: checked }),
+    onSuccess: () => {
+      toast.success(checkedMessage(autoDeploy.variables));
+      void qc.invalidateQueries({ queryKey: ["service"] });
+    },
+    onError: (e: any) => toast.error(e?.response?.message ?? e.message),
+  });
+  if (service.git_provider !== "github") return null;
+  return <Card className="min-w-0">
+    <CardHeader>
+      <CardTitle className="flex items-center gap-2"><GitHubMark className="size-4 text-primary" />GitHub</CardTitle>
+      <CardDescription>Deploy this service when a commit is pushed to GitHub.</CardDescription>
+    </CardHeader>
+    <CardContent>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <Label htmlFor="auto-deploy">Automatic deploys</Label>
+          <p className="mt-1 text-xs text-muted-foreground">Deploy every push to {service.ref || service.git_default_branch || "the default branch"}.</p>
+        </div>
+        <Switch id="auto-deploy" checked={!!service.auto_deploy} disabled={autoDeploy.isPending} onCheckedChange={(checked) => autoDeploy.mutate(checked)} />
+      </div>
+    </CardContent>
+  </Card>;
+}
+
 /**
  * What each deploy checks out, builds and starts. Saving changes nothing that's running: the
  * next deploy copies these into its release. Applications bring their own command and have
  * no repository, so they don't get this card.
  */
-function checkedMessage(checked: boolean | undefined) {
-  return checked ? "Automatic deploys enabled." : "Automatic deploys disabled.";
-}
-
 function BuildCard({ service }: { service: Service }) {
   const qc = useQueryClient();
   const models = useModels();
@@ -952,14 +983,6 @@ function BuildCard({ service }: { service: Service }) {
     onSuccess: () => {
       setAsk(null);
       toast.success("Repository reset. The current branch is downloading again.");
-    },
-    onError: (e: any) => toast.error(e?.response?.message ?? e.message),
-  });
-  const autoDeploy = useMutation({
-    mutationFn: (checked: boolean) => pb.collection("services").update(service.id, { auto_deploy: checked }),
-    onSuccess: () => {
-      toast.success(checkedMessage(autoDeploy.variables));
-      void qc.invalidateQueries({ queryKey: ["service"] });
     },
     onError: (e: any) => toast.error(e?.response?.message ?? e.message),
   });
@@ -1076,10 +1099,6 @@ function BuildCard({ service }: { service: Service }) {
                     <Label htmlFor="build-workdir">Working directory</Label>
                     <Input id="build-workdir" className="font-mono" placeholder="/" value={rootDir} onChange={(e) => setRootDir(e.target.value)} spellCheck={false} />
                   </div>
-                </div>}
-                {provider === "github" && serviceProvider === "github" && <div className="flex items-start justify-between gap-4 border-t pt-3">
-                  <div><Label htmlFor="auto-deploy">Automatic deploys</Label><p className="mt-1 text-xs text-muted-foreground">Deploy every push to {service.ref || service.git_default_branch || "the default branch"}.</p></div>
-                  <Switch id="auto-deploy" checked={!!service.auto_deploy} disabled={autoDeploy.isPending} onCheckedChange={(checked) => autoDeploy.mutate(checked)} />
                 </div>}
               </div>
             ) : (
