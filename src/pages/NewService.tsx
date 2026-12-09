@@ -12,6 +12,7 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Box, Check, FileCode2, HardDrive,
 import { toast } from "sonner";
 import { pb, currentUser, serviceHost, type AdditionalPort, type Model, type Service, type Volume } from "@/lib/pb";
 import { RepositorySource } from "@/components/git-credentials";
+import { GitHubMark } from "@/components/github-mark";
 import { GitHubSource } from "@/components/github-source";
 import { useGitHubConnections, type GitHubSelection } from "@/lib/github";
 import { formatCpu, formatMemory, formatStorage, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
@@ -90,6 +91,7 @@ export function NewServicePage() {
   const [githubSelection, setGithubSelection] = useState<GitHubSelection | null>(null);
   const providerTouched = useRef(false);
   const githubConnections = useGitHubConnections(namespace.data?.id);
+  const githubReady = !!githubConnections.data?.items.some((connection) => connection.live);
   const [sourceFilename, setSourceFilename] = useState("");
   const [sourceCode, setSourceCode] = useState("");
   const editorTouched = useRef(false);
@@ -610,10 +612,11 @@ export function NewServicePage() {
                   </TabsList>
                   <TabsContent value="repository">
                     <div className="flex flex-col gap-4">
-                      <div className="flex items-center justify-end gap-2">
-                        <div role="radiogroup" aria-label="Repository source" className="inline-flex h-7 shrink-0 border p-0.5">
-                          {(["github", "git"] as const).map((option) => <button key={option} type="button" role="radio" aria-checked={provider === option} onClick={() => { providerTouched.current = true; setProvider(option); }} className={cn("px-2.5 text-[11px] transition-colors", provider === option ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{option === "github" ? "GitHub" : "Git"}</button>)}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div role="radiogroup" aria-label="Repository source" className="pixel-corners inline-flex h-8 shrink-0 border p-0.5">
+                          {(["github", "git"] as const).map((option) => <button key={option} type="button" role="radio" aria-checked={provider === option} onClick={() => { providerTouched.current = true; setProvider(option); }} className={cn("inline-flex items-center gap-1.5 px-2.5 text-xs transition-colors", provider === option ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{option === "github" ? <GitHubMark className="size-3.5" /> : <GitBranch className="size-3.5" />}{option === "github" ? "GitHub" : "Git"}</button>)}
                         </div>
+                        <p className="text-xs text-muted-foreground">{provider === "github" ? (githubConnections.isPending ? "Checking GitHub…" : githubReady ? "Connected through the GitHub App" : "Set up GitHub in Settings → Integrations") : "Any HTTPS or SSH Git host"}</p>
                       </div>
                       {provider === "github" ? (
                         <GitHubSource ns={ns} nsId={namespace.data?.id} selection={githubSelection} onSelection={(next) => { setGithubSelection(next); if (next) setRepoUrl(`https://github.com/${next.fullName}.git`); }} ref={ref} onRefChange={setRef} large />
