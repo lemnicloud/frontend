@@ -1,4 +1,5 @@
 import { useNamespaceServices, useLatestDeployments, type LatestDeployment } from "@/hooks/use-namespace-services";
+import { useRealtimeInvalidation } from "@/hooks/use-realtime";
 import { useRef, useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -45,7 +46,7 @@ export function OverviewPage() {
   // Parents whose branches are folded away. Branches show by default.
   const [folded, setFolded] = useState<Set<string>>(new Set());
   const nsId = namespace.data?.id;
-  const live = { enabled: !!nsId, refetchInterval: 5000 };
+  const live = { enabled: !!nsId, refetchInterval: 60_000 };
   const services = useNamespaceServices(nsId, true);
   const cells = useQuery({
     queryKey: ["cells", nsId],
@@ -53,6 +54,11 @@ export function OverviewPage() {
     queryFn: () => pb.collection("cells").getFullList<Cell>({ filter: pb.filter("namespace = {:n}", { n: nsId }) }),
   });
   const deployments = useLatestDeployments(nsId, false, true);
+  useRealtimeInvalidation([
+    { collection: "services", topic: "*", fields: "id,namespace,parent", match: (record) => record.namespace === nsId, keys: [["services", nsId]] },
+    { collection: "cells", topic: "*", fields: "id,service,namespace", match: (record) => record.namespace === nsId, keys: [["cells", nsId]], debounceMs: 2000 },
+    { collection: "deployments", topic: "*", fields: "id,service,namespace", match: (record) => record.namespace === nsId, keys: [["deployments", nsId, "latest"]] },
+  ], !!nsId);
   const models = useModels();
   // Regions are named on rows only when there is more than one to tell apart.
   const multiRegion = new Set((models.data ?? []).map((m) => m.region?.id)).size > 1;

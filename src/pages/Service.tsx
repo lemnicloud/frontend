@@ -12,6 +12,7 @@ import { RepositorySource } from "@/components/git-credentials";
 import { GitHubSource } from "@/components/github-source";
 import { SourceProviderCards } from "@/components/source-provider";
 import { useGitHubConnections, type GitHubSelection } from "@/lib/github";
+import { useRealtimeInvalidation } from "@/hooks/use-realtime";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
 import { allRuntimes, applyRequired, BuildVariables, CellStepper, CountryFlag, EnvReference, EnvEditor, envDirty, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, networkInRegion, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, useRegions, useServiceHost, useServiceRegion, type CellCount, type EnvRow } from "@/components/service-controls";
@@ -49,11 +50,8 @@ import { ServiceDomains } from "@/components/service-domains";
 import { BranchesCard, BranchOf, MissingRefNotice, useBranches } from "@/components/service-branches";
 import { ChangeRuntimeDialog, ServiceRuntime } from "@/components/change-runtime";
 
-// Status is polled quickly only while it can change; an idle service refreshes slowly.
-const fastPoll = 2000;
-const slowPoll = 10_000;
-const activeDeployment = (status: string) => status === "pending" || status === "checking_out" || status === "building" || status === "rolling_out";
-const changingCell = (cell: Pick<Cell, "desired_state" | "actual_state">) => cell.desired_state !== cell.actual_state || ["pending", "starting", "stopping"].includes(cell.actual_state);
+// Realtime refreshes the page on changes; this is only the fallback for a dropped stream.
+const slowPoll = 60_000;
 type SourceDraft = { filename: string; code: string; savedAt: string };
 
 function readSourceDraft(key: string): SourceDraft | null {
@@ -95,22 +93,53 @@ export function ServicePage() {
   const svc = useQuery({
     queryKey: ["service", ns, name],
     enabled: !!namespace.data,
-    refetchInterval: (query) => query.state.data?.waking_since ? fastPoll : slowPoll,
+    refetchInterval: slowPoll,
     queryFn: () => pb.collection("services").getFirstListItem<Service>(pb.filter("name = {:n} && namespace = {:id}", { n: name, id: namespace.data!.id }), { expand: "release" }),
   });
   const id = svc.data?.id;
   const cells = useQuery({
     queryKey: ["cells", "service", id],
     enabled: !!id,
-    refetchInterval: (query) => query.state.data?.some(changingCell) ? fastPoll : slowPoll,
+    refetchInterval: slowPoll,
     queryFn: () => pb.collection("cells").getFullList<Cell>({ filter: pb.filter("service = {:s}", { s: id }), sort: "slot,-created", expand: "release" }),
   });
   const deployments = useQuery({
     queryKey: ["deployments", "service", id],
     enabled: !!id,
-    refetchInterval: (query) => query.state.data?.items.some((deployment) => activeDeployment(deployment.status)) ? fastPoll : slowPoll,
+    refetchInterval: slowPoll,
     queryFn: () => pb.collection("deployments").getList<Deployment>(1, 30, { filter: pb.filter("service = {:s}", { s: id }), sort: "-created", expand: "release" }),
   });
+  useRealtimeInvalidation([
+    {
+      collection: "services",
+      topic: id ?? "",
+      fields: "id,namespace,parent",
+      match: (record) => record.id === id,
+      keys: [["service", ns, name], ...(svc.data?.parent ? [["service", "store", svc.data.parent]] : [])],
+    },
+    {
+      collection: "services",
+      topic: "*",
+      fields: "id,namespace,parent",
+      match: (record) => record.parent === id,
+      keys: [["branches", id]],
+    },
+    {
+      collection: "cells",
+      topic: "*",
+      fields: "id,service,namespace",
+      match: (record) => record.service === id,
+      keys: [["cells", "service", id]],
+      debounceMs: 2000,
+    },
+    {
+      collection: "deployments",
+      topic: "*",
+      fields: "id,service,namespace",
+      match: (record) => record.service === id,
+      keys: [["deployments", "service", id], ["service", ns, name]],
+    },
+  ], !!id);
   const info = usePlatformInfo();
   const models = useModels();
   const networks = useNetworks(svc.data?.namespace);
