@@ -40,6 +40,7 @@ export function useVolumesRealtime(nsId?: string) {
     fields: "id,namespace",
     match: (record) => record.namespace === nsId,
     keys: [["volumes", nsId]],
+    debounceMs: 2000,
   }], !!nsId);
 }
 

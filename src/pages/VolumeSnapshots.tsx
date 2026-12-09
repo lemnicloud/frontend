@@ -54,6 +54,7 @@ export function VolumeSnapshots({ ns, volume, writer }: { ns: string; volume: Vo
     fields: "id,volume,namespace",
     match: (record) => record.volume === volume.id,
     keys: [["volume-snapshots", volume.id], ["volumes"], ["usage"]],
+    debounceMs: 2000,
   }], !!volume.id);
   const ready = volume.status === "ready" && volume.desired_state !== "deleted";
   const open = (next: Action) => {
