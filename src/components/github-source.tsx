@@ -92,7 +92,7 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
     const tagOptions = tags.filter((tag) => !branches.includes(tag));
     const unlistedRef = !!ref && !branches.includes(ref) && !tags.includes(ref);
     return <div className="border bg-card">
-      <div className="flex flex-wrap items-center gap-3 bg-primary/5 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3 px-4 py-3">
         <span className={cn("pixel-corners flex size-10 shrink-0 items-center justify-center overflow-hidden font-mono text-sm font-semibold", installation?.avatar_url ? "bg-muted" : "bg-primary text-primary-foreground")} aria-hidden>
           {installation?.avatar_url ? <img src={installation.avatar_url} alt="" className="size-full object-cover" /> : owner.slice(0, 1).toUpperCase()}
         </span>
