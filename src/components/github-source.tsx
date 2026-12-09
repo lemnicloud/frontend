@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Check, ChevronRight, CircleAlert, ExternalLink, GitBranch, Lock, RefreshCw, Search } from "lucide-react";
+import { Check, CircleAlert, ExternalLink, GitBranch, Lock, RefreshCw, Search } from "lucide-react";
 import { useGitHubConnections, useGitHubRefs, useGitHubRepositories, type GitHubRepository, type GitHubSelection } from "@/lib/github";
 import { GitHubMark } from "@/components/github-mark";
 import { Button } from "@/components/ui/button";
@@ -88,9 +88,9 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
     const tags = refs.data?.tags ?? [];
     const chips = Array.from(new Set([selection.defaultBranch, ...branches])).filter(Boolean).slice(0, 6);
     return <div className="border bg-card">
-      <div className="flex flex-wrap items-center gap-3 border-b border-primary/25 bg-primary/5 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3 bg-primary/5 px-4 py-3">
         <span className="relative shrink-0">
-          <span className={cn("pixel-corners flex size-10 items-center justify-center overflow-hidden border font-mono text-sm font-semibold", installation?.avatar_url ? "bg-muted" : "bg-primary text-primary-foreground")} aria-hidden>
+          <span className={cn("pixel-corners flex size-10 items-center justify-center overflow-hidden font-mono text-sm font-semibold", installation?.avatar_url ? "bg-muted" : "bg-primary text-primary-foreground")} aria-hidden>
             {installation?.avatar_url ? <img src={installation.avatar_url} alt="" className="size-full object-cover" /> : owner.slice(0, 1).toUpperCase()}
           </span>
           <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center bg-primary text-primary-foreground ring-2 ring-background"><Check className="size-2.5" /></span>
@@ -98,13 +98,13 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="truncate font-mono text-sm font-semibold"><span className="text-muted-foreground">{owner}/</span>{name}</span>
-            {selectedRepo?.private && <span className="inline-flex shrink-0 items-center gap-1 border bg-background/60 px-1.5 py-0.5 text-[10px] text-muted-foreground"><Lock className="size-2.5" />Private</span>}
+            {selectedRepo?.private && <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground"><Lock className="size-2.5" />Private</span>}
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">Default branch <span className="font-mono text-foreground">{selection.defaultBranch}</span></p>
         </div>
         <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => { onSelection(null); onRefChange(""); }}>Change repository</Button>
       </div>
-      <div className="grid gap-2.5 p-4">
+      <div className="grid gap-2.5 px-4 pt-3 pb-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Label htmlFor="github-ref" className="inline-flex items-center gap-1.5"><GitBranch className="size-3.5 text-muted-foreground" />Branch or tag</Label>
           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
@@ -125,7 +125,7 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
             onChange={(e) => onRefChange(e.target.value)}
             spellCheck={false}
           />
-          {!ref && <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">default</span>}
+          {!ref && <span className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">default</span>}
         </div>
         <datalist id="github-refs">
           {branches.map((branch) => <option key={`b-${branch}`} value={branch} />)}
@@ -139,25 +139,24 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
               key={branch}
               type="button"
               onClick={() => onRefChange(branch === selection.defaultBranch ? "" : branch)}
-              className={cn("border px-1.5 py-0.5 font-mono text-[11px] transition-colors", active ? "border-primary bg-primary text-primary-foreground" : "text-muted-foreground hover:border-foreground/20 hover:text-foreground")}
+              className={cn("px-1.5 py-0.5 font-mono text-[11px] transition-colors", active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}
             >{branch}</button>;
           })}
         </div>}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-3 text-[11px] text-muted-foreground">
         <span>Leave empty to follow <span className="font-mono text-foreground">{selection.defaultBranch}</span>.</span>
         <a className="inline-flex items-center gap-1 hover:text-foreground" href={settings} target="_blank" rel="noreferrer">Manage access<ExternalLink className="size-3" /></a>
       </div>
     </div>;
   }
 
-  return <div className="border bg-card">
-    <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
-      <span className="pixel-corners flex size-9 shrink-0 items-center justify-center border bg-muted/30" aria-hidden><GitHubMark className="size-4.5" /></span>
-      <div className="min-w-0 flex-1">
+  return <div className="flex flex-col gap-3">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-sm font-medium">Choose a repository</h3>
-          <span className="border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">{total} repos</span>
+          <span className="text-[11px] text-muted-foreground">{total} repos</span>
         </div>
         <p className="mt-0.5 truncate text-xs text-muted-foreground">Connected to {accountLabel} through the GitHub App.</p>
       </div>
@@ -168,30 +167,26 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
         <Button type="button" variant="outline" size="sm" asChild><a href={settings} target="_blank" rel="noreferrer">Manage access<ExternalLink /></a></Button>
       </div>
     </div>
-    <div className="border-b bg-muted/10 px-4 py-2.5">
-      <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input className="h-9 pl-9" placeholder="Search repositories" value={search} onChange={(e) => setSearch(e.target.value)} spellCheck={false} aria-label="Search repositories" />
-      </div>
+    <div className="relative max-w-md">
+      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Input className="h-9 pl-9" placeholder="Search repositories" value={search} onChange={(e) => setSearch(e.target.value)} spellCheck={false} aria-label="Search repositories" />
     </div>
     <div className="max-h-[26rem] overflow-y-auto">
-      {shown === 0 ? <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-        <span className="pixel-corners flex size-9 items-center justify-center border bg-muted/30 text-muted-foreground" aria-hidden><Search className="size-4.5" /></span>
-        <p className="mt-1 text-sm font-medium">No repositories match</p>
+      {shown === 0 ? <div className="flex flex-col items-center gap-2 py-10 text-center">
+        <p className="text-sm font-medium">No repositories match</p>
         <p className="max-w-sm text-xs text-muted-foreground">Try a different search.</p>
         <Button type="button" variant="outline" size="sm" onClick={() => setSearch("")}>Clear search</Button>
-      </div> : <div className="flex flex-col gap-4 p-3">
+      </div> : <div className="flex flex-col gap-4">
         {groups.map(({ installation, rows }) => <section key={installation.id}>
-          <header className="mb-2 flex items-center gap-2 px-1">
+          <header className="mb-1 flex items-center gap-2 px-2">
             {installation.avatar_url
               ? <img src={installation.avatar_url} alt="" className="pixel-corners-sm size-5 shrink-0 bg-muted" />
-              : <span className="pixel-corners-sm flex size-5 shrink-0 items-center justify-center border bg-muted/30"><GitHubMark className="size-3" /></span>}
+              : <span className="pixel-corners-sm flex size-5 shrink-0 items-center justify-center bg-muted/30"><GitHubMark className="size-3" /></span>}
             <span className="min-w-0 truncate font-mono text-xs font-medium">{installation.account_login}</span>
             <span className="shrink-0 text-[11px] text-muted-foreground">{rows.length}{needle ? ` of ${installation.repositories.length}` : ""} {rows.length === 1 ? "repo" : "repos"}</span>
-            <span className="ml-1 h-px flex-1 bg-border" aria-hidden />
           </header>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2">
-            {rows.map((repo) => <RepoCard
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-0.5">
+            {rows.map((repo) => <RepoItem
               key={repo.id}
               repo={repo}
               onSelect={() => {
@@ -203,39 +198,34 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
         </section>)}
       </div>}
     </div>
-    {installations.some((installation) => installation.truncated) && <p className="border-t bg-warning/10 px-4 py-2 text-xs text-warning">More than 1,000 repositories are available in one installation. Use GitHub to narrow the App’s access.</p>}
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
+    {installations.some((installation) => installation.truncated) && <p className="text-xs text-warning">More than 1,000 repositories are available in one installation. Use GitHub to narrow the App’s access.</p>}
+    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
       <span><span className="font-mono text-foreground">{shown}</span>{needle ? <> of <span className="font-mono text-foreground">{total}</span></> : null} repositories</span>
       <span>Showing repositories the connected people can read.</span>
     </div>
   </div>;
 }
 
-function RepoCard({ repo, onSelect }: { repo: GitHubRepository; onSelect: () => void }) {
+function RepoItem({ repo, onSelect }: { repo: GitHubRepository; onSelect: () => void }) {
   const name = repo.full_name.split("/").slice(1).join("/") || repo.full_name;
-  const initial = (name.replace(/[^a-z0-9]/gi, "")[0] ?? "?").toUpperCase();
-  return <button type="button" onClick={onSelect} title={repo.full_name} className="group flex min-w-0 items-center gap-2.5 border bg-background px-2.5 py-2 text-left transition-colors hover:border-foreground/25 hover:bg-muted/40">
-    <span className="pixel-corners flex size-8 shrink-0 items-center justify-center border bg-muted/40 font-mono text-[11px] font-semibold text-muted-foreground transition-colors group-hover:border-primary/30 group-hover:bg-primary/10 group-hover:text-primary" aria-hidden>{initial}</span>
-    <span className="min-w-0 flex-1">
-      <span className="flex items-center gap-1.5">
-        <span className="truncate font-mono text-[13px] font-medium">{name}</span>
-        {repo.private && <Lock className="size-3 shrink-0 text-muted-foreground" aria-label="Private" />}
-      </span>
-      <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground"><GitBranch className="size-3 shrink-0" />{repo.default_branch}</span>
+  return <button type="button" onClick={onSelect} title={repo.full_name} className="w-full min-w-0 px-2 py-1.5 text-left transition-colors hover:bg-muted/50">
+    <span className="flex min-w-0 items-center gap-1.5">
+      <span className="truncate font-mono text-[13px] font-medium">{name}</span>
+      {repo.private && <Lock className="size-3 shrink-0 text-muted-foreground" aria-label="Private" />}
     </span>
-    <ChevronRight className="size-3.5 shrink-0 text-muted-foreground/40 transition-all group-hover:translate-x-0.5 group-hover:text-foreground" aria-hidden />
+    <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground"><GitBranch className="size-3 shrink-0" />{repo.default_branch}</span>
   </button>;
 }
 
 function PickerSkeleton() {
-  return <div className="border bg-card p-4">
-    <div className="flex items-center gap-3">
-      <Skeleton className="size-9" />
-      <div className="min-w-0 flex-1 space-y-2"><Skeleton className="h-3 w-40 max-w-full" /><Skeleton className="h-3 w-64 max-w-full" /></div>
+  return <div className="flex flex-col gap-3">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0 space-y-2"><Skeleton className="h-3 w-40 max-w-full" /><Skeleton className="h-3 w-64 max-w-full" /></div>
+      <Skeleton className="h-8 w-48" />
     </div>
-    <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto]"><Skeleton className="h-9" /><Skeleton className="hidden h-9 w-48 sm:block" /></div>
-    <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2">
-      {Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-[3.25rem]" />)}
+    <Skeleton className="h-9 w-full max-w-md" />
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-1">
+      {Array.from({ length: 8 }, (_, index) => <Skeleton key={index} className="h-10" />)}
     </div>
   </div>;
 }
