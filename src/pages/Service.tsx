@@ -9,6 +9,9 @@ import { ClientResponseError } from "pocketbase";
 import { cn } from "@/lib/utils";
 import { availableCredits, pb, currentUser, type MemberInfo, type Cell, type Deployment, type ServiceTrafficConfigs, type EnvVar, type Service, type Volume } from "@/lib/pb";
 import { RepositorySource } from "@/components/git-credentials";
+import { GitHubMark } from "@/components/github-mark";
+import { GitHubSource } from "@/components/github-source";
+import type { GitHubSelection } from "@/lib/github";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
 import { allRuntimes, applyRequired, BuildVariables, CellStepper, CountryFlag, EnvReference, EnvEditor, envDirty, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, networkInRegion, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, useRegions, useServiceHost, useServiceRegion, type CellCount, type EnvRow } from "@/components/service-controls";
@@ -819,6 +822,14 @@ function BuildCard({ service }: { service: Service }) {
   const models = useModels();
   const runtime = allRuntimes(models.data).find((r) => r.id === service.runtime);
   const { ns } = useParams({ strict: false }) as { ns: string };
+  const serviceProvider = service.git_provider === "github" ? "github" : "git";
+  const [provider, setProvider] = useState<"github" | "git">(serviceProvider);
+  const [githubSelection, setGithubSelection] = useState<GitHubSelection | null>(() => serviceProvider === "github" ? {
+    installation: service.git_installation ?? "",
+    repoId: service.git_repo_id ?? "",
+    fullName: service.git_repo ?? "",
+    defaultBranch: service.git_default_branch ?? "",
+  } : null);
   const [ref, setRef] = useState(service.ref);
   const [repoUrl, setRepoUrl] = useState(service.repo_url);
   const [gitSecret, setGitSecret] = useState(service.git_secret ?? "");
@@ -843,6 +854,13 @@ function BuildCard({ service }: { service: Service }) {
   });
   const resetError = service.parent ? (storeRecord.data?.git_reset_error ?? "") : (service.git_reset_error ?? "");
   const reset = () => {
+    setProvider(serviceProvider);
+    setGithubSelection(serviceProvider === "github" ? {
+      installation: service.git_installation ?? "",
+      repoId: service.git_repo_id ?? "",
+      fullName: service.git_repo ?? "",
+      defaultBranch: service.git_default_branch ?? "",
+    } : null);
     setRef(service.ref);
     setRepoUrl(service.repo_url);
     setGitSecret(service.git_secret ?? "");
@@ -852,11 +870,20 @@ function BuildCard({ service }: { service: Service }) {
     setEntrypoint(service.entrypoint);
     setBuildVars(storedBuildRows());
   };
-  useEffect(reset, [service.ref, service.repo_url, service.git_secret, service.build_script, service.compiled, service.target_binary, service.entrypoint, vars.data]);
+  useEffect(reset, [serviceProvider, service.git_installation, service.git_repo_id, service.git_repo, service.git_default_branch, service.ref, service.repo_url, service.git_secret, service.build_script, service.compiled, service.target_binary, service.entrypoint, vars.data]);
   // A branch builds from its parent's repository with its parent's credentials. A parent with
   // branches keeps its repository, though its credentials can change.
   const isBranch = !!service.parent;
-  const isGitHub = service.git_provider === "github";
+  const sourceEditable = !isBranch && !(branches.data?.length);
+  // A Git parent with branches keeps its URL but can still change the credentials its
+  // branches share. A branch always uses its parent's.
+  const credentialsEditable = !isBranch && provider === "git" && !!service.repo_url;
+  function switchProvider(next: "github" | "git") {
+    if (next === provider) return;
+    setProvider(next);
+    if (next === "github" && !githubSelection) setRef("");
+    if (next === "git" && !ref.trim()) setRef("master");
+  }
   const usage = useNamespaceUsage(service.namespace);
   const parent = useQuery({
     queryKey: ["service-by-id", service.parent],
@@ -894,9 +921,38 @@ function BuildCard({ service }: { service: Service }) {
   });
   const allowsCompiled = runtime ? !!runtime.compiled_default : true;
   const compiledOn = allowsCompiled && compiled;
-  const next = { ...(service.repo_url ? { ...(isBranch || isGitHub ? {} : { repo_url: repoUrl.trim(), git_secret: gitSecret }), ref: ref.trim() } : {}), build_script: buildScript.trim(), compiled: compiledOn, target_binary: compiledOn ? targetBinary.trim() : "", entrypoint: entrypoint.trim() };
+  const next: Partial<Service> = {
+    ...(service.repo_url ? { ref: ref.trim() } : {}),
+    build_script: buildScript.trim(),
+    compiled: compiledOn,
+    target_binary: compiledOn ? targetBinary.trim() : "",
+    entrypoint: entrypoint.trim(),
+  };
+  if (service.repo_url && sourceEditable) {
+    next.git_provider = provider;
+    if (provider === "github") {
+      next.git_installation = githubSelection?.installation ?? "";
+      next.git_repo_id = githubSelection?.repoId ?? "";
+      if (serviceProvider !== "github") next.auto_deploy = true;
+    } else {
+      next.git_installation = "";
+      next.git_repo_id = "";
+      next.repo_url = repoUrl.trim();
+      next.git_secret = gitSecret;
+      next.auto_deploy = false;
+    }
+  }
+  if (service.repo_url && credentialsEditable) next.git_secret = gitSecret;
   const varsDirty = JSON.stringify(buildVars.filter((r) => r.key.trim())) !== JSON.stringify(storedBuildRows());
-  const workflowDirty = (service.repo_url ? (isGitHub ? ref.trim() !== service.ref : repoUrl.trim() !== service.repo_url || ref.trim() !== service.ref || gitSecret !== (service.git_secret ?? "")) : false) || next.build_script !== (service.build_script ?? "") || next.compiled !== !!service.compiled || next.target_binary !== (service.target_binary ?? "") || next.entrypoint !== service.entrypoint;
+  const sourceDirty = !service.repo_url ? false : sourceEditable
+    ? provider !== serviceProvider ||
+      (provider === "github"
+        ? (githubSelection?.installation ?? "") !== (service.git_installation ?? "") ||
+          (githubSelection?.repoId ?? "") !== (service.git_repo_id ?? "") ||
+          ref.trim() !== service.ref
+        : repoUrl.trim() !== service.repo_url || ref.trim() !== service.ref || gitSecret !== (service.git_secret ?? ""))
+    : ref.trim() !== service.ref || (credentialsEditable && gitSecret !== (service.git_secret ?? ""));
+  const workflowDirty = sourceDirty || next.build_script !== (service.build_script ?? "") || next.compiled !== !!service.compiled || next.target_binary !== (service.target_binary ?? "") || next.entrypoint !== service.entrypoint;
   const dirty = workflowDirty || varsDirty;
   const save = useMutation({
     mutationFn: async () => {
@@ -915,6 +971,8 @@ function BuildCard({ service }: { service: Service }) {
     },
   });
   const repo = parseRepo(repoUrl);
+  const sourceReady = !service.repo_url || !sourceEditable || (provider === "github" ? !!githubSelection : !!repo && !repo.hasCredentials && (repo.transport !== "ssh" || !!gitSecret));
+  const refReady = !service.repo_url || provider === "github" || !!ref.trim();
   return (
     <Card className="h-full min-w-0">
       <CardHeader>
@@ -938,23 +996,41 @@ function BuildCard({ service }: { service: Service }) {
             <h3 className="mb-3 text-sm font-medium">Source</h3>
             {service.repo_url ? (
               <div className="flex min-w-0 flex-col gap-4">
-                {isBranch ? (
-                  <div className="grid gap-1.5">
-                    <Label>Repository</Label>
-                    <div className="flex min-w-0 items-center gap-2 border bg-muted/20 px-3 py-2">{isGitHub ? <GitBranch className="size-4 shrink-0 text-muted-foreground" /> : <GitBranch className="size-4 shrink-0 text-muted-foreground" />}<span className="truncate font-mono text-sm">{isGitHub ? service.git_repo : repo ? `${repo.host}/${repo.path}` : service.repo_url}</span></div>
-                    <p className="text-xs text-muted-foreground">A branch builds from its parent’s repository, with its parent’s credentials.</p>
-                  </div>
-                ) : isGitHub ? (
-                  <div className="grid gap-1.5">
-                    <Label>Repository</Label>
-                    <a href={`https://github.com/${service.git_repo}`} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 border bg-muted/20 px-3 py-2 hover:underline"><GitBranch className="size-4 shrink-0 text-muted-foreground" /><span className="truncate font-mono text-sm">{service.git_repo}</span><ExternalLink className="ml-auto size-3 shrink-0 text-muted-foreground" /></a>
-                    <p className="text-xs text-muted-foreground">Connected through the GitHub App. Change the repository by creating a new service.</p>
-                  </div>
+                {sourceEditable ? (
+                  <>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <Label>Repository source</Label>
+                        <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">Switch between a GitHub repository and any Git host. The next deploy uses the new source.</p>
+                      </div>
+                      <div role="radiogroup" aria-label="Repository source" className="pixel-corners inline-flex h-8 shrink-0 border p-0.5">
+                        {(["github", "git"] as const).map((option) => <button key={option} type="button" role="radio" aria-checked={provider === option} onClick={() => switchProvider(option)} className={cn("inline-flex items-center gap-1.5 px-2.5 text-xs transition-colors", provider === option ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{option === "github" ? <GitHubMark className="size-3.5" /> : <GitBranch className="size-3.5" />}{option === "github" ? "GitHub" : "Git"}</button>)}
+                      </div>
+                    </div>
+                    {provider === "github" ? (
+                      <GitHubSource ns={ns} nsId={service.namespace} selection={githubSelection} onSelection={setGithubSelection} ref={ref} onRefChange={setRef} />
+                    ) : (
+                      <RepositorySource ns={ns} nsId={service.namespace} url={repoUrl} onUrlChange={setRepoUrl} secret={gitSecret} onSecretChange={setGitSecret} id="build-repo" />
+                    )}
+                  </>
+                ) : serviceProvider === "git" && !isBranch ? (
+                  <RepositorySource ns={ns} nsId={service.namespace} url={repoUrl} onUrlChange={setRepoUrl} secret={gitSecret} onSecretChange={setGitSecret} id="build-repo" urlLocked="This service has branches, so its repository stays the same. Its credentials can still change, and its branches use them too." />
                 ) : (
-                  <RepositorySource ns={ns} nsId={service.namespace} url={repoUrl} onUrlChange={setRepoUrl} secret={gitSecret} onSecretChange={setGitSecret} id="build-repo" urlLocked={branches.data?.length ? "This service has branches, so its repository stays the same. Its credentials can still change, and its branches use them too." : undefined} />
+                  <div className="grid gap-1.5">
+                    <Label>Repository</Label>
+                    <div className="flex min-w-0 items-center gap-2 border bg-muted/20 px-3 py-2">
+                      <GitBranch className="size-4 shrink-0 text-muted-foreground" />
+                      <span className="truncate font-mono text-sm">{serviceProvider === "github" ? service.git_repo : repo ? `${repo.host}/${repo.path}` : service.repo_url}</span>
+                      {serviceProvider === "github" && <a href={`https://github.com/${service.git_repo}`} target="_blank" rel="noreferrer" className="ml-auto shrink-0 text-muted-foreground hover:text-foreground" aria-label="Open on GitHub"><ExternalLink className="size-3" /></a>}
+                    </div>
+                    <p className="text-xs leading-relaxed text-muted-foreground">{isBranch ? "A branch builds from its parent’s repository, with its parent’s credentials." : "This service has branches, so its repository stays the same. Delete them to switch sources."}</p>
+                  </div>
                 )}
-                <div className="grid gap-1.5 sm:max-w-xs"><Label htmlFor="build-ref">Branch or tag</Label><Input id="build-ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} /></div>
-                {isGitHub && <div className="flex items-start justify-between gap-4 border-t pt-3">
+                {(!sourceEditable || provider === "git") && <div className="grid gap-1.5 sm:max-w-xs">
+                  <Label htmlFor="build-ref">Branch or tag</Label>
+                  <Input id="build-ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} placeholder={provider === "github" ? `Default branch (${service.git_default_branch || "default"})` : "master"} spellCheck={false} />
+                </div>}
+                {provider === "github" && serviceProvider === "github" && <div className="flex items-start justify-between gap-4 border-t pt-3">
                   <div><Label htmlFor="auto-deploy">Automatic deploys</Label><p className="mt-1 text-xs text-muted-foreground">Deploy every push to {service.ref || service.git_default_branch || "the default branch"}.</p></div>
                   <Switch id="auto-deploy" checked={!!service.auto_deploy} disabled={autoDeploy.isPending} onCheckedChange={(checked) => autoDeploy.mutate(checked)} />
                 </div>}
@@ -1028,7 +1104,7 @@ function BuildCard({ service }: { service: Service }) {
       {(dirty || save.isPending) && <CardFooter className="mt-auto flex-wrap justify-end gap-2 border-t">
         <span className="mr-auto text-xs text-muted-foreground">Saved changes apply on the next deploy</span>
         <Button variant="outline" disabled={save.isPending} onClick={reset}>Reset</Button>
-        <Button disabled={(service.repo_url ? !repo || repo.hasCredentials || !ref.trim() || (repo.transport === "ssh" && !gitSecret) : false) || !next.entrypoint || (compiledOn && !targetBinary.trim()) || save.isPending} onClick={() => save.mutate()}>{save.isPending && <Loader2 className="animate-spin" />}Save workflow</Button>
+        <Button disabled={!sourceReady || !refReady || !next.entrypoint || (compiledOn && !targetBinary.trim()) || save.isPending} onClick={() => save.mutate()}>{save.isPending && <Loader2 className="animate-spin" />}Save workflow</Button>
       </CardFooter>}
     </Card>
   );
