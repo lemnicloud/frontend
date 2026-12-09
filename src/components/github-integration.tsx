@@ -60,7 +60,7 @@ export function GitHubIntegration({ namespace, canManage }: { namespace: string;
               ? <span className="border px-1.5 py-0.5 text-xs text-muted-foreground">{items.length} {items.length === 1 ? "account" : "accounts"}</span>
               : <span className="border px-1.5 py-0.5 text-xs text-muted-foreground">{available ? "Not connected" : "Unavailable"}</span>)}
           </div>
-          <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">Connect GitHub once here. The App installation and the account authorization are both handled from this card; then pick repositories when creating a service.</p>
+          <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">Connect GitHub so angelbase can clone your repositories.</p>
         </div>
       </div>
       <div className="flex items-center gap-2">
