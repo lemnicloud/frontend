@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Check, CircleAlert, ExternalLink, GitBranch, Lock, RefreshCw, Search } from "lucide-react";
+import { CircleAlert, ExternalLink, GitBranch, Lock, RefreshCw, Search } from "lucide-react";
 import { useGitHubConnections, useGitHubRefs, useGitHubRepositories, type GitHubRepository, type GitHubSelection } from "@/lib/github";
 import { GitHubMark } from "@/components/github-mark";
 import { Button } from "@/components/ui/button";
@@ -89,11 +89,8 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
     const chips = Array.from(new Set([selection.defaultBranch, ...branches])).filter(Boolean).slice(0, 6);
     return <div className="border bg-card">
       <div className="flex flex-wrap items-center gap-3 bg-primary/5 px-4 py-3">
-        <span className="relative shrink-0">
-          <span className={cn("pixel-corners flex size-10 items-center justify-center overflow-hidden font-mono text-sm font-semibold", installation?.avatar_url ? "bg-muted" : "bg-primary text-primary-foreground")} aria-hidden>
-            {installation?.avatar_url ? <img src={installation.avatar_url} alt="" className="size-full object-cover" /> : owner.slice(0, 1).toUpperCase()}
-          </span>
-          <span className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center bg-primary text-primary-foreground ring-2 ring-background"><Check className="size-2.5" /></span>
+        <span className={cn("pixel-corners flex size-10 shrink-0 items-center justify-center overflow-hidden font-mono text-sm font-semibold", installation?.avatar_url ? "bg-muted" : "bg-primary text-primary-foreground")} aria-hidden>
+          {installation?.avatar_url ? <img src={installation.avatar_url} alt="" className="size-full object-cover" /> : owner.slice(0, 1).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
