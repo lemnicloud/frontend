@@ -23,6 +23,6 @@ export function IntegrationsPage() {
     <PageHeader title="Settings" description="Connect external accounts for this namespace." />
     <NamespaceSettingsNav ns={ns} active="integrations" />
     <div><SectionLabel as="h2">Integrations</SectionLabel><p className="mt-1 text-sm text-muted-foreground">Third-party services and accounts connected to this namespace.</p></div>
-    {namespace.isError || members.isError ? <div role="alert" className="flex items-center justify-between gap-3 border p-4 text-sm">Integrations couldn’t be loaded.<Button variant="outline" onClick={() => { void namespace.refetch(); void members.refetch(); }}>Retry</Button></div> : !nsId || members.isPending ? <Skeleton className="h-44" /> : <div className="flex flex-col gap-4"><GitHubIntegration namespace={nsId} namespaceSlug={ns} canManage={canManage} /><GoogleDriveIntegration key={nsId} namespace={nsId} namespaceSlug={ns} canManage={canManage} jobs={jobs.data} /></div>}
+    {namespace.isError || members.isError ? <div role="alert" className="flex items-center justify-between gap-3 border p-4 text-sm">Integrations couldn’t be loaded.<Button variant="outline" onClick={() => { void namespace.refetch(); void members.refetch(); }}>Retry</Button></div> : !nsId || members.isPending ? <Skeleton className="h-44" /> : <div className="flex flex-col gap-4"><GitHubIntegration namespace={nsId} canManage={canManage} /><GoogleDriveIntegration key={nsId} namespace={nsId} namespaceSlug={ns} canManage={canManage} jobs={jobs.data} /></div>}
   </div>;
 }

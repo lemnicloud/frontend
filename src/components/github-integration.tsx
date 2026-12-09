@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** Settings → Integrations: connect the account and install the App, then the console only picks repos. */
-export function GitHubIntegration({ namespace, namespaceSlug, canManage }: { namespace: string; namespaceSlug: string; canManage: boolean }) {
+export function GitHubIntegration({ namespace, canManage }: { namespace: string; canManage: boolean }) {
   const qc = useQueryClient();
   const connections = useGitHubConnections(namespace);
   const items = connections.data?.items ?? [];
@@ -91,10 +91,8 @@ export function GitHubIntegration({ namespace, namespaceSlug, canManage }: { nam
         <div><p className="text-sm font-medium">No GitHub account connected</p><p className="mt-1 max-w-md text-sm text-muted-foreground">Connect an account. If the App isn’t installed, GitHub opens the install page next; then choose repositories when creating a service.</p></div>
         <ActionHint hint={addHint} className="items-start sm:items-end">{addButton}</ActionHint>
       </div>}
-    {available && <p className="flex flex-wrap items-center gap-2 border-t px-5 py-3 text-xs text-muted-foreground">
-      Disconnecting doesn’t uninstall the App or stop existing services.
-      {installURL && <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={install}>Manage installations<ExternalLink className="size-3" /></button>}
-      <a className="inline-flex items-center gap-1 hover:text-foreground" href={`/app/ns/${encodeURIComponent(namespaceSlug)}/settings/integrations`} target="_blank" rel="noreferrer">Settings<ExternalLink className="size-3" /></a>
+    {available && installURL && <p className="flex flex-wrap items-center gap-2 border-t px-5 py-3 text-xs text-muted-foreground">
+      <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={install}>Configure<ExternalLink className="size-3" /></button>
     </p>}
     <AddGitHubConnection namespace={namespace} open={adding} onOpenChange={setAdding} />
   </section>;
