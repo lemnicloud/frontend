@@ -74,17 +74,14 @@ export function GoogleDriveIntegration({ namespace, namespaceSlug, canManage, jo
           return <IntegrationAccount
             key={item.id}
             icon={item.avatar_url ? <img src={item.avatar_url} alt="" className="size-full object-cover" /> : <DriveMark className="size-4.5" />}
-            name={item.name}
+            name={<a href={folderUrl(item)} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline" title="Open in Google Drive">{item.name}</a>}
             detail={!jobs ? "—" : used.length ? <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1"><CalendarClock className="size-3.5 shrink-0" />{used.slice(0, 2).map((job, i) => <span key={job.id}><Link to="/ns/$ns/cron/$job" params={{ ns: namespaceSlug, job: job.id }} className="text-foreground underline-offset-4 hover:underline">{job.name}</Link>{i < Math.min(used.length, 2) - 1 ? "," : ""}</span>)}{used.length > 2 && <span>and {used.length - 2} more</span>}</span> : "No export schedules yet"}
-            actions={<>
-              <Button variant="outline" size="sm" asChild><a href={folderUrl(item)} target="_blank" rel="noreferrer">Open folder<ExternalLink /></a></Button>
-              {canManage && <DropdownMenu>
-                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8" aria-label={`Actions for ${item.name}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(item)}><Unplug />Disconnect</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>}
-            </>}
+            actions={canManage ? <DropdownMenu>
+              <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8" aria-label={`Actions for ${item.name}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(item)}><Unplug />Disconnect</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu> : undefined}
           />;
         })}
       </ul>
@@ -92,7 +89,6 @@ export function GoogleDriveIntegration({ namespace, namespaceSlug, canManage, jo
         <div><p className="text-sm font-medium">No accounts connected</p><p className="mt-1 max-w-md text-sm text-muted-foreground">Connect an account, then choose it as the destination when you create a volume export schedule.</p></div>
         <ActionHint hint={addHint} className="items-start sm:items-end">{addButton}</ActionHint>
       </div>}
-    {!!choices.length && <p className="border-t px-5 py-3 text-xs text-muted-foreground">Exports are saved to an angelbase exports folder in each account. Disconnecting keeps the files already there.</p>}
     <AddDriveAccount namespace={namespace} open={adding} onOpenChange={setAdding} onConnected={() => void connections.refetch()} />
     <DisconnectDriveAccount namespace={namespace} connection={removing} schedules={removing ? usedBy(removing.id) : []} onClose={() => setRemoving(null)} onDone={() => void connections.refetch()} />
   </IntegrationCard>;

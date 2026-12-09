@@ -78,7 +78,7 @@ export function GitHubIntegration({ namespace, canManage }: { namespace: string;
         {items.map((item) => <IntegrationAccount
           key={item.id}
           icon={item.avatar_url ? <img src={item.avatar_url} alt="" className="size-full object-cover" /> : <GitHubMark className="size-4.5" />}
-          name={item.account_login}
+          name={installURL ? <a href={installURL} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline" title="Configure the GitHub App">{item.account_login}</a> : item.account_login}
           badges={item.mine ? <span className="border px-1.5 py-0.5 text-xs text-muted-foreground">you</span> : undefined}
           detail={item.live ? "Connected" : item.revoked ? "Reconnect needed" : "Not active"}
           actions={canManage ? <Button type="button" variant="outline" size="sm" disabled={disconnect.isPending} onClick={() => disconnect.mutate(item.id)}><Unplug />Disconnect</Button> : undefined}
@@ -88,9 +88,6 @@ export function GitHubIntegration({ namespace, canManage }: { namespace: string;
         <div><p className="text-sm font-medium">No GitHub account connected</p><p className="mt-1 max-w-md text-sm text-muted-foreground">Connect an account. If the App isn’t installed, GitHub opens the install page next; then choose repositories when creating a service.</p></div>
         <ActionHint hint={addHint} className="items-start sm:items-end">{addButton}</ActionHint>
       </div>}
-    {available && installURL && <p className="flex flex-wrap items-center gap-2 border-t px-5 py-3 text-xs text-muted-foreground">
-      <a className="inline-flex items-center gap-1 hover:text-foreground" href={installURL} target="_blank" rel="noreferrer">Configure<ExternalLink className="size-3" /></a>
-    </p>}
     <AddGitHubConnection namespace={namespace} open={adding} onOpenChange={setAdding} />
   </IntegrationCard>;
 }
