@@ -2,16 +2,17 @@ import { DocsLink } from "@/components/docs-link";
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, AlertTriangle, LayoutDashboard, Settings2, SlidersHorizontal, Box, ChevronDown, HardDrive, MoreHorizontal, Network as NetworkIcon, Terminal, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, RefreshCw, Rocket, Trash2, Workflow } from "lucide-react";
+import { Activity, AlertTriangle, CircleAlert, LayoutDashboard, Settings2, SlidersHorizontal, Box, ChevronDown, HardDrive, MoreHorizontal, Network as NetworkIcon, SearchX, Terminal, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, RefreshCw, Rocket, Trash2, Workflow } from "lucide-react";
 import { DynamicIcon, iconNames, type IconName } from "lucide-react/dynamic";
 import { toast } from "sonner";
+import { ClientResponseError } from "pocketbase";
 import { cn } from "@/lib/utils";
 import { availableCredits, pb, currentUser, type MemberInfo, type Cell, type Deployment, type ServiceTrafficConfigs, type EnvVar, type Service, type Volume } from "@/lib/pb";
 import { RepositorySource } from "@/components/git-credentials";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
 import { allRuntimes, applyRequired, BuildVariables, CellStepper, CountryFlag, EnvReference, EnvEditor, envDirty, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, networkInRegion, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, useRegions, useServiceHost, useServiceRegion, type CellCount, type EnvRow } from "@/components/service-controls";
-import { ActionHint, HostLine } from "@/components/console";
+import { ActionHint, EmptyPanel, HostLine } from "@/components/console";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -118,7 +119,36 @@ export function ServicePage() {
     if (!ok) navigate({ to: "/ns/$ns/services/$service", params: { ns, service: name }, replace: true });
   }, [svc.data, info.isFetched, info.data?.monitoring_url, models.isFetched, models.data, requested, ns, name, navigate]);
 
-  if (namespace.isError || svc.isError) return <div className="p-6">Service not found.</div>;
+  if (namespace.isError) {
+    const missing = namespace.error instanceof ClientResponseError && namespace.error.status === 404;
+    return <div className="p-4 sm:p-6">
+      <EmptyPanel
+        icon={missing ? SearchX : CircleAlert}
+        title={missing ? "Namespace not found" : "Namespace couldn’t be loaded"}
+        description={missing ? "It may have been deleted, or you don’t have access to it." : "The console couldn’t read this namespace. Try again."}
+      >
+        <div className="flex flex-wrap justify-center gap-2">
+          {!missing && <Button variant="outline" onClick={() => void namespace.refetch()}><RefreshCw />Retry</Button>}
+          <Button asChild><a href="/app/">Open console</a></Button>
+        </div>
+      </EmptyPanel>
+    </div>;
+  }
+  if (svc.isError) {
+    const missing = svc.error instanceof ClientResponseError && svc.error.status === 404;
+    return <div className="p-4 sm:p-6">
+      <EmptyPanel
+        icon={missing ? SearchX : CircleAlert}
+        title={missing ? "Service not found" : "Service couldn’t be loaded"}
+        description={missing ? "It may have been deleted, or the link is out of date." : "The console couldn’t read this service. Try again, or go back to the service list."}
+      >
+        <div className="flex flex-wrap justify-center gap-2">
+          {!missing && <Button variant="outline" onClick={() => void svc.refetch()}><RefreshCw />Retry</Button>}
+          <Button variant="outline" asChild><Link to="/ns/$ns" params={{ ns }}>Back to services</Link></Button>
+        </div>
+      </EmptyPanel>
+    </div>;
+  }
   if (!svc.data) return <div className="p-6"><Skeleton className="h-40" /></div>;
   const s = svc.data;
   const monitoringUrl = info.data?.monitoring_url;
