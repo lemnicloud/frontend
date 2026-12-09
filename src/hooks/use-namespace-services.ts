@@ -7,11 +7,11 @@ export function namespaceServicesQuery(namespace?: string) {
   return { queryKey: ["services", namespace], enabled: !!namespace, queryFn: () => pb.collection("services").getFullList<Service>({ filter: pb.filter("namespace = {:n}", { n: namespace }), sort: "name", expand: "release" }) };
 }
 export function useNamespaceServices(namespace?: string, live = false) {
-  return useQuery({ ...namespaceServicesQuery(namespace), refetchInterval: live ? 3000 : false });
+  return useQuery({ ...namespaceServicesQuery(namespace), refetchInterval: live ? 5000 : false });
 }
 export function latestDeploymentsQuery(namespace?: string, sourceOnly = false) {
   return { queryKey: ["deployments", namespace, "latest", sourceOnly], enabled: !!namespace, queryFn: () => pb.send<LatestDeployment[]>(`/api/namespaces/${namespace}/latest-deployments`, { query: { source_only: sourceOnly } }) };
 }
 export function useLatestDeployments(namespace?: string, sourceOnly = false, live = false) {
-  return useQuery({ ...latestDeploymentsQuery(namespace, sourceOnly), refetchInterval: live ? 3000 : false });
+  return useQuery({ ...latestDeploymentsQuery(namespace, sourceOnly), refetchInterval: live ? 5000 : false });
 }

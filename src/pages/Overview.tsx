@@ -45,7 +45,7 @@ export function OverviewPage() {
   // Parents whose branches are folded away. Branches show by default.
   const [folded, setFolded] = useState<Set<string>>(new Set());
   const nsId = namespace.data?.id;
-  const live = { enabled: !!nsId, refetchInterval: 3000 };
+  const live = { enabled: !!nsId, refetchInterval: 5000 };
   const services = useNamespaceServices(nsId, true);
   const cells = useQuery({
     queryKey: ["cells", nsId],

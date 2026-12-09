@@ -49,7 +49,11 @@ import { ServiceDomains } from "@/components/service-domains";
 import { BranchesCard, BranchOf, MissingRefNotice, useBranches } from "@/components/service-branches";
 import { ChangeRuntimeDialog, ServiceRuntime } from "@/components/change-runtime";
 
-const live = { refetchInterval: 2000 };
+// Status is polled quickly only while it can change; an idle service refreshes slowly.
+const fastPoll = 2000;
+const slowPoll = 10_000;
+const activeDeployment = (status: string) => status === "pending" || status === "checking_out" || status === "building" || status === "rolling_out";
+const changingCell = (cell: Pick<Cell, "desired_state" | "actual_state">) => cell.desired_state !== cell.actual_state || ["pending", "starting", "stopping"].includes(cell.actual_state);
 type SourceDraft = { filename: string; code: string; savedAt: string };
 
 function readSourceDraft(key: string): SourceDraft | null {
@@ -91,20 +95,20 @@ export function ServicePage() {
   const svc = useQuery({
     queryKey: ["service", ns, name],
     enabled: !!namespace.data,
-    ...live,
+    refetchInterval: (query) => query.state.data?.waking_since ? fastPoll : slowPoll,
     queryFn: () => pb.collection("services").getFirstListItem<Service>(pb.filter("name = {:n} && namespace = {:id}", { n: name, id: namespace.data!.id }), { expand: "release" }),
   });
   const id = svc.data?.id;
   const cells = useQuery({
     queryKey: ["cells", "service", id],
     enabled: !!id,
-    ...live,
+    refetchInterval: (query) => query.state.data?.some(changingCell) ? fastPoll : slowPoll,
     queryFn: () => pb.collection("cells").getFullList<Cell>({ filter: pb.filter("service = {:s}", { s: id }), sort: "slot,-created", expand: "release" }),
   });
   const deployments = useQuery({
     queryKey: ["deployments", "service", id],
     enabled: !!id,
-    ...live,
+    refetchInterval: (query) => query.state.data?.items.some((deployment) => activeDeployment(deployment.status)) ? fastPoll : slowPoll,
     queryFn: () => pb.collection("deployments").getList<Deployment>(1, 30, { filter: pb.filter("service = {:s}", { s: id }), sort: "-created", expand: "release" }),
   });
   const info = usePlatformInfo();
@@ -852,7 +856,7 @@ function BuildCard({ service }: { service: Service }) {
   const storeRecord = useQuery({
     queryKey: ["service", "store", service.parent],
     enabled: !!service.parent,
-    ...live,
+    refetchInterval: slowPoll,
     queryFn: () => pb.collection("services").getOne<Service>(service.parent!),
   });
   const resetError = service.parent ? (storeRecord.data?.git_reset_error ?? "") : (service.git_reset_error ?? "");
