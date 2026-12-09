@@ -137,7 +137,6 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
             onChange={(e) => onWorkDirChange(e.target.value)}
             spellCheck={false}
           />
-          <p className="text-xs leading-relaxed text-muted-foreground">The folder in the repository to build from. Leave empty for the repository root.</p>
         </div>}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-3 text-[11px] text-muted-foreground">

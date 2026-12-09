@@ -1075,7 +1075,6 @@ function BuildCard({ service }: { service: Service }) {
                   <div className="grid gap-1.5">
                     <Label htmlFor="build-workdir">Working directory</Label>
                     <Input id="build-workdir" className="font-mono" placeholder="/" value={rootDir} onChange={(e) => setRootDir(e.target.value)} spellCheck={false} />
-                    <p className="text-xs leading-relaxed text-muted-foreground">The folder in the repository to build from. Leave empty for the repository root.</p>
                   </div>
                 </div>}
                 {provider === "github" && serviceProvider === "github" && <div className="flex items-start justify-between gap-4 border-t pt-3">
