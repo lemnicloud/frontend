@@ -9,9 +9,9 @@ import { ClientResponseError } from "pocketbase";
 import { cn } from "@/lib/utils";
 import { availableCredits, pb, currentUser, type MemberInfo, type Cell, type Deployment, type ServiceTrafficConfigs, type EnvVar, type Service, type Volume } from "@/lib/pb";
 import { RepositorySource } from "@/components/git-credentials";
-import { GitHubMark } from "@/components/github-mark";
 import { GitHubSource } from "@/components/github-source";
-import type { GitHubSelection } from "@/lib/github";
+import { SourceProviderCards } from "@/components/source-provider";
+import { useGitHubConnections, type GitHubSelection } from "@/lib/github";
 import { formatCpu, formatMemory, parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { CellState, DeploymentState, serviceHealth, StatusLabel } from "@/components/status";
 import { allRuntimes, applyRequired, BuildVariables, CellStepper, CountryFlag, EnvReference, EnvEditor, envDirty, envPayloadKeeping, findTier, Metric, ModelPicker, NetworkSelect, networkInRegion, RuntimeIcon, TierLimits, TierSlider, tierFits, useModels, usePlatformInfo, useRegions, useServiceHost, useServiceRegion, type CellCount, type EnvRow } from "@/components/service-controls";
@@ -838,6 +838,8 @@ function BuildCard({ service }: { service: Service }) {
   const [targetBinary, setTargetBinary] = useState(service.target_binary ?? "");
   const [entrypoint, setEntrypoint] = useState(service.entrypoint);
   const branches = useBranches(service);
+  const githubConnections = useGitHubConnections(service.namespace);
+  const githubReady = !!githubConnections.data?.items.some((connection) => connection.live);
   const vars = useQuery({
     queryKey: ["env", service.id, service.env_version],
     queryFn: () => pb.send<{ vars: EnvVar[] }>(`/api/services/${service.id}/env`, {}).then((r) => r.vars),
@@ -998,15 +1000,11 @@ function BuildCard({ service }: { service: Service }) {
               <div className="flex min-w-0 flex-col gap-4">
                 {sourceEditable ? (
                   <>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <Label>Repository source</Label>
-                        <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">Switch between a GitHub repository and any Git host. The next deploy uses the new source.</p>
-                      </div>
-                      <div role="radiogroup" aria-label="Repository source" className="pixel-corners inline-flex h-8 shrink-0 border p-0.5">
-                        {(["github", "git"] as const).map((option) => <button key={option} type="button" role="radio" aria-checked={provider === option} onClick={() => switchProvider(option)} className={cn("inline-flex items-center gap-1.5 px-2.5 text-xs transition-colors", provider === option ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{option === "github" ? <GitHubMark className="size-3.5" /> : <GitBranch className="size-3.5" />}{option === "github" ? "GitHub" : "Git"}</button>)}
-                      </div>
-                    </div>
+                    <SourceProviderCards
+                      value={provider}
+                      onChange={switchProvider}
+                      githubDescription={githubConnections.isPending ? "Checking the GitHub connection…" : githubConnections.data && !githubConnections.data.available ? "Not available on this platform yet." : githubReady ? "Browse repositories through the GitHub App." : "Connect it in Settings → Integrations."}
+                    />
                     {provider === "github" ? (
                       <GitHubSource ns={ns} nsId={service.namespace} selection={githubSelection} onSelection={setGithubSelection} ref={ref} onRefChange={setRef} />
                     ) : (
