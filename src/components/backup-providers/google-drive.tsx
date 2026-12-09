@@ -51,7 +51,7 @@ export function GoogleDriveIntegration({ namespace, namespaceSlug, canManage, jo
   const available = !!connections.data?.google_drive_available;
   const usedBy = (id: string) => (jobs ?? []).filter((job) => job.kind === "volume.export" && job.config.connection === id);
   const addHint = !canManage ? "Owners, admins, and developers can connect accounts." : connections.data && !available ? "Google Drive isn’t available on this platform yet." : undefined;
-  const addButton = <Button type="button" size="sm" disabled={!canManage || !available} onClick={() => setAdding(true)}><Plus />Add account</Button>;
+  const addButton = <Button type="button" size="sm" disabled={!canManage || !available} onClick={() => setAdding(true)}><Plus />Connect Google Drive</Button>;
   return <IntegrationCard labelledBy="google-drive-heading">
     <IntegrationHeader
       id="google-drive-heading"
