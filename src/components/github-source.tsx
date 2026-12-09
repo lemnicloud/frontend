@@ -118,7 +118,7 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
           <GitBranch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             id="github-ref"
-            className={cn("pr-20 pl-9 font-mono", large && "h-11")}
+            className={cn("branch-ref pr-20 pl-9 font-mono", large && "h-11")}
             list="github-refs"
             value={ref}
             placeholder={`Default branch (${selection.defaultBranch})`}
