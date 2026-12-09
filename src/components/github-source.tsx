@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
  * The GitHub side of the Repository source. Setup (connect and install) lives in Settings →
  * Integrations; once that is done, this is a repository shelf with a branch picker.
  */
-export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChange, large }: {
+export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChange, large, workDir, onWorkDirChange }: {
   ns: string;
   nsId?: string;
   selection: GitHubSelection | null;
@@ -20,6 +20,8 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
   ref: string;
   onRefChange: (ref: string) => void;
   large?: boolean;
+  workDir?: string;
+  onWorkDirChange?: (value: string) => void;
 }) {
   const connections = useGitHubConnections(nsId);
   const live = (connections.data?.items ?? []).filter((c) => c.live);
@@ -135,6 +137,18 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
               className={cn("px-1.5 py-0.5 font-mono text-[11px] transition-colors", active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}
             >{branch}</button>;
           })}
+        </div>}
+        {onWorkDirChange && <div className="grid gap-1.5 sm:max-w-xs">
+          <Label htmlFor="github-workdir">Working directory</Label>
+          <Input
+            id="github-workdir"
+            className={cn("font-mono", large && "h-11")}
+            placeholder="/"
+            value={workDir ?? ""}
+            onChange={(e) => onWorkDirChange(e.target.value)}
+            spellCheck={false}
+          />
+          <p className="text-xs leading-relaxed text-muted-foreground">The folder in the repository to build from. Leave empty for the repository root.</p>
         </div>}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-3 text-[11px] text-muted-foreground">

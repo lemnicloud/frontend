@@ -1049,7 +1049,7 @@ function BuildCard({ service }: { service: Service }) {
                       githubDescription={githubConnections.isPending ? "Checking the GitHub connection…" : githubConnections.data && !githubConnections.data.available ? "Not available on this platform yet." : githubReady ? "Clone from GitHub repository." : "Connect it in Settings → Integrations."}
                     />
                     {provider === "github" ? (
-                      <GitHubSource ns={ns} nsId={service.namespace} selection={githubSelection} onSelection={setGithubSelection} ref={ref} onRefChange={setRef} />
+                      <GitHubSource ns={ns} nsId={service.namespace} selection={githubSelection} onSelection={setGithubSelection} ref={ref} onRefChange={setRef} workDir={rootDir} onWorkDirChange={setRootDir} />
                     ) : (
                       <RepositorySource ns={ns} nsId={service.namespace} url={repoUrl} onUrlChange={setRepoUrl} secret={gitSecret} onSecretChange={setGitSecret} id="build-repo" />
                     )}
@@ -1071,11 +1071,11 @@ function BuildCard({ service }: { service: Service }) {
                   <Label htmlFor="build-ref">Branch or tag</Label>
                   <Input id="build-ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} placeholder={provider === "github" ? `Default branch (${service.git_default_branch || "default"})` : "master"} spellCheck={false} />
                 </div>}
-                <div className="grid gap-1.5 sm:max-w-xs">
+                {(provider !== "github" || !sourceEditable) && <div className="grid gap-1.5 sm:max-w-xs">
                   <Label htmlFor="build-workdir">Working directory</Label>
                   <Input id="build-workdir" className="font-mono" placeholder="/" value={rootDir} onChange={(e) => setRootDir(e.target.value)} spellCheck={false} />
                   <p className="text-xs leading-relaxed text-muted-foreground">The folder in the repository to build from. Leave empty for the repository root.</p>
-                </div>
+                </div>}
                 {provider === "github" && serviceProvider === "github" && <div className="flex items-start justify-between gap-4 border-t pt-3">
                   <div><Label htmlFor="auto-deploy">Automatic deploys</Label><p className="mt-1 text-xs text-muted-foreground">Deploy every push to {service.ref || service.git_default_branch || "the default branch"}.</p></div>
                   <Switch id="auto-deploy" checked={!!service.auto_deploy} disabled={autoDeploy.isPending} onCheckedChange={(checked) => autoDeploy.mutate(checked)} />
