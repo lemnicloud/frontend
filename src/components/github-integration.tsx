@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, GitBranch, Loader2, Plus, RefreshCw, Unplug } from "lucide-react";
+import { ExternalLink, Loader2, Plus, RefreshCw, Unplug } from "lucide-react";
 import { toast } from "sonner";
 import { currentUser, pb } from "@/lib/pb";
 import { useGitHubConnections, useGitHubRepositories } from "@/lib/github";
+import { GitHubMark } from "@/components/github-mark";
 import { ActionHint } from "@/components/console";
+import { IntegrationAccount, IntegrationCard, IntegrationCount, IntegrationHeader } from "@/components/integration-card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -49,25 +51,20 @@ export function GitHubIntegration({ namespace, canManage }: { namespace: string;
   const available = !!connections.data?.available;
   const addHint = !canManage ? "Owners, admins, and developers can connect GitHub." : connections.data && !available ? "GitHub isn’t available on this platform yet." : undefined;
   const addButton = <Button type="button" size="sm" disabled={!canManage || !available} onClick={() => setAdding(true)}><Plus />Connect GitHub</Button>;
-  return <section className="min-w-0 border bg-card" aria-labelledby="github-heading">
-    <div className="flex flex-wrap items-start justify-between gap-4 border-b p-4 sm:p-5">
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="pixel-corners inline-flex size-9 shrink-0 items-center justify-center bg-muted" aria-hidden><GitBranch className="size-4.5" /></span>
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 id="github-heading" className="text-sm font-medium">GitHub</h2>
-            {connections.isSuccess && (items.length
-              ? <span className="border px-1.5 py-0.5 text-xs text-muted-foreground">{items.length} {items.length === 1 ? "account" : "accounts"}</span>
-              : <span className="border px-1.5 py-0.5 text-xs text-muted-foreground">{available ? "Not connected" : "Unavailable"}</span>)}
-          </div>
-          <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">Connect GitHub to angelbase.</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        {!!items.length && <Button type="button" variant="ghost" size="sm" onClick={refresh}><RefreshCw />Refresh</Button>}
+  return <IntegrationCard labelledBy="github-heading">
+    <IntegrationHeader
+      id="github-heading"
+      icon={<GitHubMark className="size-4.5" />}
+      title="GitHub"
+      count={connections.isSuccess && (items.length
+        ? <IntegrationCount>{items.length} {items.length === 1 ? "account" : "accounts"}</IntegrationCount>
+        : <IntegrationCount>{available ? "Not connected" : "Unavailable"}</IntegrationCount>)}
+      description="Connect GitHub to angelbase."
+      actions={<>
+        {!!items.length && <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="Refresh GitHub" onClick={refresh}><RefreshCw className="size-4" /></Button>}
         {!!items.length && <ActionHint hint={addHint}>{addButton}</ActionHint>}
-      </div>
-    </div>
+      </>}
+    />
     {!!live.length && repositories.isSuccess && !installed && <div className="flex flex-col items-start gap-3 border-b bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
       <div><p className="text-sm font-medium">GitHub is connected, but the App isn’t installed</p><p className="mt-1 max-w-xl text-sm text-muted-foreground">Install the App on your account or organization and choose the repositories it can read. Then service creation lists them directly.</p></div>
       <div className="flex shrink-0 items-center gap-2">
@@ -78,14 +75,14 @@ export function GitHubIntegration({ namespace, canManage }: { namespace: string;
     {connections.isPending ? <div className="p-4"><Skeleton className="h-12" /></div>
       : connections.isError ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">GitHub connections couldn’t be loaded.<Button type="button" variant="outline" size="sm" onClick={() => void connections.refetch()}>Retry</Button></div>
       : items.length ? <ul className="divide-y">
-        {items.map((item) => <li key={item.id} className="flex flex-wrap items-center gap-3 p-4 sm:px-5">
-          {item.avatar_url ? <img src={item.avatar_url} alt="" className="size-7 shrink-0" /> : <GitBranch className="size-5 shrink-0 text-muted-foreground" />}
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2"><span className="break-all text-sm font-medium">{item.account_login}</span>{item.mine && <span className="border px-1.5 py-0.5 text-xs text-muted-foreground">you</span>}</div>
-            <p className="mt-0.5 text-xs text-muted-foreground">{item.live ? "Connected" : item.revoked ? "Reconnect needed" : "Not active"}</p>
-          </div>
-          {canManage && <Button type="button" variant="outline" size="sm" disabled={disconnect.isPending} onClick={() => disconnect.mutate(item.id)}><Unplug />Disconnect</Button>}
-        </li>)}
+        {items.map((item) => <IntegrationAccount
+          key={item.id}
+          icon={item.avatar_url ? <img src={item.avatar_url} alt="" className="size-full object-cover" /> : <GitHubMark className="size-4.5" />}
+          name={item.account_login}
+          badges={item.mine ? <span className="border px-1.5 py-0.5 text-xs text-muted-foreground">you</span> : undefined}
+          detail={item.live ? "Connected" : item.revoked ? "Reconnect needed" : "Not active"}
+          actions={canManage ? <Button type="button" variant="outline" size="sm" disabled={disconnect.isPending} onClick={() => disconnect.mutate(item.id)}><Unplug />Disconnect</Button> : undefined}
+        />)}
       </ul>
       : <div className="flex flex-col items-start gap-4 px-5 py-8 sm:flex-row sm:items-center sm:justify-between">
         <div><p className="text-sm font-medium">No GitHub account connected</p><p className="mt-1 max-w-md text-sm text-muted-foreground">Connect an account. If the App isn’t installed, GitHub opens the install page next; then choose repositories when creating a service.</p></div>
@@ -95,7 +92,7 @@ export function GitHubIntegration({ namespace, canManage }: { namespace: string;
       <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={install}>Configure<ExternalLink className="size-3" /></button>
     </p>}
     <AddGitHubConnection namespace={namespace} open={adding} onOpenChange={setAdding} />
-  </section>;
+  </IntegrationCard>;
 }
 
 function AddGitHubConnection({ namespace, open, onOpenChange }: { namespace: string; open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -139,7 +136,7 @@ function AddGitHubConnection({ namespace, open, onOpenChange }: { namespace: str
   return <Dialog open={open} onOpenChange={change}>
     <DialogContent>
       <DialogHeader>
-        <DialogTitle className="flex items-center gap-2"><GitBranch className="size-4" />Connect GitHub</DialogTitle>
+        <DialogTitle className="flex items-center gap-2"><GitHubMark className="size-4" />Connect GitHub</DialogTitle>
         <DialogDescription>GitHub opens in a new window. Approve access; if the App isn’t installed yet, GitHub opens the install page in the same window.</DialogDescription>
       </DialogHeader>
       {waiting ? <div role="status" className="flex items-center gap-3 border bg-muted/30 p-4 text-sm"><Loader2 className="size-4 animate-spin text-muted-foreground" /><div><p className="font-medium">Waiting for GitHub</p><p className="mt-0.5 text-xs text-muted-foreground">Finish in the window that opened. This updates on its own.</p></div></div>

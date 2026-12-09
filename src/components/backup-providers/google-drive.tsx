@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CalendarClock, ExternalLink, Loader2, MoreHorizontal, Plus, Unplug } from "lucide-react";
+import { CalendarClock, ExternalLink, Loader2, MoreHorizontal, Plus, RefreshCw, Unplug } from "lucide-react";
 import { toast } from "sonner";
 import { pb, currentUser } from "@/lib/pb";
 import type { ScheduledJob } from "@/lib/scheduled-jobs";
 import { ActionHint } from "@/components/console";
+import { IntegrationAccount, IntegrationCard, IntegrationCount, IntegrationHeader } from "@/components/integration-card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -51,47 +52,42 @@ export function GoogleDriveIntegration({ namespace, namespaceSlug, canManage, jo
   const usedBy = (id: string) => (jobs ?? []).filter((job) => job.kind === "volume.export" && job.config.connection === id);
   const addHint = !canManage ? "Owners, admins, and developers can connect accounts." : connections.data && !available ? "Google Drive isn’t available on this platform yet." : undefined;
   const addButton = <Button type="button" size="sm" disabled={!canManage || !available} onClick={() => setAdding(true)}><Plus />Add account</Button>;
-  return <section className="min-w-0 border bg-card" aria-labelledby="google-drive-heading">
-    <div className="flex flex-wrap items-start justify-between gap-4 border-b p-4 sm:p-5">
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="pixel-corners inline-flex size-9 shrink-0 items-center justify-center bg-muted" aria-hidden><DriveMark className="size-4.5" /></span>
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 id="google-drive-heading" className="text-sm font-medium">Google Drive</h2>
-            {connections.isSuccess && (choices.length
-              ? <span className="border px-1.5 py-0.5 text-xs text-muted-foreground">{choices.length} {choices.length === 1 ? "account" : "accounts"}</span>
-              : <span className="border px-1.5 py-0.5 text-xs text-muted-foreground">{available ? "Not connected" : "Unavailable"}</span>)}
-          </div>
-          <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">Send scheduled volume exports to a folder in your Drive. Credentials are encrypted and never shown.</p>
-        </div>
-      </div>
-      {!!choices.length && <ActionHint hint={addHint}>{addButton}</ActionHint>}
-    </div>
+  return <IntegrationCard labelledBy="google-drive-heading">
+    <IntegrationHeader
+      id="google-drive-heading"
+      icon={<DriveMark className="size-4.5" />}
+      title="Google Drive"
+      count={connections.isSuccess && (choices.length
+        ? <IntegrationCount>{choices.length} {choices.length === 1 ? "account" : "accounts"}</IntegrationCount>
+        : <IntegrationCount>{available ? "Not connected" : "Unavailable"}</IntegrationCount>)}
+      description="Send scheduled volume exports to a folder in your Drive. Credentials are encrypted and never shown."
+      actions={<>
+        {!!choices.length && <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="Refresh Google Drive accounts" onClick={() => void connections.refetch()}><RefreshCw className="size-4" /></Button>}
+        {!!choices.length && <ActionHint hint={addHint}>{addButton}</ActionHint>}
+      </>}
+    />
     {connections.isPending ? <div className="p-4"><Skeleton className="h-12" /></div>
       : connections.isError ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">Accounts couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => void connections.refetch()}>Retry</Button></div>
-      : choices.length ? <div>
-        <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] gap-4 border-b bg-muted/30 px-5 py-2.5 text-xs text-muted-foreground sm:grid"><span>Account</span><span>Used by</span><span className="w-[8.5rem]" /></div>
-        <ul className="divide-y">
-          {choices.map((item) => {
-            const used = usedBy(item.id);
-            return <li key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 p-4 transition-colors hover:bg-muted/30 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:px-5">
-              <div className="flex min-w-0 items-center gap-2.5"><DriveMark className="size-3.5 shrink-0" /><span className="break-all text-sm font-medium">{item.name}</span></div>
-              <div className="col-start-1 row-start-2 min-w-0 text-xs text-muted-foreground sm:col-auto sm:row-auto">
-                {!jobs ? "—" : used.length ? <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1"><CalendarClock className="size-3.5 shrink-0" />{used.slice(0, 2).map((job, i) => <span key={job.id}><Link to="/ns/$ns/cron/$job" params={{ ns: namespaceSlug, job: job.id }} className="text-foreground underline-offset-4 hover:underline">{job.name}</Link>{i < Math.min(used.length, 2) - 1 ? "," : ""}</span>)}{used.length > 2 && <span>and {used.length - 2} more</span>}</span> : "No export schedules yet"}
-              </div>
-              <div className="col-start-2 row-span-2 row-start-1 flex items-center justify-end gap-1 sm:col-auto sm:row-auto sm:row-span-1">
-                <Button variant="outline" size="sm" asChild><a href={folderUrl(item)} target="_blank" rel="noreferrer">Open folder<ExternalLink /></a></Button>
-                {canManage && <DropdownMenu>
-                  <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8" aria-label={`Actions for ${item.name}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-48">
-                    <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(item)}><Unplug />Disconnect</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>}
-              </div>
-            </li>;
-          })}
-        </ul>
-      </div>
+      : choices.length ? <ul className="divide-y">
+        {choices.map((item) => {
+          const used = usedBy(item.id);
+          return <IntegrationAccount
+            key={item.id}
+            icon={<DriveMark className="size-4.5" />}
+            name={item.name}
+            detail={!jobs ? "—" : used.length ? <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1"><CalendarClock className="size-3.5 shrink-0" />{used.slice(0, 2).map((job, i) => <span key={job.id}><Link to="/ns/$ns/cron/$job" params={{ ns: namespaceSlug, job: job.id }} className="text-foreground underline-offset-4 hover:underline">{job.name}</Link>{i < Math.min(used.length, 2) - 1 ? "," : ""}</span>)}{used.length > 2 && <span>and {used.length - 2} more</span>}</span> : "No export schedules yet"}
+            actions={<>
+              <Button variant="outline" size="sm" asChild><a href={folderUrl(item)} target="_blank" rel="noreferrer">Open folder<ExternalLink /></a></Button>
+              {canManage && <DropdownMenu>
+                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8" aria-label={`Actions for ${item.name}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(item)}><Unplug />Disconnect</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>}
+            </>}
+          />;
+        })}
+      </ul>
       : <div className="flex flex-col items-start gap-4 px-5 py-8 sm:flex-row sm:items-center sm:justify-between">
         <div><p className="text-sm font-medium">No accounts connected</p><p className="mt-1 max-w-md text-sm text-muted-foreground">Connect an account, then choose it as the destination when you create a volume export schedule.</p></div>
         <ActionHint hint={addHint} className="items-start sm:items-end">{addButton}</ActionHint>
@@ -99,7 +95,7 @@ export function GoogleDriveIntegration({ namespace, namespaceSlug, canManage, jo
     {!!choices.length && <p className="border-t px-5 py-3 text-xs text-muted-foreground">Exports are saved to an angelbase exports folder in each account. Disconnecting keeps the files already there.</p>}
     <AddDriveAccount namespace={namespace} open={adding} onOpenChange={setAdding} onConnected={() => void connections.refetch()} />
     <DisconnectDriveAccount namespace={namespace} connection={removing} schedules={removing ? usedBy(removing.id) : []} onClose={() => setRemoving(null)} onDone={() => void connections.refetch()} />
-  </section>;
+  </IntegrationCard>;
 }
 
 /** Names the account, then hands off to Google in a popup and waits for it to report back. */
