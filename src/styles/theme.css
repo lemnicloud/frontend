@@ -1621,14 +1621,6 @@ header.sticky nav {
   color: #f27fae;
 }
 
-/* The branch field uses a datalist for suggestions. Chromium and WebKit draw their own
-   dropdown arrow on a focused [list] input; it overlaps the field's "default" chip, so hide it.
-   Typing, the arrow keys and the branch chips below the field still pick a ref. */
-.branch-ref::-webkit-calendar-picker-indicator,
-.branch-ref::-webkit-list-button {
-  display: none !important;
-}
-
 /* The girl peeking over the demo window (DemoPerch in pages/Landing.tsx): one picture per pose, stacked, the one
    for the current pose showing instantly. A small bob keeps her alive. */
 .peek-img {

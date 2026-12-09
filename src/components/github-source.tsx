@@ -1,10 +1,11 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { CircleAlert, ExternalLink, GitBranch, Lock, RefreshCw, Search } from "lucide-react";
+import { CircleAlert, ExternalLink, GitBranch, Lock, RefreshCw, Search, Tag } from "lucide-react";
 import { useGitHubConnections, useGitHubRefs, useGitHubRepositories, type GitHubRepository, type GitHubSelection } from "@/lib/github";
 import { GitHubMark } from "@/components/github-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -88,7 +89,8 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
     const name = selection.fullName.split("/").slice(1).join("/") || selection.fullName;
     const branches = refs.data?.branches ?? [];
     const tags = refs.data?.tags ?? [];
-    const chips = Array.from(new Set([selection.defaultBranch, ...branches])).filter(Boolean).slice(0, 6);
+    const tagOptions = tags.filter((tag) => !branches.includes(tag));
+    const unlistedRef = !!ref && !branches.includes(ref) && !tags.includes(ref);
     return <div className="border bg-card">
       <div className="flex flex-wrap items-center gap-3 bg-primary/5 px-4 py-3">
         <span className={cn("pixel-corners flex size-10 shrink-0 items-center justify-center overflow-hidden font-mono text-sm font-semibold", installation?.avatar_url ? "bg-muted" : "bg-primary text-primary-foreground")} aria-hidden>
@@ -105,40 +107,25 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
       </div>
       <div className={cn("grid gap-3 px-4 pt-3 pb-4", onWorkDirChange && "sm:grid-cols-2")}>
         <div className="grid min-w-0 content-start gap-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Label htmlFor="github-ref" className="inline-flex items-center gap-1.5"><GitBranch className="size-3.5 text-muted-foreground" />Branch or tag</Label>
-            {refs.isError && <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-              <button type="button" className="text-destructive underline-offset-2 hover:underline" onClick={() => void refs.refetch()}>Refs couldn’t be loaded. Retry</button>
-            </div>}
-          </div>
-          <div className="relative">
-            <GitBranch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              id="github-ref"
-              className={cn("branch-ref pl-9 font-mono", large && "h-11")}
-              list="github-refs"
-              value={ref}
-              placeholder={`Default branch (${selection.defaultBranch})`}
-              onChange={(e) => onRefChange(e.target.value)}
-              spellCheck={false}
-            />
-          </div>
-          <datalist id="github-refs">
-            {branches.map((branch) => <option key={`b-${branch}`} value={branch} />)}
-            {tags.map((tag) => <option key={`t-${tag}`} value={tag} />)}
-          </datalist>
-          {chips.length > 0 && <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[11px] text-muted-foreground">Branches</span>
-            {chips.map((branch) => {
-              const active = branch === selection.defaultBranch ? !ref || ref === branch : ref === branch;
-              return <button
-                key={branch}
-                type="button"
-                onClick={() => onRefChange(branch === selection.defaultBranch ? "" : branch)}
-                className={cn("px-1.5 py-0.5 font-mono text-[11px] transition-colors", active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground")}
-              >{branch}</button>;
-            })}
-          </div>}
+          <Label htmlFor="github-ref" className="inline-flex items-center gap-1.5"><GitBranch className="size-3.5 text-muted-foreground" />Branch or tag</Label>
+          <Select value={ref || "__default"} onValueChange={(value) => onRefChange(value === "__default" ? "" : value)} disabled={refs.isPending || refs.isError}>
+            <SelectTrigger id="github-ref" className={cn("w-full font-mono", large && "h-11")}>
+              <SelectValue placeholder={refs.isPending ? "Loading refs…" : "Choose a branch or tag"} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__default">Follow default branch ({selection.defaultBranch})</SelectItem>
+              {unlistedRef && !refs.isPending && <SelectItem value={ref}>{ref} (current)</SelectItem>}
+              {branches.length > 0 && <SelectGroup>
+                <SelectLabel>Branches</SelectLabel>
+                {branches.map((branch) => <SelectItem key={`branch-${branch}`} value={branch}><GitBranch className="text-muted-foreground" /><span className="font-mono">{branch}</span></SelectItem>)}
+              </SelectGroup>}
+              {tagOptions.length > 0 && <SelectGroup>
+                <SelectLabel>Tags</SelectLabel>
+                {tagOptions.map((tag) => <SelectItem key={`tag-${tag}`} value={tag}><Tag className="text-muted-foreground" /><span className="font-mono">{tag}</span></SelectItem>)}
+              </SelectGroup>}
+            </SelectContent>
+          </Select>
+          {refs.isError && <button type="button" className="w-fit text-[11px] text-destructive underline-offset-2 hover:underline" onClick={() => void refs.refetch()}>Refs couldn’t be loaded. Retry</button>}
         </div>
         {onWorkDirChange && <div className="grid min-w-0 content-start gap-1.5">
           <Label htmlFor="github-workdir">Working directory</Label>
