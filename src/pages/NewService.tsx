@@ -202,12 +202,14 @@ export function NewServicePage() {
     if (!models.data) return;
     if (!choices.some((r) => r.id === runtime)) setRuntime(choices[0]?.id ?? "");
   }, [models.data, choices, runtime]);
-  // An application starts on its own port; your own code on the suggested one.
+  // An application starts on its own port. A runtime starts on the port it
+  // declares, when it has one; otherwise on the suggested one.
   useEffect(() => {
     setAdditionalPorts([]);
     setRoutes([]);
     setPublicHTTP(true);
-    setPort(isApp ? (selectedRuntime?.default_port ? String(selectedRuntime.default_port) : "") : suggestedPort);
+    const own = selectedRuntime?.default_port ? String(selectedRuntime.default_port) : "";
+    setPort(isApp ? own : own || suggestedPort);
   }, [isApp, selectedRuntime?.id, suggestedPort]);
   // Each runtime owns the starter file for the editor. Changing runtimes starts from that
   // runtime's example rather than carrying code written for a different language.
