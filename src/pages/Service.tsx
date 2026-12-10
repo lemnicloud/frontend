@@ -147,6 +147,14 @@ export function ServicePage() {
       match: (record) => record.service === id,
       keys: [["domains", id]],
     },
+    {
+      collection: "volumes",
+      topic: "*",
+      fields: "id,namespace",
+      match: (record) => record.namespace === svc.data?.namespace,
+      keys: [["volumes", svc.data?.namespace]],
+      debounceMs: 2000,
+    },
   ], !!id);
   const info = usePlatformInfo();
   const models = useModels();
@@ -868,10 +876,10 @@ function ProviderDeploysCard({ service }: { service: Service }) {
   if (service.git_provider !== "github") return null;
   return <div className="flex min-w-0 items-center justify-between gap-3 border p-4">
     <div className="min-w-0">
-      <CardTitle className="flex items-center gap-2"><GitHubMark className="size-4 text-primary" />GitHub</CardTitle>
-      <CardDescription className="mt-1.5">Deploy every push to {service.ref || service.git_default_branch || "the default branch"}.</CardDescription>
+      <CardTitle id="auto-deploy-title" className="flex items-center gap-2"><GitHubMark className="size-4 text-primary" />GitHub</CardTitle>
+      <CardDescription id="auto-deploy-description" className="mt-1.5">Deploy every push to {service.ref || service.git_default_branch || "the default branch"}.</CardDescription>
     </div>
-    <Switch id="auto-deploy" aria-label="Automatic deploys" checked={!!service.auto_deploy} disabled={autoDeploy.isPending} onCheckedChange={(checked) => autoDeploy.mutate(checked)} />
+    <Switch id="auto-deploy" aria-labelledby="auto-deploy-title" aria-describedby="auto-deploy-description" checked={!!service.auto_deploy} disabled={autoDeploy.isPending} onCheckedChange={(checked) => autoDeploy.mutate(checked)} />
   </div>;
 }
 
@@ -948,7 +956,9 @@ function BuildCard({ service }: { service: Service }) {
   function switchProvider(next: "github" | "git") {
     if (next === provider) return;
     setProvider(next);
-    if (next === "github" && !githubSelection) setRef("");
+    // GitHub ref semantics ("" follows the default branch) differ from Git's; always
+    // reset toward GitHub so a round-trip can't keep a stale "master".
+    if (next === "github") setRef("");
     if (next === "git" && !ref.trim()) setRef("master");
   }
   const usage = useNamespaceUsage(service.namespace);

@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { LazyCodeEditor } from "@/components/lazy-code-editor";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { privateName, useNetworks } from "@/pages/Networks";
-import { SizeInput, toMB, useVolumes, type Unit } from "@/pages/Volumes";
+import { SizeInput, toMB, useVolumes, useVolumesRealtime, type Unit } from "@/pages/Volumes";
 import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envPayload, ModelPicker, NetworkSelect, networkInRegion, RegionLabel, RegionPicker, RuntimeIcon, RuntimePicker, RuntimeSpotlight, runtimeMinimum, runtimeRequirementText, tierFits, useModels, usePlatformInfo, useRegions, useRuntimeRequirementCheck, TierSlider, type CellCount, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -75,6 +75,7 @@ export function NewServicePage() {
   const info = usePlatformInfo();
   const networks = useNetworks(namespace.data?.id);
   const volumes = useVolumes(namespace.data?.id);
+  useVolumesRealtime(namespace.data?.id);
   const usage = useNamespaceUsage(namespace.data?.id);
   // Code deployed from the landing page's demo, claimed after sign-in (docs/landing-demo.md).
   const draft = useLocation({ select: (l) => l.state.demoDraft });
@@ -90,6 +91,7 @@ export function NewServicePage() {
   const [provider, setProvider] = useState<"github" | "git">("git");
   const [githubSelection, setGithubSelection] = useState<GitHubSelection | null>(null);
   const providerTouched = useRef(false);
+  const refTouched = useRef(false);
   const githubConnections = useGitHubConnections(namespace.data?.id);
   const githubReady = !!githubConnections.data?.items.some((connection) => connection.live);
   const [sourceFilename, setSourceFilename] = useState("");
@@ -137,7 +139,7 @@ export function NewServicePage() {
   // GitHub is the default when the integration is available and the namespace has a live
   // connection; otherwise plain Git is.
   useEffect(() => {
-    if (providerTouched.current || repoUrl.trim() || githubSelection || !githubConnections.data) return;
+    if (providerTouched.current || refTouched.current || repoUrl.trim() || githubSelection || !githubConnections.data) return;
     setProvider(githubConnections.data.available && githubConnections.data.items.some((c) => c.live) ? "github" : "git");
   }, [githubConnections.data]);
   useEffect(() => {
@@ -145,10 +147,16 @@ export function NewServicePage() {
   }, [provider]);
 
   const repo = parseRepo(repoUrl);
-  // The name follows the repository until the user edits it.
+  // The name follows the repository until the user edits it. A GitHub selection names the
+  // service directly; synthesizing a Git URL for it would leak into the Git form.
   useEffect(() => {
-    if (!nameTouched && repo) setName(toServiceName(repo.name, serviceNameMax));
-  }, [repo?.name, nameTouched]);
+    if (nameTouched) return;
+    if (provider === "github" && githubSelection) {
+      setName(toServiceName(githubSelection.fullName.split("/").slice(1).join("/") || githubSelection.fullName, serviceNameMax));
+    } else if (repo) {
+      setName(toServiceName(repo.name, serviceNameMax));
+    }
+  }, [provider, githubSelection, repo?.name, nameTouched]);
 
   // The region comes first: runtimes are built per region, so the region's tier groups decide
   // which runtimes and applications are offered. Then the runtime, then a model that offers it,
@@ -614,18 +622,18 @@ export function NewServicePage() {
                     <div className="flex flex-col gap-4">
                       <SourceProviderCards
                         value={provider}
-                        onChange={(next) => { providerTouched.current = true; setProvider(next); }}
+                        onChange={(next) => { providerTouched.current = true; setProvider(next); if (next === "git" && !ref.trim()) setRef("master"); }}
                         githubDescription={githubConnections.isPending ? "Checking the GitHub connection…" : githubConnections.data && !githubConnections.data.available ? "Not available on this platform yet." : githubReady ? "Clone from GitHub repository." : "Connect it in Settings → Integrations."}
                       />
                       {provider === "github" ? (
-                        <GitHubSource ns={ns} nsId={namespace.data?.id} selection={githubSelection} onSelection={(next) => { setGithubSelection(next); if (next) setRepoUrl(`https://github.com/${next.fullName}.git`); }} ref={ref} onRefChange={setRef} large workDir={workDir} onWorkDirChange={setWorkDir} />
+                        <GitHubSource ns={ns} nsId={namespace.data?.id} selection={githubSelection} onSelection={(next) => setGithubSelection(next)} ref={ref} onRefChange={setRef} large workDir={workDir} onWorkDirChange={setWorkDir} />
                       ) : (
                         <RepositorySource ns={ns} nsId={namespace.data?.id} url={repoUrl} onUrlChange={setRepoUrl} secret={gitSecret} onSecretChange={setGitSecret} large />
                       )}
                       {provider === "git" && <div className="grid gap-4 sm:grid-cols-2">
                         <div className="grid gap-1.5">
                           <Label htmlFor="ref">Branch or tag</Label>
-                          <Input id="ref" className="font-mono" value={ref} onChange={(e) => setRef(e.target.value)} spellCheck={false} />
+                          <Input id="ref" className="font-mono" value={ref} onChange={(e) => { refTouched.current = true; setRef(e.target.value); }} spellCheck={false} />
                         </div>
                         <div className="grid gap-1.5">
                           <Label htmlFor="workdir">Working directory</Label>

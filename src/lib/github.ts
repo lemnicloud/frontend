@@ -14,6 +14,8 @@ export type GitHubConnection = {
 export type GitHubConnections = {
   available: boolean;
   install_url: string;
+  /** Repositories and refs are writer-level reads; older responses omit this. */
+  write?: boolean;
   items: GitHubConnection[];
 };
 

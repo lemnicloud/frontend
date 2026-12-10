@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CircleAlert, ExternalLink, GitBranch, Lock, RefreshCw, Search, Tag } from "lucide-react";
 import { useGitHubConnections, useGitHubRefs, useGitHubRepositories, type GitHubRepository, type GitHubSelection } from "@/lib/github";
 import { GitHubMark } from "@/components/github-mark";
@@ -26,8 +26,18 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
 }) {
   const connections = useGitHubConnections(nsId);
   const live = (connections.data?.items ?? []).filter((c) => c.live);
-  const repositories = useGitHubRepositories(nsId, live.length > 0);
-  const refs = useGitHubRefs(nsId, selection?.repoId);
+  // Browsing repositories is a writer-level read; don't send viewers down a 403 path.
+  const writable = connections.data?.write !== false;
+  const repositories = useGitHubRepositories(nsId, live.length > 0 && writable);
+  const refs = useGitHubRefs(nsId, selection?.repoId, writable);
+  const headingRef = useRef<HTMLSpanElement>(null);
+  const previousSelection = useRef(selection);
+  useEffect(() => {
+    // Selecting a repository unmounts the clicked button; move focus to the selected
+    // card's heading instead of dropping it on <body>.
+    if (selection && !previousSelection.current) headingRef.current?.focus({ preventScroll: true });
+    previousSelection.current = selection;
+  }, [selection]);
   const [search, setSearch] = useState("");
   const settings = `/app/ns/${encodeURIComponent(ns)}/settings/integrations`;
   const settingsLink = <Button type="button" variant="outline" size="sm" asChild><a href={settings} target="_blank" rel="noreferrer">Open GitHub settings<ExternalLink /></a></Button>;
@@ -43,29 +53,37 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
   const shown = groups.reduce((count, group) => count + group.rows.length, 0);
   const accountLabel = installations.length === 1 ? installations[0].account_login : `${installations.length} accounts`;
 
-  if (!nsId || connections.isPending) return <PickerSkeleton />;
-  if (connections.isError) {
+  // An existing selection renders from the service's own fields even when picker data is
+  // unavailable (revoked connection, failed refs load): branch and working directory must
+  // stay visible. The early states below are only for choosing a repository.
+  if ((!nsId || connections.isPending) && !selection) return <PickerSkeleton />;
+  if (!selection && connections.data && !writable) {
+    return <Notice icon={<CircleAlert className="size-4.5" />} title="Only namespace writers can browse GitHub repositories">
+      Ask a namespace writer to create or change a GitHub service.
+    </Notice>;
+  }
+  if (!selection && connections.isError) {
     return <Notice icon={<CircleAlert className="size-4.5" />} title="GitHub connections couldn’t be loaded" action={<Button type="button" variant="outline" size="sm" onClick={() => void connections.refetch()}>Retry</Button>}>
       Check your connection and try again.
     </Notice>;
   }
-  if (!connections.data?.available) {
+  if (!selection && !connections.data?.available) {
     return <Notice icon={<GitHubMark className="size-4.5" />} title="GitHub isn’t configured on this platform yet">
       Use the Git source instead, or ask the operator to finish the GitHub App setup.
     </Notice>;
   }
-  if (live.length === 0) {
+  if (!selection && live.length === 0) {
     return <Notice icon={<GitHubMark className="size-4.5" />} title="Connect GitHub in Settings" action={settingsLink}>
       Settings → Integrations connects your account and installs the App once. Then return here and choose a repository.
     </Notice>;
   }
-  if (repositories.isPending) return <PickerSkeleton />;
-  if (repositories.isError) {
+  if (!selection && repositories.isPending) return <PickerSkeleton />;
+  if (!selection && repositories.isError) {
     return <Notice icon={<CircleAlert className="size-4.5" />} title="Repositories couldn’t be loaded" action={<Button type="button" variant="outline" size="sm" onClick={() => void repositories.refetch()}>Retry</Button>}>
       Check the App installation and try again.
     </Notice>;
   }
-  if (installations.length === 0) {
+  if (!selection && installations.length === 0) {
     return <Notice icon={<GitHubMark className="size-4.5" />} title="Install the GitHub App in Settings" action={<>
       <Button type="button" variant="ghost" size="sm" onClick={() => void repositories.refetch()}><RefreshCw />Refresh</Button>
       {settingsLink}
@@ -73,7 +91,7 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
       The account is connected, but the App isn’t installed yet. Install it once in Settings → Integrations, then return here.
     </Notice>;
   }
-  if (allRepositories.length === 0) {
+  if (!selection && allRepositories.length === 0) {
     return <Notice icon={<GitHubMark className="size-4.5" />} title="No repositories are available" action={<>
       <Button type="button" variant="ghost" size="sm" onClick={() => void repositories.refetch()}><RefreshCw />Refresh</Button>
       {settingsLink}
@@ -98,7 +116,7 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="truncate font-mono text-sm font-semibold"><span className="text-muted-foreground">{owner}/</span>{name}</span>
+            <span ref={headingRef} tabIndex={-1} className="truncate font-mono text-sm font-semibold outline-none"><span className="text-muted-foreground">{owner}/</span>{name}</span>
             {selectedRepo?.private && <span className="inline-flex shrink-0 items-center gap-1 text-[10px] text-muted-foreground"><Lock className="size-2.5" />Private</span>}
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">Default branch <span className="font-mono text-foreground">{selection.defaultBranch}</span></p>
@@ -108,12 +126,12 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
       <div className={cn("grid gap-3 px-4 pt-3 pb-4", onWorkDirChange && "sm:grid-cols-2")}>
         <div className="grid min-w-0 content-start gap-1.5">
           <Label htmlFor="github-ref" className="inline-flex items-center gap-1.5"><GitBranch className="size-3.5 text-muted-foreground" />Branch or tag</Label>
-          <Select value={ref || "__default"} onValueChange={(value) => onRefChange(value === "__default" ? "" : value)} disabled={refs.isPending || refs.isError}>
+          <Select value={ref || "*default*"} onValueChange={(value) => onRefChange(value === "*default*" ? "" : value)} disabled={!writable || refs.isPending || refs.isError}>
             <SelectTrigger id="github-ref" className={cn("w-full font-mono", large && "h-11")}>
               <SelectValue placeholder={refs.isPending ? "Loading refs…" : "Choose a branch or tag"} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__default">Follow default branch ({selection.defaultBranch})</SelectItem>
+              <SelectItem value="*default*">Follow default branch ({selection.defaultBranch})</SelectItem>
               {unlistedRef && !refs.isPending && <SelectItem value={ref}>{ref} (current)</SelectItem>}
               {branches.length > 0 && <SelectGroup>
                 <SelectLabel>Branches</SelectLabel>
@@ -140,6 +158,7 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
         </div>}
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2 px-4 pb-3 text-[11px] text-muted-foreground">
+        {!writable && <span className="mr-auto">Only namespace writers can change the repository or branch.</span>}
         <a className="inline-flex items-center gap-1 hover:text-foreground" href={settings} target="_blank" rel="noreferrer">Manage access<ExternalLink className="size-3" /></a>
       </div>
     </div>;
@@ -199,10 +218,10 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
 
 function RepoItem({ repo, onSelect }: { repo: GitHubRepository; onSelect: () => void }) {
   const name = repo.full_name.split("/").slice(1).join("/") || repo.full_name;
-  return <button type="button" onClick={onSelect} title={repo.full_name} className="w-full min-w-0 border bg-background px-2.5 py-2 text-left transition-colors hover:border-foreground/25 hover:bg-muted/40">
+  return <button type="button" onClick={onSelect} title={repo.full_name} aria-label={repo.private ? `${repo.full_name}, private` : repo.full_name} className="w-full min-w-0 border bg-background px-2.5 py-2 text-left transition-colors hover:border-foreground/25 hover:bg-muted/40">
     <span className="flex min-w-0 items-center gap-1.5">
       <span className="truncate font-mono text-[13px] font-medium">{name}</span>
-      {repo.private && <Lock className="size-3 shrink-0 text-muted-foreground" aria-label="Private" />}
+      {repo.private && <Lock className="size-3 shrink-0 text-muted-foreground" aria-hidden />}
     </span>
     <span className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground"><GitBranch className="size-3 shrink-0" />{repo.default_branch}</span>
   </button>;

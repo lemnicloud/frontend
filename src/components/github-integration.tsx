@@ -12,10 +12,19 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 
+// The connect dialog and the card both hear the install message; toast once.
+let lastInstalledToast = 0;
+function toastInstalled() {
+  const now = Date.now();
+  if (now - lastInstalledToast < 1000) return;
+  lastInstalledToast = now;
+  toast.success("GitHub App installed");
+}
+
 /** Settings → Integrations: connect the account and install the App, then the console only picks repos. */
 export function GitHubIntegration({ namespace, canManage }: { namespace: string; canManage: boolean }) {
-  const qc = useQueryClient();
   const connections = useGitHubConnections(namespace);
+  const [disconnectTarget, setDisconnectTarget] = useState<{ id: string; account_login: string } | null>(null);
   const items = connections.data?.items ?? [];
   const live = items.filter((item) => item.live);
   const repositories = useGitHubRepositories(namespace, live.length > 0);
@@ -26,6 +35,7 @@ export function GitHubIntegration({ namespace, canManage }: { namespace: string;
     mutationFn: (id: string) => pb.send(`/api/namespaces/${namespace}/github/connections/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       refresh();
+      setDisconnectTarget(null);
       toast.success("GitHub disconnected");
     },
     onError: (e: any) => toast.error(e?.response?.message ?? e.message),
@@ -38,7 +48,7 @@ export function GitHubIntegration({ namespace, canManage }: { namespace: string;
     const receive = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || event.data?.type !== "angelcloud-github-installed" || event.data?.namespace !== namespace) return;
       refresh();
-      toast.success("GitHub App installed");
+      toastInstalled();
     };
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
@@ -84,7 +94,7 @@ export function GitHubIntegration({ namespace, canManage }: { namespace: string;
           actions={canManage ? <DropdownMenu>
             <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" className="size-8" aria-label={`Actions for ${item.account_login}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem variant="destructive" disabled={disconnect.isPending} onSelect={() => disconnect.mutate(item.id)}><Unplug />Disconnect</DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" disabled={disconnect.isPending} onSelect={() => setDisconnectTarget(item)}><Unplug />Disconnect</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu> : undefined}
         />)}
@@ -94,6 +104,19 @@ export function GitHubIntegration({ namespace, canManage }: { namespace: string;
         <ActionHint hint={addHint} className="items-start sm:items-end">{addButton}</ActionHint>
       </div>}
     <AddGitHubConnection namespace={namespace} open={adding} onOpenChange={setAdding} />
+    <Dialog open={!!disconnectTarget} onOpenChange={(open) => { if (!open && !disconnect.isPending) { disconnect.reset(); setDisconnectTarget(null); } }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Disconnect {disconnectTarget?.account_login}?</DialogTitle>
+          <DialogDescription>Repositories from this account can no longer be picked for new services. Existing GitHub services keep deploying while the App stays installed.</DialogDescription>
+        </DialogHeader>
+        {disconnect.isError && <p role="alert" className="text-sm text-destructive">{disconnect.error?.message || "GitHub couldn’t be disconnected."}</p>}
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => setDisconnectTarget(null)} disabled={disconnect.isPending}>Cancel</Button>
+          <Button type="button" variant="destructive" disabled={disconnect.isPending || !disconnectTarget} onClick={() => disconnectTarget && disconnect.mutate(disconnectTarget.id)}><Unplug />Disconnect</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </IntegrationCard>;
 }
 
@@ -115,7 +138,8 @@ function AddGitHubConnection({ namespace, open, onOpenChange }: { namespace: str
       void qc.invalidateQueries({ queryKey: ["github-connections", namespace] });
       void qc.invalidateQueries({ queryKey: ["github-repositories", namespace] });
       onOpenChange(false);
-      toast.success(event.data.type === "angelcloud-github-installed" ? "GitHub App installed" : "GitHub connected");
+      if (event.data.type === "angelcloud-github-installed") toastInstalled();
+      else toast.success("GitHub connected");
     };
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);

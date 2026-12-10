@@ -261,7 +261,7 @@ function WebhookItem({ service, webhook: w, canManage, onRevealed }: { service: 
               </Select>
             </div>
           )}
-          <div className="text-xs text-muted-foreground"><SetupHint kind={w.kind} branch={service.ref} url={w.url} /></div>
+          <div className="text-xs text-muted-foreground"><SetupHint kind={w.kind} branch={service.ref || service.git_default_branch || "the default branch"} url={w.url} /></div>
           <section className="grid min-w-0 gap-2">
             <h3 className="text-sm font-medium">Recent deliveries</h3>
             <Deliveries serviceId={service.id} webhookId={w.id} />
@@ -297,12 +297,14 @@ export function WebhookCard({ service }: { service: Service }) {
     onError: (e: Error) => toast.error(e.message),
   });
   const list = webhooks.data ?? [];
+  // GitHub follow-default services legitimately carry an empty ref.
+  const branch = service.ref || service.git_default_branch || "the default branch";
   return (
     <div className="flex min-w-0 flex-col gap-4 border py-4">
       <CardHeader className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <CardTitle className="flex items-center gap-2"><Webhook className="size-4 text-primary" />Webhooks<DocsLink path="services/webhooks/" topic="Webhooks" /></CardTitle>
-          <CardDescription className="mt-1.5">Deploy this service automatically when <span className="font-mono">{service.ref}</span> is pushed.</CardDescription>
+          <CardDescription className="mt-1.5">Deploy this service automatically when <span className="font-mono">{branch}</span> is pushed.</CardDescription>
         </div>
         {canManage && webhooks.isSuccess && !adding && <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Plus /> Add webhook</Button>}
       </CardHeader>
@@ -323,7 +325,7 @@ export function WebhookCard({ service }: { service: Service }) {
           </>
         )}
       </CardContent>
-      <WebhookReveal webhook={revealed} rotated={rotated} branch={service.ref} onDone={() => setRevealed(null)} />
+      <WebhookReveal webhook={revealed} rotated={rotated} branch={branch} onDone={() => setRevealed(null)} />
     </div>
   );
 }

@@ -33,10 +33,9 @@ export function IntegrationCount({ children }: { children: ReactNode }) {
 }
 
 /** One connection, with the same icon, text and action rhythm in every provider card. */
-export function IntegrationAccount({ icon, name, badges, detail, actions }: {
+export function IntegrationAccount({ icon, name, detail, actions }: {
   icon: ReactNode;
   name: ReactNode;
-  badges?: ReactNode;
   detail: ReactNode;
   actions?: ReactNode;
 }) {
@@ -45,7 +44,6 @@ export function IntegrationAccount({ icon, name, badges, detail, actions }: {
     <div className="min-w-0 flex-1">
       <div className="flex flex-wrap items-center gap-2">
         <span className="break-all text-sm font-medium">{name}</span>
-        {badges}
       </div>
       <div className="mt-0.5 min-w-0 text-xs text-muted-foreground">{detail}</div>
     </div>

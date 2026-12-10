@@ -33,6 +33,7 @@ const live = (d: CustomDomain) => !!d.verified_at && !d.dns_failed_since;
 export function CustomDomainLinks({ serviceId }: { serviceId: string }) {
   const domains = useQuery({
     queryKey: ["domains", serviceId],
+    refetchInterval: 60_000,
     queryFn: () => pb.collection("domains").getFullList<CustomDomain>({ filter: pb.filter("service = {:id}", { id: serviceId }), sort: "created" }),
   });
   const list = domains.data ?? [];

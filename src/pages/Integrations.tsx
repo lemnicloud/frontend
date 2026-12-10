@@ -6,7 +6,7 @@ import { GoogleDriveIntegration } from "@/components/backup-providers/google-dri
 import { GitHubIntegration } from "@/components/github-integration";
 import { NamespaceSettingsNav } from "@/components/namespace-settings-nav";
 import { PageHeader, SectionLabel } from "@/components/console";
-import { useScheduledJobs } from "@/lib/scheduled-jobs";
+import { useScheduleRealtime, useScheduledJobs } from "@/lib/scheduled-jobs";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -19,6 +19,7 @@ export function IntegrationsPage() {
   const role = me?.superadmin ? "owner" : members.data?.find((member) => member.handle === me?.handle)?.role;
   const canManage = !!role && role !== "viewer";
   const jobs = useScheduledJobs(nsId);
+  useScheduleRealtime(nsId);
   return <div className="flex min-w-0 w-full flex-col gap-8 p-4 sm:p-6">
     <PageHeader title="Settings" description="Connect external accounts for this namespace." />
     <NamespaceSettingsNav ns={ns} active="integrations" />
