@@ -1,7 +1,7 @@
 import { finishServiceSetup, type PendingServiceSetup } from "@/lib/service-setup";
 import { AdditionalPortsEditor, PrimaryPortInput, portsProblem } from "@/components/service-ports";
 import { CreationRoutesEditor } from "@/components/creation-routes";
-import { creationRoutesProblem, creationStepTitles, saveCreationRoutes, type CreationRoute } from "@/lib/service-traffic";
+import { creationRoutesProblem, creationStepTitles, ownServiceTarget, saveCreationRoutes, type CreationRoute } from "@/lib/service-traffic";
 import { DocsLink, runtimeDocsPath } from "@/components/docs-link";
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useLocation, useNavigate, useParams } from "@tanstack/react-router";
@@ -204,11 +204,18 @@ export function NewServicePage() {
     if (!models.data) return;
     if (!choices.some((r) => r.id === runtime)) setRuntime(choices[0]?.id ?? "");
   }, [models.data, choices, runtime]);
-  // An application starts on its own port. A runtime starts on the port it
-  // declares, when it has one; otherwise on the suggested one.
+  // A new service starts with the runtime's listeners and path routes. Its own
+  // primary port is still the default destination for everything else.
   useEffect(() => {
-    setAdditionalPorts([]);
-    setRoutes([]);
+    const defaults = selectedRuntime?.default_additional_ports ?? [];
+    setAdditionalPorts(defaults.map((port, index) => ({ slot: index + 1, port: port.port, label: port.label ?? "" })));
+    setRoutes(defaults.flatMap((port, index) => (port.routes ?? []).map((route) => ({
+      path: route.path,
+      target: ownServiceTarget,
+      target_port: index + 1,
+      exact: !!route.exact,
+      strip_path: !!route.strip_path,
+    }))));
     setPublicHTTP(true);
     const own = selectedRuntime?.default_port ? String(selectedRuntime.default_port) : "";
     setPort(isApp ? own : own || suggestedPort);

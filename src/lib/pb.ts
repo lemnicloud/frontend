@@ -415,6 +415,8 @@ export interface Model {
     ondemand?: boolean;
     entrypoint?: string;
     default_port?: number;
+    /** Additional listeners and path routes a new service starts with. A listener's position is its slot, starting at 1. */
+    default_additional_ports?: { port: number; label?: string; routes?: { path: string; exact?: boolean; strip_path?: boolean }[] }[];
     private: boolean;
     /** Variables a service must set. `secret` stores the value as a secret. `immutable` locks it after the service is created. `default` is filled in on the new-service form. */
     required_envs?: Record<string, { type?: "service"; runtime?: string; secret: boolean; description?: string; immutable?: boolean; default?: string }>;
