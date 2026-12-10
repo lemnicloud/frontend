@@ -127,7 +127,7 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
         <div className="grid min-w-0 content-start gap-1.5">
           <Label htmlFor="github-ref" className="inline-flex items-center gap-1.5"><GitBranch className="size-3.5 text-muted-foreground" />Branch or tag</Label>
           <Select value={ref || "*default*"} onValueChange={(value) => onRefChange(value === "*default*" ? "" : value)} disabled={!writable || refs.isPending || refs.isError}>
-            <SelectTrigger id="github-ref" className={cn("w-full font-mono", large && "h-11")}>
+            <SelectTrigger id="github-ref" size={large ? "lg" : "default"} className="w-full font-mono">
               <SelectValue placeholder={refs.isPending ? "Loading refs…" : "Choose a branch or tag"} />
             </SelectTrigger>
             <SelectContent>
