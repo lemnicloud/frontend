@@ -40,7 +40,7 @@ export function DefaultRouteRow({ host, name, port, trailing, note, first = true
         </p>
         <p className="mt-1.5 min-w-0 font-mono text-sm break-all" title={host ? `https://${host}/` : name}>
           {host
-            ? <a href={`https://${host}/`} target="_blank" rel="noreferrer" className="text-primary underline-offset-4 hover:underline">{host}</a>
+            ? <a href={`https://${host}/`} target="_blank" rel="noreferrer" className="text-foreground underline-offset-4 hover:underline">{host}</a>
             : <span className="text-foreground">{name}</span>}
           <span className="text-muted-foreground/70">/*</span>
         </p>
@@ -80,8 +80,8 @@ export function RouteRuleCard({ rule, index, targets, ownId, onChange, onRemove,
       <div className={cn("grid min-w-0 flex-1 items-center gap-x-3 gap-y-1 py-3.5 pr-3", columns)}>
         <div className="flex min-w-0 items-baseline gap-2">
           {host
-            ? <a href={`https://${host}${rule.exact ? path : `${path}/`}`} target="_blank" rel="noreferrer" className="min-w-0 truncate font-mono text-sm text-primary underline-offset-4 hover:underline">{incoming}</a>
-            : <span className="min-w-0 truncate font-mono text-sm text-primary">{incoming}</span>}
+            ? <a href={`https://${host}${rule.exact ? path : `${path}/`}`} target="_blank" rel="noreferrer" className="min-w-0 truncate font-mono text-sm text-foreground underline-offset-4 hover:underline">{incoming}</a>
+            : <span className="min-w-0 truncate font-mono text-sm text-foreground">{incoming}</span>}
           {modeTag}
         </div>
         <ArrowRight className="hidden size-4 text-muted-foreground/40 @3xl:block" aria-hidden="true" />
@@ -103,7 +103,7 @@ export function RouteRuleCard({ rule, index, targets, ownId, onChange, onRemove,
       <div className={cn("grid min-w-0 gap-3", columns)}>
         <div className="grid min-w-0 gap-1.5">
           <Label htmlFor={`${id}-path`} className="text-[11px] text-muted-foreground">Path</Label>
-          <Input id={`${id}-path`} className="h-9 border-primary/30 bg-background font-mono text-primary" placeholder="/events" value={rule.path} onChange={(e) => onChange({ path: e.target.value })} disabled={disabled} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+          <Input id={`${id}-path`} className="h-9 border-primary/30 bg-background font-mono text-foreground" placeholder="/events" value={rule.path} onChange={(e) => onChange({ path: e.target.value })} disabled={disabled} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
         </div>
         <div className="hidden items-center justify-center pt-5 text-muted-foreground/40 @3xl:flex" aria-hidden="true"><ArrowRight className="size-4" /></div>
         <div className="grid min-w-0 gap-1.5">
