@@ -102,6 +102,8 @@ export function NewServicePage() {
   const [name, setName] = useState("");
   const [nameTouched, setNameTouched] = useState(false);
   const [entrypoint, setEntrypoint] = useState("");
+  const entrypointTouched = useRef(false);
+  const entrypointRuntime = useRef<string | undefined>(undefined);
   const [additionalPorts, setAdditionalPorts] = useState<AdditionalPort[]>([]);
   const [routes, setRoutes] = useState<CreationRoute[]>([]);
   const me = currentUser();
@@ -222,14 +224,24 @@ export function NewServicePage() {
     if (!selectedRuntime.example_source_filename || !selectedRuntime.example_source_code) {
       setSourceMode("repository");
       if (sourceMode === "editor") {
-        setEntrypoint("");
         setTargetBinary("");
       }
     } else if (sourceMode === "editor") {
-      setEntrypoint(selectedRuntime.example_entrypoint_editor ?? "");
       setTargetBinary(selectedRuntime.target_binary_example_editor ?? "");
     }
   }, [selectedRuntime?.id]);
+  // A runtime's example command is the starting value for both repository and
+  // editor sources. Typing replaces it; switching runtimes starts from the new
+  // example. The placeholder keeps the hint when the field is cleared.
+  useEffect(() => {
+    if (!selectedRuntime || selectedRuntime.application) return;
+    if (entrypointRuntime.current !== selectedRuntime.id) {
+      entrypointRuntime.current = selectedRuntime.id;
+      entrypointTouched.current = false;
+    }
+    if (entrypointTouched.current) return;
+    setEntrypoint(sourceMode === "editor" ? selectedRuntime.example_entrypoint_editor ?? "" : selectedRuntime.example_entrypoint ?? "");
+  }, [selectedRuntime?.id, sourceMode]);
   useEffect(() => {
     if (!selectedRuntime || selectedRuntime.application) {
       setCompiled(false);
@@ -241,7 +253,7 @@ export function NewServicePage() {
   const selectSourceMode = (mode: SourceMode) => {
     if (mode === sourceMode) return;
     setSourceMode(mode);
-    setEntrypoint(mode === "editor" ? selectedRuntime?.example_entrypoint_editor ?? "" : "");
+    setEntrypoint(mode === "editor" ? selectedRuntime?.example_entrypoint_editor ?? "" : selectedRuntime?.example_entrypoint ?? "");
     setTargetBinary(mode === "editor" ? selectedRuntime?.target_binary_example_editor ?? "" : "");
   };
   useBlocker({
@@ -300,6 +312,7 @@ export function NewServicePage() {
     setSourceCode(draft.source_code);
     setBuildScript(draft.build_script);
     setEntrypoint(draft.entrypoint);
+    entrypointTouched.current = true;
     setCompiled(false);
     setTargetBinary("");
     setPublicHTTP(true);
@@ -699,7 +712,7 @@ export function NewServicePage() {
             <Section title="Entrypoint" description={isApp ? "The application provides its start command." : "The command that starts your service, run from the working directory."}>
               <div className="grid gap-1.5">
                 <Label htmlFor="entry">Command</Label>
-                <Input id="entry" className="font-mono" placeholder={isApp ? "Set by the application" : selectedRuntime?.example_entrypoint || "./start.sh"} value={isApp ? (selectedRuntime?.entrypoint ?? "") : entrypoint} onChange={(e) => setEntrypoint(e.target.value)} disabled={isApp} spellCheck={false} />
+                <Input id="entry" className="font-mono" placeholder={isApp ? "Set by the application" : selectedRuntime?.example_entrypoint || "./start.sh"} value={isApp ? (selectedRuntime?.entrypoint ?? "") : entrypoint} onChange={(e) => { entrypointTouched.current = true; setEntrypoint(e.target.value); }} disabled={isApp} spellCheck={false} />
               </div>
                 {isPrivate && <p className="mt-3 text-xs text-muted-foreground">This application listens privately on port <span className="font-mono">{listenerPort}</span>. Choose its network in Resources.</p>}
             </Section>
