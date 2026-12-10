@@ -17,34 +17,23 @@ export type RouteTarget = Pick<Service, "id" | "name" | "port" | "additional_por
 const columns = "@3xl:grid-cols-[minmax(0,24rem)_1.5rem_minmax(0,1fr)_auto]";
 
 /**
- * The switchboard spine: a hairline down the left with a node per route. The default route
- * is the trunk; path rules hang off it.
+ * The marker sits in the row's gutter, centered on the first cell, so it always lands on
+ * the path's line whatever the row's padding or height.
  */
-export function RouteRail({ first, last, active }: { first?: boolean; last?: boolean; active?: boolean }) {
-  return <div className="relative w-[22px] shrink-0 self-stretch" aria-hidden="true">
-    {!first && <span className="absolute top-0 left-1/2 h-6 w-px -translate-x-1/2 bg-muted-foreground/30" />}
-    {!last && <span className="absolute top-6 bottom-0 left-1/2 w-px -translate-x-1/2 bg-muted-foreground/30" />}
-    <span className={cn("absolute top-6 left-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2", active ? "bg-primary" : "bg-muted-foreground/45")} />
-  </div>;
+export function RouteMarker({ active }: { active?: boolean }) {
+  return <span aria-hidden="true" className={cn("absolute top-1/2 left-[-25px] size-1.5 -translate-x-1/2 -translate-y-1/2", active ? "bg-primary" : "bg-muted-foreground/45")} />;
 }
 
-/** The trunk: everything unmatched arrives here. */
-export function DefaultRouteRow({ host, name, port, trailing, note, first = true, last = false }: { host?: string; name: string; port: number; trailing?: ReactNode; note?: ReactNode; first?: boolean; last?: boolean }) {
+/** The trunk: everything unmatched arrives here. One line, like every rule below it. */
+export function DefaultRouteRow({ host, name, port, trailing }: { host?: string; name: string; port: number; trailing?: ReactNode }) {
   return <div className="flex gap-3.5">
-    <RouteRail first={first} last={last} active />
-    <div className={cn("grid min-w-0 flex-1 items-center gap-x-3 gap-y-1.5 py-5 pr-4", columns)}>
-      <div className="min-w-0 @3xl:col-span-2">
-        <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-mono text-[10px] tracking-[0.13em] text-muted-foreground uppercase">Default route</span>
-          <span className="text-[11px] text-muted-foreground/70">all unmatched paths</span>
-        </p>
-        <p className="mt-1.5 min-w-0 font-mono text-sm break-all" title={host ? `https://${host}/` : name}>
-          {host
-            ? <a href={`https://${host}/`} target="_blank" rel="noreferrer" className="text-foreground underline-offset-4 hover:underline">{host}</a>
-            : <span className="text-foreground">{name}</span>}
-          <span className="text-muted-foreground/70">/*</span>
-        </p>
-        {note && <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-muted-foreground">{note}</p>}
+    <div className="w-[22px] shrink-0" aria-hidden="true" />
+    <div className={cn("grid min-w-0 flex-1 items-center gap-x-3 gap-y-1 py-4 pr-4", columns)}>
+      <div className="relative min-w-0 @3xl:col-span-2">
+        <RouteMarker active />
+        {host
+          ? <a href={`https://${host}/`} target="_blank" rel="noreferrer" className="block truncate font-mono text-sm text-foreground underline-offset-4 hover:underline" title={`https://${host}/`}>{host}<span className="text-muted-foreground/70">/*</span></a>
+          : <span className="block truncate font-mono text-sm text-foreground">{name}<span className="text-muted-foreground/70">/*</span></span>}
       </div>
       <div className="min-w-0">
         {trailing ?? <p className="flex min-w-0 items-baseline gap-1.5">
@@ -52,7 +41,7 @@ export function DefaultRouteRow({ host, name, port, trailing, note, first = true
           <span className="shrink-0 font-mono text-xs text-muted-foreground">:{port}</span>
         </p>}
       </div>
-      <div className="hidden @3xl:block" aria-hidden="true" />
+      <div className="hidden justify-self-end @3xl:block"><span className="font-mono text-[9px] leading-none tracking-[0.14em] text-muted-foreground/75 uppercase">default</span></div>
     </div>
   </div>;
 }
@@ -62,7 +51,7 @@ export function DefaultRouteRow({ host, name, port, trailing, note, first = true
  * destination and port, and the strip marker. The composer reuses the same columns with
  * labels shown once.
  */
-export function RouteRuleCard({ rule, index, targets, ownId, onChange, onRemove, disabled, host, first, last, actions }: { rule: CreationRoute; index: number; targets: RouteTarget[]; ownId: string; onChange?: (patch: Partial<CreationRoute>) => void; onRemove?: () => void; disabled?: boolean; host?: string; first?: boolean; last?: boolean; actions?: ReactNode }) {
+export function RouteRuleCard({ rule, index, targets, ownId, onChange, onRemove, disabled, host, actions }: { rule: CreationRoute; index: number; targets: RouteTarget[]; ownId: string; onChange?: (patch: Partial<CreationRoute>) => void; onRemove?: () => void; disabled?: boolean; host?: string; actions?: ReactNode }) {
   const id = useId();
   const editable = !!onChange;
   const target = targets.find((service) => service.id === rule.target);
@@ -76,9 +65,10 @@ export function RouteRuleCard({ rule, index, targets, ownId, onChange, onRemove,
 
   if (!editable) {
     return <div className="group flex gap-3.5 transition-colors hover:bg-muted/30">
-      <RouteRail first={first} last={last} />
+      <div className="w-[22px] shrink-0" aria-hidden="true" />
       <div className={cn("grid min-w-0 flex-1 items-center gap-x-3 gap-y-1 py-3.5 pr-3", columns)}>
-        <div className="flex min-w-0 items-baseline gap-2">
+        <div className="relative flex min-w-0 items-center gap-2">
+          <RouteMarker />
           {host
             ? <a href={`https://${host}${rule.exact ? path : `${path}/`}`} target="_blank" rel="noreferrer" className="min-w-0 truncate font-mono text-sm text-foreground underline-offset-4 hover:underline">{incoming}</a>
             : <span className="min-w-0 truncate font-mono text-sm text-foreground">{incoming}</span>}
@@ -98,10 +88,11 @@ export function RouteRuleCard({ rule, index, targets, ownId, onChange, onRemove,
   }
 
   return <div className="flex gap-3.5 bg-primary/3">
-    <RouteRail first={first} last={last} active />
+    <div className="w-[22px] shrink-0" aria-hidden="true" />
     <form className="grid min-w-0 flex-1 gap-3 py-3.5 pr-3.5" onSubmit={(event) => event.preventDefault()}>
       <div className={cn("grid min-w-0 gap-3", columns)}>
-        <div className="grid min-w-0 gap-1.5">
+        <div className="relative grid min-w-0 gap-1.5">
+          <RouteMarker active />
           <Label htmlFor={`${id}-path`} className="text-[11px] text-muted-foreground">Path</Label>
           <Input id={`${id}-path`} className="h-9 border-primary/30 bg-background font-mono text-foreground" placeholder="/events" value={rule.path} onChange={(e) => onChange({ path: e.target.value })} disabled={disabled} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
         </div>

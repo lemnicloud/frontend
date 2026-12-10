@@ -34,7 +34,6 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
     const target = choices[0];
     if (target) setDraft({ path: "", target: target.id, target_port: target.id === service.id ? service.additional_ports?.[0]?.slot ?? -1 : 0, exact: false, strip_path: false });
   };
-  const lastRow = list.length === 0 && !draft;
   return <Card className="h-full min-w-0">
     <CardHeader>
       <div className="flex flex-wrap items-center justify-between gap-3"><CardTitle className="flex items-center gap-2"><Route className="size-4 text-primary" />Routes<span className="text-xs font-normal text-muted-foreground">{list.length} / 20</span><DocsLink path="domains-and-networks/#route-a-path-to-another-service" topic="Routes" /></CardTitle>{canManage && !draft && <Button variant="outline" size="sm" disabled={!canAdd} onClick={start}><Plus />Add route</Button>}</div>
@@ -42,10 +41,10 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
     </CardHeader>
     <CardContent className="@container min-w-0">
       <div className="divide-y border">
-        <div><DefaultRouteRow host={host} name={service.name} port={service.port} last={lastRow} /></div>
+        <div><DefaultRouteRow host={host} name={service.name} port={service.port} /></div>
         {routes.isError ? <p role="alert" className="px-3 py-3 text-sm text-muted-foreground">Couldn’t load routes.</p> : routes.isLoading ? <p role="status" className="px-3 py-3 text-xs text-muted-foreground">Loading path rules…</p> : <>
-          {list.map((route, index) => <RouteRuleCard key={route.id} rule={{ path: route.path, target: route.target, target_port: route.target_port ?? 0, exact: route.exact, strip_path: route.strip_path }} index={index} targets={targets} ownId={service.id} host={host} first={false} last={!draft && index === list.length - 1} onRemove={canManage ? () => remove.mutate(route.id) : undefined} disabled={remove.isPending} />)}
-          {draft && <RouteRuleCard rule={draft} index={list.length} targets={targets} ownId={service.id} first={false} last onChange={(patch) => setDraft({ ...draft, ...patch })} disabled={add.isPending} actions={<div className="flex w-full flex-wrap items-center justify-end gap-2">{problem && <p className="mr-auto text-xs text-muted-foreground">{problem}</p>}<Button type="button" variant="ghost" size="sm" onClick={() => setDraft(null)} disabled={add.isPending}><X />Cancel</Button><Button type="button" size="sm" onClick={() => { if (!problem && !add.isPending && list.length < 20) add.mutate(draft); }} disabled={!!problem || add.isPending || list.length >= 20}>{add.isPending && <Loader2 className="animate-spin" />}Add route</Button></div>} />}
+          {list.map((route, index) => <RouteRuleCard key={route.id} rule={{ path: route.path, target: route.target, target_port: route.target_port ?? 0, exact: route.exact, strip_path: route.strip_path }} index={index} targets={targets} ownId={service.id} host={host} onRemove={canManage ? () => remove.mutate(route.id) : undefined} disabled={remove.isPending} />)}
+          {draft && <RouteRuleCard rule={draft} index={list.length} targets={targets} ownId={service.id} onChange={(patch) => setDraft({ ...draft, ...patch })} disabled={add.isPending} actions={<div className="flex w-full flex-wrap items-center justify-end gap-2">{problem && <p className="mr-auto text-xs text-muted-foreground">{problem}</p>}<Button type="button" variant="ghost" size="sm" onClick={() => setDraft(null)} disabled={add.isPending}><X />Cancel</Button><Button type="button" size="sm" onClick={() => { if (!problem && !add.isPending && list.length < 20) add.mutate(draft); }} disabled={!!problem || add.isPending || list.length >= 20}>{add.isPending && <Loader2 className="animate-spin" />}Add route</Button></div>} />}
         </>}
       </div>
       {list.length === 0 && !draft && <div className="mt-3 flex items-start gap-3 border border-dashed bg-muted/10 p-4"><Route className="mt-0.5 size-5 shrink-0 text-primary/60" /><div><p className="text-sm font-medium">One address, more destinations</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Send a path to an additional listener here, or to another public service.</p></div></div>}

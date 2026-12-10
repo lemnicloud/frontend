@@ -711,7 +711,7 @@ export function NewServicePage() {
               </div>
               {isWeb ? <div className="grid gap-5 pt-5">
                 <div className="border border-primary/20 bg-primary/4">
-                  <DefaultRouteRow host={host || undefined} name={name || "Your service"} port={portNumber} note="The main entrance. Path rules below can branch off to other listeners." last trailing={<PrimaryPortInput value={listenerPort} onChange={setPort} disabled={!canConfigureTraffic || create.isPending} />} />
+                  <DefaultRouteRow host={host || undefined} name={name || "Your service"} port={portNumber} trailing={<PrimaryPortInput value={listenerPort} onChange={setPort} disabled={!canConfigureTraffic || create.isPending} />} />
                 </div>
                 {canConfigureTraffic ? (
                   <AdditionalPortsEditor ports={additionalPorts} onChange={setAdditionalPorts} routeCount={routes.length} disabled={create.isPending}>
