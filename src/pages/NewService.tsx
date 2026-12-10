@@ -13,7 +13,6 @@ import { toast } from "sonner";
 import { pb, currentUser, serviceHost, type AdditionalPort, type Model, type Service, type Volume } from "@/lib/pb";
 import { RepositorySource } from "@/components/git-credentials";
 import { GitHubSource } from "@/components/github-source";
-import { DefaultRouteRow } from "@/components/route-rule-card";
 import { SourceProviderCards } from "@/components/source-provider";
 import { useGitHubConnections, type GitHubSelection } from "@/lib/github";
 import { formatCpu, formatMemory, formatStorage, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
@@ -710,8 +709,13 @@ export function NewServicePage() {
                 <Switch id="public-http" checked={isWeb} disabled={isApp || create.isPending} onCheckedChange={setPublicHTTP} />
               </div>
               {isWeb ? <div className="grid gap-5 pt-5">
-                <div className="border border-primary/20 bg-primary/4">
-                  <DefaultRouteRow host={host || undefined} name={name || "Your service"} port={portNumber} trailing={<PrimaryPortInput value={listenerPort} onChange={setPort} disabled={!canConfigureTraffic || create.isPending} />} />
+                <div className="overflow-hidden border border-primary/20 bg-primary/5">
+                  <div className="flex items-center gap-2 border-b border-primary/10 px-4 py-2.5"><Globe className="size-3.5 text-primary" /><span className="text-sm font-medium text-primary">Default route</span><span className="ml-auto text-xs text-muted-foreground">All unmatched paths</span></div>
+                  <div className="grid items-center gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_1.5rem_10rem] sm:p-5">
+                    <div className="min-w-0"><p className="mb-1.5 text-xs font-medium text-muted-foreground">Your public address</p><p className="truncate text-sm" title={host || name}>{host || name || "Your service"}<span className="text-primary"> /</span></p><p className="mt-2 text-xs leading-relaxed text-muted-foreground">The main entrance. Path rules below can branch off to other listeners.</p></div>
+                    <ArrowRight className="hidden size-4 text-primary/50 sm:block" aria-hidden="true" />
+                    <PrimaryPortInput value={listenerPort} onChange={setPort} disabled={!canConfigureTraffic || create.isPending} />
+                  </div>
                 </div>
                 {canConfigureTraffic ? (
                   <AdditionalPortsEditor ports={additionalPorts} onChange={setAdditionalPorts} routeCount={routes.length} disabled={create.isPending}>

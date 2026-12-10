@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Plus, Route, X } from "lucide-react";
+import { ArrowRight, Globe, Loader2, Plus, Route, X } from "lucide-react";
 import { toast } from "sonner";
 import { currentUser, pb, type Namespace, type Service, type ServiceRoute } from "@/lib/pb";
 import { fetchRouteServices } from "@/lib/route-services";
 import { creationRoutesProblem, ownServiceTarget, routePath, type CreationRoute } from "@/lib/service-traffic";
-import { DefaultRouteRow, RouteRuleCard } from "@/components/route-rule-card";
+import { RouteRuleCard } from "@/components/route-rule-card";
 import { DocsLink } from "@/components/docs-link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,17 +39,20 @@ export function RoutesCard({ service, namespace, host }: { service: Service; nam
       <div className="flex flex-wrap items-center justify-between gap-3"><CardTitle className="flex items-center gap-2"><Route className="size-4 text-primary" />Routes<span className="text-xs font-normal text-muted-foreground">{list.length} / 20</span><DocsLink path="domains-and-networks/#route-a-path-to-another-service" topic="Routes" /></CardTitle>{canManage && !draft && <Button variant="outline" size="sm" disabled={!canAdd} onClick={start}><Plus />Add route</Button>}</div>
       <CardDescription>Give a path its own destination. Everything else stays on primary.</CardDescription>
     </CardHeader>
-    <CardContent className="@container min-w-0">
-      <div className="divide-y border">
-        <div><DefaultRouteRow host={host} name={service.name} port={service.port} /></div>
-        {routes.isError ? <p role="alert" className="px-3 py-3 text-sm text-muted-foreground">Couldn’t load routes.</p> : routes.isLoading ? <p role="status" className="px-3 py-3 text-xs text-muted-foreground">Loading path rules…</p> : <>
-          {list.map((route, index) => <RouteRuleCard key={route.id} rule={{ path: route.path, target: route.target, target_port: route.target_port ?? 0, exact: route.exact, strip_path: route.strip_path }} index={index} targets={targets} ownId={service.id} host={host} onRemove={canManage ? () => remove.mutate(route.id) : undefined} disabled={remove.isPending} />)}
-          {draft && <RouteRuleCard rule={draft} index={list.length} targets={targets} ownId={service.id} onChange={(patch) => setDraft({ ...draft, ...patch })} disabled={add.isPending} actions={<div className="flex w-full flex-wrap items-center justify-end gap-2">{problem && <p className="mr-auto text-xs text-muted-foreground">{problem}</p>}<Button type="button" variant="ghost" size="sm" onClick={() => setDraft(null)} disabled={add.isPending}><X />Cancel</Button><Button type="button" size="sm" onClick={() => { if (!problem && !add.isPending && list.length < 20) add.mutate(draft); }} disabled={!!problem || add.isPending || list.length >= 20}>{add.isPending && <Loader2 className="animate-spin" />}Add route</Button></div>} />}
-        </>}
+    <CardContent className="@container grid min-w-0 gap-4">
+      <div className="overflow-hidden border">
+        <div className="flex items-center gap-2 border-b bg-muted/20 px-3 py-2"><Globe className="size-3.5 text-muted-foreground" /><span className="text-sm font-medium">Default route</span><span className="ml-auto text-xs text-muted-foreground">All unmatched paths</span></div>
+        <div className="grid gap-3 p-3 @xl:grid-cols-[minmax(0,1fr)_1.5rem_minmax(0,1fr)] @xl:items-center"><div className="min-w-0"><p className="mb-1 text-xs text-muted-foreground">Your public address</p>{host ? <a href={`https://${host}/`} target="_blank" rel="noreferrer" className="block truncate text-sm underline-offset-4 hover:underline" title={host}>{host} /</a> : <p className="truncate text-sm">{service.name} /</p>}</div><ArrowRight className="hidden size-4 text-muted-foreground @xl:block" aria-hidden="true" /><div className="min-w-0"><p className="truncate text-sm font-medium">{service.name}</p><p className="mt-1 text-sm text-muted-foreground">Primary · {service.port}</p></div></div>
       </div>
-      {list.length === 0 && !draft && <div className="mt-3 flex items-start gap-3 border border-dashed bg-muted/10 p-4"><Route className="mt-0.5 size-5 shrink-0 text-primary/60" /><div><p className="text-sm font-medium">One address, more destinations</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Send a path to an additional listener here, or to another public service.</p></div></div>}
-      {!canManage && <p className="mt-3 text-xs text-muted-foreground">Only approved namespace administrators can change routes.</p>}
-      {canManage && !draft && !services.isLoading && choices.length === 0 && <p className="mt-3 text-xs text-muted-foreground">Add an additional port here or create another public web service to add a path route.</p>}
+      {routes.isError ? <p role="alert" className="text-sm text-muted-foreground">Couldn't load routes.</p> : routes.isLoading ? <p role="status" className="text-xs text-muted-foreground">Loading path rules…</p> : <>
+        {list.length === 0 && !draft && <div className="flex items-start gap-3 border border-dashed bg-muted/10 p-4"><Route className="mt-0.5 size-5 shrink-0 text-primary/60" /><div><p className="text-sm font-medium">One address, more destinations</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Send a path to an additional listener here, or to another public service.</p></div></div>}
+        {list.map((route, index) => <RouteRuleCard key={route.id} rule={{ path: route.path, target: route.target, target_port: route.target_port ?? 0, exact: route.exact, strip_path: route.strip_path }} index={index} targets={targets} ownId={service.id} host={host} onRemove={canManage ? () => remove.mutate(route.id) : undefined} disabled={remove.isPending} />)}
+        {draft && <form onSubmit={(event) => { event.preventDefault(); if (!problem && !add.isPending && list.length < 20) add.mutate(draft); }}>
+          <RouteRuleCard rule={draft} index={list.length} targets={targets} ownId={service.id} onChange={(patch) => setDraft({ ...draft, ...patch })} disabled={add.isPending} actions={<div className="flex w-full flex-wrap items-center justify-end gap-2 border-t pt-3">{problem && <p className="mr-auto text-xs text-muted-foreground">{problem}</p>}<Button type="button" variant="ghost" size="sm" onClick={() => setDraft(null)} disabled={add.isPending}><X />Cancel</Button><Button type="submit" size="sm" disabled={!!problem || add.isPending || list.length >= 20}>{add.isPending && <Loader2 className="animate-spin" />}Add route</Button></div>} />
+        </form>}
+      </>}
+      {!canManage && <p className="text-xs text-muted-foreground">Only approved namespace administrators can change routes.</p>}
+      {canManage && !services.isLoading && choices.length === 0 && <p className="text-xs text-muted-foreground">Add an additional port here or create another public web service to add a path route.</p>}
     </CardContent>
   </Card>;
 }
