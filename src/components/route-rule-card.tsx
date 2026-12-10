@@ -19,7 +19,7 @@ export function RouteRuleCard({ rule, index, targets, ownId, onChange, onRemove,
   const target = targets.find((service) => service.id === rule.target);
   const choices = targets.filter((service) => service.id !== ownId || (service.additional_ports ?? []).length > 0);
   const path = routePath(rule.path);
-  const incoming = rule.exact ? path : `${path}/*`;
+  const incoming = rule.exact ? path : `${path}*`;
   const outgoing = rule.strip_path ? rule.exact ? "/" : "/*" : incoming;
   const port = target?.additional_ports?.find((port) => port.slot === rule.target_port);
   const portText = !rule.target_port ? `Primary · ${target?.port ?? "—"}` : port ? `${port.label || `Port ${port.slot}`} · ${port.port}` : `Port ${rule.target_port}`;
