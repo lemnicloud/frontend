@@ -37,6 +37,7 @@ export function DefaultRouteRow({ host, name, port, trailing }: { host?: string;
       </div>
       <div className="min-w-0">
         {trailing ?? <p className="flex min-w-0 items-baseline gap-1.5">
+          <ArrowRight className="size-4 shrink-0 self-center text-muted-foreground/40" aria-hidden="true" />
           <span className="truncate text-sm font-medium">{name}</span>
           <span className="shrink-0 font-mono text-xs text-muted-foreground">:{port}</span>
         </p>}
