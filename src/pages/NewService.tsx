@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { pb, currentUser, serviceHost, type AdditionalPort, type Model, type Service, type Volume } from "@/lib/pb";
 import { RepositorySource } from "@/components/git-credentials";
 import { GitHubSource } from "@/components/github-source";
+import { DefaultRouteRow } from "@/components/route-rule-card";
 import { SourceProviderCards } from "@/components/source-provider";
 import { useGitHubConnections, type GitHubSelection } from "@/lib/github";
 import { formatCpu, formatMemory, formatStorage, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
@@ -709,13 +710,8 @@ export function NewServicePage() {
                 <Switch id="public-http" checked={isWeb} disabled={isApp || create.isPending} onCheckedChange={setPublicHTTP} />
               </div>
               {isWeb ? <div className="grid gap-5 pt-5">
-                <div className="flex gap-3 border border-primary/20 bg-primary/5 p-4 @3xl:gap-4 @3xl:p-5">
-                  <span className="flex size-9 shrink-0 items-center justify-center border border-primary/20 bg-primary/8 text-primary" aria-hidden="true"><Globe className="size-4" /></span>
-                  <div className="grid min-w-0 flex-1 items-start gap-4 sm:grid-cols-[minmax(0,1fr)_1.5rem_10rem]">
-                    <div className="min-w-0"><p className="mb-1.5 flex flex-wrap items-baseline gap-x-2"><span className="font-mono text-[11px] font-medium tracking-[0.14em] text-primary uppercase">Default route</span><span className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">All unmatched paths</span></p><p className="truncate font-mono text-sm" title={host || name}>{host || name || "Your service"}<span className="text-primary/60">/*</span></p><p className="mt-2 text-xs leading-relaxed text-muted-foreground">The main entrance. Path rules below can branch off to other listeners.</p></div>
-                    <ArrowRight className="hidden size-4 text-primary/50 sm:mt-8 sm:block" aria-hidden="true" />
-                    <PrimaryPortInput value={listenerPort} onChange={setPort} disabled={!canConfigureTraffic || create.isPending} />
-                  </div>
+                <div className="border border-primary/20 bg-primary/4">
+                  <DefaultRouteRow host={host || undefined} name={name || "Your service"} port={portNumber} note="The main entrance. Path rules below can branch off to other listeners." last trailing={<PrimaryPortInput value={listenerPort} onChange={setPort} disabled={!canConfigureTraffic || create.isPending} />} />
                 </div>
                 {canConfigureTraffic ? (
                   <AdditionalPortsEditor ports={additionalPorts} onChange={setAdditionalPorts} routeCount={routes.length} disabled={create.isPending}>

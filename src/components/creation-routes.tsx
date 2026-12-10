@@ -21,7 +21,9 @@ export function CreationRoutesEditor({ namespaceId, name, primary, ports, routes
       <Button type="button" variant="outline" size="sm" onClick={add} disabled={disabled || routes.length >= 20 || targets.length === 0}><Plus />Add route</Button>
     </div>
     {services.isError && <p role="alert" className="text-xs text-destructive">Other services couldn’t be loaded. You can still route to an additional port here.</p>}
-    {routes.length === 0 && <div className="flex items-start gap-3 border border-dashed bg-background/60 p-4"><Route className="mt-0.5 size-5 shrink-0 text-primary/60" /><div><p className="text-sm font-medium">One address, more destinations</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Send <span>/events</span> to a streaming listener, or <span>/api</span> to another service.{targets.length === 0 && " Add a listener above to get started."}</p></div></div>}
-    {routes.map((route, index) => <RouteRuleCard key={index} rule={route} index={index} targets={[own, ...(services.data ?? [])]} ownId={ownServiceTarget} onChange={(patch) => update(index, patch)} onRemove={() => onChange(routes.filter((_, at) => at !== index))} disabled={disabled} />)}
+    {routes.length === 0 && <div className="flex items-start gap-3 border border-dashed bg-background/60 p-4"><Route className="mt-0.5 size-5 shrink-0 text-primary/60" /><div><p className="text-sm font-medium">One address, more destinations</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Send <span className="font-mono">/events</span> to a streaming listener, or <span className="font-mono">/api</span> to another service.{targets.length === 0 && " Add a listener above to get started."}</p></div></div>}
+    {routes.length > 0 && <div className="divide-y border">
+      {routes.map((route, index) => <RouteRuleCard key={index} rule={route} index={index} targets={targets} ownId={ownServiceTarget} first={index === 0} last={index === routes.length - 1} onChange={(patch) => update(index, patch)} onRemove={() => onChange(routes.filter((_, at) => at !== index))} disabled={disabled} />)}
+    </div>}
   </div>;
 }
