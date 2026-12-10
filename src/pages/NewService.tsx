@@ -641,9 +641,9 @@ export function NewServicePage() {
                         githubDescription={githubConnections.isPending ? "Checking the GitHub connection…" : githubConnections.data && !githubConnections.data.available ? "Not available on this platform yet." : githubReady ? "Clone from GitHub repository." : "Connect it in Settings → Integrations."}
                       />
                       {provider === "github" ? (
-                        <GitHubSource ns={ns} nsId={namespace.data?.id} selection={githubSelection} onSelection={(next) => setGithubSelection(next)} ref={ref} onRefChange={setRef} large workDir={workDir} onWorkDirChange={setWorkDir} />
+                        <GitHubSource ns={ns} nsId={namespace.data?.id} selection={githubSelection} onSelection={(next) => setGithubSelection(next)} ref={ref} onRefChange={setRef} workDir={workDir} onWorkDirChange={setWorkDir} />
                       ) : (
-                        <RepositorySource ns={ns} nsId={namespace.data?.id} url={repoUrl} onUrlChange={setRepoUrl} secret={gitSecret} onSecretChange={setGitSecret} large />
+                        <RepositorySource ns={ns} nsId={namespace.data?.id} url={repoUrl} onUrlChange={setRepoUrl} secret={gitSecret} onSecretChange={setGitSecret} />
                       )}
                       {provider === "git" && <div className="grid gap-4 sm:grid-cols-2">
                         <div className="grid gap-1.5">

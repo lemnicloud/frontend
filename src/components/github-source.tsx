@@ -13,14 +13,13 @@ import { cn } from "@/lib/utils";
  * The GitHub side of the Repository source. Setup (connect and install) lives in Settings →
  * Integrations; once that is done, this is a repository shelf with a branch picker.
  */
-export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChange, large, workDir, onWorkDirChange }: {
+export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChange, workDir, onWorkDirChange }: {
   ns: string;
   nsId?: string;
   selection: GitHubSelection | null;
   onSelection: (selection: GitHubSelection | null) => void;
   ref: string;
   onRefChange: (ref: string) => void;
-  large?: boolean;
   workDir?: string;
   onWorkDirChange?: (value: string) => void;
 }) {
@@ -127,7 +126,7 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
         <div className="grid min-w-0 content-start gap-1.5">
           <Label htmlFor="github-ref" className="inline-flex items-center gap-1.5"><GitBranch className="size-3.5 text-muted-foreground" />Branch or tag</Label>
           <Select value={ref || "*default*"} onValueChange={(value) => onRefChange(value === "*default*" ? "" : value)} disabled={!writable || refs.isPending || refs.isError}>
-            <SelectTrigger id="github-ref" size={large ? "lg" : "default"} className="w-full font-mono">
+            <SelectTrigger id="github-ref" className="w-full font-mono">
               <SelectValue placeholder={refs.isPending ? "Loading refs…" : "Choose a branch or tag"} />
             </SelectTrigger>
             <SelectContent>
@@ -149,7 +148,7 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
           <Label htmlFor="github-workdir">Working directory</Label>
           <Input
             id="github-workdir"
-            className={cn("font-mono", large && "h-11")}
+            className="font-mono"
             placeholder="/"
             value={workDir ?? ""}
             onChange={(e) => onWorkDirChange(e.target.value)}

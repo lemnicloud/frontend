@@ -30,14 +30,13 @@ const placeholders: Record<Transport, string> = {
  * A repository URL and the secret its checkouts sign in with. The HTTPS and SSH switch
  * rewrites a URL to the other form, and the credentials follow whichever is chosen.
  */
-export function RepositorySource({ ns, nsId, url, onUrlChange, secret, onSecretChange, large, id = "repo-url", urlLocked }: {
+export function RepositorySource({ ns, nsId, url, onUrlChange, secret, onSecretChange, id = "repo-url", urlLocked }: {
   ns: string;
   nsId?: string;
   url: string;
   onUrlChange: (url: string) => void;
   secret: string;
   onSecretChange: (secret: string) => void;
-  large?: boolean;
   id?: string;
   /** Why the repository can't change, shown under it. Its credentials still can. */
   urlLocked?: string;
@@ -80,7 +79,7 @@ export function RepositorySource({ ns, nsId, url, onUrlChange, secret, onSecretC
           <GitBranch className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             id={id}
-            className={cn("pl-9 font-mono", large && "h-11")}
+            className="pl-9 font-mono"
             placeholder={placeholders[mode]}
             value={url}
             onChange={(e) => onUrlChange(e.target.value)}
