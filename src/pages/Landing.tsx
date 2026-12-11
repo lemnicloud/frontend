@@ -12,8 +12,9 @@ import duckImg from "@/assets/hero/duck.webp";
 import duckImg2x from "@/assets/hero/duck@2x.webp";
 import popImg from "@/assets/hero/pop.webp";
 import popImg2x from "@/assets/hero/pop@2x.webp";
+import freebsdLogo from "@/assets/freebsd.svg";
 import freebsdLogoOnDark from "@/assets/freebsd-on-dark.svg";
-import { AscendBeam, AscendPillars, AscendSeam, Horizon, LavaFloor, SkyPuffs } from "@/components/descent";
+import { AscendBeam, AscendPillars, SkyPuffs } from "@/components/descent";
 import { CloudSeaBand } from "@/components/heaven-sky";
 import { IconTile } from "@/components/icon-tile";
 import { formatCredits, formatCreditsTrimmed } from "@/lib/format";
@@ -101,9 +102,11 @@ export function ThemeToggle() {
 function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: string; children?: React.ReactNode }) {
   return (
     <div ref={(el) => reveal(el)} className="max-w-2xl">
-      <p className="eyebrow flex items-center gap-2 text-sm font-medium text-primary"><PixelPuff className="h-1.5 w-auto shrink-0 opacity-70" />{eyebrow}</p>
-      <h2 className="mt-2 text-3xl">{title}</h2>
-      {children && <p className="mt-3 text-muted-foreground">{children}</p>}
+      {/* Executor's sections carry no eyebrow: a short heading, then the copy. The numbered
+          contents live in the rail; the eyebrow stays for screen readers and the primer. */}
+      <p className="eyebrow sr-only">{eyebrow}</p>
+      <h2 className="text-[22px] leading-tight">{title}</h2>
+      {children && <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{children}</p>}
     </div>
   );
 }
@@ -240,7 +243,7 @@ export function VolumeSlider({ perMBHour: diskPerMBHour, s3PerMBHour, exportPerM
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
         Persistent volume backed by ZFS and encrypted at rest. Keep your data across deploys and restarts, and pay only for the bytes stored.
       </p>
-      <div className="mt-6 grid min-w-0 border bg-card shadow-sm lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="mt-6 grid min-w-0 border bg-card lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <label htmlFor="volume-stored" className="text-sm font-medium">Data stored</label>
@@ -350,7 +353,7 @@ const sampleRoutes: { path: string; service: string; strip?: boolean }[] = [
 /** A service's routes on a custom domain, as the console draws them, with made-up names. */
 function RoutesIllustration() {
   return (
-    <div ref={(el) => reveal(el)} className="min-w-0 border bg-card p-5 shadow-sm sm:p-6" role="img" aria-label="The domain app.example.com sending /api to a backend service and /docs to a docs service, with everything else going to the web service.">
+    <div ref={(el) => reveal(el)} className="min-w-0 border bg-card p-5 sm:p-6" role="img" aria-label="The domain app.example.com sending /api to a backend service and /docs to a docs service, with everything else going to the web service.">
       <div aria-hidden="true">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-2">
@@ -546,10 +549,19 @@ function DeployFlow() {
   );
 }
 
-const jails: { icon: LucideIcon; name: string; ip: string; role: string }[] = [
-  { icon: Globe, name: "web", ip: "10.0.1.2", role: "Answers on your public URL" },
-  { icon: Workflow, name: "worker", ip: "10.0.1.3", role: "Runs in the background" },
-  { icon: Database, name: "database", ip: "10.0.1.4", role: "Keeps its data on a volume" },
+// Made-up services on one private network, named as the platform names them
+// (<service>.<network>.internal, see user-docs/docs/domains-and-networks.md).
+const CORE_NETWORK = "backend";
+const jails: { icon: LucideIcon; name: string; ip: string; role: string; foot: { icon: LucideIcon; text: string; volume?: boolean } }[] = [
+  { icon: Globe, name: "web", ip: "10.0.1.2", role: "Answers on your public URL", foot: { icon: Globe, text: "hello.example.app" } },
+  { icon: Workflow, name: "worker", ip: "10.0.1.3", role: "Runs in the background", foot: { icon: Lock, text: "No public URL" } },
+  { icon: Database, name: "database", ip: "10.0.1.4", role: "Keeps its data on a volume", foot: { icon: HardDrive, text: "pgdata · ZFS · encrypted", volume: true } },
+];
+
+const freebsdPoints: { icon: LucideIcon; title: string; body: string }[] = [
+  { icon: Package, title: "Jails", body: "Every service runs alone in its own jail, with its own files, users and address. One app can't trip over another." },
+  { icon: Network, title: "Private networks", body: "Services reach each other by name on their own network. A database never has to face the internet." },
+  { icon: HardDrive, title: "ZFS volumes", body: "Data is encrypted at rest, snapshotted on your schedule, and outlives deploys, restarts and the service itself." },
 ];
 
 function usePrefersReducedMotion() {
@@ -557,132 +569,68 @@ function usePrefersReducedMotion() {
   return reduced;
 }
 
-/** A seeded random number generator, so the bedrock's crystals sit in the same places on every visit. */
-function seededRandom(seed: number) {
-  let v = seed;
-  return () => {
-    v = (v * 16807) % 2147483647;
-    return v / 2147483647;
-  };
-}
-
-// The bedrock under the chambers: 240 by 16 art pixels of dark stone with veins of crystal in
-// violet and turquoise, the volume's data. Drawn wide and cropped at the sides like the horizon.
-const BEDROCK_W = 240;
-const BEDROCK_H = 16;
-const BEDROCK = (() => {
-  const rand = seededRandom(41);
-  const out: { x: number; y: number; w: number; fill: string }[] = [];
-  for (let i = 0; i < 160; i++) out.push({ x: Math.floor(rand() * BEDROCK_W), y: Math.floor(rand() * BEDROCK_H), w: 1 + Math.floor(rand() * 3), fill: rand() < 0.5 ? "#2a1512" : "#1a0c0a" });
-  // Crystals: small pixel diamonds, denser toward the right, under the database.
-  for (let i = 0; i < 46; i++) {
-    const x = Math.floor(Math.pow(rand(), 0.55) * (BEDROCK_W - 6)) + 2;
-    const y = 3 + Math.floor(rand() * (BEDROCK_H - 6));
-    const [edge, face] = rand() < 0.55 ? ["#7a62d6", "#c4b5ff"] : ["#2fa89a", "#8ff0e2"];
-    out.push({ x: x + 1, y: y - 1, w: 1, fill: face }, { x, y, w: 3, fill: edge }, { x: x + 1, y, w: 1, fill: face }, { x: x + 1, y: y + 1, w: 1, fill: edge });
-  }
-  return out;
-})();
-
 /**
- * FreeBSD underneath, as a cross-section of the ground under the horizon: each service is a
- * house in its own chamber carved into the rock (a jail), with its own address; a glowing
- * turquoise vein joins the chambers (the private network) with data running along it; and under
- * the database, its volume's data lies as crystals in the bedrock (ZFS). The lit chamber moves
- * from one service to the next while on screen, and the mascot peeks over its roof; with reduced
- * motion the database stays lit and nothing runs along the vein. A legend explains the drawing.
+ * FreeBSD underneath, in the same card language as the On-demand and routes illustrations: a
+ * header bar, then one dashed private network holding three jails, each laid out like the
+ * On-demand service cell (name, details, a mono footer). The database's footer is its ZFS
+ * volume. The three building blocks come first, as icon points like the other sections.
  */
 function FreeBsdCore() {
-  const ref = useRef<HTMLDivElement>(null);
-  const reduced = usePrefersReducedMotion();
-  const [hot, setHot] = useState(2);
-  useEffect(() => {
-    const el = ref.current;
-    if (reduced || !el) return;
-    let visible = false;
-    let timer = 0;
-    const sync = () => {
-      window.clearInterval(timer);
-      timer = 0;
-      if (visible && !document.hidden) timer = window.setInterval(() => setHot((h) => (h + 1) % jails.length), 2600);
-    };
-    const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      sync();
-    });
-    io.observe(el);
-    document.addEventListener("visibilitychange", sync);
-    return () => {
-      io.disconnect();
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", sync);
-    };
-  }, [reduced]);
   return (
-    <div ref={ref} className="min-w-0">
-      <div className="core-rock relative border border-[oklch(0.8_0.13_45/14%)] px-4 pt-5 pb-0 sm:px-8 sm:pt-8" role="img" aria-label="Three services, web, worker and database, each in its own jail with its own address, joined by one private network. The database keeps its data on a ZFS volume.">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.14em] sm:tracking-[0.2em]" aria-hidden>
-          <span className="whitespace-nowrap text-[var(--ember)]">Cross-section</span>
-          <span className="whitespace-nowrap text-muted-foreground">3 jails · 1 volume</span>
-        </div>
-        {/* The chambers, each with its shaft down to the vein. */}
-        <div className="relative mt-5 grid gap-4 pl-6 sm:mt-6 sm:grid-cols-3 sm:gap-6 sm:pl-0" aria-hidden>
-          {jails.map((jail, i) => (
-            <div key={jail.name} className="relative min-w-0">
-              <div className={cn("core-chamber relative flex items-end gap-4 px-4 pt-4 pb-3 sm:flex-col sm:items-center sm:px-3 sm:pt-5 sm:text-center", i === hot && "core-chamber-hot")}>
-                <PeekingHouse up={i === hot} className="w-auto shrink-0" style={{ height: 33 * 2 }} />
-                <div className="min-w-0 sm:mt-1">
-                  <div className="flex items-center gap-2 sm:justify-center">
-                    <jail.icon className="size-3.5 shrink-0 text-[var(--ember-hot)]" />
-                    <span className="font-mono text-sm font-medium text-foreground">{jail.name}</span>
-                  </div>
-                  <p className="mt-1 font-mono text-xs text-brand-turquoise">{jail.ip}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{jail.role}</p>
-                </div>
-              </div>
-              {/* Shaft from the chamber down to the vein: left of the chamber on a phone, under it from sm up. */}
-              <span className="core-shaft absolute top-1/2 -left-6 h-[9px] w-6 -translate-y-1/2 sm:top-full sm:left-1/2 sm:h-6 sm:w-[9px] sm:-translate-x-1/2 sm:translate-y-0" />
-              {jail.name === "database" && <span className="core-drip absolute left-1/2 hidden w-[9px] -translate-x-1/2 sm:block" />}
-            </div>
-          ))}
-          {/* The vein: down the left on a phone, across under the chambers from sm up. */}
-          <div className="core-vein absolute top-0 bottom-0 left-0 w-[9px] sm:top-auto sm:-bottom-[33px] sm:left-[calc(16.67%-4.5px)] sm:right-[calc(16.67%-4.5px)] sm:h-[9px] sm:w-auto">
-            {!reduced && [0, 1, 2].map((k) => <span key={k} className="core-packet" style={{ animationDelay: `${k * -1.4}s` }} />)}
+    <div className="min-w-0">
+      <div className="grid gap-6 sm:grid-cols-3">
+        {freebsdPoints.map((point) => <div key={point.title}><IconTile icon={point.icon} /><h3 className="mt-4 font-medium">{point.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{point.body}</p></div>)}
+      </div>
+      <div ref={(el) => reveal(el, 120)} className="mt-10 min-w-0 border bg-card" role="img" aria-label={`Three services, web, worker and database, each in its own FreeBSD jail on the private network ${CORE_NETWORK}. They reach each other by name, such as database.${CORE_NETWORK}.internal. Only web has a public URL, and the database keeps its data on an encrypted ZFS volume.`}>
+        <div aria-hidden="true">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
+            <span className="flex min-w-0 items-center gap-2">
+              <img src={freebsdLogo} alt="" className="h-4 w-auto dark:hidden" />
+              <img src={freebsdLogoOnDark} alt="" className="hidden h-4 w-auto dark:block" />
+              <span className="text-xs text-muted-foreground">my-project</span>
+            </span>
+            <span className="flex flex-wrap gap-1.5 text-xs">
+              <span className="border px-2 py-1 text-muted-foreground">3 jails</span>
+              <span className="border px-2 py-1 text-muted-foreground">1 volume</span>
+            </span>
           </div>
-        </div>
-        <div className="core-netlabel mt-4 flex justify-between gap-3 font-mono text-[11px] text-brand-turquoise sm:mt-12" aria-hidden>
-          <span>private network</span>
-          <span className="text-muted-foreground">10.0.1.0/24</span>
-        </div>
-        {/* The database's shaft down into the bedrock, where its volume's data lies as crystals. */}
-        <div className="relative mt-3 -mx-4 sm:-mx-8" aria-hidden>
-          <div className="relative h-[clamp(56px,5.5vw,84px)] overflow-hidden border-t border-[oklch(0.8_0.13_45/14%)] bg-[#120807]">
-            <svg viewBox={`0 0 ${BEDROCK_W} ${BEDROCK_H}`} preserveAspectRatio="xMaxYMid slice" className="absolute inset-0 size-full" shapeRendering="crispEdges">
-              {BEDROCK.map((r, i) => <rect key={i} x={r.x} y={r.y} width={r.w} height="1" fill={r.fill} />)}
-            </svg>
-            <span className="absolute bottom-2 left-3 bg-[#120807] px-1.5 py-0.5 font-mono text-[11px] text-[#c4b5ff] sm:left-7">ZFS · pgdata · encrypted</span>
+          <div className="p-4 sm:p-6">
+            <div className="border border-dashed border-brand-turquoise/60 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="flex items-center gap-1.5 text-muted-foreground"><Network className="size-3.5 text-brand-turquoise" />Private network<span className="font-mono text-foreground">{CORE_NETWORK}</span></span>
+                <span className="font-mono text-muted-foreground">10.0.1.0/24</span>
+              </div>
+              <div className="mt-4 grid gap-3 md:grid-cols-3">
+                {jails.map((jail) => (
+                  <div key={jail.name} className="flex min-w-0 flex-col border bg-background p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs text-muted-foreground">Jail</p>
+                        <p className="mt-2 flex items-center gap-2 font-mono text-sm font-medium"><jail.icon className="size-3.5 shrink-0 text-primary" />{jail.name}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{jail.role}</p>
+                      </div>
+                      <PeekingHouse up={jail.name === "database"} className="w-auto shrink-0" style={{ height: 33 * 1.5 }} />
+                    </div>
+                    <dl className="mt-4 space-y-2 text-xs">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"><dt className="text-muted-foreground">Hostname</dt><dd className="min-w-0 font-mono break-all">{jail.name}.{CORE_NETWORK}.internal</dd></div>
+                      <div className="flex items-baseline justify-between gap-3"><dt className="text-muted-foreground">Address</dt><dd className="font-mono text-brand-turquoise">{jail.ip}</dd></div>
+                    </dl>
+                    <div className="mt-auto pt-4">
+                      <div className={cn("flex items-center gap-1.5 border-t pt-3 font-mono text-xs", jail.foot.volume ? "text-foreground" : "text-muted-foreground")}>
+                        <jail.foot.icon className={cn("size-3.5 shrink-0", jail.foot.volume ? "text-[#7a62d6]" : "text-muted-foreground")} />
+                        <span className="min-w-0 truncate">{jail.foot.text}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </div>
-      {/* The legend, like a map's. */}
-      <dl className="mt-7 grid gap-6 sm:grid-cols-3">
-        <div>
-          <dt className="flex items-center gap-2.5 font-medium"><span className="core-key-chamber size-3 shrink-0" aria-hidden />Jails</dt>
-          <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">Every service runs alone in its own jail, with its own files, users and address. One app can't trip over another.</dd>
-        </div>
-        <div>
-          <dt className="flex items-center gap-2.5 font-medium"><span className="size-3 shrink-0 bg-brand-turquoise" aria-hidden />Private networks</dt>
-          <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">Services reach each other by name on their own network. A database never has to face the internet.</dd>
-        </div>
-        <div>
-          <dt className="flex items-center gap-2.5 font-medium"><span className="size-3 shrink-0 bg-[#7a62d6]" aria-hidden />ZFS volumes</dt>
-          <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">Data is encrypted at rest, snapshotted on your schedule, and outlives deploys, restarts and the service itself.</dd>
-        </div>
-      </dl>
     </div>
   );
 }
-
 
 /** The MCP address with a copy button. Without clipboard access the address stays selectable. */
 function McpEndpoint() {
@@ -844,7 +792,7 @@ function AgentSession() {
     }, MCP_DEMO_THINK_MS);
   }
   return (
-    <div ref={ref} className="min-w-0 border bg-card shadow-sm" role="region" aria-label="A demo chat with an agent">
+    <div ref={ref} className="min-w-0 border bg-card" role="region" aria-label="A demo chat with an agent">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
         <span className="flex min-w-0 items-center gap-3">
           <span className="text-xs text-muted-foreground">Deploy hello</span>
@@ -979,7 +927,7 @@ function OnDemandDemo({ tier }: { tier?: LandingTier }) {
   const left = ONDEMAND_IDLE_MIN - idle;
   const mascot: Pose = awake ? "plain" : "sleep";
   return (
-    <div className="min-w-0 border bg-card shadow-sm" role="region" aria-label="A demo of an On-demand service">
+    <div className="min-w-0 border bg-card" role="region" aria-label="A demo of an On-demand service">
       <style>{`@keyframes od-packet{0%{left:-0.5rem;opacity:1}92%{opacity:1}100%{left:100%;opacity:0}}@keyframes od-packet-y{0%{top:-0.5rem;opacity:1}92%{opacity:1}100%{top:100%;opacity:0}}@keyframes od-ring{0%,100%{opacity:.25}50%{opacity:1}}`}</style>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
         <span className="text-xs text-muted-foreground">Try it: wake a sleeping service</span>
@@ -1023,7 +971,7 @@ function OnDemandDemo({ tier }: { tier?: LandingTier }) {
             <div><dt className="text-xs text-muted-foreground">Compute</dt><dd className="mt-1 h-5 font-mono whitespace-nowrap">{awake ? (tier ? `$${formatCreditsTrimmed(tier.creditsPerHour)}/hr` : "—") : waking ? "Starting" : "$0/hr · paused"}</dd></div>
           </dl>
           <div className="mt-4 flex h-8 items-center border-t pt-3">
-            <span className="font-mono text-xs text-muted-foreground" aria-live="off">{awake ? `Sleeps in ${left} min` : waking ? "Starting cell…" : "Sleeps after 5 min idle"}</span>
+            <span className="font-mono text-xs text-muted-foreground" aria-live="off">{awake ? `Sleeps in ${left} min` : waking ? "Starting cell…" : "Sleeps after no requests"}</span>
           </div>
         </div>
       </div>
@@ -1042,18 +990,14 @@ function OnDemandSection({ tier }: { tier?: LandingTier }) {
   return (
     <section id="ondemand" className="relative isolate scroll-mt-14">
       <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
-        <div className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:items-start">
-          <div className="min-w-0">
-            <SectionHeading eyebrow="On-demand" title="Pay only while it's awake.">An On-demand web service goes to sleep after 5 minutes without traffic, and wakes on the next request.</SectionHeading>
-            <ul className="mt-6 space-y-3 text-sm leading-relaxed text-muted-foreground">
-              <li className="flex gap-3"><Moon className="mt-0.5 size-4 shrink-0 text-primary" />Sleeps when inactive, so you don't pay for idle compute.</li>
-              <li className="flex gap-3"><Activity className="mt-0.5 size-4 shrink-0 text-primary" />Wakes automatically on incoming HTTP traffic.</li>
-              <li className="flex gap-3"><Check className="mt-0.5 size-4 shrink-0 text-primary" />Pay only for the time the cell is awake.</li>
-            </ul>
-            <a href="/docs/services/scaling/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Read about On-demand <ArrowRight className="size-4" /></a>
-          </div>
-          <div ref={(el) => reveal(el)} className="min-w-0"><OnDemandDemo tier={tier} /></div>
-        </div>
+        <SectionHeading eyebrow="On-demand" title="Pay only while it's awake.">An On-demand web service goes to sleep after idling, and wakes on the next request.</SectionHeading>
+        <ul className="mt-8 grid gap-4 text-sm leading-relaxed text-muted-foreground sm:grid-cols-3">
+          <li className="flex gap-3"><Moon className="mt-0.5 size-4 shrink-0 text-primary" />Sleeps when inactive, so you don't pay for idle compute.</li>
+          <li className="flex gap-3"><Activity className="mt-0.5 size-4 shrink-0 text-primary" />Wakes automatically on incoming HTTP traffic.</li>
+          <li className="flex gap-3"><Check className="mt-0.5 size-4 shrink-0 text-primary" />Pay only for the time the cell is awake.</li>
+        </ul>
+        <div ref={(el) => reveal(el)} className="mt-10 min-w-0"><OnDemandDemo tier={tier} /></div>
+        <a href="/docs/services/scaling/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Read about On-demand <ArrowRight className="size-4" /></a>
       </div>
     </section>
   );
@@ -1081,7 +1025,7 @@ const workerBindings = ["KV", "D1", "R2", "Durable Objects", "Queues", "Workflow
 function WranglerCard() {
   const [lit, setLit] = useState<string | null>(null);
   return (
-    <div ref={(el) => reveal(el)} className="min-w-0 border bg-card shadow-sm">
+    <div ref={(el) => reveal(el)} className="min-w-0 border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5 sm:px-5">
         <span className="flex min-w-0 items-center gap-2">
           <span className="flex size-6 shrink-0 items-center justify-center bg-primary/10 text-primary"><FileCode className="size-3.5" /></span>
@@ -1135,18 +1079,14 @@ function WorkersSection() {
     <section id="workers" className="relative isolate scroll-mt-14">
       <SkyPuffs items={[{ x: "91%", y: "78%", s: 5, kind: 1, delay: -6 }]} />
       <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
-        <div className="grid gap-8 lg:grid-cols-[1fr_2fr] lg:items-start">
-          <div className="min-w-0">
-            <SectionHeading eyebrow="Cloudflare Workers" title="Bring your Workers.">Deploy a Cloudflare Workers project on workerd, Cloudflare's open-source Workers runtime, straight from its wrangler.json or wrangler.jsonc.</SectionHeading>
-            <ul className="mt-6 space-y-3 text-sm leading-relaxed text-muted-foreground">
-              <li className="flex gap-3"><Check className="mt-0.5 size-4 shrink-0 text-primary" />A project made with npm create cloudflare deploys as it is, TypeScript included.</li>
-              <li className="flex gap-3"><Database className="mt-0.5 size-4 shrink-0 text-primary" />KV, D1, R2 and Durable Objects run inside your service, with their data kept on your volume.</li>
-              <li className="flex gap-3"><Moon className="mt-0.5 size-4 shrink-0 text-primary" />Make it On-demand, and it sleeps when idle like any web service.</li>
-            </ul>
-            <a href="/docs/runtimes/workerd/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Read about workerd <ArrowRight className="size-4" /></a>
-          </div>
-          <WranglerCard />
-        </div>
+        <SectionHeading eyebrow="Cloudflare Workers" title="Bring your Workers.">Deploy a Cloudflare Workers project on workerd, Cloudflare's open-source Workers runtime, straight from its wrangler.json or wrangler.jsonc.</SectionHeading>
+        <ul className="mt-8 grid gap-4 text-sm leading-relaxed text-muted-foreground sm:grid-cols-3">
+          <li className="flex gap-3"><Check className="mt-0.5 size-4 shrink-0 text-primary" />A project made with npm create cloudflare deploys as it is, TypeScript included.</li>
+          <li className="flex gap-3"><Database className="mt-0.5 size-4 shrink-0 text-primary" />KV, D1, R2 and Durable Objects run inside your service, with their data kept on your volume.</li>
+          <li className="flex gap-3"><Moon className="mt-0.5 size-4 shrink-0 text-primary" />Make it On-demand, and it sleeps when idle like any web service.</li>
+        </ul>
+        <div className="mt-10"><WranglerCard /></div>
+        <a href="/docs/runtimes/workerd/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Read about workerd <ArrowRight className="size-4" /></a>
       </div>
     </section>
   );
@@ -1159,54 +1099,46 @@ export function LandingLead({ x1 }: { x1?: LandingTier } = {}) {
         <SkyPuffs items={[{ x: "1%", y: "3%", s: 6 }, { x: "82%", y: "4%", s: 6, kind: 1, delay: -8 }, { x: "58%", y: "84%", s: 5, delay: -20 }]} />
         <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
           <SectionHeading eyebrow="One platform" title="Build the whole application.">The web service is just the beginning. Connect the rest without leaving your project.</SectionHeading>
-          <div className="mt-8 grid border bg-card sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((feature) => <article key={feature.title} className="group relative border-b border-r p-6"><PixelMascot pose={feature.pose} hop className="absolute top-3 right-5 w-auto" style={{ height: poseHeight(feature.pose, true) }} /><IconTile icon={feature.icon} /><h3 className="mt-5 font-medium">{feature.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.body}</p></article>)}
+          <div className="mt-10 grid gap-px overflow-hidden border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
+            {features.map((feature) => <article key={feature.title} className="group relative bg-card p-6"><PixelMascot pose={feature.pose} hop className="absolute top-3 right-5 w-auto" style={{ height: poseHeight(feature.pose, true) }} /><IconTile icon={feature.icon} /><h3 className="mt-5 font-medium">{feature.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.body}</p></article>)}
           </div>
         </div>
       </section>
       <OnDemandSection tier={x1} />
       <section id="mcp" className="relative isolate scroll-mt-14">
         <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
-          <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
-            <div className="min-w-0">
-              <SectionHeading eyebrow="AI agents & MCP" title="Let your agent run the deploy.">Point any MCP client at angelbase. It works with local tools, and with cloud agents on ChatGPT, Claude, Cursor, Gemini, Grok and more.</SectionHeading>
-              <McpEndpoint />
-              <a href="/docs/mcp/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Set up MCP <ArrowRight className="size-4" /></a>
-            </div>
-            <AgentAccess />
+          <SectionHeading eyebrow="AI agents & MCP" title="Let your agent run the deploy.">Point any MCP client at angelbase. It works with local tools, and with cloud agents on ChatGPT, Claude, Cursor, Gemini, Grok and more.</SectionHeading>
+          <div className="mt-8 max-w-2xl">
+            <McpEndpoint />
+            <a href="/docs/mcp/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Set up MCP <ArrowRight className="size-4" /></a>
           </div>
+          <div className="mt-10"><AgentAccess /></div>
         </div>
       </section>
       <section id="monitoring" className="relative isolate scroll-mt-14">
         <SkyPuffs items={[{ x: "86%", y: "6%", s: 6, delay: -4 }, { x: "1%", y: "44%", s: 5, kind: 1, delay: -14 }]} />
         <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
-          <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
-            <SectionHeading eyebrow="Logs & Monitoring" title="See what your services are doing.">Ready from the first deploy, with nothing to install or set up.</SectionHeading>
-            <div className="grid gap-6 sm:grid-cols-2">
-              {monitoringPoints.map((point) => <div key={point.title}><IconTile icon={point.icon} /><h3 className="mt-4 font-medium">{point.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{point.body}</p></div>)}
-            </div>
+          <SectionHeading eyebrow="Logs & Monitoring" title="See what your services are doing.">Ready from the first deploy, with nothing to install or set up.</SectionHeading>
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {monitoringPoints.map((point) => <div key={point.title}><IconTile icon={point.icon} /><h3 className="mt-4 font-medium">{point.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{point.body}</p></div>)}
           </div>
-          <div ref={(el) => reveal(el)}><LiveMonitoring /></div>
+          <div ref={(el) => reveal(el)} className="mt-10"><LiveMonitoring /></div>
         </div>
       </section>
       <section id="domains" className="scroll-mt-14">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-6 py-16 sm:py-20 lg:grid-cols-2">
-          <div className="min-w-0">
-            <SectionHeading eyebrow="Domains & routes" title="Your domain, your paths.">Put your services behind one address, and decide which one answers each path.</SectionHeading>
-            <div className="mt-8 grid gap-6 sm:grid-cols-2">
-              {domainPoints.map((point) => <div key={point.title}><IconTile icon={point.icon} /><h3 className="mt-4 font-medium">{point.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{point.body}</p></div>)}
-            </div>
+        <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
+          <SectionHeading eyebrow="Domains & routes" title="Your domain, your paths.">Put your services behind one address, and decide which one answers each path.</SectionHeading>
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {domainPoints.map((point) => <div key={point.title}><IconTile icon={point.icon} /><h3 className="mt-4 font-medium">{point.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{point.body}</p></div>)}
           </div>
-          <RoutesIllustration />
+          <div className="mt-10"><RoutesIllustration /></div>
         </div>
       </section>
       <section id="deploy" className="relative isolate scroll-mt-14">
         <SkyPuffs items={[{ x: "88%", y: "10%", s: 5, delay: -10 }]} />
         <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
-          <div className="grid gap-8 lg:grid-cols-[1fr_2fr]">
-            <SectionHeading eyebrow="The deployment flow" title="From commit to serving traffic.">Keep your workflow. We handle the build and rollout.</SectionHeading>
-            <DeployFlow />
-          </div>
+          <SectionHeading eyebrow="The deployment flow" title="From commit to serving traffic.">Keep your workflow. We handle the build and rollout.</SectionHeading>
+          <div className="mt-10"><DeployFlow /></div>
         </div>
       </section>
       <WorkersSection />
@@ -1214,29 +1146,16 @@ export function LandingLead({ x1 }: { x1?: LandingTier } = {}) {
   );
 }
 
-/** The horizon at the foot of the heaven zone, after the server-rendered runtimes and sizes. */
-export function LandingHorizon() {
-  return <Horizon />;
-}
-
-/** The underworld: one screen, FreeBSD underneath, down to the lava. */
+/** FreeBSD underneath, as a regular section like the others: heading, copy, then the cross-section card. */
 export function LandingRest() {
   return (
-    <section id="freebsd" className="relative flex min-h-[calc(100svh-3.5rem)] scroll-mt-14 flex-col">
-      <div className="mx-auto w-full max-w-6xl flex-1 px-6 pt-12 pb-8 sm:pt-14">
-        <div ref={(el) => reveal(el)} className="flex flex-col items-center text-center">
-          <div className="core-emblem relative">
-            <img src={freebsdLogoOnDark} alt="FreeBSD" className="relative h-10 w-auto sm:h-11" />
-          </div>
-          <p className="eyebrow mt-6 flex items-center gap-2 text-sm font-medium"><PixelPuff className="h-1.5 w-auto shrink-0 opacity-70" />FreeBSD underneath</p>
-          <h2 className="mt-3 max-w-4xl text-4xl font-medium tracking-tight sm:text-5xl">Built on FreeBSD, kept apart by design.</h2>
-          <p className="mt-4 max-w-2xl text-muted-foreground">Under every service is a jail, a private network and a ZFS volume: proven FreeBSD building blocks, put together for you. <a href="https://www.freebsd.org/" className="inline-flex items-center gap-1 font-medium whitespace-nowrap text-foreground hover:underline">Meet FreeBSD <ArrowRight className="size-3.5" /></a></p>
-        </div>
-        <div ref={(el) => reveal(el, 120)} className="mt-9">
+    <section id="freebsd" className="relative isolate scroll-mt-14">
+      <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
+        <SectionHeading eyebrow="FreeBSD underneath" title="Built on FreeBSD, kept apart by design.">Under every service is a jail, a private network and a ZFS volume: proven FreeBSD building blocks, put together for you. <a href="https://www.freebsd.org/" className="inline-flex items-center gap-1 font-medium whitespace-nowrap text-foreground hover:underline">Meet FreeBSD <ArrowRight className="size-3.5" /></a></SectionHeading>
+        <div className="mt-10">
           <FreeBsdCore />
         </div>
       </div>
-      <LavaFloor />
     </section>
   );
 }
@@ -1247,7 +1166,6 @@ export function LandingClose() {
       {/* As tall as the screen, like the hero, and heaven again: the underworld's red fades into the
           sky at the top (AscendSeam), and the sky runs down to the clouds at the bottom of the page. */}
       <section id="ascend" className="ascend-sky hop-on-link relative isolate flex min-h-[calc(100svh-3.5rem)] scroll-mt-[3.5rem] flex-col overflow-hidden">
-        <AscendSeam />
         <AscendPillars />
         <div className="flex flex-1 items-center">
           <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-5 px-6 pt-8 pb-[clamp(150px,13vw,300px)] text-center sm:pt-10">
@@ -1265,8 +1183,6 @@ export function LandingClose() {
       {/* As tall as the old footer, so the page scrolls the closing card fully under the header. */}
       <footer className="flex h-[5.25rem] items-center justify-center">
         <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-6 text-xs text-muted-foreground" aria-label="Footer">
-          <a className="hover:text-foreground" href="/docs/">Docs</a>
-          <a className="hover:text-foreground" href="/docs/mcp/">MCP</a>
           <a className="hover:text-foreground" href="/privacy">Privacy</a>
           <a className="hover:text-foreground" href="/tos">Terms</a>
         </nav>

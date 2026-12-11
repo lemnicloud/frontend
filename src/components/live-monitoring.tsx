@@ -337,7 +337,7 @@ export function LiveMonitoring() {
   );
 
   return (
-    <div ref={box} className="live-mon mt-10 min-w-0 border bg-card shadow-sm" role="region" aria-label="An illustration of a service's logs and monitoring dashboard, with made-up data">
+    <div ref={box} className="live-mon mt-10 min-w-0 border bg-card" role="region" aria-label="An illustration of a service's logs and monitoring dashboard, with made-up data">
       {/* Filter bar, as in the console */}
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5 text-xs sm:px-4">
         <span className="text-muted-foreground">Source</span>

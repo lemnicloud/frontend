@@ -55,11 +55,15 @@
     </script>
   </head>
   <body>
-    <div class="flex min-h-svh flex-col overflow-x-clip">
-      <header class="sticky top-0 z-40 border-b border-border bg-background text-foreground transition-colors duration-500">
-        <div class="mx-auto flex h-14 w-full min-w-0 max-w-7xl items-center gap-3 px-4 sm:gap-8 sm:px-6">
-          <a href="/" class="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
-            <svg viewBox="0 0 20 13" class="size-6 shrink-0" shape-rendering="crispEdges" aria-hidden="true">
+    <div class="landing-shell flex min-h-svh flex-col overflow-x-clip lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <!-- On wide screens the header becomes the left rail, styled as the docs sidebar (theme.css). Below lg it is the usual top bar. -->
+      <header class="landing-header sticky top-0 z-40 border-b border-border bg-background text-foreground transition-colors duration-500 lg:h-svh lg:border-b-0">
+        <!-- The console sidebar's star field (src/components/night-sky.tsx), wide screens only. -->
+        <div id="rail-sky" class="pointer-events-none absolute inset-0 z-0 hidden overflow-hidden lg:block"></div>
+        <div id="theme-toggle" class="absolute top-3 right-2 z-20"></div>
+        <div class="relative z-10 mx-auto flex h-14 w-full min-w-0 max-w-7xl items-center gap-3 px-4 sm:gap-8 sm:px-6 lg:h-full lg:max-w-none lg:flex-col lg:items-stretch lg:gap-0 lg:p-0">
+          <a href="/" class="flex items-center gap-2 text-[15px] font-semibold tracking-tight lg:h-14 lg:shrink-0 lg:px-4">
+            <svg viewBox="0 0 20 13" class="size-6 shrink-0 lg:h-[18px] lg:w-auto" shape-rendering="crispEdges" aria-hidden="true">
               <rect x="7" y="0" width="6" height="1" fill="var(--brand-turquoise)"></rect>
               <rect x="6" y="1" width="1" height="1" fill="var(--brand-turquoise)"></rect>
               <rect x="13" y="1" width="1" height="1" fill="var(--brand-turquoise)"></rect>
@@ -110,43 +114,54 @@
             </svg>
             angelbase
           </a>
-          <nav class="hidden items-center gap-4 whitespace-nowrap text-sm text-muted-foreground md:flex lg:gap-6" aria-label="Page">
-            <a class="transition-colors hover:text-foreground" href="#features">Features</a>
-            <a class="transition-colors hover:text-foreground md:max-lg:hidden" href="#mcp">AI agents</a>
-            <a class="transition-colors hover:text-foreground" href="#monitoring">Monitoring</a>
-            <a class="transition-colors hover:text-foreground md:max-lg:hidden" href="#domains">Domains</a>
-            <a class="transition-colors hover:text-foreground" href="#deploy">How it works</a>
-            <a class="transition-colors hover:text-foreground md:max-lg:hidden" href="#runtimes">Runtimes</a>
-            <a class="transition-colors hover:text-foreground" href="#sizes">Pricing</a>
-            <a class="transition-colors hover:text-foreground" href="#freebsd">FreeBSD</a>
+          <!-- Wide screens: the docs sidebar's menu, with Home a collapsible category over the page's sections (theme.css, landing.tsx). Narrow screens: Home, Docs and Console in the top bar. -->
+          <nav class="rail-menu whitespace-nowrap text-sm" aria-label="Site">
+            <ul class="rail-list flex items-center gap-1">
+              <li>
+                <a class="rail-link rail-cat inline-flex items-center px-2 font-medium" href="/" aria-current="page" data-rail-toggle>Home</a>
+                <div class="rail-collapse hidden">
+                  <div>
+                    <ul id="rail-contents" class="rail-list rail-sublist" aria-label="On this page">
+                      <li><a class="rail-link" href="#features">Features</a></li>
+                      <li><a class="rail-link" href="#mcp">AI agents</a></li>
+                      <li><a class="rail-link" href="#monitoring">Monitoring</a></li>
+                      <li><a class="rail-link" href="#domains">Domains</a></li>
+                      <li><a class="rail-link" href="#deploy">How it works</a></li>
+                      <li><a class="rail-link" href="#workers">Workers</a></li>
+                      <li><a class="rail-link" href="#runtimes">Runtimes</a></li>
+                      <li><a class="rail-link" href="#sizes">Pricing</a></li>
+                      <li><a class="rail-link" href="#freebsd">FreeBSD</a></li>
+                    </ul>
+                  </div>
+                </div>
+              </li>
+              <li><a class="rail-link rail-cat inline-flex items-center px-2 font-semibold" href="/docs/">Docs</a></li>
+              <!-- Wide screens only: the phone top bar has no room for a fourth link. -->
+              <li class="hidden lg:block"><a class="rail-link rail-cat inline-flex items-center px-2 font-semibold" href="/api/">API</a></li>
+              <li><a class="rail-link rail-cat inline-flex items-center px-2 font-semibold" href="/app">Console</a></li>
+            </ul>
           </nav>
-          <div class="ml-auto flex items-center gap-1 sm:gap-2">
-            <div id="theme-toggle"></div>
-            <a class="pixel-corners inline-flex h-8 shrink-0 items-center whitespace-nowrap px-1.5 text-sm font-medium transition-colors hover:bg-muted sm:px-3" href="/docs/">Docs</a>
-            <a class="pixel-corners inline-flex h-8 shrink-0 items-center whitespace-nowrap px-1.5 text-sm font-medium transition-colors hover:bg-muted sm:px-3" href="/app">Console</a>
-          </div>
         </div>
       </header>
 
-      <main class="flex-1">
-        <section class="heaven-sky relative flex min-h-[calc(100svh-3.5rem)] items-center overflow-hidden">
-          <!-- Heaven: light falls from above the hero (theme.css), behind the cloud sky. -->
-          <div class="heaven-rays pointer-events-none absolute inset-0" aria-hidden="true"></div>
-          <!-- The layered cloud sky (src/components/heaven-sky.tsx) renders here. -->
+      <main class="landing-main min-w-0 flex-1">
+        <section class="relative overflow-hidden">
+          <!-- The layered pixel clouds (src/components/heaven-sky.tsx) drift over the flat background. -->
           <div id="hero-sky" class="pointer-events-none absolute inset-0" aria-hidden="true"></div>
-          <div class="hero-grid relative mx-auto grid w-full max-w-7xl items-center gap-12 px-6 py-16 lg:grid-cols-2 lg:gap-16 lg:py-12">
+          <div class="hero-grid relative w-full max-w-[56rem] px-6 pt-14 pb-16 sm:pt-20 sm:pb-20 lg:pt-24">
             <div class="hero-copy min-w-0">
               <!-- Heaven and hell in the headline (theme.css, .hero-title): "heaven" is airy and wears the mascot's pixel halo, "hell" burns in ember with small pixel horns. -->
-              <h1 class="hero-title rise font-medium">Ship your app to <span class="whitespace-nowrap"><span class="hero-heaven"><svg class="hero-halo" viewBox="0 0 11 3" shape-rendering="crispEdges" aria-hidden="true"><rect class="h1t" x="2" y="0" width="7" height="1"/><rect class="h1t" x="0" y="1" width="2" height="1"/><rect class="h2t" x="9" y="1" width="2" height="1"/><rect class="h2t" x="2" y="2" width="7" height="1"/></svg><span class="hero-heaven-text">heaven</span></span>.</span><br>We&rsquo;ll handle <span class="whitespace-nowrap">the <span class="hero-hell"><svg class="hero-horn hero-horn-l" viewBox="0 0 4 5.2" shape-rendering="crispEdges" aria-hidden="true"><defs><linearGradient id="hell-horn-ink-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="hero-horn-tip"/><stop offset="1" class="hero-horn-base"/></linearGradient></defs><path fill="url(#hell-horn-ink-l)" d="M0 0h1v1.04h-1zM0 1h2v1.04h-2zM1 2h3v1.04h-3zM1 3h3v1.04h-3zM2 4h2v1.04h-2z"/></svg><svg class="hero-horn hero-horn-r" viewBox="0 0 4 5.2" shape-rendering="crispEdges" aria-hidden="true"><defs><linearGradient id="hell-horn-ink-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="hero-horn-tip"/><stop offset="1" class="hero-horn-base"/></linearGradient></defs><path fill="url(#hell-horn-ink-r)" d="M0 0h1v1.04h-1zM0 1h2v1.04h-2zM1 2h3v1.04h-3zM1 3h3v1.04h-3zM2 4h2v1.04h-2z"/></svg><span class="hero-hell-text">hell</span></span>.</span></h1>
-              <p class="rise rise-2 mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">Deploy your apps on FreeBSD. Bring your code, connect services privately, and keep your data persistent. angelbase takes care of builds, deployments, and scaling.</p>
+              <h1 class="hero-title rise max-w-3xl font-medium">Ship your app to <span class="whitespace-nowrap"><span class="hero-heaven"><svg class="hero-halo" viewBox="0 0 11 3" shape-rendering="crispEdges" aria-hidden="true"><rect class="h1t" x="2" y="0" width="7" height="1"/><rect class="h1t" x="0" y="1" width="2" height="1"/><rect class="h2t" x="9" y="1" width="2" height="1"/><rect class="h2t" x="2" y="2" width="7" height="1"/></svg><span class="hero-heaven-text">heaven</span></span>.</span><br>We&rsquo;ll handle <span class="whitespace-nowrap">the <span class="hero-hell"><svg class="hero-horn hero-horn-l" viewBox="0 0 4 5.2" shape-rendering="crispEdges" aria-hidden="true"><defs><linearGradient id="hell-horn-ink-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="hero-horn-tip"/><stop offset="1" class="hero-horn-base"/></linearGradient></defs><path fill="url(#hell-horn-ink-l)" d="M0 0h1v1.04h-1zM0 1h2v1.04h-2zM1 2h3v1.04h-3zM1 3h3v1.04h-3zM2 4h2v1.04h-2z"/></svg><svg class="hero-horn hero-horn-r" viewBox="0 0 4 5.2" shape-rendering="crispEdges" aria-hidden="true"><defs><linearGradient id="hell-horn-ink-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="hero-horn-tip"/><stop offset="1" class="hero-horn-base"/></linearGradient></defs><path fill="url(#hell-horn-ink-r)" d="M0 0h1v1.04h-1zM0 1h2v1.04h-2zM1 2h3v1.04h-3zM1 3h3v1.04h-3zM2 4h2v1.04h-2z"/></svg><span class="hero-hell-text">hell</span></span>.</span></h1>
+              <p class="rise rise-2 mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">Deploy your apps on FreeBSD. Bring your code, connect services privately, and keep your data persistent. angelbase takes care of builds, deployments, and scaling.</p>
               <div class="hero-cta rise rise-3 mt-8 flex flex-wrap items-center gap-3">
-                <a class="pixel-corners inline-flex h-11 items-center justify-center bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/85" href="/app/login#signup">Deploy your first service →</a>
+                <a class="hero-primary pixel-corners inline-flex h-11 items-center justify-center bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/85" href="/app/login#signup">Deploy your first service →</a>
+                <a class="inline-flex h-11 items-center justify-center border border-dashed border-input bg-transparent px-6 text-sm font-medium text-foreground transition-colors hover:bg-muted" href="#features">See how it works ↓</a>
               </div>
             </div>
-            <div class="rise rise-4 min-w-0">
+            <div class="rise rise-4 mt-14 min-w-0 max-w-5xl">
               <!-- The backend puts the demo editor (backend/internal/platform/demo.go) between these markers, in place of the illustration, when the demo is set. -->
               <!-- angel-demo -->
-              <div class="gate-card relative flex min-h-72 min-w-0 flex-col justify-center border bg-card p-4 shadow-sm sm:p-6 lg:min-h-[28rem]">
+              <div class="gate-card relative flex min-h-72 min-w-0 flex-col justify-center border bg-card p-4 sm:p-6 lg:min-h-[28rem]">
                 <div class="flex items-center justify-between border-b pb-4 text-xs"><span class="font-mono">my-project</span><span class="text-muted-foreground">Illustrative deployment</span></div>
                 <!-- The heaven gate (src/components/heaven-gate.tsx) renders here. Until then, its space is kept. -->
                 <div id="hero-gate" class="mt-4"><div class="h-7"></div><div style="aspect-ratio: 124 / 84"></div><div class="h-9"></div></div>
@@ -155,7 +170,6 @@
               <!-- /angel-demo -->
             </div>
           </div>
-          <a href="#features" class="descend-cue absolute bottom-5 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.3em] text-muted-foreground transition-colors hover:text-foreground sm:flex">Descend<svg viewBox="0 0 5 3" class="h-1.5 w-auto" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1h1v1h1V1h1V0h1v1H4v1H3v1H2V2H1V1H0z" fill="currentColor"></path></svg></a>
         </section>
 
         <!-- Heaven, below the hero: the React sections, then the server-rendered runtimes and sizes, down to the horizon. -->
@@ -167,7 +181,7 @@
         <section id="sizes" class="scroll-mt-14">
           <div class="mx-auto max-w-7xl px-6 py-16 sm:py-20">
             <p class="eyebrow text-sm font-medium text-primary">Resource pricing</p>
-            <h2 class="mt-2 text-3xl">Small start. Room to grow.</h2>
+            <h2 class="mt-2 text-2xl">Small start. Room to grow.</h2>
             <p class="mt-3 max-w-2xl text-muted-foreground">
               Choose the CPU and memory for each cell. Compute is billed hourly; monthly prices assume 720 hours (30 days). Repository and volume storage are billed separately by data stored.
             </p>
@@ -175,19 +189,12 @@
           </div>
         </section>
 
-          <div id="landing-horizon"></div>
         </div>
 
-        <!-- The underworld: one screen of FreeBSD, down to the lava floor, in its colors (.hell in theme.css). -->
-        <div id="underworld" class="hell underworld relative isolate">
-          <!-- Sparks rising through it (src/components/descent.tsx), stuck to the screen while it scrolls by. -->
-          <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true"><div id="underworld-fx" class="sticky top-0 h-svh"></div></div>
-          <div id="landing-after"></div>
-        </div>
+        <div id="landing-after"></div>
 
         <div id="landing-close"></div>
       </main>
-      <div id="companion"></div>
     </div>
     <!-- Class names the backend writes into the sizes block (see backend/internal/platform/sizes.go) and the demo form, kept here so the stylesheet includes them. The tier cards are the markup before the sizes table, kept until that backend is deployed. -->
     <template>
@@ -227,6 +234,8 @@
           <span class="min-w-0 flex-1 truncate text-center font-mono text-xs text-muted-foreground"><span class="px-1"></span> <span class="text-foreground"></span></span>
           <button type="submit" class="pixel-corners inline-flex h-8 shrink-0 items-center gap-2 bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/85"><svg viewBox="0 0 4 7" class="h-3 w-auto" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v7H0zM1 1h1v5H1zM2 2h1v3H2zM3 3h1v1H3z" fill="currentColor"></path></svg></button>
         </div>
+        <!-- The editor and its panel, without the old explorer column. The three-column class stays until the backend without the explorer is deployed. -->
+        <div class="grid-cols-[minmax(0,1fr)_18rem]"></div>
         <div class="demo-body grid min-w-0 grid-cols-[13rem_minmax(0,1fr)_18rem]">
           <div class="flex min-w-0 flex-col border-r bg-muted/30 text-xs">
             <p class="demo-heading px-4 pt-3 pb-2"></p>

@@ -576,14 +576,14 @@ html {
    ascenders. With reduced motion nothing moves. */
 .hero-title {
   /* Four lines on phones and desktop: Ship your app / to heaven. / We'll handle / the hell. */
-  font-size: clamp(2.6rem, 11.2vw, 4.5rem);
+  font-size: clamp(2.2rem, 9vw, 2.75rem);
   padding-top: 0.12em;
   line-height: 1.04;
   letter-spacing: -0.04em;
   text-wrap: balance;
 }
 @media (min-width: 1024px) {
-  .hero-title { font-size: clamp(3.75rem, 5vw, 4.75rem); }
+  .hero-title { font-size: 2.75rem; }
 }
 .hero-heaven,
 .hero-hell {
@@ -816,7 +816,8 @@ header.sticky nav {
   50% { translate: 24px 0; }
 }
 .heaven-zone {
-  background: linear-gradient(180deg, var(--background) 0%, var(--background) 22%, var(--sky-low) 58%, var(--dusk-1) 100%);
+  /* Flat, like Executor's article: the sky survives as pixel clouds and puffs, not a wash. */
+  background: var(--background);
 }
 .sky-puff {
   opacity: 0.95;
@@ -851,11 +852,11 @@ header.sticky nav {
   text-shadow: 0 0 28px oklch(0.6 0.2 35 / 0.35);
 }
 
-/* Step cards (the deploy flow, the volume preview), like the routes card: a card with a small
-   shadow. The current step is tinted like the routes card's HTTPS badge. */
+/* Step cards (the deploy flow, the volume preview), like the routes card: a plain bordered
+   card, no shadow, as in the console. The current step is tinted like the routes card's
+   HTTPS badge. */
 .forge-card {
   background: var(--card);
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
   transition: border-color 300ms, background-color 300ms;
 }
 @media (min-width: 40rem) {
@@ -895,12 +896,13 @@ header.sticky nav {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
+  font-family: var(--font-mono);
+  font-size: 11px;
   line-height: 1.25rem;
   font-weight: 500;
-  letter-spacing: normal;
-  text-transform: none;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
 }
 #sizes > div > p:first-child::before,
 #runtimes > div > p:first-child::before {
@@ -912,13 +914,12 @@ header.sticky nav {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 3'%3E%3Cpath d='M2 0h3v1H2zM1 1h7v1H1zM0 2h9v1H0z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
   opacity: 0.7;
 }
-/* The cards and the table, like the routes card: a card with a small shadow. A hovered runtime
-   is tinted like its HTTPS badge. */
+/* The cards and the table, like the routes card: plain bordered cards, no shadow. A hovered
+   runtime is tinted like its HTTPS badge. */
 #sizes .tier-card,
 #runtimes li,
 #sizes .sizes-scroll {
   background: var(--card);
-  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
 }
 #sizes .tier-card,
 #runtimes li {
@@ -1065,21 +1066,19 @@ header.sticky nav {
    current one brightest; a turquoise vein between them (the private network) with data running
    along it; and the bedrock under the database, where the volume's data lies as crystals. */
 .core-rock {
-  background-color: oklch(0.17 0.045 26);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cpath fill='%23361c17' d='M2 1h2v1H2zM13 3h1v1h-1zM19 2h3v1h-3zM7 6h1v1H7zM16 8h2v1h-2zM1 11h1v1H1zM10 12h3v1h-3zM21 13h1v1h-1zM5 16h2v1H5zM14 18h1v1h-1zM19 20h2v1h-2zM3 22h1v1H3zM9 20h1v1H9z'/%3E%3Cpath fill='%23180a08' d='M9 2h1v1H9zM4 8h1v1H4zM20 6h1v1h-1zM12 15h1v1h-1zM1 19h2v1H1zM17 22h1v1h-1zM23 17h1v1h-1z'/%3E%3C/svg%3E");
+  background-color: var(--card);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cpath fill='%23e3e0dc' d='M2 1h2v1H2zM13 3h1v1h-1zM19 2h3v1h-3zM7 6h1v1H7zM16 8h2v1h-2zM1 11h1v1H1zM10 12h3v1h-3zM21 13h1v1h-1zM5 16h2v1H5zM14 18h1v1h-1zM19 20h2v1h-2zM3 22h1v1H3zM9 20h1v1H9z'/%3E%3Cpath fill='%23efedeb' d='M9 2h1v1H9zM4 8h1v1H4zM20 6h1v1h-1zM12 15h1v1h-1zM1 19h2v1H1zM17 22h1v1h-1zM23 17h1v1h-1z'/%3E%3C/svg%3E");
   background-size: 72px 72px;
   image-rendering: pixelated;
-  box-shadow: inset 0 24px 40px -24px oklch(0.08 0.02 25 / 0.8);
 }
 .core-chamber {
-  background: oklch(0.12 0.03 24);
-  border: 1px solid oklch(0.8 0.13 45 / 10%);
-  box-shadow: inset 0 -26px 36px -26px oklch(0.6 0.2 38 / 0.35);
+  background: var(--background);
+  border: 1px solid var(--border);
   transition: box-shadow 500ms, border-color 500ms;
 }
 .core-chamber-hot {
-  border-color: oklch(0.74 0.18 48 / 45%);
-  box-shadow: inset 0 -40px 50px -26px oklch(0.68 0.21 42 / 0.7), inset 0 0 0 1px oklch(0.74 0.18 48 / 20%);
+  border-color: color-mix(in oklab, var(--primary) 45%, transparent);
+  box-shadow: inset 0 -40px 50px -26px color-mix(in oklab, var(--primary) 22%, transparent), inset 0 0 0 1px color-mix(in oklab, var(--primary) 18%, transparent);
 }
 /* The pipes are pixel art on a 3px grid: a dark edge, a bright core, a dark edge. The vein runs
    down the left on a phone and across from sm up; each chamber's shaft meets it at a square
@@ -1162,8 +1161,7 @@ header.sticky nav {
   background: linear-gradient(90deg, #3b2a6b 0 3px, #b9a6ff 3px 6px, #3b2a6b 6px);
 }
 .core-key-chamber {
-  background: oklch(0.12 0.03 24);
-  box-shadow: inset 0 -4px 4px -2px var(--ember), 0 0 0 1px oklch(0.74 0.18 48 / 45%);
+  background: var(--primary);
 }
 /* The FreeBSD logo as an emblem over the heading, lit from behind by the fire. */
 .core-emblem::before {
@@ -1213,7 +1211,7 @@ header.sticky nav {
   height: 1rem;
   background: var(--primary);
   border: 3px solid var(--card);
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 40%, transparent), 0 1px 2px rgb(0 0 0 / 0.15);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 40%, transparent);
 }
 .volume-range::-moz-range-thumb {
   width: 1rem;
@@ -1221,7 +1219,7 @@ header.sticky nav {
   border-radius: 0;
   background: var(--primary);
   border: 3px solid var(--card);
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 40%, transparent), 0 1px 2px rgb(0 0 0 / 0.15);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 40%, transparent);
 }
 
 /* The closing card is heaven again: the hero's sky, from pink-lilac at the top down to the blue
@@ -1231,7 +1229,8 @@ header.sticky nav {
    through a full rose (--seam-rose) into pink with no brown or orange between (the plain gradient first, for browsers
    without it). */
 .ascend-sky {
-  background: linear-gradient(180deg, var(--dusk-1) 0%, var(--sky-low) 30%, var(--heaven-mid) 60%, var(--heaven-top) 100%);
+  /* Flat background; the aurora pillars and cloud sea carry the closing art. */
+  background: var(--background);
 }
 .ascend-seam {
   height: clamp(120px, 28svh, 400px);
@@ -1401,7 +1400,7 @@ header.sticky nav {
 /* The hero's heaven gate (components/heaven-gate.tsx): the hammer strikes and sparks fly while a
    release is forged, the open gate glows, and the hosts light up when it goes live. */
 .gate-card {
-  box-shadow: 0 30px 80px -40px color-mix(in oklab, var(--primary) 45%, transparent), 0 1px 2px oklch(0 0 0 / 5%);
+  box-shadow: none;
 }
 .gate-stage-now {
   border-color: color-mix(in oklab, var(--primary) 45%, transparent);
@@ -1561,34 +1560,20 @@ header.sticky nav {
   background: #f27fae;
 }
 
-/* With the demo on the page, wide screens center the hero: the headline on two lines and the
-   copy above a wide editor window, whose Deploy replaces the hero's button. Narrow screens hide
-   the demo (it's `hidden lg:flex`), so their hero is the headline and its button alone. Without the demo, the hero keeps its two
-   columns and the illustration. */
+/* With the demo on the page, wide screens keep the hero a left-aligned article column: the
+   headline and copy, then the wide editor window below at the article measure. The editor's
+   own Deploy takes the place of the hero's primary button; the dashed secondary stays.
+   Narrow screens hide the demo (it's `hidden lg:flex`), so their hero is the headline and
+   its buttons alone, with the illustration card below. */
 @media (min-width: 1024px) {
   .hero-grid:has(#demo) {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    gap: 3.5rem;
-    padding-top: 5rem;
-    padding-bottom: 7rem;
+    padding-top: 6rem;
   }
-  .hero-grid:has(#demo) .hero-copy {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-  .hero-grid:has(#demo) .hero-copy > p {
-    max-width: 40rem;
-  }
-  /* The editor's own Deploy takes the place of the hero's button. */
-  .hero-grid:has(#demo) .hero-cta {
+  .hero-grid:has(#demo) .hero-primary {
     display: none;
   }
   .hero-grid:has(#demo) > :last-child {
-    width: 100%;
-    max-width: 76rem;
+    max-width: 80rem;
   }
 }
 .demo-heading {
@@ -1601,10 +1586,6 @@ header.sticky nav {
 /* The window's columns are as tall as the editor and its tab. */
 .demo-body {
   height: calc(40rem + 2.25rem);
-}
-/* The explorer's folder closes like an IDE's: the chevron turns to point at it. */
-#demo-folder[aria-expanded="false"] .demo-chevron {
-  transform: rotate(-90deg);
 }
 .demo-method {
   font-weight: 600;
@@ -1635,3 +1616,166 @@ header.sticky nav {
 @media (min-width: 1024px) and (max-width: 1279px) {
   .peek-girl { transform: scale(0.88); transform-origin: right top; }
 }
+
+/* On wide screens the landing header is the docs sidebar (user-docs/src/css/custom.css,
+   "Sidebar nav typography"), measure for measure: 16rem wide, the brand row 56px with 16px
+   sides, the menu padded 4px 8px 24px. Categories (Home, Docs, Console) are 34px rows,
+   14px semibold, muted; Home collapses its page sections like a docs category, with the
+   same chevron. The sections are 30px rows, 14px, 4px apart, in a list indented 16px
+   behind a 1px guide. The current one gets the accent fill and the 2px turquoise bar.
+   Below lg the header is the usual top bar. */
+@media (min-width: 1024px) {
+  .landing-header {
+    background: var(--sidebar);
+    color: var(--sidebar-foreground);
+    border-color: var(--sidebar-border);
+    /* The edge is painted inside, as in docs, so the menu keeps the full 16rem. */
+    box-shadow: inset -1px 0 0 var(--sidebar-border);
+  }
+  .rail-menu {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    /* No bounce, and no scroll chaining into the page at either end. */
+    overscroll-behavior-y: none;
+    padding: 0.25rem 0.5rem 1.5rem;
+    scrollbar-width: none;
+  }
+  .rail-menu::-webkit-scrollbar {
+    display: none;
+  }
+  .rail-list {
+    display: block;
+  }
+  .rail-list li + li {
+    margin-top: 0.25rem;
+  }
+  .rail-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 8px 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1;
+    color: var(--sidebar-foreground);
+  }
+  .rail-link:hover {
+    background: color-mix(in oklch, var(--sidebar-foreground) 10%, transparent);
+  }
+  .rail-link.rail-cat {
+    padding: 10px 0.75rem;
+    font-weight: 600;
+    color: var(--sidebar-muted);
+  }
+  .rail-link.rail-cat:hover,
+  .rail-link.rail-cat[aria-current="page"] {
+    color: var(--sidebar-foreground);
+  }
+  /* The docs chevron: points down when open, right when collapsed. */
+  .rail-link.rail-cat[aria-expanded]::after {
+    content: "";
+    width: 13px;
+    height: 13px;
+    min-width: 13px;
+    margin-left: auto;
+    background-color: var(--sidebar-muted);
+    -webkit-mask: var(--rail-chevron) center / contain no-repeat;
+    mask: var(--rail-chevron) center / contain no-repeat;
+    transition: transform 200ms ease;
+    --rail-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  .rail-link.rail-cat[aria-expanded]:hover::after {
+    background-color: var(--sidebar-foreground);
+  }
+  .rail-link.rail-cat[aria-expanded="false"]::after {
+    transform: rotate(-90deg);
+  }
+  /* Collapsing animates the list's height, as docs does, and takes its links out of the tab order. */
+  .rail-collapse {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 200ms ease-in-out;
+  }
+  .rail-collapse > div {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .rail-collapsed > .rail-collapse {
+    grid-template-rows: 0fr;
+  }
+  .rail-collapsed > .rail-collapse > div {
+    visibility: hidden;
+    transition: visibility 0s 200ms;
+  }
+  .rail-sublist {
+    margin: 0.25rem 0 0 1rem;
+    border-left: 1px solid var(--sidebar-border);
+  }
+  .rail-sublist .rail-link.rail-active {
+    background: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+    font-weight: 500;
+  }
+  .rail-sublist .rail-link.rail-active::before {
+    content: "";
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 0;
+    width: 2px;
+    background: var(--sidebar-primary);
+    pointer-events: none;
+  }
+  .landing-header a:focus-visible {
+    outline: 2px solid var(--sidebar-ring);
+    outline-offset: -2px;
+  }
+  .landing-header button:hover {
+    background: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+  }
+  .heaven-zone .max-w-7xl,
+  #landing-after .max-w-7xl,
+  .hero-grid {
+    max-width: 80rem;
+    margin-inline: auto;
+  }
+}
+/* Wide screens: the rail is fixed, not sticky. The document still scrolls and rubber-bands as
+   usual, but browsers bounce only the scrolling content; fixed elements stay where they are,
+   so the content overscrolls and the rail doesn't. Main takes the grid's second column, since
+   the fixed rail no longer holds the first. */
+@media (min-width: 1024px) {
+  .landing-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 16rem;
+  }
+  .landing-main {
+    grid-column: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-collapse,
+  .rail-link.rail-cat[aria-expanded]::after {
+    transition: none;
+  }
+}
+/* Executor's sections have no eyebrow row: heading, copy, then the card. */
+#sizes > div > p:first-child,
+#runtimes > div > p:first-child {
+  display: none;
+}
+/* Square corners on the landing, as in the console; cards are shadowless, the demo IDE
+   keeps its drop shadow. */
+.heaven-zone div.bg-card,
+#runtimes li,
+#sizes .tier-card,
+#sizes .sizes-scroll {
+  border-radius: 0;
+}
+
+

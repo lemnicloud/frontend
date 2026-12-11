@@ -3,10 +3,11 @@ import ReactDOM from "react-dom/client";
 import { ThemeProvider } from "next-themes";
 import "@/styles/theme.css";
 import { saveDemoDraft } from "@/lib/demo-draft";
-import { DemoPerch, HeroHosts, LandingClose, LandingHorizon, LandingLead, LandingRest, ThemeToggle, VolumeSlider, reveal, readLandingX1Tier } from "@/pages/Landing";
+import { DemoPerch, HeroHosts, LandingClose, LandingLead, LandingRest, ThemeToggle, VolumeSlider, reveal, readLandingX1Tier } from "@/pages/Landing";
 import { HeavenGate } from "@/components/heaven-gate";
 import { HeavenSky } from "@/components/heaven-sky";
-import { Companion, Embers } from "@/components/descent";
+import { NightSky } from "@/components/night-sky";
+
 
 // The demo editor is its own chunk, asked for before anything else here renders. Until it
 // arrives, the server-rendered textarea is the editor. Narrow screens hide the demo, so they
@@ -24,18 +25,6 @@ if (document.getElementById("demo-code")) {
 // form once the visitor is signed in. The backend sends the runtime, file name and start command
 // on the form; the editor keeps the code textarea up to date.
 const demo = document.getElementById("demo");
-// The explorer: the folder opens and closes, and the file puts the cursor in the editor.
-const folder = document.getElementById("demo-folder");
-const files = document.getElementById("demo-files");
-folder?.addEventListener("click", () => {
-  const open = folder.getAttribute("aria-expanded") !== "true";
-  folder.setAttribute("aria-expanded", String(open));
-  if (files) files.hidden = !open;
-});
-document.getElementById("demo-file")?.addEventListener("click", () => {
-  const editor = document.querySelector<HTMLElement>("#demo .cm-content") ?? document.getElementById("demo-code");
-  editor?.focus();
-});
 if (demo instanceof HTMLFormElement) {
   demo.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -73,6 +62,65 @@ function sampleHost(raw: string | undefined) {
   if (!raw) return "";
   if (raw.includes("<!-- angel-domain -->")) return raw.replace("<!-- angel-domain -->", `.${sampleDomain}`);
   return raw;
+}
+
+// The rail is the console sidebar on wide screens, star field included.
+const railSky = document.getElementById("rail-sky");
+if (railSky) {
+  ReactDOM.createRoot(railSky).render(
+    <React.StrictMode>
+      <NightSky />
+    </React.StrictMode>,
+  );
+}
+
+// The rail's contents follow the reader, like the console sidebar's active item. The React
+// sections mount a moment later, so look them up after.
+window.setTimeout(() => {
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.landing-header nav a[href^="#"]')];
+  if (!links.length) return;
+  const byId = new Map(links.map((a) => [a.getAttribute("href")!.slice(1), a]));
+  const spy = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      for (const a of links) {
+        const active = a === byId.get(e.target.id);
+        a.classList.toggle("rail-active", active);
+        if (active) a.setAttribute("aria-current", "true");
+        else a.removeAttribute("aria-current");
+      }
+    }
+  }, { rootMargin: "-30% 0px -60% 0px" });
+  byId.forEach((_, id) => {
+    const s = document.getElementById(id);
+    if (s) spy.observe(s);
+  });
+}, 600);
+
+// Home is a collapsible category over the page's sections, as in the docs sidebar: on wide
+// screens, clicking it (the page you're on) folds the list away or opens it again. Narrow
+// screens have no list, so there Home is a plain link.
+const railToggle = document.querySelector<HTMLAnchorElement>("[data-rail-toggle]");
+if (railToggle) {
+  const wide = window.matchMedia("(min-width: 1024px)");
+  const item = railToggle.closest("li")!;
+  const syncRail = () => {
+    if (wide.matches) {
+      railToggle.setAttribute("aria-controls", "rail-contents");
+      railToggle.setAttribute("aria-expanded", String(!item.classList.contains("rail-collapsed")));
+    } else {
+      railToggle.removeAttribute("aria-controls");
+      railToggle.removeAttribute("aria-expanded");
+    }
+  };
+  syncRail();
+  wide.addEventListener("change", syncRail);
+  railToggle.addEventListener("click", (e) => {
+    if (!wide.matches) return;
+    e.preventDefault();
+    item.classList.toggle("rail-collapsed");
+    syncRail();
+  });
 }
 
 const themeToggle = document.getElementById("theme-toggle");
@@ -124,15 +172,6 @@ if (before) {
   );
 }
 
-const horizon = document.getElementById("landing-horizon");
-if (horizon) {
-  ReactDOM.createRoot(horizon).render(
-    <React.StrictMode>
-      <LandingHorizon />
-    </React.StrictMode>,
-  );
-}
-
 const after = document.getElementById("landing-after");
 if (after) {
   ReactDOM.createRoot(after).render(
@@ -149,24 +188,6 @@ if (close) {
   ReactDOM.createRoot(close).render(
     <React.StrictMode>
       <LandingClose />
-    </React.StrictMode>,
-  );
-}
-
-const fx = document.getElementById("underworld-fx");
-if (fx) {
-  ReactDOM.createRoot(fx).render(
-    <React.StrictMode>
-      <Embers />
-    </React.StrictMode>,
-  );
-}
-
-const companion = document.getElementById("companion");
-if (companion) {
-  ReactDOM.createRoot(companion).render(
-    <React.StrictMode>
-      <Companion />
     </React.StrictMode>,
   );
 }
