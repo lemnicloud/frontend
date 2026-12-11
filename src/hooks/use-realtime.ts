@@ -91,16 +91,15 @@ export function useRealtimeInvalidation(rules: RealtimeRule[], enabled = true) {
         if (import.meta.env.DEV) console.warn(`Realtime subscription failed for ${rule.collection}/${rule.topic}; retrying`, error);
         if (cancelled) return;
         // The SDK registers the listener before connecting, so a rejected subscribe can
-        // leave an orphaned listener behind. Drop this topic's listeners before retrying;
-        // other components on the same topic resubscribe on their next mount.
-        void pb.collection(rule.collection).unsubscribe(rule.topic).catch(() => undefined).then(() => {
-          if (cancelled) return;
-          const timer = setTimeout(() => {
-            retryTimers.delete(timer);
-            subscribeRule(rule, index, attempt + 1);
-          }, Math.min(30_000, 1000 * 2 ** attempt));
-          retryTimers.add(timer);
-        });
+        // leave an orphaned listener behind. Never unsubscribe by topic here: the SDK
+        // drops every component's listener for it. A duplicate listener is harmless
+        // because schedule() coalesces refetches by query key.
+        if (cancelled) return;
+        const timer = setTimeout(() => {
+          retryTimers.delete(timer);
+          subscribeRule(rule, index, attempt + 1);
+        }, Math.min(30_000, 1000 * 2 ** attempt));
+        retryTimers.add(timer);
       });
     };
 
