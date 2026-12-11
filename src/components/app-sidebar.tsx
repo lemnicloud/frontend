@@ -80,8 +80,8 @@ export function AppSidebar() {
   const nav = [
     { label: "Services", icon: Boxes, to: "/ns/$ns" as const, match: () => here === root || here === `${root}/new` || here === `${root}/services` || here.startsWith(`${root}/services/`) },
     { label: "Storage", icon: HardDrive, to: "/ns/$ns/storage" as const, match: () => here === `${root}/storage` || here.startsWith(`${root}/storage/`) || here === `${root}/repositories` || here.startsWith(`${root}/repositories/`) || here === `${root}/volumes` || here.startsWith(`${root}/volumes/`) },
-    { label: "Scheduled jobs", icon: Clock3, to: "/ns/$ns/cron" as const, match: () => here === `${root}/cron` || here.startsWith(`${root}/cron/`) },
     { label: "Pages", icon: Globe, to: "/ns/$ns/pages" as const, match: () => here === `${root}/pages` || here.startsWith(`${root}/pages/`) },
+    { label: "Scheduled jobs", icon: Clock3, to: "/ns/$ns/cron" as const, match: () => here === `${root}/cron` || here.startsWith(`${root}/cron/`) },
     { label: "Networks", icon: Network, to: "/ns/$ns/networks" as const, match: () => here === `${root}/networks` || here.startsWith(`${root}/networks/`) },
     { label: "Secrets", icon: KeyRound, to: "/ns/$ns/secrets" as const, match: () => here === `${root}/secrets` || here.startsWith(`${root}/secrets/`) },
     { label: "Activity", icon: Activity, to: "/ns/$ns/activity" as const, match: () => here === `${root}/activity` || here.startsWith(`${root}/activity/`) },
