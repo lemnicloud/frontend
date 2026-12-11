@@ -1099,8 +1099,8 @@ export function LandingLead({ x1 }: { x1?: LandingTier } = {}) {
         <SkyPuffs items={[{ x: "1%", y: "3%", s: 6 }, { x: "82%", y: "4%", s: 6, kind: 1, delay: -8 }, { x: "58%", y: "84%", s: 5, delay: -20 }]} />
         <div className="mx-auto max-w-7xl px-6 py-16 sm:py-20">
           <SectionHeading eyebrow="One platform" title="Build the whole application.">The web service is just the beginning. Connect the rest without leaving your project.</SectionHeading>
-          <div className="mt-10 grid gap-px overflow-hidden border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((feature) => <article key={feature.title} className="group relative bg-card p-6"><PixelMascot pose={feature.pose} hop className="absolute top-3 right-5 w-auto" style={{ height: poseHeight(feature.pose, true) }} /><IconTile icon={feature.icon} /><h3 className="mt-5 font-medium">{feature.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.body}</p></article>)}
+          <div className="mt-10 grid border-t border-l border-border sm:grid-cols-2 lg:grid-cols-3">
+            {features.map((feature) => <article key={feature.title} className="group relative border-r border-b border-border bg-card p-6"><PixelMascot pose={feature.pose} hop className="absolute top-3 right-5 w-auto" style={{ height: poseHeight(feature.pose, true) }} /><IconTile icon={feature.icon} /><h3 className="mt-5 font-medium">{feature.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.body}</p></article>)}
           </div>
         </div>
       </section>
