@@ -8,7 +8,7 @@ import { useId } from "react";
 // user-docs/src/components/NightSky.jsx keeps a copy of this generator; change both together.
 
 /** Screen pixels per art pixel. */
-export const HORIZON_SCALE = 2;
+export const HORIZON_SCALE = 4;
 /** The repeating tile, in art pixels. */
 export const HORIZON_W = 120;
 export const HORIZON_H = 26;
