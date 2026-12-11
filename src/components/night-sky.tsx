@@ -1,6 +1,7 @@
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { PixelHorizon } from "@/components/pixel-horizon";
 
-/** A faint star field and a low pixel horizon for the console sidebar. */
+/** A faint star field for the console sidebar; its cloud sea is pixel-horizon.tsx. */
 type Star = {
   x: number;
   y: number;
@@ -74,29 +75,6 @@ const TILES = [
   { dx: 160, dy: 640 },
 ];
 
-// A low, sparse pixel horizon, sitting at the foot of the 640-tall view box.
-const CLOUD_BACK: { x: number; y: number; w: number }[] = [
-  { x: 0, y: 604, w: 18 },
-  { x: 22, y: 602, w: 10 },
-  { x: 36, y: 606, w: 16 },
-  { x: 58, y: 604, w: 8 },
-  { x: 70, y: 608, w: 22 },
-  { x: 96, y: 606, w: 14 },
-  { x: 114, y: 602, w: 18 },
-  { x: 136, y: 606, w: 24 },
-];
-const CLOUD_FRONT: { x: number; y: number; w: number }[] = [
-  { x: 0, y: 614, w: 28 },
-  { x: 24, y: 612, w: 14 },
-  { x: 40, y: 616, w: 20 },
-  { x: 62, y: 618, w: 30 },
-  { x: 94, y: 614, w: 16 },
-  { x: 112, y: 618, w: 48 },
-  { x: 0, y: 624, w: 160 },
-  { x: 0, y: 630, w: 160 },
-  { x: 0, y: 636, w: 160 },
-];
-
 function starStyle(s: Star): CSSProperties {
   return {
     ["--star-dur" as string]: s.dur,
@@ -125,7 +103,8 @@ function StarGroup({ star, tx, ty }: { star: Star; tx: number; ty: number }) {
   );
 }
 
-export function NightSkyScene() {
+/** The star field, without the clouds (pixel-horizon.tsx draws those at a fixed size). */
+export function NightSkyScene({ shooting = true }: { shooting?: boolean } = {}) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -145,26 +124,47 @@ export function NightSkyScene() {
           ))}
         </g>
       ))}
-      {CLOUD_BACK.map((c, i) => (
-        <rect key={`cb${i}`} className="night-cloud-back" x={c.x} y={c.y} width={c.w} height="4" />
-      ))}
-      {CLOUD_FRONT.map((c, i) => (
-        <rect key={`cf${i}`} className="night-cloud-front" x={c.x} y={c.y} width={c.w} height="6" />
-      ))}
       {/* A rare, short pixel streak. The 20s cycle keeps it from competing with the page. */}
-      <g className="night-shoot">
-        <rect x="0" y="0" width="2" height="1" opacity="0.9" />
-        <rect x="-3" y="1" width="2" height="1" opacity="0.45" />
-        <rect x="-6" y="2" width="1" height="1" opacity="0.2" />
-      </g>
+      {shooting && (
+        <g className="night-shoot">
+          <rect x="0" y="0" width="2" height="1" opacity="0.9" />
+          <rect x="-3" y="1" width="2" height="1" opacity="0.45" />
+          <rect x="-6" y="2" width="1" height="1" opacity="0.2" />
+        </g>
+      )}
     </svg>
   );
 }
 
+/** The star field's width at the scale every sidebar shows it (16rem). */
+const SKY_TILE_PX = 256;
+
+/**
+ * The sidebar's sky: the star field, and the pixel cloud sea along the bottom. A sidebar is
+ * one 16rem field. A wider pane (the landing rail on very wide screens) gets more fields side
+ * by side, every other one mirrored so the repeat doesn't show and the seams line up, instead
+ * of one field blown up. Only the first has the shooting star.
+ */
 export function NightSky() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [fields, setFields] = useState(1);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => setFields(Math.max(1, Math.ceil(e.contentRect.width / SKY_TILE_PX))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <div className="night-sky pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden>
-      <NightSkyScene />
+    <div ref={ref} className="night-sky pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden>
+      <div className="absolute inset-0 flex">
+        {Array.from({ length: fields }, (_, i) => (
+          <div key={i} className="relative h-full shrink-0" style={{ width: SKY_TILE_PX, transform: i % 2 ? "scaleX(-1)" : undefined }}>
+            <NightSkyScene shooting={i === 0} />
+          </div>
+        ))}
+      </div>
+      <PixelHorizon />
     </div>
   );
 }

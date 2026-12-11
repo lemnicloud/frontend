@@ -331,9 +331,11 @@ body :focus-visible {
   --tree-content-color-default: var(--sidebar-foreground);
   --tree-content-color-hover: var(--sidebar-accent-foreground);
   --tree-content-color-active: var(--sidebar-primary);
-  background-image: var(--api-night-sky);
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
+  /* The cloud sea repeats along the bottom at its own size; the star field fills the menu. */
+  background-image: var(--api-night-horizon), var(--api-night-sky);
+  background-repeat: repeat-x, no-repeat;
+  background-position: left bottom, 0 0;
+  background-size: auto, 100% 100%;
 }
 
 #redoc .menu-content [data-testid="search-trigger"] {

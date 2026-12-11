@@ -41,6 +41,22 @@
 .night-cloud-front {
   fill: color-mix(in oklab, var(--sidebar-foreground) 20%, transparent);
 }
+/* The lit top edge of the front clouds. */
+.night-cloud-rim {
+  fill: color-mix(in oklab, var(--sidebar-foreground) 38%, transparent);
+}
+/* The cloud sea drifts one tile (--horizon-tile) at a time, the back slower than the front. */
+.night-horizon-back {
+  animation: night-horizon 150s linear infinite;
+}
+.night-horizon-front {
+  animation: night-horizon 95s linear infinite;
+}
+@keyframes night-horizon {
+  to {
+    transform: translateX(calc(-1 * var(--horizon-tile, 240px)));
+  }
+}
 .night-shoot {
   animation: night-shoot 20s linear 3s infinite;
 }
@@ -85,7 +101,9 @@
   .night-layer-near,
   .night-star,
   .night-plus,
-  .night-shoot {
+  .night-shoot,
+  .night-horizon-back,
+  .night-horizon-front {
     animation: none;
   }
   .night-star {
