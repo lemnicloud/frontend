@@ -1,13 +1,26 @@
 # make: build the console and pack it for FreeBSD tar (no macOS metadata).
-# make deploy: back up and replace the backend's www/console. Steps: docs/deploy.md.
-HOST    ?= edge.lemniskett.moe
-APP     ?= /data/srv/apps/angelcloud-backend.service
+# make deploy: upload the archive to HOST over SSH, back up APP/www/console, then replace it.
+# HOST and APP have no defaults. Pass them on the command line or set them in local.mk
+# (untracked), for example:
+#   HOST = deploy@backend.example.com
+#   APP  = /srv/apps/angelcloud-backend.service
+-include local.mk
+
 SITE_URL ?= https://angelbase.ai.id
 URL     ?= $(SITE_URL)/app/
 ARCHIVE := angelcloud-console.tgz
 TMP     := /tmp/angelcloud-console-deploy
 
 .PHONY: all deploy
+
+ifneq ($(filter deploy,$(MAKECMDGOALS)),)
+ifeq ($(strip $(HOST)),)
+$(error HOST is not set: run make deploy HOST=<ssh host> APP=<backend app dir>, or set both in local.mk)
+endif
+ifeq ($(strip $(APP)),)
+$(error APP is not set: run make deploy HOST=<ssh host> APP=<backend app dir>, or set both in local.mk)
+endif
+endif
 
 all: node_modules
 	bun run build
