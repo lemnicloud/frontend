@@ -40,6 +40,10 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--api-sans);
+  /* Grayscale antialiasing, as the console (Tailwind's antialiased) and docs (Infima) use.
+     Without it macOS renders the text heavier here than on the other sites. */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .api-header {
