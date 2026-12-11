@@ -7,6 +7,8 @@
 
 :root {
   --api-header-height: 3.5rem;
+  /* The band of site links at the top of the phone menu drawer. */
+  --api-drawer-band: 3rem;
   --sidebar-width: var(--app-sidebar-width);
   --panel-gap-horizontal: clamp(1rem, 3.4vw, 3rem);
   --layout-stacked-small-max-width: 100%;
@@ -291,6 +293,53 @@ body {
 
   .api-search {
     margin-inline-start: auto;
+  }
+}
+
+/* Phones: Redoc's menu is a full-screen drawer, opened by the navbar's toggle (index.html)
+   rather than Redoc's floating button. The site links sit as a band at its top, the menu
+   below it, as in the docs drawer. The header rises above the drawer for the band. */
+@media (max-width: 671px) {
+  .api-header {
+    z-index: 30;
+  }
+
+  #redoc button[aria-label$=" navigation menu"] {
+    display: none;
+  }
+
+  .api-header nav {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.25rem;
+    width: 100%;
+    height: var(--api-drawer-band);
+    padding: 0 0.5rem;
+    border: 0;
+    border-bottom: 1px solid var(--sidebar-border);
+  }
+
+  .api-header nav > a {
+    display: flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 0.75rem;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sidebar-muted);
+  }
+
+  .api-header nav > [aria-current="page"] {
+    color: var(--sidebar-foreground);
+  }
+
+  .api-header .api-theme {
+    margin-inline-start: auto;
+  }
+
+  #redoc .menu-content {
+    box-sizing: border-box;
+    padding-top: var(--api-drawer-band);
   }
 }
 

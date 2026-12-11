@@ -43,12 +43,27 @@
           try { localStorage.setItem('theme', theme); } catch {}
           applyTheme();
         });
+        // On phones Redoc puts its menu in a drawer with its own floating button. The navbar's
+        // toggle drives that drawer instead (theme.css hides the floating button and shows the
+        // site links as a band at the top of the drawer), so there is one menu, as in docs.
+        const phone = matchMedia('(max-width: 671px)');
+        const reference = document.getElementById('redoc');
+        const drawerToggle = () => reference.querySelector('button[aria-label$=" navigation menu"]');
         navToggle.addEventListener('click', () => {
-          navToggle.setAttribute('aria-expanded', String(navToggle.getAttribute('aria-expanded') !== 'true'));
+          const drawer = drawerToggle();
+          if (phone.matches && drawer) drawer.click();
+          else navToggle.setAttribute('aria-expanded', String(navToggle.getAttribute('aria-expanded') !== 'true'));
         });
+        // Follow the drawer: Redoc closes it when an item is picked.
+        new MutationObserver(() => {
+          const drawer = drawerToggle();
+          if (phone.matches && drawer) navToggle.setAttribute('aria-expanded', String(drawer.getAttribute('aria-expanded') === 'true'));
+        }).observe(reference, {attributes: true, subtree: true, attributeFilter: ['aria-expanded']});
         document.querySelector('.api-header').addEventListener('keydown', (event) => {
           if (event.key === 'Escape' && navToggle.getAttribute('aria-expanded') === 'true') {
-            navToggle.setAttribute('aria-expanded', 'false');
+            const drawer = drawerToggle();
+            if (phone.matches && drawer) drawer.click();
+            else navToggle.setAttribute('aria-expanded', 'false');
             navToggle.focus();
           }
         });
