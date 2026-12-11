@@ -93,7 +93,7 @@ export function PagesPage() {
   return (
     <div className="flex min-w-0 w-full flex-col gap-8 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <PageHeader className="min-w-0 flex-1 basis-80" title="Pages" description="Publish a static site from a public volume. Upload files with any S3 client; the site serves them as a website." />
+        <PageHeader className="min-w-0 flex-1 basis-80" title="Pages" description="Public static site hosting." />
         <div className="flex shrink-0 flex-col gap-2 sm:items-end">
           <div className="flex flex-wrap items-center gap-3">
             {usage.data && <span className="text-xs text-muted-foreground">{limit === undefined ? `${used} pages · no limit` : `${used} of ${limit} pages`}</span>}
