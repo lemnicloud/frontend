@@ -1758,11 +1758,17 @@ header.sticky nav {
     background: var(--sidebar-accent);
     color: var(--sidebar-accent-foreground);
   }
+  /* The content columns keep the same gap on both sides, after the rail and before the right
+     edge (or the right gutter on very wide screens, which matches the one left of the rail),
+     so the text sits evenly between them. Section backgrounds still run to the right edge. */
   .heaven-zone .max-w-7xl,
   #landing-after .max-w-7xl,
+  #landing-close .max-w-7xl,
+  #landing-close footer,
   .hero-grid {
-    max-width: 80rem;
-    margin-inline: auto;
+    width: calc(100% - 2 * var(--landing-gap));
+    max-width: var(--landing-content);
+    margin-inline: var(--landing-gap) auto;
   }
 }
 /* Wide screens: the rail is fixed, not sticky. The document still scrolls and rubber-bands as
@@ -1770,11 +1776,23 @@ header.sticky nav {
    so the content overscrolls and the rail doesn't. Main takes the grid's second column, since
    the fixed rail no longer holds the first. */
 @media (min-width: 1024px) {
+  /* Past 96rem (the 16rem rail and the 80rem content), the rail and content stay together in
+     the middle: the gutter is half the leftover width. The rail grows by it, its violet and
+     star field running out to the left edge while its links keep their 16rem column; the
+     content columns sit right after the rail (below), leaving the same gutter on the right. */
+  .landing-shell {
+    /* The content column's width, and the gap between the rail and it. */
+    --landing-content: 72rem;
+    --landing-gap: 2.5rem;
+    --landing-gutter: max(0px, (100vw - 16rem - 2 * var(--landing-gap) - var(--landing-content)) / 2);
+    grid-template-columns: calc(16rem + var(--landing-gutter)) minmax(0, 1fr);
+  }
   .landing-header {
     position: fixed;
     top: 0;
     left: 0;
-    width: 16rem;
+    width: calc(16rem + var(--landing-gutter));
+    padding-left: var(--landing-gutter);
   }
   .landing-main {
     grid-column: 2;
