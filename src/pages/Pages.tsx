@@ -102,7 +102,7 @@ export function PagesPage() {
             </Button>
           </div>
           {atLimit && <p className="text-xs text-muted-foreground">Page limit reached</p>}
-          {!atLimit && pages.isSuccess && pageRegions.length === 0 && <p className="text-xs text-muted-foreground">No region offers Pages yet.</p>}
+          {!atLimit && pages.isSuccess && regions.isSuccess && pageRegions.length === 0 && <p className="text-xs text-muted-foreground">No region offers Pages yet.</p>}
           {usage.isError && <p role="alert" className="text-xs text-destructive">Page limits couldn’t be loaded. <button className="underline" onClick={() => void usage.refetch()}>Retry</button></p>}
         </div>
       </div>
