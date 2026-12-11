@@ -1,3 +1,5 @@
 node_modules/
 dist/
-/angelcloud-console.tgz
+*.tgz
+*.tsbuildinfo
+.DS_Store
