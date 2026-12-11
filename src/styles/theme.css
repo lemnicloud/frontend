@@ -293,19 +293,41 @@ html {
 [data-slot="sidebar-inner"] {
   position: relative;
 }
+/* The edge is painted inside, as in docs, so the menu keeps the full 16rem. */
+[data-slot="sidebar-container"][data-side="left"] {
+  border-right-width: 0;
+}
+[data-slot="sidebar-container"][data-side="left"] > [data-sidebar="sidebar"] {
+  box-shadow: inset -1px 0 0 var(--sidebar-border);
+}
 [data-sidebar="sidebar"] > *:not(.night-sky) {
   position: relative;
   z-index: 1;
 }
 
-/* Sidebar type and the active item's turquoise pixel marker. */
+/* Sidebar type and the active item's turquoise pixel marker, as in the docs sidebar
+   (user-docs/src/css/custom.css): the group label is a category header, 14px semibold and
+   muted; rows sit at 14px with a 10% foreground wash on hover, the accent fill marking the
+   current page. */
 [data-sidebar="sidebar"] [data-sidebar="group-label"] {
   color: var(--sidebar-muted);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+[data-sidebar="sidebar"] [data-slot="sidebar-menu-button"]:not([data-active="true"]):hover {
+  background: color-mix(in oklch, var(--sidebar-foreground) 10%, transparent);
+  color: var(--sidebar-foreground);
+}
+/* Docs and API under the divider: category rows, like the landing rail's Docs and Console. */
+[data-sidebar="sidebar"] .sidebar-site-link {
+  color: var(--sidebar-muted);
+  font-weight: 600;
+}
+[data-sidebar="sidebar"] .sidebar-site-link:hover {
+  color: var(--sidebar-foreground);
 }
 [data-sidebar="sidebar"] .text-muted-foreground {
   color: var(--sidebar-muted);

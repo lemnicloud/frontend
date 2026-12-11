@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, ArrowLeft, BookOpen, Boxes, Check, ChevronsUpDown, Clock3, HardDrive, KeyRound, Network, Plus, Settings, UserRound, Users } from "lucide-react";
+import { Activity, ArrowLeft, Boxes, Check, ChevronsUpDown, Clock3, HardDrive, KeyRound, Network, Plus, Settings, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Namespace } from "@/lib/pb";
 import { fileURL, Mark, namespacePicture, useAccount } from "@/components/mark";
@@ -12,7 +12,6 @@ import { usePlatformInfo } from "@/components/service-controls";
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -21,6 +20,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar";
 import {
@@ -89,26 +89,32 @@ export function AppSidebar() {
     { label: "Settings", icon: Settings, to: "/ns/$ns/settings" as const, match: () => here === `${root}/settings` || here.startsWith(`${root}/settings/`) },
   ];
 
+  // The pane follows the docs sidebar's measurements (user-docs/src/css/custom.css), as the
+  // landing rail and the API reference do: a 56px brand row with 16px sides, the menu padded
+  // 4px 8px, 30px rows with 12px sides and 4px between them, and a 34px semibold label. The
+  // icons stay, for the collapsed rail. Row hover and the label's look are in theme.css.
   return (
     <Sidebar collapsible="icon">
       <NightSky />
-      <SidebarHeader onClickCapture={closeOnLink}>
+      <SidebarHeader className="gap-0 p-0" onClickCapture={closeOnLink}>
         {/* The mark and name. Collapsed, the mark alone. Opens the personal namespace. */}
-        <Link to="/" className="flex h-9 min-w-0 items-center gap-2 px-2 text-[15px] font-semibold tracking-tight text-sidebar-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0" aria-label="angelbase home">
+        <Link to="/" className="flex h-14 min-w-0 shrink-0 items-center gap-2 px-4 text-[15px] font-semibold tracking-tight text-sidebar-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0" aria-label="angelbase home">
           <Logo className="h-[18px] w-auto shrink-0" />
           <span className="truncate group-data-[collapsible=icon]:hidden">angelbase</span>
         </Link>
-        {ns ? <NamespaceSwitcher namespaces={namespaces.data ?? []} current={current} /> : <ProfileBack namespaces={namespaces.data ?? []} />}
+        <div className="px-2 pb-1">
+          {ns ? <NamespaceSwitcher namespaces={namespaces.data ?? []} current={current} /> : <ProfileBack namespaces={namespaces.data ?? []} />}
+        </div>
       </SidebarHeader>
       <SidebarContent onClickCapture={closeOnLink}>
-        <SidebarGroup>
-          <SidebarGroupLabel>{ns ? "Namespace" : "Account"}</SidebarGroupLabel>
+        <SidebarGroup className="px-2 py-1">
+          <SidebarGroupLabel className="h-[34px] px-3">{ns ? "Namespace" : "Account"}</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="gap-1">
               {ns ? (
                 nav.map((item) => (
                   <SidebarMenuItem key={item.label}>
-                    <SidebarMenuButton asChild isActive={item.match()} tooltip={item.label}>
+                    <SidebarMenuButton asChild isActive={item.match()} tooltip={item.label} className="h-[30px] px-3">
                       <Link to={item.to} params={{ ns }}>
                         <item.icon />
                         <span>{item.label}</span>
@@ -118,7 +124,7 @@ export function AppSidebar() {
                 ))
               ) : (
                 <SidebarMenuItem>
-                  <SidebarMenuButton asChild isActive tooltip="Profile">
+                  <SidebarMenuButton asChild isActive tooltip="Profile" className="h-[30px] px-3">
                     <Link to="/account">
                       <UserRound />
                       <span>Profile</span>
@@ -129,19 +135,27 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        {/* The other public sites, as the landing rail and the API reference link them: plain
+            semibold rows, no icons. They open in a new tab so the console keeps its place.
+            The collapsed rail is icons only, so it leaves them out. */}
+        <SidebarSeparator className="mx-2 my-1 data-horizontal:w-auto group-data-[collapsible=icon]:hidden" />
+        <SidebarGroup className="px-2 py-1 group-data-[collapsible=icon]:hidden">
+          <SidebarGroupContent>
+            <SidebarMenu className="gap-1">
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild className="sidebar-site-link h-[34px] px-3">
+                  <a href="/docs/" target="_blank" rel="noopener noreferrer" aria-label="Docs (opens in a new tab)">Docs</a>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild className="sidebar-site-link h-[34px] px-3">
+                  <a href="/api/" target="_blank" rel="noopener noreferrer" aria-label="API (opens in a new tab)">API</a>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter onClickCapture={closeOnLink}>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Documentation (opens in a new tab)">
-              <a href="/docs/" target="_blank" rel="noopener noreferrer" aria-label="Documentation (opens in a new tab)">
-                <BookOpen />
-                <span>Documentation</span>
-              </a>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   );

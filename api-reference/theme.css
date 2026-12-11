@@ -340,23 +340,87 @@ body :focus-visible {
   margin: 0;
 }
 
-#redoc .menu-content .menu-item-type-separator-primary {
-  --menu-item-text-color: var(--sidebar-foreground);
-  --menu-item-font-size: 0.875rem;
-  --menu-item-font-weight: 600;
-  --menu-item-line-height: 1.25rem;
-  margin-block-start: 1rem;
+/* The menu, measure for measure the docs sidebar (user-docs/src/css/custom.css) and the
+   console's: padded 4px 8px 24px; 30px rows (8px 12px, 14px, line-height 1) 4px apart,
+   with a 10% foreground wash on hover and the accent fill and turquoise bar for the
+   current one; the chevron on the right; "Collections" and the other separators as 34px
+   semibold category headers, their items nested 16px behind a 1px guide. */
+#redoc .menu-content > div > ul[data-component-name="Menu/Menu"] {
+  padding: 0.25rem 0.5rem 1.5rem;
+}
+
+#redoc .menu-content {
+  --menu-item-bg-color-hover: color-mix(in oklch, var(--sidebar-foreground) 10%, transparent);
+  --menu-item-color-hover: var(--sidebar-foreground);
+  /* The edge is painted inside, as in docs, so the menu keeps the full 16rem. */
+  border-inline-end: 0;
+  box-shadow: inset -1px 0 0 var(--sidebar-border);
+}
+
+/* No scrollbar beside the menu, as in docs; it still scrolls. */
+#redoc .menu-content > div:has(> ul[data-component-name="Menu/Menu"]) {
+  scrollbar-width: none;
+}
+
+#redoc .menu-content > div:has(> ul[data-component-name="Menu/Menu"])::-webkit-scrollbar {
+  display: none;
+}
+
+#redoc .menu-content [data-component-name="Menu/MenuItem"] + [data-component-name="Menu/MenuItem"] {
+  margin-block-start: 0.25rem;
+}
+
+#redoc .menu-content [data-testid="menu-item-label"] {
+  margin: 0;
+  padding: 8px 0.75rem;
+  border-radius: 0;
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+#redoc .menu-content [data-testid="menu-item-label"] > div:has(> svg) {
+  order: 2;
+  display: flex;
+  align-items: center;
+  height: 14px;
+  margin-inline-start: auto;
+}
+
+#redoc .menu-content [data-testid="menu-item-label"] svg {
+  width: 13px;
+  height: 13px;
+}
+
+#redoc .menu-content [data-testid="menu-item-label"] svg path {
+  fill: var(--sidebar-muted);
+}
+
+#redoc .menu-content [data-testid="menu-item-label"]:hover svg path {
+  fill: var(--sidebar-foreground);
 }
 
 #redoc .menu-content .menu-item-type-separator-primary > [data-testid="menu-item-label"] {
-  border-block-start: 1px solid var(--sidebar-border);
-  padding-block: 0.75rem 0.5rem;
+  padding: 10px 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--sidebar-muted);
+  font-weight: 600;
+}
+
+#redoc .menu-content .menu-item-type-separator-primary ~ [data-component-name="Menu/MenuItem"]:not(.menu-item-type-separator) {
+  margin-block-start: 0;
+  margin-inline-start: 1rem;
+  padding-block-start: 0.25rem;
+  border-inline-start: 1px solid var(--sidebar-border);
+}
+
+#redoc .menu-content .menu-item-type-separator + [data-component-name="Menu/MenuItem"]:not(.menu-item-type-separator) {
+  margin-block-start: 0.25rem;
+  padding-block-start: 0;
 }
 
 #redoc .menu-content .menu-item-type-group > a + div {
-  --menu-item-label-margin: 1px var(--menu-item-label-margin-horizontal) 1px 0;
-  --menu-item-nested-offset: calc(var(--spacing-sm) - 0.5rem);
-  margin-inline-start: calc(var(--menu-item-label-margin-horizontal) + 0.5rem - 1px);
+  margin: 0.25rem 0 0 1rem;
   border-inline-start: 1px solid var(--sidebar-border);
 }
 
@@ -389,6 +453,15 @@ body :focus-visible {
 #redoc .menu-content a:focus-visible > [data-testid="menu-item-label"] {
   outline: 2px solid var(--ring);
   outline-offset: -2px;
+}
+
+/* Operation rows stay 30px like every other row: the method badge sits on the text line. */
+#redoc .menu-content [data-testid="menu-item-label"] :is(.tag-get, .tag-post, .tag-put, .tag-patch, .tag-delete, .tag-head, .tag-options) {
+  align-items: center;
+  height: 14px;
+  margin-block: 0;
+  padding-block: 0;
+  line-height: 14px;
 }
 
 #redoc .menu-content .tag-get {
