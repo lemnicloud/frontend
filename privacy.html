@@ -26,13 +26,15 @@
     <meta name="twitter:image:alt" content="angelbase: Deploy your apps on FreeBSD." />
   </head>
   <body class="legal-page">
-    <!-- Legal page: all text is static HTML, so it reads without JavaScript. src/legal.tsx only adds the theme toggle, scroll spy and reveal motion. -->
+    <!-- Legal page, on the landing page's layout: the docs-style rail (theme.css) with this page's sections under its category, and the same content column. All text is static HTML, so it reads without JavaScript; src/legal.tsx adds the theme toggle, the rail's star field, collapse and scroll spy. -->
     <a class="legal-skip" href="#content">Skip to content</a>
-    <div class="flex min-h-svh flex-col">
-      <header class="sticky top-0 z-40 border-b border-border bg-background text-foreground">
-        <div class="mx-auto flex h-14 w-full min-w-0 max-w-7xl items-center gap-3 px-4 sm:gap-8 sm:px-6">
-          <a href="/" class="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
-            <svg viewBox="0 0 20 13" class="size-6 shrink-0" shape-rendering="crispEdges" aria-hidden="true">
+    <div class="landing-shell flex min-h-svh flex-col overflow-x-clip lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <header class="landing-header sticky top-0 z-40 border-b border-border bg-background text-foreground lg:h-svh lg:border-b-0">
+        <div id="rail-sky" class="pointer-events-none absolute inset-0 z-0 hidden overflow-hidden lg:block"></div>
+        <div id="theme-toggle" class="absolute top-3 right-2 z-20"></div>
+        <div class="relative z-10 mx-auto flex h-14 w-full min-w-0 max-w-7xl items-center gap-3 px-4 sm:gap-8 sm:px-6 lg:h-full lg:max-w-none lg:flex-col lg:items-stretch lg:gap-0 lg:p-0">
+          <a href="/" class="flex items-center gap-2 text-[15px] font-semibold tracking-tight lg:h-14 lg:shrink-0 lg:px-4">
+            <svg viewBox="0 0 20 13" class="size-6 shrink-0 lg:h-[18px] lg:w-auto" shape-rendering="crispEdges" aria-hidden="true">
               <rect x="7" y="0" width="6" height="1" fill="var(--brand-turquoise)"></rect>
               <rect x="6" y="1" width="1" height="1" fill="var(--brand-turquoise)"></rect>
               <rect x="13" y="1" width="1" height="1" fill="var(--brand-turquoise)"></rect>
@@ -83,84 +85,83 @@
             </svg>
             angelbase
           </a>
-          <div class="ml-auto flex items-center gap-1 sm:gap-2">
-            <div id="theme-toggle"></div>
-            <a class="pixel-corners inline-flex h-8 shrink-0 items-center whitespace-nowrap px-1.5 text-sm font-medium transition-colors hover:bg-muted sm:px-3" href="/docs/">Docs</a>
-            <a class="pixel-corners inline-flex h-8 shrink-0 items-center whitespace-nowrap px-1.5 text-sm font-medium transition-colors hover:bg-muted sm:px-3" href="/app">Console</a>
-          </div>
+          <!-- Wide screens: the landing rail, with this page a collapsible category over its sections. Narrow screens: Home, Docs and Console in the top bar. -->
+          <nav class="rail-menu whitespace-nowrap text-sm" aria-label="Site">
+            <ul class="rail-list flex items-center gap-1">
+              <li><a class="rail-link rail-cat inline-flex items-center px-2 font-semibold" href="/">Home</a></li>
+              <li class="hidden lg:block">
+                <a class="rail-link rail-cat inline-flex items-center px-2 font-semibold" href="/privacy" aria-current="page" data-rail-toggle>Privacy</a>
+                <div class="rail-collapse">
+                  <div>
+                    <ul id="rail-contents" class="rail-list rail-sublist" aria-label="On this page">
+                      <li><a class="rail-link" href="#what-we-collect">Information we collect</a></li>
+                      <li><a class="rail-link" href="#google-drive">Google Drive exports</a></li>
+                      <li><a class="rail-link" href="#git-hosts">Git hosts and webhooks</a></li>
+                      <li><a class="rail-link" href="#cookies">Cookies and browser storage</a></li>
+                      <li><a class="rail-link" href="#email">Email</a></li>
+                      <li><a class="rail-link" href="#payments">Payments</a></li>
+                      <li><a class="rail-link" href="#sharing">How we share information</a></li>
+                      <li><a class="rail-link" href="#where">Data location</a></li>
+                      <li><a class="rail-link" href="#backups">Snapshots, exports and backups</a></li>
+                      <li><a class="rail-link" href="#retention">Data retention</a></li>
+                      <li><a class="rail-link" href="#choices">Your choices and rights</a></li>
+                      <li><a class="rail-link" href="#security">Security</a></li>
+                      <li><a class="rail-link" href="#changes">Changes to this policy</a></li>
+                      <li><a class="rail-link" href="#contact">Contact</a></li>
+                    </ul>
+                  </div>
+                </div>
+              </li>
+              <li class="hidden lg:block"><a class="rail-link rail-cat inline-flex items-center px-2 font-semibold" href="/tos">Terms</a></li>
+              <li><a class="rail-link rail-cat inline-flex items-center px-2 font-semibold" href="/docs/">Docs</a></li>
+              <li class="hidden lg:block"><a class="rail-link rail-cat inline-flex items-center px-2 font-semibold" href="/api/">API</a></li>
+              <li><a class="rail-link rail-cat inline-flex items-center px-2 font-semibold" href="/app">Console</a></li>
+            </ul>
+          </nav>
         </div>
       </header>
 
-      <main class="flex-1">
-        <section class="legal-hero heaven-sky calm-sky relative isolate overflow-hidden border-b border-border">
-          <div class="heaven-rays pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
-          <div class="legal-hero-grid pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
-          <span class="legal-puff legal-puff-a sky-puff" aria-hidden="true"><svg viewBox="0 0 9 3" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="3" height="1" fill="currentColor"/><rect x="1" y="1" width="7" height="1" fill="currentColor"/><rect x="0" y="2" width="9" height="1" fill="currentColor"/></svg></span>
-          <span class="legal-puff legal-puff-b sky-puff" aria-hidden="true"><svg viewBox="0 0 9 3" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="3" height="1" fill="currentColor"/><rect x="1" y="1" width="7" height="1" fill="currentColor"/><rect x="0" y="2" width="9" height="1" fill="currentColor"/></svg></span>
-          <span class="legal-puff legal-puff-c sky-puff" aria-hidden="true"><svg viewBox="0 0 9 3" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="3" height="1" fill="currentColor"/><rect x="1" y="1" width="7" height="1" fill="currentColor"/><rect x="0" y="2" width="9" height="1" fill="currentColor"/></svg></span>
-          <div class="relative mx-auto w-full max-w-6xl px-6 pt-14 pb-12 sm:pt-20 sm:pb-16">
-            <p class="legal-eyebrow"><svg viewBox="0 0 9 3" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="3" height="1" fill="currentColor"/><rect x="1" y="1" width="7" height="1" fill="currentColor"/><rect x="0" y="2" width="9" height="1" fill="currentColor"/></svg>Legal</p>
-            <h1 class="legal-title">Privacy Policy</h1>
-            <p class="legal-tagline">How we collect, use, store and share personal information, and the choices available to you.</p>
+      <main class="landing-main min-w-0 flex-1">
+        <section>
+          <div class="legal-col mx-auto w-full max-w-7xl px-6 pt-14 pb-12 sm:pt-20 lg:pt-24">
+            <p class="text-sm font-medium text-primary">Legal</p>
+            <h1 class="mt-2 text-4xl font-medium tracking-tight sm:text-5xl">Privacy Policy</h1>
+            <p class="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">How we collect, use, store and share personal information, and the choices available to you.</p>
           </div>
         </section>
 
-        <section class="mx-auto w-full max-w-6xl px-6 pt-14" aria-labelledby="short-version">
-          <h2 id="short-version" class="legal-summary-title">The short version</h2>
-          <ul class="legal-cards">
-          <li class="legal-card" data-reveal>
-            <span class="legal-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"></path><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"></path><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"></path><path d="m2 2 20 20"></path></svg></span>
-            <h3>No trackers</h3>
-            <p>We do not use advertising or analytics trackers. Browser storage is used only to keep the console working.</p>
-          </li>
-          <li class="legal-card" data-reveal>
-            <span class="legal-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg></span>
-            <h3>Hosted in Singapore</h3>
-            <p>The platform and your data are hosted on servers in Singapore. More regions may be added in the future.</p>
-          </li>
-          <li class="legal-card" data-reveal>
-            <span class="legal-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg></span>
-            <h3>30-day retention</h3>
-            <p>Request logs, application logs and platform backups are retained for 30 days.</p>
-          </li>
-          <li class="legal-card" data-reveal>
-            <span class="legal-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="8" height="5" x="14" y="17" rx="1"></rect><path d="M10 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v2.5"></path><path d="M20 17v-2a2 2 0 1 0-4 0v2"></path></svg></span>
-            <h3>Limited Drive access</h3>
-            <p>Google Drive exports use the <code>drive.file</code> scope, so angelbase can access only the files and folders it creates.</p>
-          </li>
-          <li class="legal-card" data-reveal>
-            <span class="legal-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"></path><rect x="2" y="4" width="20" height="16" rx="2"></rect></svg></span>
-            <h3>Questions?</h3>
-            <p>Email <a href="mailto:syahrial@lemniskett.moe">syahrial@lemniskett.moe</a> about anything in this policy.</p>
-          </li>
+        <section class="legal-summary legal-col mx-auto w-full max-w-7xl px-6 py-12 sm:py-16" aria-labelledby="short-version">
+          <h2 id="short-version" class="text-[22px] leading-tight">The short version</h2>
+          <p class="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">This summary is provided for convenience. The full policy below is what applies.</p>
+          <ul class="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            <li><span class="icon-tile pixel-corners inline-flex size-9 shrink-0 items-center justify-center bg-primary/10 text-primary" aria-hidden="true"><svg class="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"></path><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"></path><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"></path><path d="m2 2 20 20"></path></svg></span><h3 class="mt-4 font-medium">No trackers</h3><p class="mt-2 text-sm leading-relaxed text-muted-foreground">We do not use advertising or analytics trackers. Browser storage is used only to keep the console working.</p></li>
+            <li><span class="icon-tile pixel-corners inline-flex size-9 shrink-0 items-center justify-center bg-primary/10 text-primary" aria-hidden="true"><svg class="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg></span><h3 class="mt-4 font-medium">Hosted in Singapore</h3><p class="mt-2 text-sm leading-relaxed text-muted-foreground">The platform and your data are hosted on servers in Singapore. More regions may be added in the future.</p></li>
+            <li><span class="icon-tile pixel-corners inline-flex size-9 shrink-0 items-center justify-center bg-primary/10 text-primary" aria-hidden="true"><svg class="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg></span><h3 class="mt-4 font-medium">30-day retention</h3><p class="mt-2 text-sm leading-relaxed text-muted-foreground">Request logs, application logs and platform backups are retained for 30 days.</p></li>
+            <li><span class="icon-tile pixel-corners inline-flex size-9 shrink-0 items-center justify-center bg-primary/10 text-primary" aria-hidden="true"><svg class="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="8" height="5" x="14" y="17" rx="1"></rect><path d="M10 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v2.5"></path><path d="M20 17v-2a2 2 0 1 0-4 0v2"></path></svg></span><h3 class="mt-4 font-medium">Limited Drive access</h3><p class="mt-2 text-sm leading-relaxed text-muted-foreground">Google Drive exports use the <code>drive.file</code> scope, so angelbase can access only the files and folders it creates.</p></li>
+            <li><span class="icon-tile pixel-corners inline-flex size-9 shrink-0 items-center justify-center bg-primary/10 text-primary" aria-hidden="true"><svg class="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"></path><rect x="2" y="4" width="20" height="16" rx="2"></rect></svg></span><h3 class="mt-4 font-medium">Questions?</h3><p class="mt-2 text-sm leading-relaxed text-muted-foreground">Email <a href="mailto:syahrial@lemniskett.moe">syahrial@lemniskett.moe</a> about anything in this policy.</p></li>
           </ul>
-          <p class="legal-summary-note">This summary is provided for convenience. The full policy below is what applies.</p>
         </section>
 
-        <div id="content" class="legal-layout mx-auto w-full max-w-6xl px-6 pb-20">
-          <aside class="legal-toc">
-            <nav aria-label="On this page">
-              <p class="legal-toc-title">On this page</p>
-              <ol>
-              <li><a href="#what-we-collect"><span class="legal-toc-n" aria-hidden="true">01</span><span>Information we collect</span></a></li>
-              <li><a href="#google-drive"><span class="legal-toc-n" aria-hidden="true">02</span><span>Google Drive exports</span></a></li>
-              <li><a href="#git-hosts"><span class="legal-toc-n" aria-hidden="true">03</span><span>Git hosts and webhooks</span></a></li>
-              <li><a href="#cookies"><span class="legal-toc-n" aria-hidden="true">04</span><span>Cookies and browser storage</span></a></li>
-              <li><a href="#email"><span class="legal-toc-n" aria-hidden="true">05</span><span>Email</span></a></li>
-              <li><a href="#payments"><span class="legal-toc-n" aria-hidden="true">06</span><span>Payments</span></a></li>
-              <li><a href="#sharing"><span class="legal-toc-n" aria-hidden="true">07</span><span>How we share information</span></a></li>
-              <li><a href="#where"><span class="legal-toc-n" aria-hidden="true">08</span><span>Data location</span></a></li>
-              <li><a href="#backups"><span class="legal-toc-n" aria-hidden="true">09</span><span>Snapshots, exports and backups</span></a></li>
-              <li><a href="#retention"><span class="legal-toc-n" aria-hidden="true">10</span><span>Data retention</span></a></li>
-              <li><a href="#choices"><span class="legal-toc-n" aria-hidden="true">11</span><span>Your choices and rights</span></a></li>
-              <li><a href="#security"><span class="legal-toc-n" aria-hidden="true">12</span><span>Security</span></a></li>
-              <li><a href="#changes"><span class="legal-toc-n" aria-hidden="true">13</span><span>Changes to this policy</span></a></li>
-              <li><a href="#contact"><span class="legal-toc-n" aria-hidden="true">14</span><span>Contact</span></a></li>
-              </ol>
-              <a class="legal-toc-top" href="#top"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg>Back to top</a>
-            </nav>
-          </aside>
-
+        <div id="content" class="legal-col mx-auto w-full max-w-7xl px-6 pb-16 sm:pb-20">
+          <nav class="legal-toc border bg-card p-5 lg:hidden" aria-label="On this page">
+            <p class="text-sm font-medium">On this page</p>
+            <ol class="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+              <li><a href="#what-we-collect">Information we collect</a></li>
+              <li><a href="#google-drive">Google Drive exports</a></li>
+              <li><a href="#git-hosts">Git hosts and webhooks</a></li>
+              <li><a href="#cookies">Cookies and browser storage</a></li>
+              <li><a href="#email">Email</a></li>
+              <li><a href="#payments">Payments</a></li>
+              <li><a href="#sharing">How we share information</a></li>
+              <li><a href="#where">Data location</a></li>
+              <li><a href="#backups">Snapshots, exports and backups</a></li>
+              <li><a href="#retention">Data retention</a></li>
+              <li><a href="#choices">Your choices and rights</a></li>
+              <li><a href="#security">Security</a></li>
+              <li><a href="#changes">Changes to this policy</a></li>
+              <li><a href="#contact">Contact</a></li>
+            </ol>
+          </nav>
           <article class="legal">
         <p>This Privacy Policy describes how angelbase collects, uses, stores and shares personal information, and the choices available to you. angelbase is operated by Syahrial Agni (lemniskett) ("we", "us" or "our").</p>
         <p>This policy applies to this website, the documentation at <a href="/docs/">/docs</a>, the console at <a href="/app/">/app</a>, and the applications you run on the platform. If you have questions about it, please <a href="#contact">contact us</a>.</p>
@@ -270,26 +271,22 @@
           </article>
         </div>
 
-        <section class="legal-next border-t border-border" aria-labelledby="keep-reading">
-          <div class="mx-auto w-full max-w-6xl px-6 py-14">
-            <h2 id="keep-reading" class="legal-summary-title">Keep reading</h2>
-            <ul class="legal-next-grid">
-              <li data-reveal><a href="/tos"><span class="legal-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v18"></path><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"></path><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"></path><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"></path><path d="M7 21h10"></path></svg></span><span class="legal-next-name">Terms of Service</span><span class="legal-next-desc">The rules for using angelbase, and what it is and is not meant for.</span><span class="legal-next-go"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></a></li>
-              <li data-reveal><a href="/docs/"><span class="legal-card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg></span><span class="legal-next-name">Documentation</span><span class="legal-next-desc">Guides for deploying and running your apps on angelbase.</span><span class="legal-next-go"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></a></li>
-              <li data-reveal><a href="/"><span class="legal-card-icon legal-card-icon-mark"><svg viewBox="0 0 9 3" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="3" height="1" fill="currentColor"/><rect x="1" y="1" width="7" height="1" fill="currentColor"/><rect x="0" y="2" width="9" height="1" fill="currentColor"/></svg></span><span class="legal-next-name">angelbase home</span><span class="legal-next-desc">Run your apps on FreeBSD, each service in its own jail.</span><span class="legal-next-go"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></a></li>
-            </ul>
-          </div>
+        <section class="legal-col mx-auto w-full max-w-7xl px-6 pb-16 sm:pb-20" aria-labelledby="keep-reading">
+          <h2 id="keep-reading" class="text-[22px] leading-tight">Keep reading</h2>
+          <ul class="mt-10 grid border-t border-l border-border sm:grid-cols-3">
+            <li class="border-r border-b border-border"><a class="group flex h-full flex-col bg-card p-6 transition-colors hover:bg-muted/50" href="/tos"><span class="icon-tile pixel-corners inline-flex size-9 shrink-0 items-center justify-center bg-primary/10 text-primary" aria-hidden="true"><svg class="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v18"></path><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"></path><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"></path><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"></path><path d="M7 21h10"></path></svg></span><span class="mt-4 flex items-center gap-2 font-medium">Terms of Service<span class="text-muted-foreground transition-transform group-hover:translate-x-0.5"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></span><span class="mt-2 text-sm leading-relaxed text-muted-foreground">The rules for using angelbase, and what it is and is not meant for.</span></a></li>
+            <li class="border-r border-b border-border"><a class="group flex h-full flex-col bg-card p-6 transition-colors hover:bg-muted/50" href="/docs/"><span class="icon-tile pixel-corners inline-flex size-9 shrink-0 items-center justify-center bg-primary/10 text-primary" aria-hidden="true"><svg class="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg></span><span class="mt-4 flex items-center gap-2 font-medium">Documentation<span class="text-muted-foreground transition-transform group-hover:translate-x-0.5"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></span><span class="mt-2 text-sm leading-relaxed text-muted-foreground">Guides for deploying and running your apps on angelbase.</span></a></li>
+            <li class="border-r border-b border-border"><a class="group flex h-full flex-col bg-card p-6 transition-colors hover:bg-muted/50" href="/"><span class="icon-tile pixel-corners inline-flex size-9 shrink-0 items-center justify-center bg-primary/10 text-primary" aria-hidden="true"><svg class="h-2 w-auto" viewBox="0 0 9 3" shape-rendering="crispEdges" aria-hidden="true"><rect x="2" y="0" width="3" height="1" fill="currentColor"/><rect x="1" y="1" width="7" height="1" fill="currentColor"/><rect x="0" y="2" width="9" height="1" fill="currentColor"/></svg></span><span class="mt-4 flex items-center gap-2 font-medium">angelbase home<span class="text-muted-foreground transition-transform group-hover:translate-x-0.5"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></span><span class="mt-2 text-sm leading-relaxed text-muted-foreground">Run your apps on FreeBSD, each service in its own jail.</span></a></li>
+          </ul>
         </section>
-      </main>
 
-      <footer class="border-t border-border">
-        <nav class="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-center gap-x-5 gap-y-2 px-6 py-6 text-xs text-muted-foreground" aria-label="Footer">
-          <a class="hover:text-foreground" href="/">Home</a>
-          <a class="hover:text-foreground" href="/docs/">Docs</a>
-          <a class="hover:text-foreground" href="/privacy" aria-current="page">Privacy</a>
-          <a class="hover:text-foreground" href="/tos">Terms</a>
-        </nav>
-      </footer>
+        <footer class="legal-col flex h-[5.25rem] items-center justify-center">
+          <nav class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-6 text-xs text-muted-foreground" aria-label="Footer">
+            <a class="hover:text-foreground" href="/privacy" aria-current="page">Privacy</a>
+            <a class="hover:text-foreground" href="/tos">Terms</a>
+          </nav>
+        </footer>
+      </main>
     </div>
     <script type="module" src="/src/legal.tsx"></script>
   </body>

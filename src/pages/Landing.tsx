@@ -43,30 +43,6 @@ const features: { icon: LucideIcon; title: string; body: string; pose: Pose }[] 
   { icon: Package, pose: "database", title: "Ready-made apps", body: "Start a database like PostgreSQL without a repository, kept private to its network." },
 ];
 
-// Sections below the hero rise as they scroll into view (see theme.css). Only script marks
-// them, and only when they start off screen, so nothing is hidden without it.
-const observer =
-  typeof IntersectionObserver === "undefined"
-    ? null
-    : new IntersectionObserver(
-        (entries) => {
-          for (const e of entries) {
-            if (!e.isIntersecting) continue;
-            e.target.setAttribute("data-shown", "");
-            observer?.unobserve(e.target);
-          }
-        },
-        { rootMargin: "0px 0px -8% 0px" },
-      );
-
-export function reveal(el: Element | null, delay = 0) {
-  if (!el || !observer || el.hasAttribute("data-reveal")) return;
-  if (el.getBoundingClientRect().top < window.innerHeight) return;
-  el.setAttribute("data-reveal", "");
-  if (delay) (el as HTMLElement).style.transitionDelay = `${delay}ms`;
-  observer.observe(el);
-}
-
 function HostLine({ label, host, live }: { label: string; host: string; live?: boolean }) {
   return (
     <div className="flex min-w-0 items-start gap-3 py-2">
@@ -101,7 +77,7 @@ export function ThemeToggle() {
 
 function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: string; children?: React.ReactNode }) {
   return (
-    <div ref={(el) => reveal(el)} className="max-w-2xl">
+    <div className="max-w-2xl">
       {/* Executor's sections carry no eyebrow: a short heading, then the copy. The numbered
           contents live in the rail; the eyebrow stays for screen readers and the primer. */}
       <p className="eyebrow sr-only">{eyebrow}</p>
@@ -353,7 +329,7 @@ const sampleRoutes: { path: string; service: string; strip?: boolean }[] = [
 /** A service's routes on a custom domain, as the console draws them, with made-up names. */
 function RoutesIllustration() {
   return (
-    <div ref={(el) => reveal(el)} className="min-w-0 border bg-card p-5 sm:p-6" role="img" aria-label="The domain app.example.com sending /api to a backend service and /docs to a docs service, with everything else going to the web service.">
+    <div className="min-w-0 border bg-card p-5 sm:p-6" role="img" aria-label="The domain app.example.com sending /api to a backend service and /docs to a docs service, with everything else going to the web service.">
       <div aria-hidden="true">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-2">
@@ -581,7 +557,7 @@ function FreeBsdCore() {
       <div className="grid gap-6 sm:grid-cols-3">
         {freebsdPoints.map((point) => <div key={point.title}><IconTile icon={point.icon} /><h3 className="mt-4 font-medium">{point.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{point.body}</p></div>)}
       </div>
-      <div ref={(el) => reveal(el, 120)} className="mt-10 min-w-0 border bg-card" role="img" aria-label={`Three services, web, worker and database, each in its own FreeBSD jail on the private network ${CORE_NETWORK}. They reach each other by name, such as database.${CORE_NETWORK}.internal. Only web has a public URL, and the database keeps its data on an encrypted ZFS volume.`}>
+      <div className="mt-10 min-w-0 border bg-card" role="img" aria-label={`Three services, web, worker and database, each in its own FreeBSD jail on the private network ${CORE_NETWORK}. They reach each other by name, such as database.${CORE_NETWORK}.internal. Only web has a public URL, and the database keeps its data on an encrypted ZFS volume.`}>
         <div aria-hidden="true">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
             <span className="flex min-w-0 items-center gap-2">
@@ -866,7 +842,7 @@ function AgentSession() {
 
 function AgentAccess() {
   return (
-    <div ref={(el) => reveal(el)} className="min-w-0">
+    <div className="min-w-0">
       <AgentSession />
     </div>
   );
@@ -924,7 +900,6 @@ function OnDemandDemo({ tier }: { tier?: LandingTier }) {
   };
   const awake = phase === "ready";
   const waking = phase === "waking";
-  const left = ONDEMAND_IDLE_MIN - idle;
   const mascot: Pose = awake ? "plain" : "sleep";
   return (
     <div className="min-w-0 border bg-card" role="region" aria-label="A demo of an On-demand service">
@@ -970,9 +945,6 @@ function OnDemandDemo({ tier }: { tier?: LandingTier }) {
             <div><dt className="text-xs text-muted-foreground">Running</dt><dd className="mt-1 h-5 font-mono tabular-nums">{awake ? "1 cell" : waking ? "Starting…" : "0 cells"}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Compute</dt><dd className="mt-1 h-5 font-mono whitespace-nowrap">{awake ? (tier ? `$${formatCreditsTrimmed(tier.creditsPerHour)}/hr` : "—") : waking ? "Starting" : "$0/hr · paused"}</dd></div>
           </dl>
-          <div className="mt-4 flex h-8 items-center border-t pt-3">
-            <span className="font-mono text-xs text-muted-foreground" aria-live="off">{awake ? `Sleeps in ${left} min` : waking ? "Starting cell…" : "Sleeps after no requests"}</span>
-          </div>
         </div>
       </div>
       <div className="border-t px-4 py-4 sm:px-6">
@@ -996,7 +968,7 @@ function OnDemandSection({ tier }: { tier?: LandingTier }) {
           <li className="flex gap-3"><Activity className="mt-0.5 size-4 shrink-0 text-primary" />Wakes automatically on incoming HTTP traffic.</li>
           <li className="flex gap-3"><Check className="mt-0.5 size-4 shrink-0 text-primary" />Pay only for the time the cell is awake.</li>
         </ul>
-        <div ref={(el) => reveal(el)} className="mt-10 min-w-0"><OnDemandDemo tier={tier} /></div>
+        <div className="mt-10 min-w-0"><OnDemandDemo tier={tier} /></div>
         <a href="/docs/services/scaling/" className="mt-6 inline-flex items-center gap-2 text-sm font-medium hover:underline">Read about On-demand <ArrowRight className="size-4" /></a>
       </div>
     </section>
@@ -1025,7 +997,7 @@ const workerBindings = ["KV", "D1", "R2", "Durable Objects", "Queues", "Workflow
 function WranglerCard() {
   const [lit, setLit] = useState<string | null>(null);
   return (
-    <div ref={(el) => reveal(el)} className="min-w-0 border bg-card">
+    <div className="min-w-0 border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5 sm:px-5">
         <span className="flex min-w-0 items-center gap-2">
           <span className="flex size-6 shrink-0 items-center justify-center bg-primary/10 text-primary"><FileCode className="size-3.5" /></span>
@@ -1122,7 +1094,7 @@ export function LandingLead({ x1 }: { x1?: LandingTier } = {}) {
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {monitoringPoints.map((point) => <div key={point.title}><IconTile icon={point.icon} /><h3 className="mt-4 font-medium">{point.title}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{point.body}</p></div>)}
           </div>
-          <div ref={(el) => reveal(el)} className="mt-10"><LiveMonitoring /></div>
+          <div className="mt-10"><LiveMonitoring /></div>
         </div>
       </section>
       <section id="domains" className="scroll-mt-14">

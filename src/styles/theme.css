@@ -387,28 +387,15 @@ html {
   border-color: color-mix(in oklch, var(--primary) 70%, transparent);
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* Keeps the rise-in transitions from [data-reveal] below. */
   .tier-card.border {
-    transition:
-      opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
-      transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
-      translate 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition: translate 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
   }
   .tier-card.border:hover {
     translate: 0 -2px;
   }
 }
 
-/* Motion on the landing and sign-in pages: content rises in on load (.rise, staggered with
-   .rise-1 to .rise-5), sections further down rise as they scroll into view ([data-reveal], set
-   from script) and the preview's status dots breathe. None of it runs when
-   the reader asks for reduced motion. */
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
+/* The preview's status dots breathe, unless the reader asks for reduced motion. */
 @keyframes breathe {
   50% {
     opacity: 0.4;
@@ -416,25 +403,6 @@ html {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .rise {
-    animation: rise 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
-  .rise-1 { animation-delay: 80ms; }
-  .rise-2 { animation-delay: 160ms; }
-  .rise-3 { animation-delay: 260ms; }
-  .rise-4 { animation-delay: 360ms; }
-  .rise-5 { animation-delay: 460ms; }
-
-  [data-reveal] {
-    transition:
-      opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
-      transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-  [data-reveal]:not([data-shown]) {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-
   .live {
     animation: breathe 2.4s ease-in-out infinite;
   }
@@ -1765,6 +1733,7 @@ header.sticky nav {
   #landing-after .max-w-7xl,
   #landing-close .max-w-7xl,
   #landing-close footer,
+  .legal-col,
   .hero-grid {
     width: calc(100% - 2 * var(--landing-gap));
     max-width: var(--landing-content);

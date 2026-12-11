@@ -3,12 +3,15 @@ import ReactDOM from "react-dom/client";
 import { ThemeProvider, useTheme } from "next-themes";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { NightSky } from "@/components/night-sky";
+import { markRailLink, setupRailToggle } from "@/lib/rail";
 import "@/styles/theme.css";
 import "@/styles/legal.css";
 
-// The privacy and terms pages are static HTML. This entry only enhances them: the theme
-// toggle (the same one as the landing page's), scroll spy for the contents, and the reveal
-// motion. With JavaScript off, every word is still on the page.
+// The privacy and terms pages are static HTML on the landing page's layout. This entry only
+// enhances them: the theme toggle (the same one as the landing page's), the rail's star field,
+// the rail's collapse and its scroll spy. With JavaScript off, every
+// word is still on the page.
 function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   const dark = resolvedTheme === "dark";
@@ -31,25 +34,31 @@ if (themeToggle) {
   );
 }
 
-// Scroll spy: mark the contents link of the section being read.
-const links = new Map<string, HTMLAnchorElement>();
-document.querySelectorAll<HTMLAnchorElement>(".legal-toc ol a[href^='#']").forEach((a) => links.set(a.hash.slice(1), a));
-const headings = [...document.querySelectorAll<HTMLHeadingElement>(".legal h2[id]")].filter((h) => links.has(h.id));
+const railSky = document.getElementById("rail-sky");
+if (railSky) {
+  ReactDOM.createRoot(railSky).render(
+    <React.StrictMode>
+      <NightSky />
+    </React.StrictMode>,
+  );
+}
+
+setupRailToggle();
+
+// Scroll spy: mark the rail link of the section being read.
+const links = [...document.querySelectorAll<HTMLAnchorElement>("#rail-contents a[href^='#']")];
+const byId = new Map(links.map((a) => [a.hash.slice(1), a]));
+const headings = [...document.querySelectorAll<HTMLHeadingElement>(".legal h2[id]")].filter((h) => byId.has(h.id));
 function spy() {
   const line = Math.min(window.innerHeight * 0.3, 260);
-  let current = headings[0];
+  let current: HTMLHeadingElement | undefined;
   for (const h of headings) {
     if (h.getBoundingClientRect().top - line <= 0) current = h;
     else break;
   }
   const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
   if (atEnd) current = headings[headings.length - 1];
-  links.forEach((a, id) => {
-    const active = id === current?.id;
-    a.classList.toggle("is-active", active);
-    if (active) a.setAttribute("aria-current", "location");
-    else a.removeAttribute("aria-current");
-  });
+  markRailLink(links, current && byId.get(current.id));
 }
 if (headings.length) {
   let queued = false;
@@ -59,23 +68,4 @@ if (headings.length) {
     requestAnimationFrame(() => { queued = false; spy(); });
   }, { passive: true });
   spy();
-}
-
-// Reveal cards as they scroll in, unless the reader prefers less motion.
-const reveal = document.querySelectorAll<HTMLElement>("[data-reveal]");
-if (reveal.length && "IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  document.documentElement.classList.add("legal-motion");
-  const observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      const el = entry.target as HTMLElement;
-      const siblings = el.parentElement ? [...el.parentElement.children] : [el];
-      el.style.transitionDelay = `${Math.min(siblings.indexOf(el), 5) * 70}ms`;
-      el.classList.add("is-visible");
-      // Drop the stagger once it has played, so hover feedback stays immediate.
-      window.setTimeout(() => { el.style.transitionDelay = ""; }, 900);
-      observer.unobserve(el);
-    }
-  }, { rootMargin: "0px 0px -8% 0px" });
-  reveal.forEach((el) => observer.observe(el));
 }

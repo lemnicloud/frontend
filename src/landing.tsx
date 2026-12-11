@@ -3,10 +3,11 @@ import ReactDOM from "react-dom/client";
 import { ThemeProvider } from "next-themes";
 import "@/styles/theme.css";
 import { saveDemoDraft } from "@/lib/demo-draft";
-import { DemoPerch, HeroHosts, LandingClose, LandingLead, LandingRest, ThemeToggle, VolumeSlider, reveal, readLandingX1Tier } from "@/pages/Landing";
+import { DemoPerch, HeroHosts, LandingClose, LandingLead, LandingRest, ThemeToggle, VolumeSlider, readLandingX1Tier } from "@/pages/Landing";
 import { HeavenGate } from "@/components/heaven-gate";
 import { HeavenSky } from "@/components/heaven-sky";
 import { NightSky } from "@/components/night-sky";
+import { markRailLink, setupRailToggle } from "@/lib/rail";
 
 
 // The demo editor is its own chunk, asked for before anything else here renders. Until it
@@ -83,12 +84,7 @@ window.setTimeout(() => {
   const spy = new IntersectionObserver((entries) => {
     for (const e of entries) {
       if (!e.isIntersecting) continue;
-      for (const a of links) {
-        const active = a === byId.get(e.target.id);
-        a.classList.toggle("rail-active", active);
-        if (active) a.setAttribute("aria-current", "true");
-        else a.removeAttribute("aria-current");
-      }
+      markRailLink(links, byId.get(e.target.id));
     }
   }, { rootMargin: "-30% 0px -60% 0px" });
   byId.forEach((_, id) => {
@@ -97,31 +93,8 @@ window.setTimeout(() => {
   });
 }, 600);
 
-// Home is a collapsible category over the page's sections, as in the docs sidebar: on wide
-// screens, clicking it (the page you're on) folds the list away or opens it again. Narrow
-// screens have no list, so there Home is a plain link.
-const railToggle = document.querySelector<HTMLAnchorElement>("[data-rail-toggle]");
-if (railToggle) {
-  const wide = window.matchMedia("(min-width: 1024px)");
-  const item = railToggle.closest("li")!;
-  const syncRail = () => {
-    if (wide.matches) {
-      railToggle.setAttribute("aria-controls", "rail-contents");
-      railToggle.setAttribute("aria-expanded", String(!item.classList.contains("rail-collapsed")));
-    } else {
-      railToggle.removeAttribute("aria-controls");
-      railToggle.removeAttribute("aria-expanded");
-    }
-  };
-  syncRail();
-  wide.addEventListener("change", syncRail);
-  railToggle.addEventListener("click", (e) => {
-    if (!wide.matches) return;
-    e.preventDefault();
-    item.classList.toggle("rail-collapsed");
-    syncRail();
-  });
-}
+// Home is a collapsible category over the page's sections, as in the docs sidebar.
+setupRailToggle();
 
 const themeToggle = document.getElementById("theme-toggle");
 if (themeToggle) {
@@ -229,7 +202,3 @@ if (regionSwitch) {
   });
 }
 
-// The sizes block is server-rendered HTML, so its headings and cards are marked here.
-document.querySelectorAll("#sizes h2, #sizes h2 + p, #sizes .sizes-scroll, #volume-price").forEach((el) => reveal(el));
-// No stagger on the cards: the delay would also hold back their hover lift.
-document.querySelectorAll("#sizes .tier-card").forEach((el) => reveal(el));
