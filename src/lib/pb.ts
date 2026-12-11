@@ -187,6 +187,28 @@ export interface Network extends RecordModel {
   region_name?: string;
 }
 
+/** A page's serving status, computed when the record is returned. */
+export type PageStatus = "ready" | "disabled" | "needs_direct_s3" | "unconfigured" | "volume_unavailable" | "volume_wrong_region" | "volume_in_use" | "needs_s3" | "needs_public" | "namespace_restricted";
+
+/** A static site served from a public S3 volume. */
+export interface Page extends RecordModel {
+  namespace: string;
+  /** DNS label, fixed once created. */
+  name: string;
+  /** The region whose pages domain the page lives in, fixed once created. */
+  region: string;
+  /** The connected volume, or "". */
+  volume: string;
+  spa: boolean;
+  enabled: boolean;
+  host: string;
+  url: string;
+  region_name: string;
+  volume_name: string;
+  status: PageStatus;
+  status_reason: string;
+}
+
 // A cell is the smallest unit of deployment: one running copy of one release of a service.
 export interface Cell extends RecordModel {
   service: string;
@@ -305,6 +327,8 @@ interface NamespaceLimits {
   storage_mb?: number;
   /** How many private networks the namespace may have. */
   networks?: number;
+  /** How many pages the namespace may have. */
+  pages?: number;
   /** Cap on the namespace's repository datasets, in MB. */
   limit_repo_mb?: number;
 }
@@ -320,6 +344,7 @@ export interface NamespaceUsage {
     volume_used_bytes: number;
     volume_snapshot_used_bytes?: number;
     networks: number;
+    pages: number;
     credits_per_hour: number;
     /** Disk part of credits_per_hour. Cells are the rest. */
     storage_credits_per_hour: number;
@@ -354,6 +379,8 @@ export interface Region {
   services_domain: string;
   /** S3 parent domain, or "" when the endpoint is off in this region. */
   s3_domain?: string;
+  /** Where page hostnames live, or "" when Pages is off in this region. */
+  pages_domain?: string;
   ondemand_available: boolean;
 }
 

@@ -3,9 +3,9 @@ import { VolumeSnapshots } from "@/pages/VolumeSnapshots";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Cloud, Folder, HardDrive, History, KeyRound, Link2, Loader2, Settings, Trash2, Unlink } from "lucide-react";
+import { Cloud, Folder, Globe, HardDrive, History, KeyRound, Link2, Loader2, Settings, Trash2, Unlink } from "lucide-react";
 import { toast } from "sonner";
-import { pb, currentUser, s3Endpoint, type MemberInfo, type Secret, type Service, type Volume } from "@/lib/pb";
+import { pb, currentUser, s3Endpoint, type MemberInfo, type Page, type Secret, type Service, type Volume } from "@/lib/pb";
 import { formatStorage } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNamespace } from "@/pages/Overview";
@@ -20,11 +20,28 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 type VolumeTab = "files" | "snapshots" | "s3" | "settings";
 
 const tabLabel: Record<VolumeTab, string> = { files: "Files", snapshots: "Snapshots", s3: "S3", settings: "Settings" };
 const tabIcon: Record<VolumeTab, typeof Folder> = { files: Folder, snapshots: History, s3: Cloud, settings: Settings };
+
+/** The page that serves this volume, or null. */
+function usePageForVolume(volume?: Volume) {
+  return useQuery({
+    queryKey: ["page-for-volume", volume?.id],
+    enabled: !!volume,
+    queryFn: async () => {
+      try {
+        return await pb.collection("pages").getFirstListItem<Page>(pb.filter("volume = {:v}", { v: volume!.id }));
+      } catch (e: any) {
+        if (e?.status === 404) return null;
+        throw e;
+      }
+    },
+  });
+}
 
 function s3Level(v: Volume): S3Level {
   return !v.s3 ? "off" : v.public ? "public" : "private";
@@ -45,6 +62,7 @@ export function VolumePage() {
   const writer = !!role && role !== "viewer";
   const services = useNamespaceServices(nsId);
   const v = volumes.data?.find((x) => x.name === name);
+  const page = usePageForVolume(v);
   // S3 is offered per region: the volume carries its region's S3 domain, empty without one.
   const domain = v?.s3_domain ?? "";
   const s3Offered = !!domain && !!namespace.data;
@@ -94,6 +112,11 @@ export function VolumePage() {
                   </Link>
                 ) : <span className="text-xs">{v.service ? "Attached" : "Not attached"}</span>}
                 {s3Offered && <S3Badge level={s3Level(v)} />}
+                {page.data && (
+                  <Link to="/ns/$ns/pages/$page" params={{ ns, page: page.data.name }} className="inline-flex min-w-0 items-center gap-1.5 text-xs hover:underline">
+                    <Globe className="size-3 shrink-0" /><span className="truncate">Page {page.data.name}</span>
+                  </Link>
+                )}
               </div>
               {v.last_error && <p role="alert" className="mt-2 text-xs text-destructive">{v.last_error}</p>}
             </div>
@@ -125,7 +148,7 @@ export function VolumePage() {
           </TabsContent>
         )}
         <TabsContent value="settings" className="min-w-0 px-4 pb-4 sm:px-6 sm:pb-6">
-          {tab === "settings" && <VolumeSettings ns={ns} volume={v} service={service} services={services.data ?? []} servicesLoaded={services.isSuccess} />}
+          {tab === "settings" && <VolumeSettings ns={ns} volume={v} service={service} services={services.data ?? []} servicesLoaded={services.isSuccess} page={page.data ?? null} />}
         </TabsContent>
       </Tabs>
     </div>
@@ -263,7 +286,7 @@ function CodeBlock({ title, value }: { title: string; value: string }) {
 }
 
 /** Size, attachment, and deletion. */
-function VolumeSettings({ ns, volume: v, service, services, servicesLoaded }: { ns: string; volume: Volume; service?: Service; services: Service[]; servicesLoaded: boolean }) {
+function VolumeSettings({ ns, volume: v, service, services, servicesLoaded, page }: { ns: string; volume: Volume; service?: Service; services: Service[]; servicesLoaded: boolean; page: Page | null }) {
   const navigate = useNavigate();
   const models = useModels();
   const [resizing, setResizing] = useState(false);
@@ -326,10 +349,19 @@ function VolumeSettings({ ns, volume: v, service, services, servicesLoaded }: { 
       <Card className="min-w-0 gap-4 border-destructive/30 bg-destructive/3 ring-destructive/20 sm:flex-row sm:items-center sm:justify-between">
         <CardHeader className="min-w-0 flex-1">
           <CardTitle className="text-sm">Danger zone</CardTitle>
-          <CardDescription>{v.service ? "Detach this volume before deleting it." : "Deleting destroys the volume’s data. This can’t be undone."}</CardDescription>
+          <CardDescription>{page ? `This volume is served by page ${page.name}. Disconnect it before deleting the volume.` : v.service ? "Detach this volume before deleting it." : "Deleting destroys the volume’s data. This can’t be undone."}</CardDescription>
         </CardHeader>
         <div className="shrink-0 px-4">
-          <Button variant="destructive" disabled={!!v.service || gone} onClick={() => setDeleting(true)}><Trash2 /> Delete volume</Button>
+          {page ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span tabIndex={0}><Button variant="destructive" disabled><Trash2 /> Delete volume</Button></span>
+              </TooltipTrigger>
+              <TooltipContent>Disconnect this volume from page {page.name} first.</TooltipContent>
+            </Tooltip>
+          ) : (
+            <Button variant="destructive" disabled={!!v.service || gone} onClick={() => setDeleting(true)}><Trash2 /> Delete volume</Button>
+          )}
         </div>
       </Card>
 
