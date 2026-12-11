@@ -190,20 +190,29 @@ export function NewServicePage() {
   const suits = (m: Model) => offers(m) && m.tiers.some((t) => tierFits(t, selectedRuntime));
   const model = regionModels.find((m) => m.id === modelId);
   // A runtime picked before the page opened (from the landing demo) starts in the first region
-  // that offers it.
+  // that offers it. Its home region is known only once the models and the regions have both
+  // loaded — they are separate queries and resolve in either order — and switching to it is a
+  // state update that renders a commit later. Until that commit lands, the draft's runtime
+  // looks missing from the (still default) region's list, which is not the same as gone.
+  const draftApplied = useRef(false);
   const draftRegionApplied = useRef(false);
+  const draftHomeRegionId = draft?.runtime
+    ? regionList.find((r) => (models.data ?? []).some((m) => m.region?.id === r.id && m.runtimes.some((rt) => rt.id === draft.runtime)))?.id
+    : undefined;
   useEffect(() => {
     if (draftRegionApplied.current || !models.data || !regions.data || !draft?.runtime) return;
     draftRegionApplied.current = true;
-    const home = regionList.find((r) => models.data!.some((m) => m.region?.id === r.id && m.runtimes.some((rt) => rt.id === draft.runtime)));
-    if (home) setRegionId(home.id);
+    if (draftHomeRegionId) setRegionId(draftHomeRegionId);
   }, [models.data, regions.data]);
   // Switching between runtimes and applications picks the first of the other list.
-  // Nothing is picked before the list loads, so a runtime chosen up front survives.
+  // Nothing is picked before the models and the regions have both loaded, and not while a
+  // demo draft naming a runtime that's still offered is waiting to be applied, so a runtime
+  // chosen up front survives the load instead of being replaced by the first choice.
   useEffect(() => {
-    if (!models.data) return;
+    if (!models.data || !regions.data) return;
+    if (draft && !draftApplied.current && draftHomeRegionId !== undefined) return;
     if (!choices.some((r) => r.id === runtime)) setRuntime(choices[0]?.id ?? "");
-  }, [models.data, choices, runtime]);
+  }, [models.data, regions.data, choices, runtime, draft, draftHomeRegionId]);
   // A new service starts with the runtime's listeners and path routes. Its own
   // primary port is still the default destination for everything else.
   useEffect(() => {
@@ -304,10 +313,13 @@ export function NewServicePage() {
 
   // A demo draft fills in everything up to the size. It runs after the effects above, which
   // reset the source, build script, ports and volume when the runtime is set, so it wins.
-  const draftApplied = useRef(false);
   const [draftJump, setDraftJump] = useState(false);
   useEffect(() => {
-    if (!draft || draftApplied.current || !models.data || !takenNames.data) return;
+    if (!draft || draftApplied.current || !models.data || !regions.data || !takenNames.data) return;
+    // The switch to the draft runtime's home region is queued but hasn't rendered yet, so
+    // the runtime isn't in this region's list yet. Wait for that commit instead of judging
+    // the draft gone: this effect runs once, so a premature verdict is permanent.
+    if (draftHomeRegionId && region?.id !== draftHomeRegionId) return;
     draftApplied.current = true;
     if (selectedRuntime?.id !== draft.runtime) {
       toast.error("The demo's runtime is not available right now.");
@@ -329,7 +341,7 @@ export function NewServicePage() {
     setNameTouched(true);
     editorTouched.current = true;
     setDraftJump(true);
-  }, [draft, models.data, takenNames.data, selectedRuntime?.id]);
+  }, [draft, models.data, regions.data, takenNames.data, selectedRuntime?.id, draftHomeRegionId, region?.id]);
 
   // Keep the listener value when switching to a worker, so toggling HTTP back on
   // restores it. Packaged applications determine their own exposure type.
