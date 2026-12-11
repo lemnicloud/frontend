@@ -1797,6 +1797,21 @@ header.sticky nav {
   .landing-main {
     grid-column: 2;
   }
+  /* The right gutter and gap fade out to the page background at the screen edge, so the sky,
+     clouds and pillars that run past the content trail off there. It starts where the content
+     column ends, stays put while the page scrolls, and passes clicks through. */
+  .landing-shell::after {
+    content: "";
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    width: calc(var(--landing-gutter) + var(--landing-gap));
+    /* Solid for the outer half, then fading over the half nearer the content. */
+    background: linear-gradient(to left, var(--background) 50%, transparent);
+    pointer-events: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .rail-collapse,
