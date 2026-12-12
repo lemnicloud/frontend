@@ -2,7 +2,7 @@ import { DocsLink } from "@/components/docs-link";
 import { useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, AlertTriangle, CircleAlert, LayoutDashboard, Settings2, SlidersHorizontal, Box, ChevronDown, HardDrive, MoreHorizontal, Network as NetworkIcon, SearchX, Terminal, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, RefreshCw, Rocket, Trash2, Workflow } from "lucide-react";
+import { Activity, AlertTriangle, ArrowLeft, CircleAlert, LayoutDashboard, Settings2, SlidersHorizontal, Box, ChevronDown, HardDrive, MoreHorizontal, Network as NetworkIcon, SearchX, Terminal, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, RefreshCw, Rocket, Trash2, Workflow } from "lucide-react";
 import { DynamicIcon, iconNames, type IconName } from "lucide-react/dynamic";
 import { toast } from "sonner";
 import { ClientResponseError } from "pocketbase";
@@ -222,6 +222,7 @@ export function ServicePage() {
     <ServicePostInstall key={s.id} service={s}><div className="flex min-h-0 min-w-0 w-full flex-1 flex-col">
       <Tabs value={tab} className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex min-w-0 shrink-0 flex-col gap-6 px-4 pt-4 pb-4 sm:px-6 sm:pt-6">
+      <Button variant="ghost" size="sm" className="w-fit -ml-2" asChild><Link to="/ns/$ns" params={{ ns }}><ArrowLeft />Services</Link></Button>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3 sm:gap-4">
           <ServiceIcon service={s} variant="brand" className="size-12" />

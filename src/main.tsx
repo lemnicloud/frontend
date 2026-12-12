@@ -112,6 +112,7 @@ const networksRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns
 const pagesRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/pages", component: PagesPage });
 const pageNewRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/pages/new", component: NewPagePage });
 const pageRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/pages/$page", component: PagePage });
+const pageTabRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/pages/$page/$tab", component: PagePage });
 const membersRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/members", component: MembersPage });
 const settingsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/settings", component: SettingsPage });
 const integrationsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/settings/integrations", component: IntegrationsPage });
@@ -124,7 +125,7 @@ const router = createRouter({
     loginRoute,
     confirmRoute,
     oauthConsentRoute,
-    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, cronJobsRoute, cronJobNewRoute, cronJobDetailRoute, cronJobEditRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSnapshotsRoute, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, pagesRoute, pageNewRoute, pageRoute, secretsRoute, membersRoute, settingsRoute, integrationsRoute, accountRoute, serviceRoute, serviceTabRoute]),
+    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, cronJobsRoute, cronJobNewRoute, cronJobDetailRoute, cronJobEditRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSnapshotsRoute, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, pagesRoute, pageNewRoute, pageRoute, pageTabRoute, secretsRoute, membersRoute, settingsRoute, integrationsRoute, accountRoute, serviceRoute, serviceTabRoute]),
   ]),
   basepath: "/app",
 });
