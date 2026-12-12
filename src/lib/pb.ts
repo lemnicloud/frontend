@@ -191,7 +191,7 @@ export interface Network extends RecordModel {
 }
 
 /** A page's serving status, computed when the record is returned. */
-export type PageStatus = "ready" | "disabled" | "needs_direct_s3" | "unconfigured" | "volume_unavailable" | "volume_wrong_region" | "volume_in_use" | "needs_s3" | "needs_public" | "namespace_restricted";
+export type PageStatus = "ready" | "disabled" | "needs_direct_s3" | "unconfigured" | "volume_unavailable" | "volume_wrong_region" | "needs_s3" | "needs_public" | "namespace_restricted";
 
 /** A static site served from a public S3 volume. */
 export interface Page extends RecordModel {

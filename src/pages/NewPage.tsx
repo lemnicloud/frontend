@@ -80,7 +80,7 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
   const volume = source === "volume" ? eligible.find((v) => v.id === volumeId) : undefined;
   const host = `${name || "my-site"}.${slug}.${region?.pages_domain ?? ""}`;
 
-  // A chosen volume that stops qualifying (made private, attached to a service) is dropped.
+  // A chosen volume that stops qualifying (made private, S3 turned off) is dropped.
   useEffect(() => {
     if (volumeId && !eligible.some((v) => v.id === volumeId)) setVolumeId("");
   }, [volumeId, eligible]);
@@ -238,8 +238,7 @@ function VolumeChoice({ ns, volumes, pages, eligible, region, value, onChange }:
   // Pages can share a volume, so a card says which pages already serve it.
   const servedBy = (v: Volume) => pages.filter((p) => p.volume === v.id).map((p) => p.name);
   const others = volumes.filter((v) => v.region === region?.id && v.desired_state !== "deleted" && !eligible.includes(v));
-  const why = (v: Volume) => v.service ? "Attached to a service" : !v.s3 ? "S3 is off" : "Not public";
-  const fixable = (v: Volume) => !v.service;
+  const why = (v: Volume) => !v.s3 ? "S3 is off" : "Not public";
   return (
     <div className="mt-5 grid gap-4">
       {eligible.length ? (
@@ -263,7 +262,7 @@ function VolumeChoice({ ns, volumes, pages, eligible, region, value, onChange }:
                 <span className="font-mono text-muted-foreground">{v.name}</span>
                 <span className="flex items-center gap-3 text-muted-foreground">
                   {why(v)}
-                  {fixable(v) && <Link to="/ns/$ns/storage/$volume/s3" params={{ ns, volume: v.name }} className="text-foreground underline underline-offset-4">Make public</Link>}
+                  <Link to="/ns/$ns/storage/$volume/s3" params={{ ns, volume: v.name }} className="text-foreground underline underline-offset-4">Make public</Link>
                 </span>
               </li>
             ))}

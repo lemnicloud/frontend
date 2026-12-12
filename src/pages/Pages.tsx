@@ -59,9 +59,9 @@ export function usePagesWriter(nsId?: string) {
   return !!role && role !== "viewer";
 }
 
-/** Volumes a page can serve: public standalone S3 volumes in the region. Pages may share one. */
+/** Volumes a page can serve: public S3 volumes in the region, attached to a service or not. Pages may share one. */
 export function eligibleVolumes(volumes: Volume[], region: string | undefined) {
-  return volumes.filter((v) => v.region === region && v.s3 && v.public && !v.service && v.desired_state !== "deleted");
+  return volumes.filter((v) => v.region === region && v.s3 && v.public && v.desired_state !== "deleted");
 }
 
 /** The namespace's page domains, for the list's redirect target. */
@@ -82,7 +82,6 @@ export const pageStatus: Record<PageStatus, { label: string; tone: string }> = {
   unconfigured: { label: "No volume", tone: "bg-warning" },
   volume_unavailable: { label: "Volume unavailable", tone: "bg-warning" },
   volume_wrong_region: { label: "Wrong region", tone: "bg-destructive" },
-  volume_in_use: { label: "Volume in use", tone: "bg-destructive" },
   needs_s3: { label: "S3 off", tone: "bg-warning" },
   needs_public: { label: "Volume not public", tone: "bg-warning" },
   namespace_restricted: { label: "No credits", tone: "bg-destructive" },

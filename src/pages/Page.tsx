@@ -315,12 +315,11 @@ function StatusNotice({ ns, page, volume }: { ns: string; page: Page; volume?: V
     unconfigured: <Link to="/ns/$ns/pages/$page/$tab" params={{ ns, page: page.name, tab: "settings" }} className="font-medium hover:underline">Connect a volume →</Link>,
     volume_unavailable: <Link to="/ns/$ns/pages/$page/$tab" params={{ ns, page: page.name, tab: "settings" }} className="font-medium hover:underline">Choose another volume →</Link>,
     volume_wrong_region: <Link to="/ns/$ns/pages/$page/$tab" params={{ ns, page: page.name, tab: "settings" }} className="font-medium hover:underline">Choose another volume →</Link>,
-    volume_in_use: <Link to="/ns/$ns/pages/$page/$tab" params={{ ns, page: page.name, tab: "settings" }} className="font-medium hover:underline">Choose another volume →</Link>,
     needs_s3: volume && <Link to="/ns/$ns/storage/$volume/s3" params={{ ns, volume: volume.name }} className="font-medium hover:underline">Volume S3 settings →</Link>,
     needs_public: volume && <Link to="/ns/$ns/storage/$volume/s3" params={{ ns, volume: volume.name }} className="font-medium hover:underline">Volume S3 settings →</Link>,
     namespace_restricted: <Link to="/ns/$ns/settings" params={{ ns }} className="font-medium hover:underline">Billing →</Link>,
   };
-  const serious = page.status === "namespace_restricted" || page.status === "needs_direct_s3" || page.status === "volume_in_use" || page.status === "volume_wrong_region";
+  const serious = page.status === "namespace_restricted" || page.status === "needs_direct_s3" || page.status === "volume_wrong_region";
   return (
     <div role="status" className={cn("flex flex-wrap items-center justify-between gap-3 border p-4", serious ? "border-destructive/30 bg-destructive/3" : "border-warning/40 bg-warning/5")}>
       <div className="flex min-w-0 items-start gap-3">
@@ -403,7 +402,7 @@ function VolumePicker({ ns, page, volumes, pages, disabled, onChoose, onDisconne
             {options.map((v) => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">Pick a public volume in this region that isn’t attached to a service. Pages can share a volume, each serving its own root folder. Make one public in <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">Storage</Link>.</p>
+        <p className="text-xs text-muted-foreground">Pick a public volume in this region. Pages can share a volume, each serving its own root folder. Make one public in <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">Storage</Link>.</p>
       </div>
     </div>
   );
