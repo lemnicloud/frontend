@@ -76,11 +76,11 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   const region = regions.find((r) => r.id === regionId) ?? regions[0];
-  const eligible = eligibleVolumes(volumes, pages, region?.id);
+  const eligible = eligibleVolumes(volumes, region?.id);
   const volume = source === "volume" ? eligible.find((v) => v.id === volumeId) : undefined;
   const host = `${name || "my-site"}.${slug}.${region?.pages_domain ?? ""}`;
 
-  // A chosen volume that stops qualifying (made private, taken by another page) is dropped.
+  // A chosen volume that stops qualifying (made private, attached to a service) is dropped.
   useEffect(() => {
     if (volumeId && !eligible.some((v) => v.id === volumeId)) setVolumeId("");
   }, [volumeId, eligible]);
@@ -235,16 +235,17 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
 
 /** The volume list: those that can serve first, then the region's others with why they can't. */
 function VolumeChoice({ ns, volumes, pages, eligible, region, value, onChange }: { ns: string; volumes: Volume[]; pages: Page[]; eligible: Volume[]; region?: Region; value: string; onChange: (id: string) => void }) {
-  const usedBy = new Map(pages.filter((p) => p.volume).map((p) => [p.volume, p.name]));
+  // Pages can share a volume, so a card says which pages already serve it.
+  const servedBy = (v: Volume) => pages.filter((p) => p.volume === v.id).map((p) => p.name);
   const others = volumes.filter((v) => v.region === region?.id && v.desired_state !== "deleted" && !eligible.includes(v));
-  const why = (v: Volume) => v.service ? "Attached to a service" : usedBy.has(v.id) ? `Serves ${usedBy.get(v.id)}` : !v.s3 ? "S3 is off" : "Not public";
-  const fixable = (v: Volume) => !v.service && !usedBy.has(v.id);
+  const why = (v: Volume) => v.service ? "Attached to a service" : !v.s3 ? "S3 is off" : "Not public";
+  const fixable = (v: Volume) => !v.service;
   return (
     <div className="mt-5 grid gap-4">
       {eligible.length ? (
         <div role="radiogroup" aria-label="Volume" className="grid gap-3 sm:grid-cols-2">
           {eligible.map((v) => (
-            <SelectionCard key={v.id} name="volume" value={v.id} selected={value === v.id} onClick={() => onChange(v.id)} icon={<HardDrive className={cn("size-9", value === v.id ? "text-primary" : "text-muted-foreground")} />} label={<span className="font-mono">{v.name}</span>} description={`${formatStored(v.live_used_bytes ?? v.used_bytes ?? 0)} stored · public`} />
+            <SelectionCard key={v.id} name="volume" value={v.id} selected={value === v.id} onClick={() => onChange(v.id)} icon={<HardDrive className={cn("size-9", value === v.id ? "text-primary" : "text-muted-foreground")} />} label={<span className="font-mono">{v.name}</span>} description={`${formatStored(v.live_used_bytes ?? v.used_bytes ?? 0)} stored${servedBy(v).length ? ` · also serves ${servedBy(v).join(", ")}` : ""}`} />
           ))}
         </div>
       ) : (

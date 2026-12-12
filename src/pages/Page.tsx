@@ -382,7 +382,7 @@ function VolumePicker({ ns, page, volumes, pages, disabled, onChoose, onDisconne
   onChoose: (volume: string) => void;
   onDisconnect: () => void;
 }) {
-  const eligible = eligibleVolumes(volumes, pages, page.region, page.id);
+  const eligible = eligibleVolumes(volumes, page.region);
   const current = volumes.find((v) => v.id === page.volume);
   const options = current && !eligible.includes(current) ? [current, ...eligible] : eligible;
   return (
@@ -403,7 +403,7 @@ function VolumePicker({ ns, page, volumes, pages, disabled, onChoose, onDisconne
             {options.map((v) => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">Pick a public volume in this region that isn’t used by a service or another page. Make one public in <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">Storage</Link>.</p>
+        <p className="text-xs text-muted-foreground">Pick a public volume in this region that isn’t attached to a service. Pages can share a volume, each serving its own root folder. Make one public in <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">Storage</Link>.</p>
       </div>
     </div>
   );

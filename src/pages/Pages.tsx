@@ -59,10 +59,9 @@ export function usePagesWriter(nsId?: string) {
   return !!role && role !== "viewer";
 }
 
-/** Volumes a page can serve: public standalone S3 volumes in the region, not already connected to another page. */
-export function eligibleVolumes(volumes: Volume[], pages: Page[], region: string | undefined, exceptPage?: string) {
-  const used = new Set(pages.filter((p) => p.id !== exceptPage && p.volume).map((p) => p.volume));
-  return volumes.filter((v) => v.region === region && v.s3 && v.public && !v.service && v.desired_state !== "deleted" && !used.has(v.id));
+/** Volumes a page can serve: public standalone S3 volumes in the region. Pages may share one. */
+export function eligibleVolumes(volumes: Volume[], region: string | undefined) {
+  return volumes.filter((v) => v.region === region && v.s3 && v.public && !v.service && v.desired_state !== "deleted");
 }
 
 /** The namespace's page domains, for the list's redirect target. */
