@@ -204,6 +204,8 @@ export interface Page extends RecordModel {
   volume: string;
   spa: boolean;
   enabled: boolean;
+  /** The folder in the volume the page serves, without slashes at either end. Empty is the top level. */
+  root: string;
   host: string;
   url: string;
   region_name: string;

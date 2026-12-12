@@ -16,6 +16,7 @@ import { formatStored } from "@/components/volume-meter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -188,11 +189,11 @@ export function PagePage() {
                   </div>
                   <div className="min-w-0">
                     <p className="mb-1.5 text-xs text-muted-foreground">Upload a build</p>
-                    <Command value={`aws s3 sync ./dist s3://${volume.name} --endpoint-url ${endpoint}`} />
+                    <Command value={`aws s3 sync ./dist s3://${volume.name}${page.root ? `/${page.root}` : ""} --endpoint-url ${endpoint}`} />
                   </div>
                   <div className="min-w-0">
                     <p className="mb-1.5 text-xs text-muted-foreground">Upload and remove files that are no longer in the build</p>
-                    <Command value={`aws s3 sync ./dist s3://${volume.name} --delete --endpoint-url ${endpoint}`} />
+                    <Command value={`aws s3 sync ./dist s3://${volume.name}${page.root ? `/${page.root}` : ""} --delete --endpoint-url ${endpoint}`} />
                   </div>
                   <div className="flex justify-end border-t pt-3">
                     <Link to="/ns/$ns/secrets" params={{ ns }} search={{ kind: "s3" }} className="shrink-0 text-xs font-medium hover:underline">S3 keys →</Link>
@@ -239,6 +240,7 @@ export function PagePage() {
                     </div>
                     <Switch id="page-spa" checked={page.spa} disabled={!writer || update.isPending} onCheckedChange={(spa) => update.mutate({ spa })} />
                   </div>
+                  <RootFolder key={page.root} page={page} disabled={!writer} />
                 </div>
               </CardContent>
             </Card>
@@ -330,6 +332,35 @@ function StatusNotice({ ns, page, volume }: { ns: string; page: Page; volume?: V
       </div>
       {fixes[page.status] && <div className="shrink-0 text-xs">{fixes[page.status]}</div>}
     </div>
+  );
+}
+
+/** The folder in the volume the page serves. Saved on its own, since a wrong folder empties the site. */
+function RootFolder({ page, disabled }: { page: Page; disabled: boolean }) {
+  const qc = useQueryClient();
+  const [value, setValue] = useState(page.root ? `/${page.root}` : "");
+  const [error, setError] = useState("");
+  const normalized = value.split("/").filter(Boolean).join("/");
+  const save = useMutation({
+    mutationFn: () => pb.collection("pages").update<Page>(page.id, { root: normalized }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["pages"] });
+      toast.success(normalized ? `Serving /${normalized}` : "Serving the volume’s top level");
+    },
+    onError: (e: any) => setError(e?.response?.data?.root?.message ?? e?.response?.message ?? e.message),
+  });
+  return (
+    <form className="grid gap-2 py-3 first:pt-0 last:pb-0" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+      <div>
+        <Label htmlFor="page-root" className="text-sm font-medium">Root folder</Label>
+        <p className="mt-1 text-xs text-muted-foreground">The folder in the volume to serve as the site, such as /static. Leave empty to serve the whole volume.</p>
+      </div>
+      <div className="flex gap-2">
+        <Input id="page-root" className="font-mono" placeholder="/" value={value} disabled={disabled || save.isPending} aria-invalid={!!error} onChange={(e) => { setValue(e.target.value); setError(""); }} spellCheck={false} />
+        <Button type="submit" variant="outline" disabled={disabled || save.isPending || normalized === page.root}>{save.isPending && <Loader2 className="animate-spin" />}Save</Button>
+      </div>
+      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+    </form>
   );
 }
 
