@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, Boxes, CalendarClock, Coins, GitCommitHorizontal, Globe, HardDrive, History, Plus, Rocket, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowRight, Boxes, CalendarClock, Coins, GitCommitHorizontal, Globe, HardDrive, History, Rocket, type LucideIcon } from "lucide-react";
 import { useNamespaceServices, useLatestDeployments } from "@/hooks/use-namespace-services";
 import { useRealtimeInvalidation } from "@/hooks/use-realtime";
 import { availableCredits, pb, type ActivityPageResult, type Cell, type Volume } from "@/lib/pb";
@@ -9,8 +9,8 @@ import { formatCpu, formatMemory, formatStorage, shortSha, timeAgo } from "@/lib
 import { cn } from "@/lib/utils";
 import { serviceHealth, type Health } from "@/components/status";
 import { ServiceIcon } from "@/components/service-icon";
-import { findTier, useModels } from "@/components/service-controls";
-import { creditTone, runwayLabel, useCredits } from "@/components/credits";
+import { findTier, useModels, usePlatformInfo } from "@/components/service-controls";
+import { runwayLabel, useCredits } from "@/components/credits";
 import { Money, PageHeader, SectionLabel } from "@/components/console";
 import { formatStored } from "@/components/volume-meter";
 import { IconTile } from "@/components/icon-tile";
@@ -20,7 +20,7 @@ import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { usePages, usePagesRealtime, pageStatus } from "@/pages/Pages";
 import { useVolumes, useVolumesRealtime } from "@/pages/Volumes";
 import { actionLabel } from "@/pages/Activity";
-import { scheduleDate, useScheduledJobs, useScheduleRealtime } from "@/lib/scheduled-jobs";
+import { scheduleDate, scheduledExportsCost, useScheduledJobs, useScheduleRealtime } from "@/lib/scheduled-jobs";
 
 const attentionHealth: Health[] = ["degraded", "failed", "unpaid"];
 const deployStatus: Record<string, string> = { succeeded: "Ready", failed: "Failed", pending: "Queued", checking_out: "Checking out", building: "Building", rolling_out: "Rolling out" };
@@ -39,6 +39,8 @@ export function NamespaceOverviewPage() {
   const jobs = useScheduledJobs(nsId);
   const usage = useNamespaceUsage(nsId);
   const credits = useCredits(ns);
+  const info = usePlatformInfo();
+  const [now] = useState(() => new Date());
   const activity = useQuery({ queryKey: ["namespace-activity", nsId, "overview"], enabled: !!nsId, refetchInterval: 30_000, queryFn: () => pb.send<ActivityPageResult>(`/api/namespaces/${nsId}/activity`, { method: "GET", query: { limit: 8 } }) });
   usePagesRealtime(nsId);
   useVolumesRealtime(nsId);
@@ -75,17 +77,13 @@ export function NamespaceOverviewPage() {
     sleeping: healthLoaded ? rows.filter((r) => r.health === "sleeping").length : 0,
     pagesServing: (pages.data ?? []).filter((p) => p.status === "ready").length,
   };
+  const exportsPerMonth = scheduledExportsCost(jobs.data ?? [], liveVolumes, info.data?.export_per_mb ?? 0, now);
   const stored = liveVolumes.reduce((sum, v) => sum + (v.used_bytes ?? 0), 0);
   const storageLimit = usage.data?.limits.storage_mb;
 
   return (
     <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6">
-      <PageHeader title="Overview" description={<>Everything in <span className="font-mono text-foreground">{ns}</span> at a glance.</>}>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" asChild><Link to="/ns/$ns/pages/new" params={{ ns }}><Globe />New page</Link></Button>
-          <Button asChild><Link to="/ns/$ns/new" params={{ ns }}><Plus />New service</Link></Button>
-        </div>
-      </PageHeader>
+      <PageHeader title="Overview" description={<>Everything in <span className="font-mono text-foreground">{ns}</span> at a glance.</>} />
 
       {loading ? <Skeleton className="h-28" /> : empty ? <GettingStarted ns={ns} /> : (
         <>
@@ -135,14 +133,9 @@ export function NamespaceOverviewPage() {
 
             <aside className="flex min-w-0 flex-col gap-6">
               <Panel icon={Coins} title="Estimated cost" more={<Link to="/ns/$ns/settings" params={{ ns }}>Billing</Link>}>
-                {!credits.loaded || !usage.data ? <Skeleton className="m-4 h-20" /> : (
+                {!credits.loaded || !usage.data || !info.data || jobs.isPending ? <Skeleton className="m-4 h-12" /> : (
                   <div className="p-4 sm:p-5">
-                    <p className="flex items-baseline gap-2"><Money amount={credits.perHour * 720} className="text-2xl" /><span className="text-xs text-muted-foreground">/ month</span></p>
-                    <dl className="mt-4 grid grid-cols-2 gap-3 border-t pt-3 text-xs">
-                      <div><dt className="text-muted-foreground">Compute</dt><dd className="mt-1"><Money amount={(credits.perHour - credits.storagePerHour) * 720} /></dd></div>
-                      <div><dt className="text-muted-foreground">Storage</dt><dd className="mt-1"><Money amount={credits.storagePerHour * 720} /></dd></div>
-                    </dl>
-                    <p className={cn("mt-3 text-xs text-muted-foreground", creditTone[credits.state])}>{runwayLabel(credits)}</p>
+                    <p className="flex items-baseline gap-2"><Money amount={credits.perHour * 720 + exportsPerMonth} className="text-2xl" /><span className="text-xs text-muted-foreground">/ month</span></p>
                   </div>
                 )}
               </Panel>

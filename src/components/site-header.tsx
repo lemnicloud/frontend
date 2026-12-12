@@ -33,6 +33,8 @@ export function SiteHeader() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const user = useAccount();
   const creditNs = ns || user?.handle;
+  // The overview has its own balance tile, so the header leaves it out there.
+  const onOverview = !!ns && /\/ns\/[^/]+\/?$/.test(path);
   const crumbs: { label: string; to?: string; params?: Record<string, string> }[] = [];
   if (ns) crumbs.push({ label: ns, to: "/ns/$ns", params: { ns } });
   if (service && ns) { crumbs.push({ label: "Services", to: "/ns/$ns/services", params: { ns } }); crumbs.push({ label: service }); }
@@ -85,7 +87,7 @@ export function SiteHeader() {
         </BreadcrumbList>
       </Breadcrumb>
       <div className="ml-auto flex items-center gap-2">
-        {creditNs && <CreditBalance ns={creditNs} />}
+        {creditNs && !onOverview && <CreditBalance ns={creditNs} />}
         <ThemeToggle />
         <AccountMenu />
       </div>
