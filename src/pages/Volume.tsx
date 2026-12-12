@@ -10,6 +10,7 @@ import { formatStorage } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNamespace } from "@/pages/Overview";
 import { AttachVolume, DeleteVolume, DetachVolume, errorMessage, ResizeVolume, useVolumes, useVolumesRealtime, VolumeState, volumeUsage } from "@/pages/Volumes";
+import { rootFolder } from "@/pages/Page";
 import { VolumeFiles } from "@/pages/VolumeFiles";
 import { CopyButton } from "@/pages/Secrets";
 import { RegionName, useModels } from "@/components/service-controls";
@@ -114,7 +115,7 @@ export function VolumePage() {
                 {s3Offered && <S3Badge level={s3Level(v)} />}
                 {(pages.data ?? []).map((p) => (
                   <Link key={p.id} to="/ns/$ns/pages/$page" params={{ ns, page: p.name }} className="inline-flex min-w-0 items-center gap-1.5 text-xs hover:underline">
-                    <Globe className="size-3 shrink-0" /><span className="truncate">Page {p.name}{p.root ? ` · /${p.root}` : ""}</span>
+                    <Globe className="size-3 shrink-0" /><span className="truncate">Page {p.name}{rootFolder(p.root) ? ` · /${rootFolder(p.root)}` : ""}</span>
                   </Link>
                 ))}
               </div>

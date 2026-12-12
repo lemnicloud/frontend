@@ -189,11 +189,11 @@ export function PagePage() {
                   </div>
                   <div className="min-w-0">
                     <p className="mb-1.5 text-xs text-muted-foreground">Upload a build</p>
-                    <Command value={`aws s3 sync ./dist s3://${volume.name}${page.root ? `/${page.root}` : ""} --endpoint-url ${endpoint}`} />
+                    <Command value={`aws s3 sync ./dist s3://${volume.name}${rootFolder(page.root) ? `/${rootFolder(page.root)}` : ""} --endpoint-url ${endpoint}`} />
                   </div>
                   <div className="min-w-0">
                     <p className="mb-1.5 text-xs text-muted-foreground">Upload and remove files that are no longer in the build</p>
-                    <Command value={`aws s3 sync ./dist s3://${volume.name}${page.root ? `/${page.root}` : ""} --delete --endpoint-url ${endpoint}`} />
+                    <Command value={`aws s3 sync ./dist s3://${volume.name}${rootFolder(page.root) ? `/${rootFolder(page.root)}` : ""} --delete --endpoint-url ${endpoint}`} />
                   </div>
                   <div className="flex justify-end border-t pt-3">
                     <Link to="/ns/$ns/secrets" params={{ ns }} search={{ kind: "s3" }} className="shrink-0 text-xs font-medium hover:underline">S3 keys →</Link>
@@ -334,14 +334,24 @@ function StatusNotice({ ns, page, volume }: { ns: string; page: Page; volume?: V
   );
 }
 
+/** A page's root folder without slashes, "" for the top level: the backend stores "/static" or "/". */
+export function rootFolder(root?: string) {
+  return (root ?? "").replace(/^\/+|\/+$/g, "");
+}
+
+/** A root folder as typed, always starting with "/" once anything is typed: "static" reads "/static". */
+export function withLeadingSlash(value: string) {
+  return value && !value.startsWith("/") ? `/${value}` : value;
+}
+
 /** The folder in the volume the page serves. Saved on its own, since a wrong folder empties the site. */
 function RootFolder({ page, disabled }: { page: Page; disabled: boolean }) {
   const qc = useQueryClient();
-  const [value, setValue] = useState(page.root ? `/${page.root}` : "");
+  const [value, setValue] = useState(rootFolder(page.root) ? `/${rootFolder(page.root)}` : "");
   const [error, setError] = useState("");
   const normalized = value.split("/").filter(Boolean).join("/");
   const save = useMutation({
-    mutationFn: () => pb.collection("pages").update<Page>(page.id, { root: normalized }),
+    mutationFn: () => pb.collection("pages").update<Page>(page.id, { root: `/${normalized}` }),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["pages"] });
       toast.success(normalized ? `Serving /${normalized}` : "Serving the volume’s top level");
@@ -355,8 +365,8 @@ function RootFolder({ page, disabled }: { page: Page; disabled: boolean }) {
         <p className="mt-1 text-xs text-muted-foreground">The folder in the volume to serve as the site, such as /static. Leave empty to serve the whole volume.</p>
       </div>
       <div className="flex gap-2">
-        <Input id="page-root" className="font-mono" placeholder="/" value={value} disabled={disabled || save.isPending} aria-invalid={!!error} onChange={(e) => { setValue(e.target.value); setError(""); }} spellCheck={false} />
-        <Button type="submit" variant="outline" disabled={disabled || save.isPending || normalized === page.root}>{save.isPending && <Loader2 className="animate-spin" />}Save</Button>
+        <Input id="page-root" className="font-mono" placeholder="/" value={value} disabled={disabled || save.isPending} aria-invalid={!!error} onChange={(e) => { setValue(withLeadingSlash(e.target.value)); setError(""); }} spellCheck={false} />
+        <Button type="submit" variant="outline" disabled={disabled || save.isPending || normalized === rootFolder(page.root)}>{save.isPending && <Loader2 className="animate-spin" />}Save</Button>
       </div>
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
     </form>

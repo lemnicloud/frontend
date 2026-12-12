@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AppWindow, ArrowLeft, ArrowRight, Check, Clock3, FileText, FolderOpen, Globe, HardDrive, Loader2, Lock, Route, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -8,16 +8,17 @@ import { toServiceName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { useVolumes } from "@/pages/Volumes";
+import { withLeadingSlash } from "@/pages/Page";
 import { eligibleVolumes, usePages, usePagesRealtime, usePagesWriter } from "@/pages/Pages";
 import { PageHeader, SectionLabel } from "@/components/console";
 import { SelectionCard } from "@/components/selection-card";
+import { VolumePicker, type VolumePickerOption } from "@/components/volume-picker";
 import { formatStored } from "@/components/volume-meter";
 import { RegionName, RegionPicker, useRegions } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Names the backend refuses for every page, plus "new", which is this screen's address.
@@ -57,7 +58,7 @@ export function NewPagePage() {
   return <PageForm ns={ns} nsId={nsId} slug={namespace.data.slug} regions={pageRegions} volumes={volumes.data ?? []} pages={pages.data ?? []} />;
 }
 
-const stepTitles = ["Address", "Files", "Routing", "Review"];
+const stepTitles = ["Address", "Files", "Routing"];
 type Field = "name" | "region" | "volume" | "root" | "spa";
 const fieldStep: Record<Field, number> = { name: 0, region: 0, volume: 1, root: 1, spa: 2 };
 
@@ -73,7 +74,6 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [step, setStep] = useState(0);
   const [reached, setReached] = useState(0);
-  const didSave = useRef(false);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
@@ -95,16 +95,13 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
     errors.name || errors.region || nameProblem || (!region ? "Choose a region." : ""),
     errors.volume || errors.root || rootProblem || (source === "volume" && !volume ? (eligible.length ? "Choose a volume, or connect one later." : "No volume is ready to serve. Connect one later, or make one public in Storage.") : ""),
     errors.spa || "",
-    "",
   ];
   const valid = problems.every((p) => !p);
   const summaries = [
     host,
     volume ? `${volume.name}${root ? ` /${root}` : ""}` : "Connect later",
     spa ? "Single-page app" : "Static site",
-    "",
   ];
-  const dirty = !!name || !!volumeId || spa || !!rootInput || source !== "volume";
 
   const goTo = (next: number) => {
     setStep(next);
@@ -118,9 +115,8 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
   });
 
   const create = useMutation({
-    mutationFn: () => pb.collection("pages").create<Page>({ namespace: nsId, name, region: region?.id, spa, root, ...(volume ? { volume: volume.id } : {}) }),
+    mutationFn: () => pb.collection("pages").create<Page>({ namespace: nsId, name, region: region?.id, spa, root: `/${root}`, ...(volume ? { volume: volume.id } : {}) }),
     onSuccess: async (page) => {
-      didSave.current = true;
       await Promise.all([qc.invalidateQueries({ queryKey: ["pages"] }), qc.invalidateQueries({ queryKey: ["usage"] }), qc.invalidateQueries({ queryKey: ["page-for-volume"] })]);
       toast.success(`Created ${page.name}`);
       if (mounted.current) void navigate({ to: "/ns/$ns/pages/$page", params: { ns, page: page.name } });
@@ -136,14 +132,6 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
   });
   const generalError = create.isError && !Object.keys(errors).length ? (() => { const e: any = create.error; const data = e?.response?.data ?? {}; return data.namespace?.message ?? e?.response?.message ?? e?.message; })() : "";
 
-  useBlocker({
-    shouldBlockFn: ({ current, next }) => {
-      if (didSave.current || current.pathname === next.pathname) return false;
-      if (!dirty && !create.isPending) return false;
-      return !window.confirm(create.isPending ? "The page is still being created. Leave this page?" : "Discard this new page?");
-    },
-    enableBeforeUnload: (dirty || create.isPending) && !didSave.current,
-  });
 
   const stepProps = { open: step, reached, problems, summaries, onOpen: goTo };
   return (
@@ -178,7 +166,7 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
                 <VolumeChoice ns={ns} volumes={volumes} pages={pages} eligible={eligible} region={region} value={source === "later" ? "later" : volumeId} onChange={(id) => { if (id === "later") setSource("later"); else { setSource("volume"); setVolumeId(id); } clearError("volume"); }}>
                   <div className="grid gap-2">
                     <Label htmlFor="page-root">Root folder <span className="font-normal text-muted-foreground">Optional</span></Label>
-                    <Input id="page-root" className="bg-background font-mono" placeholder="/" value={rootInput} onChange={(e) => { setRootInput(e.target.value); clearError("root"); }} spellCheck={false} aria-invalid={!!(errors.root || rootProblem)} />
+                    <Input id="page-root" className="bg-background font-mono" placeholder="/" value={rootInput} onChange={(e) => { setRootInput(withLeadingSlash(e.target.value)); clearError("root"); }} spellCheck={false} aria-invalid={!!(errors.root || rootProblem)} />
                     {(errors.root || rootProblem) ? <p role="alert" className="text-xs text-destructive">{errors.root || rootProblem}</p> : <p className="text-xs text-muted-foreground">Serve one folder of the volume, such as /static. Leave empty to serve the whole volume.</p>}
                   </div>
                 </VolumeChoice>
@@ -194,22 +182,6 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
                 </div>
                 {errors.spa && <p role="alert" className="mt-3 text-xs text-destructive">{errors.spa}</p>}
                 <Resolution spa={spa} />
-              </Section>
-            </Step>
-
-            <Step index={3} {...stepProps}>
-              <Section icon={Check} title="After creating" description="What it takes to put the site online.">
-                <ul className="grid gap-0">
-                  {nextSteps(volume, ns).map((item, index, all) => (
-                    <li key={index} className="relative flex gap-3 pb-4 last:pb-0">
-                      <span className="relative flex w-5 shrink-0 justify-center" aria-hidden>
-                        {index < all.length - 1 && <span className="absolute top-3 bottom-[-1rem] w-px bg-border" />}
-                        <span className={cn("relative mt-1.5 size-2", index === 0 ? "bg-primary" : "border border-primary/40 bg-card")} />
-                      </span>
-                      <div className="min-w-0 text-sm leading-relaxed">{item}</div>
-                    </li>
-                  ))}
-                </ul>
               </Section>
             </Step>
           </fieldset>
@@ -240,51 +212,19 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
   );
 }
 
-/** Picks the volume like the service form picks a runtime: a grid of compact cards, then the
-    chosen one in full with the settings that follow it. Every choice comes first, the public
-    volumes and then "Connect later", and the volumes that can't serve follow, greyed out.
-    Volumes without public S3 are listed greyed out, with the reason on hover. */
+/** The page's volume: each public volume in the region, then "Connect later", then the region's
+    volumes without public S3, greyed out with the reason on hover. */
 function VolumeChoice({ ns, volumes, pages, eligible, region, value, onChange, children }: { ns: string; volumes: Volume[]; pages: Page[]; eligible: Volume[]; region?: Region; value: string; onChange: (id: string) => void; children?: ReactNode }) {
   const servedBy = (v: Volume) => pages.filter((p) => p.volume === v.id).map((p) => p.name);
   const others = volumes.filter((v) => v.region === region?.id && v.desired_state !== "deleted" && !eligible.includes(v));
-  const chosen = eligible.find((v) => v.id === value);
+  const options: VolumePickerOption[] = [
+    ...eligible.map((v) => ({ id: v.id, label: v.name, icon: HardDrive, detail: `${formatStored(v.live_used_bytes ?? v.used_bytes ?? 0)} stored · Public S3${servedBy(v).length ? ` · Shared with ${servedBy(v).join(", ")}` : ""}` })),
+    { id: "later", label: "Connect later", icon: Clock3, detail: "Reserve the address now and connect a volume when the files are ready." },
+    ...others.map((v) => ({ id: v.id, label: v.name, icon: HardDrive, unavailable: !v.s3 ? "S3 is off" : "S3 is private" })),
+  ];
   return (
     <div className="grid gap-3">
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-1.5" role="radiogroup" aria-label="Volume">
-        {eligible.map((v) => (
-          <SelectionCard key={v.id} layout="inline" selected={value === v.id} onClick={() => onChange(v.id)} icon={<HardDrive className={cn("size-7 shrink-0", value === v.id ? "text-primary" : "text-muted-foreground")} />} label={<span title={v.name}>{v.name}</span>} />
-        ))}
-        <SelectionCard layout="inline" selected={value === "later"} onClick={() => onChange("later")} icon={<Clock3 className={cn("size-7 shrink-0", value === "later" ? "text-primary" : "text-muted-foreground")} />} label="Connect later" />
-        {others.map((v) => (
-          // Like the forced Stay Current switch: shown, greyed out, and the hover says why.
-          <Tooltip key={v.id}>
-            <TooltipTrigger asChild>
-              <span tabIndex={0} className="block min-w-0 cursor-not-allowed focus-visible:outline-2 focus-visible:outline-ring">
-                <span className="pointer-events-none block [&>button]:w-full">
-                  <SelectionCard layout="inline" selected={false} disabled onClick={() => {}} icon={<HardDrive className="size-7 shrink-0 text-muted-foreground" />} label={<span title={v.name}>{v.name}</span>} />
-                </span>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>{!v.s3 ? "S3 is off" : "S3 is private"}</TooltipContent>
-          </Tooltip>
-        ))}
-      </div>
-      {(chosen || value === "later") && (
-        <div className="border border-primary/40 bg-primary/5 p-4" aria-live="polite">
-          <div className="flex items-start gap-4">
-            {chosen ? <HardDrive className="size-11 shrink-0 text-primary" aria-hidden /> : <Clock3 className="size-11 shrink-0 text-primary" aria-hidden />}
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">{chosen ? chosen.name : "Connect later"}</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {chosen
-                  ? `${formatStored(chosen.live_used_bytes ?? chosen.used_bytes ?? 0)} stored · Public S3${servedBy(chosen).length ? ` · Shared with ${servedBy(chosen).join(", ")}` : ""}`
-                  : "Reserve the address now and connect a volume when the files are ready."}
-              </p>
-            </div>
-          </div>
-          {children && <div className="mt-4 border-t border-dashed border-primary/30 pt-4">{children}</div>}
-        </div>
-      )}
+      <VolumePicker options={options} value={value} onChange={onChange}>{children}</VolumePicker>
       {!eligible.length && <p className="text-xs text-muted-foreground">No public volume in this region yet. Turn on public S3 for one in <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">Storage</Link>, or connect one later.</p>}
     </div>
   );
@@ -344,16 +284,6 @@ function BrowserPreview({ host, named, volume, spa }: { host: string; named: boo
       </div>
     </div>
   );
-}
-
-function nextSteps(volume: Volume | undefined, ns: string): ReactNode[] {
-  return [
-    volume
-      ? <>The page starts serving <span className="font-mono">{volume.name}</span> right away.</>
-      : <>Connect a public volume on the page. Until then the address shows an unavailable notice.</>,
-    <>Upload a build with <span className="font-mono">aws s3 sync</span> and an S3 key from <Link to="/ns/$ns/secrets" params={{ ns }} search={{ kind: "s3" }} className="underline underline-offset-4">Secrets</Link>. The page shows the exact command.</>,
-    <>New files are live immediately. HTML is always revalidated, and other files are cached for a minute.</>,
-  ];
 }
 
 function Step({ index, open, reached, problems, summaries, onOpen, children }: { index: number; open: number; reached: number; problems: string[]; summaries: string[]; onOpen: (index: number) => void; children: ReactNode }) {

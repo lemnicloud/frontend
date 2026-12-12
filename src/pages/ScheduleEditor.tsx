@@ -1,7 +1,8 @@
 import { BackupDestination } from "@/components/backup-destination";
 import { SelectionCard } from "@/components/selection-card";
+import { VolumePicker } from "@/components/volume-picker";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useBlocker, useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock3, Code2, Coins, HardDrive, History, Infinity, Layers, Loader2, Pause, Play, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -88,9 +89,6 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
   const timezone = "UTC" as const;
   const keepLast = retention === "all" ? 0 : Number(keepCount);
   const payload: JobDraft = { ...draft, name: draft.name.trim(), expression, timezone, config: { ...draft.config, keep_last: keepLast } };
-  const comparableInitial = { ...initial, name: initial.name.trim(), expression: timingExpression(readTiming(initial.expression)), timezone, config: { ...initial.config, keep_last: initial.config.keep_last ?? 0 } };
-  const dirty = JSON.stringify(payload) !== JSON.stringify(comparableInitial);
-  const didSave = useRef(false);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   // Runs are worked out here, with the same parser rules as the backend, which still validates on save.
@@ -110,15 +108,7 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
   const valid = destinationValid && sourceValid && draft.name.trim().length > 0 && draft.name.trim().length <= 60 && retentionValid && !!previewValid;
   const save = useMutation({
     mutationFn: () => pb.send<ScheduledJob>(`/api/namespaces/${nsId}/scheduled-jobs${job ? `/${job.id}` : ""}`, { method: job ? "PUT" : "POST", body: payload }),
-    onSuccess: async (result) => { didSave.current = true; await refresh(); toast.success(job ? "Schedule updated" : result.enabled ? "Schedule created" : "Schedule saved paused"); if (mounted.current) void navigate({ to: "/ns/$ns/cron/$job", params: { ns, job: result.id } }); },
-  });
-  useBlocker({
-    shouldBlockFn: ({ current, next }) => {
-      if (didSave.current || current.pathname === next.pathname && JSON.stringify(current.search) === JSON.stringify(next.search)) return false;
-      if (!dirty && !save.isPending) return false;
-      return !window.confirm(save.isPending ? "Saving is still in progress. Leave this page?" : "Discard your unsaved schedule changes?");
-    },
-    enableBeforeUnload: (dirty || save.isPending) && !didSave.current,
+    onSuccess: async (result) => { await refresh(); toast.success(job ? "Schedule updated" : result.enabled ? "Schedule created" : "Schedule saved paused"); if (mounted.current) void navigate({ to: "/ns/$ns/cron/$job", params: { ns, job: result.id } }); },
   });
   const chooseKind = (kind: string) => setDraft({ ...draft, kind, ...(!nameEdited ? { name: target ? `${target.name} ${kind === "volume.export" ? "backups" : "snapshots"}`.slice(0, 60) : "" } : {}) });
   const back = () => job ? void navigate({ to: "/ns/$ns/cron/$job", params: { ns, job: job.id } }) : void navigate({ to: "/ns/$ns/cron", params: { ns } });
@@ -154,7 +144,7 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
           <ScheduleStep index={0} {...stepProps}>
           <GuideSection id="task" title="Action" description="Choose a recovery task and its source volume.">
             <div className="mb-5 grid gap-3 sm:grid-cols-2"><Choice group="task" value="volume.snapshot" selected={draft.kind === "volume.snapshot"} disabled={!!job} onChange={() => chooseKind("volume.snapshot")} icon={History} title="Volume snapshot" description="Keep recovery points on the volume's runner." /><Choice group="task" value="volume.export" selected={draft.kind === "volume.export"} disabled={!!job} onChange={() => chooseKind("volume.export")} icon={HardDrive} title="Volume export" description="Back up to an external storage account." /></div>
-            {job ? <div className="space-y-2"><SectionLabel>Volume</SectionLabel><p className="flex items-center gap-2 font-mono text-sm"><HardDrive className="size-4 text-muted-foreground" />{target?.name ?? "Volume unavailable"}</p><p className="text-xs text-muted-foreground">To use a different volume, create another schedule.</p>{(!target || target.desired_state === "deleted") && <p className="text-xs text-warning">Volume unavailable. Save paused or create a schedule for another volume.</p>}</div> : <div className="grid gap-2"><Label htmlFor="schedule-volume">Volume</Label><Select value={draft.target_id} onValueChange={(target_id) => { const selected = volumes.find((v) => v.id === target_id); setDraft({ ...draft, target_id, ...(!nameEdited ? { name: selected ? `${selected.name} ${draft.kind === "volume.export" ? "backups" : "snapshots"}`.slice(0, 60) : "" } : {}) }); }}><SelectTrigger id="schedule-volume" className="w-full"><SelectValue placeholder="Choose a volume" /></SelectTrigger><SelectContent>{volumes.filter((v) => v.desired_state !== "deleted").map((v) => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}</SelectContent></Select>{!volumes.some((v) => v.desired_state !== "deleted") ? <p className="text-sm text-muted-foreground">Create a volume before adding a recovery schedule. <Link to="/ns/$ns/storage" params={{ ns }} className="text-primary underline underline-offset-4">Go to storage</Link></p> : null}</div>}
+            {job ? <div className="space-y-2"><SectionLabel>Volume</SectionLabel><p className="flex items-center gap-2 font-mono text-sm"><HardDrive className="size-4 text-muted-foreground" />{target?.name ?? "Volume unavailable"}</p><p className="text-xs text-muted-foreground">To use a different volume, create another schedule.</p>{(!target || target.desired_state === "deleted") && <p className="text-xs text-warning">Volume unavailable. Save paused or create a schedule for another volume.</p>}</div> : <div className="grid gap-2"><SectionLabel>Volume</SectionLabel><VolumePicker options={volumes.filter((v) => v.desired_state !== "deleted").map((v) => ({ id: v.id, label: v.name, icon: HardDrive, detail: `${formatStored(v.live_used_bytes ?? v.used_bytes ?? 0)} stored${v.snapshot_used_bytes ? ` · ${formatStored(v.snapshot_used_bytes)} in snapshots` : ""}` }))} value={draft.target_id} onChange={(target_id) => { const selected = volumes.find((v) => v.id === target_id); setDraft({ ...draft, target_id, ...(!nameEdited ? { name: selected ? `${selected.name} ${draft.kind === "volume.export" ? "backups" : "snapshots"}`.slice(0, 60) : "" } : {}) }); }} />{!volumes.some((v) => v.desired_state !== "deleted") ? <p className="text-sm text-muted-foreground">Create a volume before adding a recovery schedule. <Link to="/ns/$ns/storage" params={{ ns }} className="text-primary underline underline-offset-4">Go to storage</Link></p> : null}</div>}
             {draft.kind === "volume.export" && <BackupDestination namespace={nsId} namespaceSlug={ns} value={draft.config.connection ?? ""} onChange={(connection) => setDraft((old) => ({ ...old, config: { ...old.config, connection } }))} />}
           </GuideSection>
           </ScheduleStep>
