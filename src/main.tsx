@@ -26,6 +26,7 @@ import { OAuthConsent } from "@/pages/OAuthConsent";
 import { NetworksPage } from "@/pages/Networks";
 import { PagePage } from "@/pages/Page";
 import { PagesPage } from "@/pages/Pages";
+import { NewPagePage } from "@/pages/NewPage";
 import { VolumePage } from "@/pages/Volume";
 import { ScheduleEditorPage } from "@/pages/ScheduleEditor";
 import { CronJobsPage, ScheduledJobPage } from "@/pages/CronJobs";
@@ -109,6 +110,7 @@ const volumesRoute = createRoute({
 const secretsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/secrets", component: SecretsPage, validateSearch: (search: Record<string, unknown>): { kind?: SecretKind } => (search.kind === "git_https" || search.kind === "git_ssh" || search.kind === "s3" ? { kind: search.kind } : {}) });
 const networksRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/networks", component: NetworksPage });
 const pagesRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/pages", component: PagesPage });
+const pageNewRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/pages/new", component: NewPagePage });
 const pageRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/pages/$page", component: PagePage });
 const membersRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/members", component: MembersPage });
 const settingsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/settings", component: SettingsPage });
@@ -122,7 +124,7 @@ const router = createRouter({
     loginRoute,
     confirmRoute,
     oauthConsentRoute,
-    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, cronJobsRoute, cronJobNewRoute, cronJobDetailRoute, cronJobEditRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSnapshotsRoute, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, pagesRoute, pageRoute, secretsRoute, membersRoute, settingsRoute, integrationsRoute, accountRoute, serviceRoute, serviceTabRoute]),
+    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, cronJobsRoute, cronJobNewRoute, cronJobDetailRoute, cronJobEditRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSnapshotsRoute, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, pagesRoute, pageNewRoute, pageRoute, secretsRoute, membersRoute, settingsRoute, integrationsRoute, accountRoute, serviceRoute, serviceTabRoute]),
   ]),
   basepath: "/app",
 });

@@ -1,6 +1,6 @@
 import { useNamespace } from "@/pages/Overview";
 import { CopyButton } from "@/pages/Secrets";
-import { PageState, usePages } from "@/pages/Pages";
+import { eligibleVolumes, PageState, PageURL, usePages, usePagesRealtime, usePagesWriter } from "@/pages/Pages";
 import { useVolumes } from "@/pages/Volumes";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
@@ -25,15 +25,20 @@ export function PagePage() {
   const namespace = useNamespace(ns);
   const nsId = namespace.data?.id;
   const pages = usePages(nsId);
+  usePagesRealtime(nsId);
+  const writer = usePagesWriter(nsId);
   const volumes = useVolumes(nsId);
   const [deleting, setDeleting] = useState(false);
+  const [connecting, setConnecting] = useState<Volume | null>(null);
   const page = pages.data?.find((p) => p.name === name);
   const update = useMutation({
     mutationFn: (body: Partial<Pick<Page, "volume" | "spa" | "enabled">>) => pb.collection("pages").update<Page>(page!.id, body),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["pages"] });
-      qc.invalidateQueries({ queryKey: ["usage"] });
-    },
+    // Wait for the refetch so switches don't flip back to the stale value in between.
+    onSuccess: () => Promise.all([
+      qc.invalidateQueries({ queryKey: ["pages"] }),
+      qc.invalidateQueries({ queryKey: ["page-for-volume"] }),
+      qc.invalidateQueries({ queryKey: ["usage"] }),
+    ]),
     onError: (e: any) => {
       const data = e?.response?.data ?? {};
       toast.error(data.volume?.message ?? data.spa?.message ?? data.enabled?.message ?? e.message);
@@ -43,6 +48,7 @@ export function PagePage() {
     mutationFn: () => pb.collection("pages").delete(page!.id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["pages"] });
+      qc.invalidateQueries({ queryKey: ["page-for-volume"] });
       qc.invalidateQueries({ queryKey: ["usage"] });
       toast.success(`Deleted ${name}`);
       void navigate({ to: "/ns/$ns/pages", params: { ns } });
@@ -82,14 +88,27 @@ export function PagePage() {
           <h1 className="break-all font-mono text-2xl font-medium tracking-tight">{page.name}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             <PageState page={page} detail />
-            <span className="text-xs text-muted-foreground">{page.region_name} · {page.host}</span>
+            <span className="text-xs text-muted-foreground">{page.region_name}</span>
+            <PageURL page={page} />
           </div>
+          {!writer && <p className="mt-2 text-xs text-muted-foreground">Only owners, admins, and developers can change this page.</p>}
         </div>
       </div>
 
       <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card title="Serving" icon={Cloud} description="The public volume whose files this page serves.">
-          <VolumePicker ns={ns} page={page} volumes={volumes.data ?? []} pending={update.isPending} onChange={(volume) => update.mutate({ volume })} />
+          <VolumePicker
+            ns={ns}
+            page={page}
+            volumes={volumes.data ?? []}
+            pages={pages.data ?? []}
+            disabled={!writer || update.isPending}
+            onDisconnect={() => update.mutate({ volume: "" })}
+            onChoose={(id) => {
+              const chosen = volumes.data?.find((v) => v.id === id);
+              if (chosen && id !== page.volume) setConnecting(chosen);
+            }}
+          />
         </Card>
         <Card title="Options" icon={Globe} description="How the site resolves paths and whether it is live.">
           <div className="flex flex-col divide-y">
@@ -98,14 +117,14 @@ export function PagePage() {
                 <Label htmlFor="page-spa" className="text-sm font-medium">Single-page app</Label>
                 <p className="mt-1 text-xs text-muted-foreground">Serve index.html for extensionless paths that match no file.</p>
               </div>
-              <Switch id="page-spa" checked={page.spa} disabled={update.isPending} onCheckedChange={(spa) => update.mutate({ spa })} />
+              <Switch id="page-spa" checked={page.spa} disabled={!writer || update.isPending} onCheckedChange={(spa) => update.mutate({ spa })} />
             </div>
             <div className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
               <div>
                 <Label htmlFor="page-enabled" className="text-sm font-medium">Serve this page</Label>
                 <p className="mt-1 text-xs text-muted-foreground">While off, every request answers 503.</p>
               </div>
-              <Switch id="page-enabled" checked={page.enabled} disabled={update.isPending} onCheckedChange={(enabled) => update.mutate({ enabled })} />
+              <Switch id="page-enabled" checked={page.enabled} disabled={!writer || update.isPending} onCheckedChange={(enabled) => update.mutate({ enabled })} />
             </div>
           </div>
         </Card>
@@ -140,15 +159,35 @@ export function PagePage() {
         </div>
       </section>
 
-      <section className="min-w-0 gap-4 border border-destructive/30 bg-destructive/3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <section className="flex min-w-0 flex-col gap-4 border border-destructive/30 bg-destructive/3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-medium">Delete this page</h2>
           <p className="mt-1 text-sm text-muted-foreground">The volume and its public S3 access stay. Deleting stops the site immediately.</p>
         </div>
         <div className="shrink-0">
-          <Button variant="destructive" disabled={remove.isPending} onClick={() => setDeleting(true)}><Trash2 /> Delete page</Button>
+          <Button variant="destructive" disabled={!writer || remove.isPending} onClick={() => setDeleting(true)}><Trash2 /> Delete page</Button>
         </div>
       </section>
+
+      <Dialog open={!!connecting} onOpenChange={(open) => { if (!open) setConnecting(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{page.volume ? "Replace the volume" : "Connect"} {connecting?.name}?</DialogTitle>
+            <DialogDescription>
+              Every file in <span className="font-mono">{connecting?.name}</span> becomes publicly readable at this page’s address. The volume’s S3 address is public too, and stays readable after the page is disconnected or deleted.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConnecting(null)}>Cancel</Button>
+            <Button
+              disabled={update.isPending}
+              onClick={() => { if (connecting) update.mutate({ volume: connecting.id }, { onSuccess: () => setConnecting(null) }); }}
+            >
+              {update.isPending && <Loader2 className="animate-spin" />} {page.volume ? "Replace" : "Connect"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={deleting} onOpenChange={setDeleting}>
         <DialogContent>
@@ -178,8 +217,16 @@ function Card({ title, icon: Icon, description, children }: { title: string; ico
   );
 }
 
-function VolumePicker({ ns, page, volumes, pending, onChange }: { ns: string; page: Page; volumes: Volume[]; pending: boolean; onChange: (volume: string) => void }) {
-  const eligible = volumes.filter((v) => v.region === page.region && v.s3 && v.public && !v.service && v.desired_state !== "deleted");
+function VolumePicker({ ns, page, volumes, pages, disabled, onChoose, onDisconnect }: {
+  ns: string;
+  page: Page;
+  volumes: Volume[];
+  pages: Page[];
+  disabled: boolean;
+  onChoose: (volume: string) => void;
+  onDisconnect: () => void;
+}) {
+  const eligible = eligibleVolumes(volumes, pages, page.region, page.id);
   const current = volumes.find((v) => v.id === page.volume);
   const options = current && !eligible.includes(current) ? [current, ...eligible] : eligible;
   return (
@@ -187,20 +234,20 @@ function VolumePicker({ ns, page, volumes, pending, onChange }: { ns: string; pa
       {page.volume ? (
         <div className="flex min-w-0 items-center justify-between gap-3">
           <Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: current?.name ?? page.volume_name }} search={{ path: "" }} className="truncate font-mono text-sm hover:underline">{page.volume_name || page.volume}</Link>
-          <Button variant="outline" size="sm" disabled={pending} onClick={() => onChange("")}>Disconnect</Button>
+          <Button variant="outline" size="sm" disabled={disabled} onClick={onDisconnect}>Disconnect</Button>
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">No volume connected. Choose a public volume in this region.</p>
       )}
       <div className="grid gap-1.5">
         <Label>{page.volume ? "Replace the volume" : "Connect a volume"}</Label>
-        <Select value={page.volume || undefined} onValueChange={onChange} disabled={pending || options.length === 0}>
+        <Select value={page.volume || undefined} onValueChange={onChoose} disabled={disabled || options.length === 0}>
           <SelectTrigger className="w-full"><SelectValue placeholder={options.length ? "Choose a volume" : "No eligible volume"} /></SelectTrigger>
           <SelectContent>
             {options.map((v) => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">Only public standalone volumes in {page.region_name} can be served.</p>
+        <p className="text-xs text-muted-foreground">Only public standalone volumes in {page.region_name} that no other page uses can be served.</p>
       </div>
     </div>
   );

@@ -1,24 +1,16 @@
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
-import { useVolumes } from "@/pages/Volumes";
-import { useState } from "react";
+import { useRealtimeInvalidation } from "@/hooks/use-realtime";
 import { Link, useParams } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, ExternalLink, Globe, Loader2, Plus } from "lucide-react";
-import { toast } from "sonner";
-import { pb, type Page, type PageStatus, type Region, type Volume } from "@/lib/pb";
-import { toServiceName } from "@/lib/format";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronRight, ExternalLink, Globe, Plus } from "lucide-react";
+import { currentUser, pb, type MemberInfo, type Page, type PageStatus, type Volume } from "@/lib/pb";
 import { cn } from "@/lib/utils";
 import { listFrame, listHeader } from "@/components/list";
 import { EmptyPanel, PageHeader } from "@/components/console";
 import { IconTile } from "@/components/icon-tile";
-import { RegionName, RegionPicker, useRegions } from "@/components/service-controls";
+import { RegionName, useRegions } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 
 /** The pages of a namespace, by name. */
 export function usePages(nsId?: string) {
@@ -28,6 +20,40 @@ export function usePages(nsId?: string) {
     refetchInterval: 60_000,
     queryFn: () => pb.collection("pages").getFullList<Page>({ filter: pb.filter("namespace = {:n}", { n: nsId }), sort: "name" }),
   });
+}
+
+/** Refreshes pages and the volume pickers when a page or one of the namespace's volumes changes; a page's status follows its volume. */
+export function usePagesRealtime(nsId?: string) {
+  useRealtimeInvalidation([
+    {
+      collection: "pages",
+      topic: "*",
+      fields: "id,namespace",
+      match: (record) => record.namespace === nsId,
+      keys: [["pages", nsId], ["page-for-volume"]],
+    },
+    {
+      collection: "volumes",
+      topic: "*",
+      fields: "id,namespace",
+      match: (record) => record.namespace === nsId,
+      keys: [["pages", nsId], ["volumes", nsId]],
+      debounceMs: 2000,
+    },
+  ], !!nsId);
+}
+
+/** Whether the signed-in user can change pages in this namespace; viewers can only read. */
+export function usePagesWriter(nsId?: string) {
+  const members = useQuery({ queryKey: ["members", nsId], enabled: !!nsId, queryFn: () => pb.send<MemberInfo[]>(`/api/namespaces/${nsId}/members`, {}) });
+  const role = currentUser()?.superadmin ? "owner" : members.data?.find((m) => m.handle === currentUser()?.handle)?.role;
+  return !!role && role !== "viewer";
+}
+
+/** Volumes a page can serve: public standalone S3 volumes in the region, not already connected to another page. */
+export function eligibleVolumes(volumes: Volume[], pages: Page[], region: string | undefined, exceptPage?: string) {
+  const used = new Set(pages.filter((p) => p.id !== exceptPage && p.volume).map((p) => p.volume));
+  return volumes.filter((v) => v.region === region && v.s3 && v.public && !v.service && v.desired_state !== "deleted" && !used.has(v.id));
 }
 
 /** A page's status, with the console's label and tone for each one. */
@@ -80,15 +106,15 @@ export function PagesPage() {
   const namespace = useNamespace(ns);
   const nsId = namespace.data?.id;
   const pages = usePages(nsId);
+  usePagesRealtime(nsId);
+  const writer = usePagesWriter(nsId);
   const usage = useNamespaceUsage(nsId);
   const regions = useRegions();
-  const volumes = useVolumes(nsId);
   const limit = usage.data?.limits.pages;
   const used = usage.data?.used.pages ?? pages.data?.length ?? 0;
   const atLimit = limit !== undefined && used >= limit;
   const pageRegions = (regions.data ?? []).filter((r) => !!r.pages_domain);
-  const [creating, setCreating] = useState(false);
-  const canCreate = !!nsId && pages.isSuccess && usage.isSuccess && !atLimit && pageRegions.length > 0;
+  const canCreate = writer && !!nsId && pages.isSuccess && usage.isSuccess && !atLimit && pageRegions.length > 0;
 
   return (
     <div className="flex min-w-0 w-full flex-col gap-8 p-4 sm:p-6">
@@ -97,10 +123,13 @@ export function PagesPage() {
         <div className="flex shrink-0 flex-col gap-2 sm:items-end">
           <div className="flex flex-wrap items-center gap-3">
             {usage.data && <span className="text-xs text-muted-foreground">{limit === undefined ? `${used} pages · no limit` : `${used} of ${limit} pages`}</span>}
-            <Button size="sm" disabled={!canCreate} onClick={() => setCreating(true)}>
-              <Plus /> New page
-            </Button>
+            {canCreate ? (
+              <Button size="sm" asChild><Link to="/ns/$ns/pages/new" params={{ ns }}><Plus /> New page</Link></Button>
+            ) : (
+              <Button size="sm" disabled><Plus /> New page</Button>
+            )}
           </div>
+          {!writer && <p className="text-xs text-muted-foreground">Only owners, admins, and developers can create pages.</p>}
           {atLimit && <p className="text-xs text-muted-foreground">Page limit reached</p>}
           {!atLimit && pages.isSuccess && regions.isSuccess && pageRegions.length === 0 && <p className="text-xs text-muted-foreground">No region offers Pages yet.</p>}
           {usage.isError && <p role="alert" className="text-xs text-destructive">Page limits couldn’t be loaded. <button className="underline" onClick={() => void usage.refetch()}>Retry</button></p>}
@@ -131,13 +160,10 @@ export function PagesPage() {
         </div>
       ) : (
         <EmptyPanel icon={Globe} title="No pages yet" description="A page publishes a public volume as a website: upload a build with aws s3 sync, and it is live immediately.">
-          {canCreate && <Button onClick={() => setCreating(true)}><Plus /> New page</Button>}
+          {canCreate && <Button asChild><Link to="/ns/$ns/pages/new" params={{ ns }}><Plus /> New page</Link></Button>}
         </EmptyPanel>
       )}
 
-      {nsId && namespace.data && (
-        <CreatePage nsId={nsId} slug={namespace.data.slug} regions={pageRegions} volumes={volumes.data ?? []} open={creating} onOpenChange={setCreating} />
-      )}
     </div>
   );
 }
@@ -166,90 +192,5 @@ function PageRow({ ns, page }: { ns: string; page: Page }) {
       <div className="hidden text-xs text-muted-foreground lg:block">{updatedText(page.updated)}</div>
       <ChevronRight aria-hidden className="col-start-2 row-start-1 size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground lg:col-auto lg:row-auto" />
     </div>
-  );
-}
-
-function CreatePage({ nsId, slug, regions, volumes, open, onOpenChange }: {
-  nsId: string;
-  slug: string;
-  regions: Region[];
-  volumes: Volume[];
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const qc = useQueryClient();
-  const [name, setName] = useState("");
-  const [regionId, setRegionId] = useState("");
-  const [volume, setVolume] = useState("none");
-  const [spa, setSpa] = useState(false);
-  const region = regions.find((r) => r.id === regionId) ?? regions[0];
-  const eligible = volumes.filter((v) => v.region === region?.id && v.s3 && v.public && !v.service && v.desired_state !== "deleted");
-  const create = useMutation({
-    mutationFn: () => pb.collection("pages").create<Page>({
-      namespace: nsId,
-      name,
-      region: region?.id,
-      spa,
-      ...(volume === "none" ? {} : { volume }),
-    }),
-    onSuccess: (page) => {
-      qc.invalidateQueries({ queryKey: ["pages"] });
-      qc.invalidateQueries({ queryKey: ["usage"] });
-      toast.success(`Created ${page.name}`);
-      onOpenChange(false);
-      setName("");
-      setVolume("none");
-      setSpa(false);
-    },
-    onError: (e: any) => {
-      const data = e?.response?.data ?? {};
-      toast.error(data.name?.message ?? data.region?.message ?? data.volume?.message ?? data.namespace?.message ?? e.message);
-    },
-  });
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Create a page</DialogTitle>
-          <DialogDescription>The name and region can’t be changed later. A volume can be connected now or at any time.</DialogDescription>
-        </DialogHeader>
-        <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
-          <div className="grid gap-1.5">
-            <Label htmlFor="page-name">Name</Label>
-            <Input id="page-name" className="font-mono" autoFocus value={name} onChange={(e) => setName(toServiceName(e.target.value, 50))} placeholder="e.g. blog" />
-            <p className="text-xs text-muted-foreground">The site is at <span className="break-all font-mono text-foreground">{name || "blog"}.{slug}.{region?.pages_domain ?? "…"}</span></p>
-          </div>
-          <div className="grid gap-1.5">
-            <Label>Region</Label>
-            {region ? <RegionPicker regions={regions} value={region.id} onChange={setRegionId} /> : <p className="text-sm text-muted-foreground">No region offers Pages yet.</p>}
-          </div>
-          <div className="grid gap-1.5">
-            <Label>Volume</Label>
-            <Select value={volume} onValueChange={setVolume}>
-              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">No volume yet</SelectItem>
-                {eligible.map((v) => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">Only public standalone volumes in this region can be served.</p>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <Label htmlFor="page-spa">Single-page app</Label>
-              <p className="mt-1 text-xs text-muted-foreground">Serve index.html for paths that match no file.</p>
-            </div>
-            <Switch id="page-spa" checked={spa} onCheckedChange={setSpa} />
-          </div>
-          <DialogFooter className="flex-col items-stretch sm:flex-col sm:items-end">
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-              <Button type="submit" disabled={!name || !region || create.isPending}>{create.isPending && <Loader2 className="animate-spin" />} Create</Button>
-            </div>
-            {(!name || !region) && !create.isPending && <p className="text-xs text-muted-foreground">{!name ? "Enter a name first" : "Choose a region"}</p>}
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }
