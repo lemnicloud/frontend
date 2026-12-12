@@ -196,7 +196,7 @@ export function ServicePage() {
       >
         <div className="flex flex-wrap justify-center gap-2">
           {!missing && <Button variant="outline" onClick={() => void svc.refetch()}><RefreshCw />Retry</Button>}
-          <Button variant="outline" asChild><Link to="/ns/$ns" params={{ ns }}>Back to services</Link></Button>
+          <Button variant="outline" asChild><Link to="/ns/$ns/services" params={{ ns }}>Back to services</Link></Button>
         </div>
       </EmptyPanel>
     </div>;
@@ -222,7 +222,7 @@ export function ServicePage() {
     <ServicePostInstall key={s.id} service={s}><div className="flex min-h-0 min-w-0 w-full flex-1 flex-col">
       <Tabs value={tab} className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex min-w-0 shrink-0 flex-col gap-6 px-4 pt-4 pb-4 sm:px-6 sm:pt-6">
-      <Button variant="ghost" size="sm" className="w-fit -ml-2" asChild><Link to="/ns/$ns" params={{ ns }}><ArrowLeft />Services</Link></Button>
+      <Button variant="ghost" size="sm" className="w-fit -ml-2" asChild><Link to="/ns/$ns/services" params={{ ns }}><ArrowLeft />Services</Link></Button>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3 sm:gap-4">
           <ServiceIcon service={s} variant="brand" className="size-12" />
@@ -1375,7 +1375,7 @@ function DangerZone({ ns, service }: { ns: string; service: Service }) {
     onSuccess: () => {
       toast.success(`Deleted ${service.name}`);
       qc.invalidateQueries({ queryKey: ["services"] });
-      navigate({ to: "/ns/$ns", params: { ns } });
+      navigate({ to: "/ns/$ns/services", params: { ns } });
     },
     onError: (e: any) => toast.error(e.message),
   });

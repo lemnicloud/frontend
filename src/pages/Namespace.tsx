@@ -52,7 +52,7 @@ export function MembersPage() {
         <EmptyPanel
           icon={Users}
           title="Members aren’t used on personal accounts"
-          description={<>This personal namespace stays yours alone. Invite people by creating a shared namespace. <Link to="/ns/$ns" params={{ ns }} className="text-foreground underline-offset-4 hover:underline">Back to Services</Link></>}
+          description={<>This personal namespace stays yours alone. Invite people by creating a shared namespace. <Link to="/ns/$ns/services" params={{ ns }} className="text-foreground underline-offset-4 hover:underline">Back to Services</Link></>}
         />
       </div>
     );
@@ -475,7 +475,7 @@ function DeleteNamespace({ namespace }: { namespace: Namespace }) {
         {left && (
           <CardContent className="text-sm">
             Still in this namespace: {left}.{" "}
-            <Link to="/ns/$ns" params={{ ns: namespace.slug }} className="underline underline-offset-4">
+            <Link to="/ns/$ns/services" params={{ ns: namespace.slug }} className="underline underline-offset-4">
               Services
             </Link>{" "}
             ·{" "}

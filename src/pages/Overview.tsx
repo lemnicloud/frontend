@@ -37,8 +37,8 @@ export function useNamespaceUsage(nsId?: string) {
   });
 }
 
-export function OverviewPage() {
-  const { ns } = useParams({ from: "/shell/ns/$ns" });
+export function ServicesPage() {
+  const { ns } = useParams({ strict: false }) as { ns: string };
   const namespace = useNamespace(ns);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ServiceFilter>("all");

@@ -239,14 +239,14 @@ export function PagePage() {
           </div>
 
           <div className="flex min-w-0 flex-col gap-4">
-          <Card className="min-w-0 gap-4 border-warning/40 bg-warning/5 ring-warning/20 sm:flex-row sm:items-center sm:justify-between">
+          <Card className="min-w-0 gap-4 border-orange-500/30 bg-orange-500/3 ring-orange-500/20 sm:flex-row sm:items-center sm:justify-between">
             <CardHeader className="min-w-0 flex-1">
               <CardTitle className="text-sm">{page.enabled ? "Disable page" : "Page disabled"}</CardTitle>
               <CardDescription>{page.enabled ? "Visitors see an unavailable notice until the page is enabled again. The volume and its files stay." : "Visitors see an unavailable notice. Enable the page to serve its files again."}</CardDescription>
             </CardHeader>
             <div className="shrink-0 px-4">
               {page.enabled
-                ? <Button variant="outline" className="border-warning/50 text-warning hover:bg-warning/10 hover:text-warning" disabled={!writer || update.isPending} onClick={() => update.mutate({ enabled: false })}>{update.isPending ? <Loader2 className="animate-spin" /> : <PowerOff />} Disable page</Button>
+                ? <Button variant="warning" disabled={!writer || update.isPending} onClick={() => update.mutate({ enabled: false })}>{update.isPending ? <Loader2 className="animate-spin" /> : <PowerOff />} Disable page</Button>
                 : <Button variant="outline" disabled={!writer || update.isPending} onClick={() => update.mutate({ enabled: true })}>{update.isPending ? <Loader2 className="animate-spin" /> : <Power />} Enable page</Button>}
             </div>
           </Card>

@@ -17,7 +17,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { NotFoundPage } from "@/pages/NotFound";
 import { Login } from "@/pages/Login";
 import { ConfirmVerification } from "@/pages/ConfirmVerification";
-import { OverviewPage } from "@/pages/Overview";
+import { ServicesPage } from "@/pages/Overview";
+import { NamespaceOverviewPage } from "@/pages/NamespaceOverview";
 import { NewServicePage } from "@/pages/NewService";
 import { ServicePage } from "@/pages/Service";
 import { ActivityPage, MembersPage, SettingsPage } from "@/pages/Namespace";
@@ -74,7 +75,8 @@ const indexRoute = createRoute({
     throw redirect({ to: "/ns/$ns", params: { ns: ns.slug } });
   },
 });
-const nsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns", component: OverviewPage });
+const nsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns", component: NamespaceOverviewPage });
+const servicesRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/services", component: ServicesPage });
 const newRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/new", component: NewServicePage });
 const activityRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/activity", component: ActivityPage });
 const volumeRoute = createRoute({
@@ -125,7 +127,7 @@ const router = createRouter({
     loginRoute,
     confirmRoute,
     oauthConsentRoute,
-    shellRoute.addChildren([indexRoute, nsRoute, newRoute, storageRoute, cronJobsRoute, cronJobNewRoute, cronJobDetailRoute, cronJobEditRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSnapshotsRoute, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, pagesRoute, pageNewRoute, pageRoute, pageTabRoute, secretsRoute, membersRoute, settingsRoute, integrationsRoute, accountRoute, serviceRoute, serviceTabRoute]),
+    shellRoute.addChildren([indexRoute, nsRoute, servicesRoute, newRoute, storageRoute, cronJobsRoute, cronJobNewRoute, cronJobDetailRoute, cronJobEditRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSnapshotsRoute, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, pagesRoute, pageNewRoute, pageRoute, pageTabRoute, secretsRoute, membersRoute, settingsRoute, integrationsRoute, accountRoute, serviceRoute, serviceTabRoute]),
   ]),
   basepath: "/app",
 });

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, ArrowLeft, Boxes, Check, ChevronsUpDown, Clock3, Globe, HardDrive, KeyRound, Network, Plus, Settings, UserRound, Users } from "lucide-react";
+import { Activity, ArrowLeft, Boxes, Check, ChevronsUpDown, Clock3, Globe, HardDrive, KeyRound, LayoutDashboard, Network, Plus, Settings, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Namespace } from "@/lib/pb";
 import { fileURL, Mark, namespacePicture, useAccount } from "@/components/mark";
@@ -78,7 +78,8 @@ export function AppSidebar() {
   const root = ns ? nsRoot(ns) : "";
   const here = consolePath(path);
   const nav = [
-    { label: "Services", icon: Boxes, to: "/ns/$ns" as const, match: () => here === root || here === `${root}/new` || here === `${root}/services` || here.startsWith(`${root}/services/`) },
+    { label: "Overview", icon: LayoutDashboard, to: "/ns/$ns" as const, match: () => here === root },
+    { label: "Services", icon: Boxes, to: "/ns/$ns/services" as const, match: () => here === `${root}/new` || here === `${root}/services` || here.startsWith(`${root}/services/`) },
     { label: "Pages", icon: Globe, to: "/ns/$ns/pages" as const, match: () => here === `${root}/pages` || here.startsWith(`${root}/pages/`) },
     { label: "Storage", icon: HardDrive, to: "/ns/$ns/storage" as const, match: () => here === `${root}/storage` || here.startsWith(`${root}/storage/`) || here === `${root}/repositories` || here.startsWith(`${root}/repositories/`) || here === `${root}/volumes` || here.startsWith(`${root}/volumes/`) },
     { label: "Scheduled jobs", icon: Clock3, to: "/ns/$ns/cron" as const, match: () => here === `${root}/cron` || here.startsWith(`${root}/cron/`) },

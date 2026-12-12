@@ -35,7 +35,7 @@ const actionLabels: Record<string, string> = {
   "s3.object_deleted": "Deleted S3 object", "s3.objects_deleted": "Deleted S3 objects",
   "s3.upload_completed": "Completed S3 upload", "s3.upload_aborted": "Cancelled S3 upload",
 };
-function actionLabel(action: string) {
+export function actionLabel(action: string) {
   if (actionLabels[action]) return actionLabels[action];
   const [resource, verb] = action.split(".");
   return `${(verb ?? "changed").replaceAll("_", " ")} ${resource.replaceAll("_", " ")}`.replace(/^./, (c) => c.toUpperCase());

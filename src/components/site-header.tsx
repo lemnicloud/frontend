@@ -29,13 +29,18 @@ import { Button } from "@/components/ui/button";
 import { CreditBalance } from "@/components/credits";
 
 export function SiteHeader() {
-  const { ns, service, volume, job } = useParams({ strict: false }) as { ns?: string; service?: string; volume?: string; job?: string };
+  const { ns, service, volume, job, page } = useParams({ strict: false }) as { ns?: string; service?: string; volume?: string; job?: string; page?: string };
   const path = useRouterState({ select: (s) => s.location.pathname });
   const user = useAccount();
   const creditNs = ns || user?.handle;
   const crumbs: { label: string; to?: string; params?: Record<string, string> }[] = [];
   if (ns) crumbs.push({ label: ns, to: "/ns/$ns", params: { ns } });
-  if (service) crumbs.push({ label: service });
+  if (service && ns) { crumbs.push({ label: "Services", to: "/ns/$ns/services", params: { ns } }); crumbs.push({ label: service }); }
+  else if (ns && (path.endsWith("/pages") || path.includes(`/ns/${ns}/pages/`))) {
+    crumbs.push({ label: "Pages", to: "/ns/$ns/pages", params: { ns } });
+    if (page === "new" || path.endsWith("/pages/new")) crumbs.push({ label: "New page" });
+    else if (page) crumbs.push({ label: page });
+  }
   else if (volume && ns) { crumbs.push({ label: "Storage", to: "/ns/$ns/storage", params: { ns } }); crumbs.push({ label: volume }); }
   else if (ns && (path.endsWith("/cron") || path.includes(`/ns/${ns}/cron/`))) {
     crumbs.push({ label: "Scheduled jobs", to: "/ns/$ns/cron", params: { ns } });
@@ -45,7 +50,8 @@ export function SiteHeader() {
       if (path.endsWith("/edit")) crumbs.push({ label: "Edit" });
     }
   }
-  else if (path.endsWith("/new")) crumbs.push({ label: "New service" });
+  else if (path.endsWith("/new") && ns) { crumbs.push({ label: "Services", to: "/ns/$ns/services", params: { ns } }); crumbs.push({ label: "New service" }); }
+  else if (path.endsWith("/services")) crumbs.push({ label: "Services" });
   else if (path.endsWith("/storage") || path.endsWith("/repositories") || path.endsWith("/volumes")) crumbs.push({ label: "Storage" });
   else if (path.endsWith("/networks")) crumbs.push({ label: "Networks" });
   else if (path.endsWith("/secrets")) crumbs.push({ label: "Secrets" });

@@ -1,0 +1,265 @@
+import type { ReactNode } from "react";
+import { Link, useParams } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { AlertTriangle, ArrowRight, Boxes, CalendarClock, Coins, GitCommitHorizontal, Globe, HardDrive, History, Plus, Rocket, type LucideIcon } from "lucide-react";
+import { useNamespaceServices, useLatestDeployments } from "@/hooks/use-namespace-services";
+import { useRealtimeInvalidation } from "@/hooks/use-realtime";
+import { availableCredits, pb, type ActivityPageResult, type Cell, type Volume } from "@/lib/pb";
+import { formatCpu, formatMemory, formatStorage, shortSha, timeAgo } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { serviceHealth, type Health } from "@/components/status";
+import { ServiceIcon } from "@/components/service-icon";
+import { findTier, useModels } from "@/components/service-controls";
+import { creditTone, runwayLabel, useCredits } from "@/components/credits";
+import { Money, PageHeader, SectionLabel } from "@/components/console";
+import { formatStored } from "@/components/volume-meter";
+import { IconTile } from "@/components/icon-tile";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
+import { usePages, usePagesRealtime, pageStatus } from "@/pages/Pages";
+import { useVolumes, useVolumesRealtime } from "@/pages/Volumes";
+import { actionLabel } from "@/pages/Activity";
+import { scheduleDate, useScheduledJobs, useScheduleRealtime } from "@/lib/scheduled-jobs";
+
+const attentionHealth: Health[] = ["degraded", "failed", "unpaid"];
+const deployStatus: Record<string, string> = { succeeded: "Ready", failed: "Failed", pending: "Queued", checking_out: "Checking out", building: "Building", rolling_out: "Rolling out" };
+
+/** The namespace's front page: what's running, what needs a look, and what changed. */
+export function NamespaceOverviewPage() {
+  const { ns } = useParams({ strict: false }) as { ns: string };
+  const namespace = useNamespace(ns);
+  const nsId = namespace.data?.id;
+  const services = useNamespaceServices(nsId, true);
+  const cells = useQuery({ queryKey: ["cells", nsId], enabled: !!nsId, refetchInterval: 60_000, queryFn: () => pb.collection("cells").getFullList<Cell>({ filter: pb.filter("namespace = {:n}", { n: nsId }) }) });
+  const deployments = useLatestDeployments(nsId, false, true);
+  const models = useModels();
+  const pages = usePages(nsId);
+  const volumes = useVolumes(nsId);
+  const jobs = useScheduledJobs(nsId);
+  const usage = useNamespaceUsage(nsId);
+  const credits = useCredits(ns);
+  const activity = useQuery({ queryKey: ["namespace-activity", nsId, "overview"], enabled: !!nsId, refetchInterval: 30_000, queryFn: () => pb.send<ActivityPageResult>(`/api/namespaces/${nsId}/activity`, { method: "GET", query: { limit: 8 } }) });
+  usePagesRealtime(nsId);
+  useVolumesRealtime(nsId);
+  useScheduleRealtime(nsId);
+  useRealtimeInvalidation([
+    { collection: "services", topic: "*", fields: "id,namespace,parent", match: (record) => record.namespace === nsId, keys: [["services", nsId]] },
+    { collection: "cells", topic: "*", fields: "id,service,namespace", match: (record) => record.namespace === nsId, keys: [["cells", nsId]], debounceMs: 2000 },
+    { collection: "deployments", topic: "*", fields: "id,service,namespace", match: (record) => record.namespace === nsId, keys: [["deployments", nsId, "latest"]] },
+  ], !!nsId);
+
+  if (namespace.isError) return <div className="p-4 sm:p-6"><div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">This namespace couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => void namespace.refetch()}>Retry</Button></div></div>;
+  const loading = !nsId || services.isPending || pages.isPending || volumes.isPending;
+
+  const healthLoaded = cells.isSuccess && deployments.isSuccess && models.isSuccess;
+  const unpaid = availableCredits(namespace.data) < 0;
+  const rows = (services.data ?? []).map((s) => {
+    const latest = deployments.data?.find((d) => d.service === s.id);
+    const tier = findTier(models.data, s.tier)?.tier;
+    return { service: s, latest, health: serviceHealth(s, (cells.data ?? []).filter((c) => c.service === s.id), latest, unpaid && (tier?.credits_per_hour ?? 0) > 0) };
+  });
+  const liveVolumes = (volumes.data ?? []).filter((v) => v.desired_state !== "deleted");
+  const empty = !loading && !rows.length && !pages.data?.length && !liveVolumes.length;
+
+  const attention: { icon: LucideIcon; tone: "warning" | "destructive"; title: string; detail: string; link: ReactNode }[] = [];
+  if (credits.loaded && credits.state !== "ok") attention.push({ icon: Coins, tone: credits.state === "out" ? "destructive" : "warning", title: credits.state === "out" ? "Balance below zero" : "Balance running low", detail: runwayLabel(credits), link: <Link to="/ns/$ns/settings" params={{ ns }}>Billing</Link> });
+  if (healthLoaded) for (const r of rows.filter((r) => attentionHealth.includes(r.health))) attention.push({ icon: Boxes, tone: "destructive", title: r.service.name, detail: r.health === "unpaid" ? "Stopped until the balance is above zero" : r.health === "failed" ? "The latest deployment failed" : "Some cells aren’t healthy", link: <Link to="/ns/$ns/services/$service" params={{ ns, service: r.service.name }}>Open service</Link> });
+  for (const p of (pages.data ?? []).filter((p) => p.status !== "ready" && p.status !== "disabled")) attention.push({ icon: Globe, tone: "warning", title: p.name, detail: p.status_reason || pageStatus[p.status].label, link: <Link to="/ns/$ns/pages/$page" params={{ ns, page: p.name }}>Open page</Link> });
+  for (const v of liveVolumes.filter((v) => v.size_mb > 0 && (v.used_bytes ?? 0) >= v.size_mb * 1048576 * 0.9)) attention.push({ icon: HardDrive, tone: (v.used_bytes ?? 0) >= v.size_mb * 1048576 ? "destructive" : "warning", title: v.name, detail: `${formatStored(v.used_bytes ?? 0)} of ${formatStorage(v.size_mb)} used`, link: <Link to="/ns/$ns/storage/$volume/settings" params={{ ns, volume: v.name }}>Resize</Link> });
+  for (const j of (jobs.data ?? []).filter((j) => j.enabled && (j.last_status === "failed" || j.maintenance_error))) attention.push({ icon: CalendarClock, tone: "warning", title: j.name, detail: j.maintenance_error || j.last_error || "The last run failed", link: <Link to="/ns/$ns/cron/$job" params={{ ns, job: j.id }}>Open schedule</Link> });
+
+  const counts = {
+    attention: healthLoaded ? rows.filter((r) => attentionHealth.includes(r.health)).length : 0,
+    running: healthLoaded ? rows.filter((r) => r.health === "ready").length : 0,
+    sleeping: healthLoaded ? rows.filter((r) => r.health === "sleeping").length : 0,
+    pagesServing: (pages.data ?? []).filter((p) => p.status === "ready").length,
+  };
+  const stored = liveVolumes.reduce((sum, v) => sum + (v.used_bytes ?? 0), 0);
+  const storageLimit = usage.data?.limits.storage_mb;
+
+  return (
+    <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6">
+      <PageHeader title="Overview" description={<>Everything in <span className="font-mono text-foreground">{ns}</span> at a glance.</>}>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" asChild><Link to="/ns/$ns/pages/new" params={{ ns }}><Globe />New page</Link></Button>
+          <Button asChild><Link to="/ns/$ns/new" params={{ ns }}><Plus />New service</Link></Button>
+        </div>
+      </PageHeader>
+
+      {loading ? <Skeleton className="h-28" /> : empty ? <GettingStarted ns={ns} /> : (
+        <>
+          <div className="grid border bg-card sm:grid-cols-2 xl:grid-cols-4">
+            <Tile to="/ns/$ns/services" ns={ns} label="Services" value={String(rows.length)} detail={!healthLoaded ? "Status loading" : [counts.running && `${counts.running} running`, counts.sleeping && `${counts.sleeping} sleeping`, counts.attention && `${counts.attention} need attention`].filter(Boolean).join(" · ") || "None running"} alert={counts.attention > 0} className="border-b sm:border-r xl:border-b-0" />
+            <Tile to="/ns/$ns/pages" ns={ns} label="Pages" value={String(pages.data?.length ?? 0)} detail={pages.data?.length ? `${counts.pagesServing} serving` : "No sites yet"} className="border-b xl:border-r xl:border-b-0" />
+            <Tile to="/ns/$ns/storage" ns={ns} label="Storage" value={formatStored(stored)} detail={`${liveVolumes.length} ${liveVolumes.length === 1 ? "volume" : "volumes"}${storageLimit !== undefined ? ` · ${formatStorage(storageLimit)} limit` : ""}`} className="border-b sm:border-b-0 sm:border-r" />
+            <Tile to="/ns/$ns/settings" ns={ns} label="Balance" value={credits.loaded ? <Money amount={credits.balance} /> : "—"} detail={credits.loaded ? runwayLabel(credits) : "Loading"} alert={credits.state !== "ok"} />
+          </div>
+
+          {attention.length > 0 && (
+            <section className="min-w-0 border bg-card">
+              <div className="flex items-center gap-2 border-b px-4 py-3 sm:px-5"><AlertTriangle className="size-4 text-warning" /><h2 className="text-sm font-medium">Needs attention</h2><span className="text-xs text-muted-foreground">{attention.length}</span></div>
+              <ul className="divide-y">
+                {attention.map((item, index) => (
+                  <li key={index} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 sm:px-5">
+                    <item.icon className={cn("size-4 shrink-0", item.tone === "destructive" ? "text-destructive" : "text-warning")} aria-hidden />
+                    <span className="min-w-0 font-mono text-sm">{item.title}</span>
+                    <span className="min-w-0 flex-1 text-sm text-muted-foreground">{item.detail}</span>
+                    <span className="text-xs font-medium [&_a]:hover:underline">{item.link} →</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="flex min-w-0 flex-col gap-6">
+              <Panel icon={Rocket} title="Latest deployments" more={<Link to="/ns/$ns/services" params={{ ns }}>All services</Link>}>
+                {deployments.isPending ? <Skeleton className="h-32" /> : <Deployments ns={ns} rows={rows} />}
+              </Panel>
+              <Panel icon={History} title="Recent activity" more={<Link to="/ns/$ns/activity" params={{ ns }}>All activity</Link>}>
+                {activity.isError ? <p className="p-4 text-sm text-muted-foreground">Activity couldn’t be loaded.</p> : activity.isPending ? <Skeleton className="h-40" /> : activity.data.items.length ? (
+                  <ul className="divide-y">
+                    {activity.data.items.map((event) => (
+                      <li key={event.id} className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-3 text-sm sm:px-5">
+                        <span className="min-w-0">{actionLabel(event.action)}</span>
+                        {event.resource_name && <span className="min-w-0 truncate font-mono text-xs">{event.resource_name}</span>}
+                        {event.result === "failed" && <span className="text-xs text-destructive">Failed</span>}
+                        <span className="ml-auto shrink-0 text-xs text-muted-foreground">{event.actor_label || event.actor_kind} · {timeAgo(event.created)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="p-4 text-sm text-muted-foreground sm:px-5">Changes will appear here as they happen.</p>}
+              </Panel>
+            </div>
+
+            <aside className="flex min-w-0 flex-col gap-6">
+              <Panel icon={Coins} title="Estimated cost" more={<Link to="/ns/$ns/settings" params={{ ns }}>Billing</Link>}>
+                {!credits.loaded || !usage.data ? <Skeleton className="m-4 h-20" /> : (
+                  <div className="p-4 sm:p-5">
+                    <p className="flex items-baseline gap-2"><Money amount={credits.perHour * 720} className="text-2xl" /><span className="text-xs text-muted-foreground">/ month</span></p>
+                    <dl className="mt-4 grid grid-cols-2 gap-3 border-t pt-3 text-xs">
+                      <div><dt className="text-muted-foreground">Compute</dt><dd className="mt-1"><Money amount={(credits.perHour - credits.storagePerHour) * 720} /></dd></div>
+                      <div><dt className="text-muted-foreground">Storage</dt><dd className="mt-1"><Money amount={credits.storagePerHour * 720} /></dd></div>
+                    </dl>
+                    <p className={cn("mt-3 text-xs text-muted-foreground", creditTone[credits.state])}>{runwayLabel(credits)}</p>
+                  </div>
+                )}
+              </Panel>
+
+              <Panel icon={Boxes} title="Limits" more={<Link to="/ns/$ns/settings" params={{ ns }}>Details</Link>}>
+                {!usage.data ? <Skeleton className="m-4 h-32" /> : (
+                  <div className="grid gap-4 p-4 sm:p-5">
+                    <Meter label="CPU" used={usage.data.used.cpu} limit={usage.data.limits.cpu} format={formatCpu} />
+                    <Meter label="Memory" used={usage.data.used.memory_mb} limit={usage.data.limits.memory_mb} format={formatMemory} />
+                    <Meter label="Volumes" used={usage.data.used.storage_mb} limit={usage.data.limits.storage_mb} format={formatStorage} />
+                    <Meter label="Pages" used={usage.data.used.pages} limit={usage.data.limits.pages} format={String} />
+                    <Meter label="Networks" used={usage.data.used.networks} limit={usage.data.limits.networks} format={String} />
+                  </div>
+                )}
+              </Panel>
+
+              <Panel icon={CalendarClock} title="Upcoming jobs" more={<Link to="/ns/$ns/cron" params={{ ns }}>Scheduled jobs</Link>}>
+                <UpcomingJobs ns={ns} jobs={jobs.data} volumes={liveVolumes} loading={jobs.isPending} />
+              </Panel>
+            </aside>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Tile({ to, ns, label, value, detail, alert, className }: { to: "/ns/$ns/services" | "/ns/$ns/pages" | "/ns/$ns/storage" | "/ns/$ns/settings"; ns: string; label: string; value: ReactNode; detail: string; alert?: boolean; className?: string }) {
+  return (
+    <Link to={to} params={{ ns }} className={cn("group flex min-w-0 flex-col gap-2 p-4 transition-colors hover:bg-muted/40 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring sm:p-5", className)}>
+      <span className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">{label}<ArrowRight className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden /></span>
+      <span className="truncate font-mono text-2xl tabular-nums">{value}</span>
+      <span className={cn("truncate text-xs", alert ? "text-warning" : "text-muted-foreground")}>{detail}</span>
+    </Link>
+  );
+}
+
+function Panel({ icon: Icon, title, more, children }: { icon: LucideIcon; title: string; more?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="min-w-0 border bg-card">
+      <div className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
+        <h2 className="flex items-center gap-2 text-sm font-medium"><Icon className="size-4 text-primary" />{title}</h2>
+        {more && <span className="text-xs font-medium [&_a]:hover:underline">{more} →</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Deployments({ ns, rows }: { ns: string; rows: { service: { id: string; name: string; repo_url: string }; latest?: { status: string; created: string; commit_sha: string; kind: string } }[] }) {
+  const recent = rows.filter((r) => r.latest).sort((a, b) => b.latest!.created.localeCompare(a.latest!.created)).slice(0, 5);
+  if (!recent.length) return <p className="p-4 text-sm text-muted-foreground sm:px-5">No deployments yet.</p>;
+  return (
+    <ul className="divide-y">
+      {recent.map(({ service, latest }) => (
+        <li key={service.id} className="relative flex min-w-0 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/20 sm:px-5">
+          <ServiceIcon service={service as never} className="size-8" />
+          <div className="min-w-0 flex-1">
+            <Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="block truncate font-mono text-sm after:absolute after:inset-0 hover:underline">{service.name}</Link>
+            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">{service.repo_url && latest!.commit_sha ? <><GitCommitHorizontal className="size-3.5" /><span className="font-mono">{shortSha(latest!.commit_sha)}</span></> : latest!.kind === "env_change" ? "Environment change" : "Deployment"}</p>
+          </div>
+          <span className={cn("shrink-0 text-xs", latest!.status === "failed" ? "text-destructive" : "text-muted-foreground")}>{deployStatus[latest!.status] ?? latest!.status}</span>
+          <span className="w-16 shrink-0 text-right text-xs text-muted-foreground">{timeAgo(latest!.created)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function UpcomingJobs({ ns, jobs, volumes, loading }: { ns: string; jobs?: { id: string; name: string; enabled: boolean; next_run: string; target_id: string; kind: string }[]; volumes: Volume[]; loading: boolean }) {
+  if (loading) return <Skeleton className="m-4 h-20" />;
+  const next = (jobs ?? []).filter((j) => j.enabled && j.next_run).sort((a, b) => a.next_run.localeCompare(b.next_run)).slice(0, 3);
+  if (!next.length) return <p className="p-4 text-sm text-muted-foreground sm:px-5">No scheduled runs. <Link to="/ns/$ns/cron/new" params={{ ns }} className="text-foreground underline underline-offset-4">Schedule snapshots</Link></p>;
+  return (
+    <ul className="divide-y">
+      {next.map((j) => (
+        <li key={j.id} className="relative px-4 py-3 transition-colors hover:bg-muted/20 sm:px-5">
+          <Link to="/ns/$ns/cron/$job" params={{ ns, job: j.id }} className="block truncate text-sm after:absolute after:inset-0 hover:underline">{j.name}</Link>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">{scheduleDate(j.next_run)} · {volumes.find((v) => v.id === j.target_id)?.name ?? "Volume"}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Meter({ label, used, limit, format }: { label: string; used: number; limit?: number; format: (n: number) => string }) {
+  const share = limit ? Math.min(1, used / limit) : 0;
+  return (
+    <div className="grid gap-1.5">
+      <div className="flex items-baseline justify-between gap-3 text-xs">
+        <span>{label}</span>
+        <span className="font-mono text-muted-foreground">{limit === undefined ? `${format(used)} · No limit` : `${format(used)} of ${format(limit)}`}</span>
+      </div>
+      {limit !== undefined && <div className="h-1 bg-muted" aria-hidden><div className={cn("h-full", used > limit ? "bg-destructive" : share >= 0.9 ? "bg-warning" : "bg-primary")} style={{ width: `${share * 100}%` }} /></div>}
+    </div>
+  );
+}
+
+/** An empty namespace gets three ways in instead of empty panels. */
+function GettingStarted({ ns }: { ns: string }) {
+  const items = [
+    { icon: Boxes, title: "Deploy a service", description: "Run an app from a Git repository, a single source file, or a ready-made application.", to: "/ns/$ns/new" as const, action: "New service" },
+    { icon: Globe, title: "Publish a static site", description: "Serve a build from a public volume at its own address, with clean URLs and single-page app routing.", to: "/ns/$ns/pages/new" as const, action: "New page" },
+    { icon: HardDrive, title: "Create a volume", description: "Persistent storage for services, reachable over S3, with snapshots and scheduled backups.", to: "/ns/$ns/storage" as const, action: "Go to storage" },
+  ];
+  return (
+    <div className="grid gap-4 md:grid-cols-3">
+      {items.map((item) => (
+        <Link key={item.title} to={item.to} params={{ ns }} className="group flex flex-col gap-4 border bg-card p-5 transition-colors hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-ring">
+          <IconTile icon={item.icon} />
+          <div>
+            <SectionLabel as="h2">{item.title}</SectionLabel>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.description}</p>
+          </div>
+          <span className="mt-auto inline-flex items-center gap-1.5 text-sm font-medium group-hover:text-primary">{item.action}<ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" /></span>
+        </Link>
+      ))}
+    </div>
+  );
+}

@@ -555,7 +555,7 @@ export function NewServicePage() {
 
   return (
     <div className="min-w-0 w-full p-4 sm:p-6">
-      <Button variant="ghost" size="sm" className="mb-6 w-fit -ml-2" disabled={create.isPending} onClick={() => void navigate({ to: "/ns/$ns", params: { ns } })}><ArrowLeft />Services</Button>
+      <Button variant="ghost" size="sm" className="mb-6 w-fit -ml-2" disabled={create.isPending} onClick={() => void navigate({ to: "/ns/$ns/services", params: { ns } })}><ArrowLeft />Services</Button>
       <div className="mb-8">
         <PageHeader title="Create a service" description={<>Deploy a new service to <span className="font-mono text-foreground">{ns}</span>.</>} />
       </div>
