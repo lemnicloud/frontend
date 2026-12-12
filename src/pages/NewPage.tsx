@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AppWindow, ArrowLeft, ArrowRight, Check, Clock3, FileText, FolderOpen, Globe, HardDrive, Loader2, Lock, Route, ShieldAlert, type LucideIcon } from "lucide-react";
+import { AppWindow, ArrowLeft, ArrowRight, Check, Clock3, FileText, FolderOpen, Globe, HardDrive, Loader2, Lock, Route, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Page, type Region, type Volume } from "@/lib/pb";
 import { toServiceName } from "@/lib/format";
@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Names the backend refuses for every page, plus "new", which is this screen's address.
@@ -174,14 +175,14 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
 
             <Step index={1} {...stepProps}>
               <Section icon={FolderOpen} title="Site files" description="A page serves the files of one public volume. Upload a build to it, and the site updates immediately.">
-                <VolumeChoice ns={ns} volumes={volumes} pages={pages} eligible={eligible} region={region} value={source === "later" ? "later" : volumeId} onChange={(id) => { if (id === "later") setSource("later"); else { setSource("volume"); setVolumeId(id); } clearError("volume"); }} />
+                <VolumeChoice ns={ns} volumes={volumes} pages={pages} eligible={eligible} region={region} value={source === "later" ? "later" : volumeId} onChange={(id) => { if (id === "later") setSource("later"); else { setSource("volume"); setVolumeId(id); } clearError("volume"); }}>
+                  <div className="grid gap-2">
+                    <Label htmlFor="page-root">Root folder <span className="font-normal text-muted-foreground">Optional</span></Label>
+                    <Input id="page-root" className="bg-background font-mono" placeholder="/" value={rootInput} onChange={(e) => { setRootInput(e.target.value); clearError("root"); }} spellCheck={false} aria-invalid={!!(errors.root || rootProblem)} />
+                    {(errors.root || rootProblem) ? <p role="alert" className="text-xs text-destructive">{errors.root || rootProblem}</p> : <p className="text-xs text-muted-foreground">Serve one folder of the volume, such as /static. Leave empty to serve the whole volume.</p>}
+                  </div>
+                </VolumeChoice>
                 {errors.volume && <p role="alert" className="mt-3 text-xs text-destructive">{errors.volume}</p>}
-                <div className="mt-5 grid gap-2">
-                  <Label htmlFor="page-root">Root folder <span className="font-normal text-muted-foreground">Optional</span></Label>
-                  <Input id="page-root" className="font-mono" placeholder="/" value={rootInput} onChange={(e) => { setRootInput(e.target.value); clearError("root"); }} spellCheck={false} aria-invalid={!!(errors.root || rootProblem)} />
-                  {(errors.root || rootProblem) ? <p role="alert" className="text-xs text-destructive">{errors.root || rootProblem}</p> : <p className="text-xs text-muted-foreground">Serve one folder of the volume, such as /static. Leave empty to serve the whole volume. Pages sharing a volume usually each get their own folder.</p>}
-                </div>
-                <p className="mt-5 flex gap-2 border-l-2 border-warning/50 pl-3 text-xs leading-relaxed text-muted-foreground"><ShieldAlert className="size-4 shrink-0 text-warning" aria-hidden />Everything in the volume is public to anyone with the address, including files uploaded by mistake such as .env or .git/. The volume’s S3 address is public too.</p>
               </Section>
             </Step>
 
@@ -239,47 +240,51 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
   );
 }
 
-/** One list to pick from: each public volume in the region, then "Connect later". Volumes
-    that can't serve fold into one line, since all they need is S3 and public access. */
-function VolumeChoice({ ns, volumes, pages, eligible, region, value, onChange }: { ns: string; volumes: Volume[]; pages: Page[]; eligible: Volume[]; region?: Region; value: string; onChange: (id: string) => void }) {
+/** Picks the volume like the service form picks a runtime: a grid of compact cards, then the
+    chosen one in full with the settings that follow it. "Connect later" is the last card.
+    Volumes without public S3 are listed greyed out, with the reason on hover. */
+function VolumeChoice({ ns, volumes, pages, eligible, region, value, onChange, children }: { ns: string; volumes: Volume[]; pages: Page[]; eligible: Volume[]; region?: Region; value: string; onChange: (id: string) => void; children?: ReactNode }) {
   const servedBy = (v: Volume) => pages.filter((p) => p.volume === v.id).map((p) => p.name);
   const others = volumes.filter((v) => v.region === region?.id && v.desired_state !== "deleted" && !eligible.includes(v));
-  const rows = [
-    ...eligible.map((v) => ({ id: v.id, icon: HardDrive, title: v.name, mono: true, detail: servedBy(v).length ? `Shared with ${servedBy(v).join(", ")}` : "", meta: formatStored(v.live_used_bytes ?? v.used_bytes ?? 0) })),
-    { id: "later", icon: Clock3, title: "Connect later", mono: false, detail: "Reserve the address now and connect a volume when the files are ready.", meta: "" },
-  ];
+  const chosen = eligible.find((v) => v.id === value);
   return (
     <div className="grid gap-3">
-      <div role="radiogroup" aria-label="Volume" className="divide-y border">
-        {rows.map((row) => {
-          const selected = value === row.id;
-          return (
-            <button key={row.id} type="button" role="radio" aria-checked={selected} onClick={() => onChange(row.id)} className={cn("flex w-full min-w-0 items-center gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring", selected ? "bg-primary/5" : "hover:bg-muted/40")}>
-              <span className={cn("flex size-4 shrink-0 items-center justify-center border", selected ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40")} aria-hidden>{selected && <Check className="size-3" />}</span>
-              <row.icon className={cn("size-4 shrink-0", selected ? "text-primary" : "text-muted-foreground")} aria-hidden />
-              <span className="min-w-0 flex-1">
-                <span className={cn("block truncate text-sm", row.mono && "font-mono")}>{row.title}</span>
-                {row.detail && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{row.detail}</span>}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-1.5" role="radiogroup" aria-label="Volume">
+        {eligible.map((v) => (
+          <SelectionCard key={v.id} layout="inline" selected={value === v.id} onClick={() => onChange(v.id)} icon={<HardDrive className={cn("size-7 shrink-0", value === v.id ? "text-primary" : "text-muted-foreground")} />} label={<span className="block truncate font-mono">{v.name}</span>} />
+        ))}
+        {others.map((v) => (
+          // Like the forced Stay Current switch: shown, greyed out, and the hover says why.
+          <Tooltip key={v.id}>
+            <TooltipTrigger asChild>
+              <span tabIndex={0} className="block min-w-0 cursor-not-allowed focus-visible:outline-2 focus-visible:outline-ring">
+                <span className="pointer-events-none block">
+                  <SelectionCard layout="inline" selected={false} disabled onClick={() => {}} icon={<HardDrive className="size-7 shrink-0 text-muted-foreground" />} label={<span className="block truncate font-mono">{v.name}</span>} />
+                </span>
               </span>
-              {row.meta && <span className="shrink-0 font-mono text-xs text-muted-foreground">{row.meta}</span>}
-            </button>
-          );
-        })}
+            </TooltipTrigger>
+            <TooltipContent>{!v.s3 ? "S3 is off" : "S3 is private"}</TooltipContent>
+          </Tooltip>
+        ))}
+        <SelectionCard layout="inline" selected={value === "later"} onClick={() => onChange("later")} icon={<Clock3 className={cn("size-7 shrink-0", value === "later" ? "text-primary" : "text-muted-foreground")} />} label="Connect later" />
       </div>
-      {!eligible.length && <p className="text-xs text-muted-foreground">No public volume in this region yet. <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">Create one in Storage</Link> and turn on public S3, or connect one later.</p>}
-      {others.length > 0 && (
-        <details className="group text-xs text-muted-foreground">
-          <summary className="w-fit cursor-pointer hover:text-foreground">{others.length} other {others.length === 1 ? "volume" : "volumes"} in this region {others.length === 1 ? "isn’t" : "aren’t"} public</summary>
-          <ul className="mt-2 grid gap-1.5 pl-3">
-            {others.map((v) => (
-              <li key={v.id} className="flex flex-wrap items-center gap-x-2">
-                <Link to="/ns/$ns/storage/$volume/s3" params={{ ns, volume: v.name }} className="font-mono text-foreground hover:underline">{v.name}</Link>
-                <span>{!v.s3 ? "S3 is off" : "S3 is private"}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
+      {(chosen || value === "later") && (
+        <div className="border border-primary/40 bg-primary/5 p-4" aria-live="polite">
+          <div className="flex items-start gap-4">
+            {chosen ? <HardDrive className="size-11 shrink-0 text-primary" aria-hidden /> : <Clock3 className="size-11 shrink-0 text-primary" aria-hidden />}
+            <div className="min-w-0 flex-1">
+              <p className={cn("truncate text-sm font-semibold", chosen && "font-mono")}>{chosen ? chosen.name : "Connect later"}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {chosen
+                  ? `${formatStored(chosen.live_used_bytes ?? chosen.used_bytes ?? 0)} stored · Public S3${servedBy(chosen).length ? ` · Shared with ${servedBy(chosen).join(", ")}` : ""}`
+                  : "Reserve the address now and connect a volume when the files are ready."}
+              </p>
+            </div>
+          </div>
+          {children && <div className="mt-4 border-t border-dashed border-primary/30 pt-4">{children}</div>}
+        </div>
       )}
+      {!eligible.length && <p className="text-xs text-muted-foreground">No public volume in this region yet. Turn on public S3 for one in <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">Storage</Link>, or connect one later.</p>}
     </div>
   );
 }
