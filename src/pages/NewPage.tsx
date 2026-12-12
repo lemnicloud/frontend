@@ -57,8 +57,8 @@ export function NewPagePage() {
 }
 
 const stepTitles = ["Address", "Files", "Routing", "Review"];
-type Field = "name" | "region" | "volume" | "spa";
-const fieldStep: Record<Field, number> = { name: 0, region: 0, volume: 1, spa: 2 };
+type Field = "name" | "region" | "volume" | "root" | "spa";
+const fieldStep: Record<Field, number> = { name: 0, region: 0, volume: 1, root: 1, spa: 2 };
 
 function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsId: string; slug: string; regions: Region[]; volumes: Volume[]; pages: Page[] }) {
   const navigate = useNavigate();
@@ -68,6 +68,7 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
   const [source, setSource] = useState<"volume" | "later">("volume");
   const [volumeId, setVolumeId] = useState("");
   const [spa, setSpa] = useState(false);
+  const [rootInput, setRootInput] = useState("");
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [step, setStep] = useState(0);
   const [reached, setReached] = useState(0);
@@ -79,6 +80,9 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
   const eligible = eligibleVolumes(volumes, region?.id);
   const volume = source === "volume" ? eligible.find((v) => v.id === volumeId) : undefined;
   const host = `${name || "my-site"}.${slug}.${region?.pages_domain ?? ""}`;
+  // The folder in the volume to serve, as the backend stores it: no slashes at either end.
+  const root = rootInput.split("/").filter(Boolean).join("/");
+  const rootProblem = root.split("/").some((segment) => segment === "." || segment === ".." || segment.includes("\\")) ? "Use a folder path such as /static, without . or .. segments." : root.length > 200 ? "Use a folder path of at most 200 characters." : "";
 
   // A chosen volume that stops qualifying (made private, S3 turned off) is dropped.
   useEffect(() => {
@@ -88,18 +92,18 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
   const nameProblem = !name ? "Enter a name." : name.length < nameMin ? `Use at least ${nameMin} characters.` : reservedNames.includes(name) ? "This name is reserved." : pages.some((p) => p.name === name) ? "A page with this name already exists." : "";
   const problems = [
     errors.name || errors.region || nameProblem || (!region ? "Choose a region." : ""),
-    errors.volume || (source === "volume" && !volume ? (eligible.length ? "Choose a volume, or connect one later." : "No volume is ready to serve. Connect one later, or make one public in Storage.") : ""),
+    errors.volume || errors.root || rootProblem || (source === "volume" && !volume ? (eligible.length ? "Choose a volume, or connect one later." : "No volume is ready to serve. Connect one later, or make one public in Storage.") : ""),
     errors.spa || "",
     "",
   ];
   const valid = problems.every((p) => !p);
   const summaries = [
     host,
-    volume ? volume.name : "Connect later",
+    volume ? `${volume.name}${root ? ` /${root}` : ""}` : "Connect later",
     spa ? "Single-page app" : "Static site",
     "",
   ];
-  const dirty = !!name || !!volumeId || spa || source !== "volume";
+  const dirty = !!name || !!volumeId || spa || !!rootInput || source !== "volume";
 
   const goTo = (next: number) => {
     setStep(next);
@@ -113,7 +117,7 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
   });
 
   const create = useMutation({
-    mutationFn: () => pb.collection("pages").create<Page>({ namespace: nsId, name, region: region?.id, spa, ...(volume ? { volume: volume.id } : {}) }),
+    mutationFn: () => pb.collection("pages").create<Page>({ namespace: nsId, name, region: region?.id, spa, root, ...(volume ? { volume: volume.id } : {}) }),
     onSuccess: async (page) => {
       didSave.current = true;
       await Promise.all([qc.invalidateQueries({ queryKey: ["pages"] }), qc.invalidateQueries({ queryKey: ["usage"] }), qc.invalidateQueries({ queryKey: ["page-for-volume"] })]);
@@ -170,12 +174,13 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
 
             <Step index={1} {...stepProps}>
               <Section icon={FolderOpen} title="Site files" description="A page serves the files of one public volume. Upload a build to it, and the site updates immediately.">
-                <div role="radiogroup" aria-label="Site files" className="grid gap-3 sm:grid-cols-2">
-                  <Choice group="source" value="volume" selected={source === "volume"} onChange={() => { setSource("volume"); clearError("volume"); }} icon={HardDrive} title="Use a public volume" description="Serve a volume’s files as soon as the page is created." />
-                  <Choice group="source" value="later" selected={source === "later"} onChange={() => { setSource("later"); clearError("volume"); }} icon={Clock3} title="Connect later" description="Reserve the address now and connect a volume when the files are ready." />
-                </div>
-                {source === "volume" && <VolumeChoice ns={ns} volumes={volumes} pages={pages} eligible={eligible} region={region} value={volumeId} onChange={(id) => { setVolumeId(id); clearError("volume"); }} />}
+                <VolumeChoice ns={ns} volumes={volumes} pages={pages} eligible={eligible} region={region} value={source === "later" ? "later" : volumeId} onChange={(id) => { if (id === "later") setSource("later"); else { setSource("volume"); setVolumeId(id); } clearError("volume"); }} />
                 {errors.volume && <p role="alert" className="mt-3 text-xs text-destructive">{errors.volume}</p>}
+                <div className="mt-5 grid gap-2">
+                  <Label htmlFor="page-root">Root folder <span className="font-normal text-muted-foreground">Optional</span></Label>
+                  <Input id="page-root" className="font-mono" placeholder="/" value={rootInput} onChange={(e) => { setRootInput(e.target.value); clearError("root"); }} spellCheck={false} aria-invalid={!!(errors.root || rootProblem)} />
+                  {(errors.root || rootProblem) ? <p role="alert" className="text-xs text-destructive">{errors.root || rootProblem}</p> : <p className="text-xs text-muted-foreground">Serve one folder of the volume, such as /static. Leave empty to serve the whole volume. Pages sharing a volume usually each get their own folder.</p>}
+                </div>
                 <p className="mt-5 flex gap-2 border-l-2 border-warning/50 pl-3 text-xs leading-relaxed text-muted-foreground"><ShieldAlert className="size-4 shrink-0 text-warning" aria-hidden />Everything in the volume is public to anyone with the address, including files uploaded by mistake such as .env or .git/. The volume’s S3 address is public too.</p>
               </Section>
             </Step>
@@ -216,6 +221,7 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
                 <Row label="Name"><span className="font-mono">{name || "—"}</span></Row>
                 <Row label="Region">{region ? <RegionName name={region.name} /> : "—"}</Row>
                 <Row label="Volume">{volume ? <span className="font-mono">{volume.name}</span> : <span className="text-muted-foreground">Connect later</span>}</Row>
+                <Row label="Root folder"><span className="font-mono">/{root}</span></Row>
                 <Row label="Routing">{spa ? "Single-page app" : "Static site"}</Row>
                 <Row label="Status">Enabled</Row>
               </dl>
@@ -233,44 +239,46 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
   );
 }
 
-/** The volume list: those that can serve first, then the region's others with why they can't. */
+/** One list to pick from: each public volume in the region, then "Connect later". Volumes
+    that can't serve fold into one line, since all they need is S3 and public access. */
 function VolumeChoice({ ns, volumes, pages, eligible, region, value, onChange }: { ns: string; volumes: Volume[]; pages: Page[]; eligible: Volume[]; region?: Region; value: string; onChange: (id: string) => void }) {
-  // Pages can share a volume, so a card says which pages already serve it.
   const servedBy = (v: Volume) => pages.filter((p) => p.volume === v.id).map((p) => p.name);
   const others = volumes.filter((v) => v.region === region?.id && v.desired_state !== "deleted" && !eligible.includes(v));
-  const why = (v: Volume) => !v.s3 ? "S3 is off" : "Not public";
+  const rows = [
+    ...eligible.map((v) => ({ id: v.id, icon: HardDrive, title: v.name, mono: true, detail: servedBy(v).length ? `Shared with ${servedBy(v).join(", ")}` : "", meta: formatStored(v.live_used_bytes ?? v.used_bytes ?? 0) })),
+    { id: "later", icon: Clock3, title: "Connect later", mono: false, detail: "Reserve the address now and connect a volume when the files are ready.", meta: "" },
+  ];
   return (
-    <div className="mt-5 grid gap-4">
-      {eligible.length ? (
-        <div role="radiogroup" aria-label="Volume" className="grid gap-3 sm:grid-cols-2">
-          {eligible.map((v) => (
-            <SelectionCard key={v.id} name="volume" value={v.id} selected={value === v.id} onClick={() => onChange(v.id)} icon={<HardDrive className={cn("size-9", value === v.id ? "text-primary" : "text-muted-foreground")} />} label={<span className="font-mono">{v.name}</span>} description={`${formatStored(v.live_used_bytes ?? v.used_bytes ?? 0)} stored${servedBy(v).length ? ` · also serves ${servedBy(v).join(", ")}` : ""}`} />
-          ))}
-        </div>
-      ) : (
-        <div className="border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-          No public volume in this region is free to serve a page.{" "}
-          <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">Go to storage</Link>
-        </div>
-      )}
+    <div className="grid gap-3">
+      <div role="radiogroup" aria-label="Volume" className="divide-y border">
+        {rows.map((row) => {
+          const selected = value === row.id;
+          return (
+            <button key={row.id} type="button" role="radio" aria-checked={selected} onClick={() => onChange(row.id)} className={cn("flex w-full min-w-0 items-center gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring", selected ? "bg-primary/5" : "hover:bg-muted/40")}>
+              <span className={cn("flex size-4 shrink-0 items-center justify-center border", selected ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40")} aria-hidden>{selected && <Check className="size-3" />}</span>
+              <row.icon className={cn("size-4 shrink-0", selected ? "text-primary" : "text-muted-foreground")} aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className={cn("block truncate text-sm", row.mono && "font-mono")}>{row.title}</span>
+                {row.detail && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{row.detail}</span>}
+              </span>
+              {row.meta && <span className="shrink-0 font-mono text-xs text-muted-foreground">{row.meta}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {!eligible.length && <p className="text-xs text-muted-foreground">No public volume in this region yet. <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">Create one in Storage</Link> and turn on public S3, or connect one later.</p>}
       {others.length > 0 && (
-        <div className="grid gap-2">
-          <SectionLabel>Not available</SectionLabel>
-          <ul className="divide-y border text-xs">
+        <details className="group text-xs text-muted-foreground">
+          <summary className="w-fit cursor-pointer hover:text-foreground">{others.length} other {others.length === 1 ? "volume" : "volumes"} in this region {others.length === 1 ? "isn’t" : "aren’t"} public</summary>
+          <ul className="mt-2 grid gap-1.5 pl-3">
             {others.map((v) => (
-              <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                <span className="font-mono text-muted-foreground">{v.name}</span>
-                <span className="flex items-center gap-3 text-muted-foreground">
-                  {why(v)}
-                  <Link to="/ns/$ns/storage/$volume/s3" params={{ ns, volume: v.name }} className="text-foreground underline underline-offset-4">Make public</Link>
-                </span>
+              <li key={v.id} className="flex flex-wrap items-center gap-x-2">
+                <Link to="/ns/$ns/storage/$volume/s3" params={{ ns, volume: v.name }} className="font-mono text-foreground hover:underline">{v.name}</Link>
+                <span>{!v.s3 ? "S3 is off" : "S3 is private"}</span>
               </li>
             ))}
           </ul>
-        </div>
-      )}
-      {eligible.length > 0 && others.length === 0 && (
-        <p className="text-xs text-muted-foreground">Need a dedicated volume? <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">Create one in Storage</Link> and make it public.</p>
+        </details>
       )}
     </div>
   );
