@@ -105,7 +105,7 @@ export function PagePage() {
             <div className="flex min-w-0 items-start gap-3 sm:gap-4">
               <IconTile icon={Globe} className="size-12 [&_svg]:size-5" />
               <div className="min-w-0">
-                <h1 className="break-all font-mono text-2xl font-medium tracking-tight">{page.name}</h1>
+                <h1 className="break-all text-2xl font-medium tracking-tight">{page.name}</h1>
                 <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                   <PageState page={page} />
                   {region ? <span className="inline-flex items-center gap-1.5 text-xs" title={region.name}><CountryFlag country={region.country} className="h-3 w-auto" />{region.display_name || region.name}</span> : <span className="font-mono text-xs">{page.region_name}</span>}
@@ -359,7 +359,7 @@ function VolumePicker({ ns, page, volumes, pages, disabled, onChoose, onDisconne
             {options.map((v) => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">Only public standalone volumes in {page.region_name} that no other page uses can be served. <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">Storage</Link></p>
+        <p className="text-xs text-muted-foreground">Pick a public volume in this region that isn’t used by a service or another page. Make one public in <Link to="/ns/$ns/storage" params={{ ns }} className="text-foreground underline underline-offset-4">Storage</Link>.</p>
       </div>
     </div>
   );

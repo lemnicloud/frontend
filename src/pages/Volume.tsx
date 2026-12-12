@@ -3,7 +3,7 @@ import { VolumeSnapshots } from "@/pages/VolumeSnapshots";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Cloud, Folder, Globe, HardDrive, History, KeyRound, Link2, Loader2, Settings, Trash2, Unlink } from "lucide-react";
+import { ArrowLeft, Cloud, Folder, Globe, HardDrive, History, KeyRound, Link2, Loader2, Settings, Trash2, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { pb, currentUser, s3Endpoint, type MemberInfo, type Page, type Secret, type Service, type Volume } from "@/lib/pb";
 import { formatStorage } from "@/lib/format";
@@ -98,13 +98,13 @@ export function VolumePage() {
     <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col">
       <Tabs value={tab} className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex min-w-0 shrink-0 flex-col gap-6 px-4 pt-4 pb-4 sm:px-6 sm:pt-6">
+          <Button variant="ghost" size="sm" className="w-fit -ml-2" asChild><Link to="/ns/$ns/storage" params={{ ns }}><ArrowLeft />Storage</Link></Button>
           <div className="flex min-w-0 items-start gap-3 sm:gap-4">
             <IconTile icon={HardDrive} className="size-12 [&_svg]:size-5" />
             <div className="min-w-0">
               <h1 className="truncate font-mono text-2xl font-medium tracking-tight" title={v.name}>{v.name}</h1>
               <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                 <VolumeState volume={v} />
-                <span className="font-mono text-xs">{volumeUsage(v)}</span>
                 <RegionName name={v.region_name} className="text-xs" />
                 {service ? (
                   <Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="inline-flex min-w-0 items-center gap-1.5 text-xs hover:underline">
