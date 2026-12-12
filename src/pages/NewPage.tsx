@@ -241,7 +241,8 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
 }
 
 /** Picks the volume like the service form picks a runtime: a grid of compact cards, then the
-    chosen one in full with the settings that follow it. "Connect later" is the last card.
+    chosen one in full with the settings that follow it. Every choice comes first, the public
+    volumes and then "Connect later", and the volumes that can't serve follow, greyed out.
     Volumes without public S3 are listed greyed out, with the reason on hover. */
 function VolumeChoice({ ns, volumes, pages, eligible, region, value, onChange, children }: { ns: string; volumes: Volume[]; pages: Page[]; eligible: Volume[]; region?: Region; value: string; onChange: (id: string) => void; children?: ReactNode }) {
   const servedBy = (v: Volume) => pages.filter((p) => p.volume === v.id).map((p) => p.name);
@@ -253,6 +254,7 @@ function VolumeChoice({ ns, volumes, pages, eligible, region, value, onChange, c
         {eligible.map((v) => (
           <SelectionCard key={v.id} layout="inline" selected={value === v.id} onClick={() => onChange(v.id)} icon={<HardDrive className={cn("size-7 shrink-0", value === v.id ? "text-primary" : "text-muted-foreground")} />} label={<span className="block truncate font-mono">{v.name}</span>} />
         ))}
+        <SelectionCard layout="inline" selected={value === "later"} onClick={() => onChange("later")} icon={<Clock3 className={cn("size-7 shrink-0", value === "later" ? "text-primary" : "text-muted-foreground")} />} label="Connect later" />
         {others.map((v) => (
           // Like the forced Stay Current switch: shown, greyed out, and the hover says why.
           <Tooltip key={v.id}>
@@ -266,7 +268,6 @@ function VolumeChoice({ ns, volumes, pages, eligible, region, value, onChange, c
             <TooltipContent>{!v.s3 ? "S3 is off" : "S3 is private"}</TooltipContent>
           </Tooltip>
         ))}
-        <SelectionCard layout="inline" selected={value === "later"} onClick={() => onChange("later")} icon={<Clock3 className={cn("size-7 shrink-0", value === "later" ? "text-primary" : "text-muted-foreground")} />} label="Connect later" />
       </div>
       {(chosen || value === "later") && (
         <div className="border border-primary/40 bg-primary/5 p-4" aria-live="polite">
