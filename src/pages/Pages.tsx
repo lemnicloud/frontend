@@ -1,14 +1,14 @@
-import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
+import { HostLink, useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { useRealtimeInvalidation } from "@/hooks/use-realtime";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, ExternalLink, Globe, Plus } from "lucide-react";
-import { currentUser, pb, type MemberInfo, type Page, type PageStatus, type Volume } from "@/lib/pb";
+import { ChevronRight, ExternalLink, Globe, HardDrive, Plus } from "lucide-react";
+import { currentUser, pb, type MemberInfo, type Page, type PageStatus, type Region, type Volume } from "@/lib/pb";
 import { cn } from "@/lib/utils";
 import { listFrame, listHeader } from "@/components/list";
 import { EmptyPanel, PageHeader } from "@/components/console";
 import { IconTile } from "@/components/icon-tile";
-import { RegionName, useRegions } from "@/components/service-controls";
+import { RegionLabel, RegionName, useRegions } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -145,18 +145,10 @@ export function PagesPage() {
         <Skeleton className="h-44" />
       ) : pages.data?.length ? (
         <div className={listFrame}>
-          <div aria-hidden className={cn("hidden items-center gap-4 lg:grid", listHeader, "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)_10rem_4rem_7rem_auto]")}>
-            <span>Page</span>
-            <span>Address</span>
-            <span>Volume</span>
-            <span>Status</span>
-            <span>SPA</span>
-            <span>Updated</span>
-            <span className="size-4" />
-          </div>
-          <div className="divide-y">
-            {pages.data.map((page) => <PageRow key={page.id} ns={ns} page={page} />)}
-          </div>
+          <div aria-hidden="true" className={cn("hidden gap-5 xl:grid", pageGrid, listHeader, "pr-12")}><span>Page</span><span>Status</span><span>Volume</span><span>Routing</span><span>Region</span><span>Updated</span></div>
+          <ul className="divide-y">
+            {pages.data.map((page) => <PageRow key={page.id} ns={ns} page={page} region={regions.data?.find((r) => r.id === page.region)} />)}
+          </ul>
         </div>
       ) : (
         <EmptyPanel icon={Globe} title="No pages yet" description="A page publishes a public volume as a website: upload a build with aws s3 sync, and it is live immediately.">
@@ -173,24 +165,27 @@ function updatedText(value: string) {
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
-function PageRow({ ns, page }: { ns: string; page: Page }) {
+const pageGrid = "xl:grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_9rem_10rem]";
+
+function PageRow({ ns, page, region }: { ns: string; page: Page; region?: Region }) {
   return (
-    <div className="group relative grid items-center gap-4 p-4 transition-colors hover:bg-muted/20 sm:px-5 grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)_10rem_4rem_7rem_auto]">
-      <div className="flex min-w-0 items-center gap-3">
+    // The name's link covers the row, so the whole row opens the page; the address link sits above it.
+    <li className={cn("group relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-4 p-4 pr-11 transition-colors hover:bg-muted/20 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] xl:py-5 xl:pr-12 xl:pl-5", pageGrid)}>
+      <div className="flex min-w-0 items-center gap-3 sm:col-span-2 xl:col-span-1">
         <IconTile icon={Globe} />
         <div className="min-w-0">
-          <h3 className="truncate font-mono text-sm font-medium" title={page.name}>
-            <Link to="/ns/$ns/pages/$page" params={{ ns, page: page.name }} className="group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{page.name}</Link>
-          </h3>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"><RegionName name={page.region_name} className="text-xs text-muted-foreground" /></div>
+          <Link to="/ns/$ns/pages/$page" params={{ ns, page: page.name }} className="block truncate font-mono text-sm font-medium group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{page.name}</Link>
+          <div className="mt-1">{page.host ? <HostLink host={page.host} href={page.url} /> : <p className="text-xs text-muted-foreground">No address</p>}</div>
         </div>
       </div>
-      <div className="min-w-0 col-start-1 lg:col-auto"><PageURL page={page} /></div>
-      <div className="min-w-0 col-start-1 text-xs lg:col-auto">{page.volume_name ? <span className="font-mono">{page.volume_name}</span> : <span className="text-muted-foreground">Not connected</span>}</div>
-      <div className="min-w-0 col-start-1 lg:col-auto"><PageState page={page} /></div>
-      <div className="hidden text-xs lg:block">{page.spa ? "On" : "Off"}</div>
-      <div className="hidden text-xs text-muted-foreground lg:block">{updatedText(page.updated)}</div>
-      <ChevronRight aria-hidden className="col-start-2 row-start-1 size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground lg:col-auto lg:row-auto" />
-    </div>
+      <div><PageState page={page} /></div>
+      <div className="col-span-2 min-w-0 sm:col-span-1 xl:col-auto">
+        <div className="flex min-w-0 items-center gap-1.5 text-xs"><HardDrive className="size-3.5 shrink-0 text-muted-foreground" />{page.volume_name ? <span className="truncate font-mono">{page.volume_name}</span> : <span className="text-muted-foreground">Not connected</span>}</div>
+      </div>
+      <div className="min-w-0 text-xs">{page.spa ? "Single-page app" : "Static site"}</div>
+      <div className="min-w-0 text-xs">{region ? <RegionLabel region={region} className="max-w-full" /> : page.region_name ? <RegionName name={page.region_name} className="max-w-full" /> : <span className="text-muted-foreground">—</span>}</div>
+      <div className="min-w-0 text-right text-xs text-muted-foreground sm:text-left">{updatedText(page.updated)}</div>
+      <ChevronRight aria-hidden className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground xl:right-5" />
+    </li>
   );
 }

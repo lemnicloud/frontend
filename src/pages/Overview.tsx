@@ -9,7 +9,7 @@ import { availableCredits, pb, serviceHost, serviceURLHost, type Cell, type Name
 import { parseRepo, shortSha, timeAgo } from "@/lib/format";
 import { serviceHealth, StatusLabel, type Health } from "@/components/status";
 import { ServiceIcon } from "@/components/service-icon";
-import { allRuntimes, findTier, RegionLabel, useModels } from "@/components/service-controls";
+import { allRuntimes, findTier, RegionLabel, RegionName, useModels } from "@/components/service-controls";
 import { EmptyPanel, PageHeader } from "@/components/console";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -61,7 +61,6 @@ export function OverviewPage() {
   ], !!nsId);
   const models = useModels();
   // Regions are named on rows only when there is more than one to tell apart.
-  const multiRegion = new Set((models.data ?? []).map((m) => m.region?.id)).size > 1;
 
   const healthLoaded = cells.isSuccess && deployments.isSuccess && models.isSuccess;
   const rows = (services.data ?? []).map((s) => {
@@ -133,8 +132,8 @@ export function OverviewPage() {
             {filtered && <Button variant="ghost" size="sm" onClick={() => { setQuery(""); setFilter("all"); setType("all"); }}>Clear filters</Button>}
           </div>
           {list.length ? <div className={listFrame}>
-            <div aria-hidden="true" className={cn("hidden grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] gap-5 xl:grid", listHeader, "pr-12")}><span>Service</span><span>Status</span><span>Source / runtime</span><span>Cells / tier</span><span>Latest activity</span></div>
-            <ul className="divide-y">{tree.map(({ row, branch, hasBranches, last }) => <ServiceRow key={row.service.id} ns={ns} {...row} runtime={row.runtime?.name} showRegion={multiRegion} healthLoaded={healthLoaded} cellsLoaded={cells.isSuccess} deploymentsLoaded={deployments.isSuccess} branch={branch} last={last} branches={hasBranches} folded={folded.has(row.service.id) && !filtered} onToggle={() => toggle(row.service.id)} />)}</ul>
+            <div aria-hidden="true" className={cn("hidden grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_9rem_10rem] gap-5 xl:grid", listHeader, "pr-12")}><span>Service</span><span>Status</span><span>Source / runtime</span><span>Cells / tier</span><span>Region</span><span>Latest activity</span></div>
+            <ul className="divide-y">{tree.map(({ row, branch, hasBranches, last }) => <ServiceRow key={row.service.id} ns={ns} {...row} runtime={row.runtime?.name} healthLoaded={healthLoaded} cellsLoaded={cells.isSuccess} deploymentsLoaded={deployments.isSuccess} branch={branch} last={last} branches={hasBranches} folded={folded.has(row.service.id) && !filtered} onToggle={() => toggle(row.service.id)} />)}</ul>
           </div> : <EmptyState ns={ns} filtered />}
         </>
       ) : <EmptyState ns={ns} filtered={false} />}
@@ -160,14 +159,14 @@ function matchesFilter(health: Health, filter: ServiceFilter) {
 }
 
 // A long host is cut off in the card; hovering it then shows the whole host.
-function HostLink({ host }: { host: string }) {
+export function HostLink({ host, href }: { host: string; href?: string }) {
   const text = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   const cut = () => !!text.current && text.current.scrollWidth > text.current.clientWidth;
   return (
     <Tooltip open={open} onOpenChange={(o) => setOpen(o && cut())}>
       <TooltipTrigger asChild>
-        <a href={`https://${host}`} target="_blank" rel="noreferrer" className="relative z-10 flex w-fit max-w-full items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline">
+        <a href={href ?? `https://${host}`} target="_blank" rel="noreferrer" className="relative z-10 flex w-fit max-w-full items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline">
           <span ref={text} className="truncate">{host}</span>
           <ExternalLink className="size-3 shrink-0" />
         </a>
@@ -179,13 +178,13 @@ function HostLink({ host }: { host: string }) {
   );
 }
 
-function ServiceRow({ ns, service: s, cells, latest, tier, region, showRegion, runtime, health, healthLoaded, cellsLoaded, deploymentsLoaded, branch, last, branches, folded, onToggle }: { ns: string; service: Service; cells: Cell[]; latest?: LatestDeployment; tier?: Model["tiers"][number]; region?: ModelRegion; showRegion?: boolean; runtime?: string; health: Health; healthLoaded: boolean; cellsLoaded: boolean; deploymentsLoaded: boolean; /** Listed under its parent. */ branch?: boolean; last?: boolean; /** How many branches it has. */ branches?: number; folded?: boolean; onToggle?: () => void }) {
+function ServiceRow({ ns, service: s, cells, latest, tier, region, runtime, health, healthLoaded, cellsLoaded, deploymentsLoaded, branch, last, branches, folded, onToggle }: { ns: string; service: Service; cells: Cell[]; latest?: LatestDeployment; tier?: Model["tiers"][number]; region?: ModelRegion; runtime?: string; health: Health; healthLoaded: boolean; cellsLoaded: boolean; deploymentsLoaded: boolean; /** Listed under its parent. */ branch?: boolean; last?: boolean; /** How many branches it has. */ branches?: number; folded?: boolean; onToggle?: () => void }) {
   const host = serviceURLHost(s) || serviceHost(s, ns, region?.services_domain);
   const repo = parseRepo(s.repo_url);
   const running = cells.filter((c) => c.desired_state === "running" && c.actual_state === "running").length;
   return (
     // The name's link covers the row, so the whole row opens the service; the address link sits above it.
-    <li className={cn("group relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-4 p-4 pr-11 transition-colors hover:bg-muted/20 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_10rem] xl:py-5 xl:pr-12 xl:pl-5", branch && "border-t-0 bg-muted/10 pl-12 xl:pl-5")}>
+    <li className={cn("group relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-4 p-4 pr-11 transition-colors hover:bg-muted/20 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_7rem_9rem_10rem] xl:py-5 xl:pr-12 xl:pl-5", branch && "border-t-0 bg-muted/10 pl-12 xl:pl-5")}>
       <div className="flex min-w-0 items-center gap-3 sm:col-span-2 xl:col-span-1">
         {branch && <span aria-hidden className={cn("absolute left-6 top-0 w-px bg-border xl:left-7", last ? "h-9 xl:h-1/2" : "h-full")} />}
         {branch && <span aria-hidden className="absolute left-6 top-9 h-px w-7 bg-border xl:top-1/2 xl:left-7" />}
@@ -210,7 +209,8 @@ function ServiceRow({ ns, service: s, cells, latest, tier, region, showRegion, r
         {s.repo_url && <MissingRefNotice service={s} className="mt-1 flex items-center gap-1.5 text-xs text-warning" />}
         {!!branches && folded && <p className="mt-1 text-xs text-muted-foreground">{branches} {branches === 1 ? "branch" : "branches"} hidden</p>}
       </div>
-      <div className="min-w-0"><p className="font-mono text-xs">{s.ondemand ? "On-demand" : <>{cellsLoaded ? running : "—"}<span className="text-muted-foreground">/{s.cell_count} cells</span></>}</p><p className="mt-1 text-xs text-muted-foreground">{tier?.name || "Tier unavailable"}</p>{showRegion && region && <RegionLabel region={region} className="mt-1 max-w-full text-xs text-muted-foreground" />}</div>
+      <div className="min-w-0"><p className="font-mono text-xs">{s.ondemand ? "On-demand" : <>{cellsLoaded ? running : "—"}<span className="text-muted-foreground">/{s.cell_count} cells</span></>}</p><p className="mt-1 text-xs text-muted-foreground">{tier?.name || "Tier unavailable"}</p></div>
+      <div className="min-w-0 text-xs">{region ? <RegionLabel region={region} className="max-w-full" /> : s.region_name ? <RegionName name={s.region_name} className="max-w-full" /> : <span className="text-muted-foreground">—</span>}</div>
       <div className="min-w-0 text-right sm:text-left">
         {latest ? <><p className="flex items-center justify-end gap-1.5 text-xs sm:justify-start">{s.repo_url && latest.commit_sha ? <><GitCommitHorizontal className="size-3.5 text-muted-foreground" /><span className="font-mono">{shortSha(latest.commit_sha)}</span></> : <><Activity className="size-3.5 text-muted-foreground" /><span>{latest.kind === "env_change" ? "Env change" : "Deployment"}</span></>}</p><p className="mt-1 text-xs text-muted-foreground">{timeAgo(latest.created)}</p></> : <p className="text-xs text-muted-foreground">{deploymentsLoaded ? "No recent activity" : "Activity unavailable"}</p>}
       </div>
