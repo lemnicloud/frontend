@@ -5,7 +5,7 @@ import { useVolumes } from "@/pages/Volumes";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, AppWindow, ArrowLeft, Cloud, ExternalLink, FileText, Globe, HardDrive, LayoutDashboard, Loader2, Route, Settings2, Trash2, UploadCloud } from "lucide-react";
+import { AlertTriangle, AppWindow, ArrowLeft, Cloud, ExternalLink, FileText, Globe, HardDrive, LayoutDashboard, Loader2, Power, PowerOff, Route, Settings2, Trash2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Page, type PageStatus, type Volume } from "@/lib/pb";
 import { cn } from "@/lib/utils";
@@ -233,17 +233,23 @@ export function PagePage() {
                     </div>
                     <Switch id="page-spa" checked={page.spa} disabled={!writer || update.isPending} onCheckedChange={(spa) => update.mutate({ spa })} />
                   </div>
-                  <div className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
-                    <div>
-                      <Label htmlFor="page-enabled" className="text-sm font-medium">Serve this page</Label>
-                      <p className="mt-1 text-xs text-muted-foreground">While off, every request answers 503.</p>
-                    </div>
-                    <Switch id="page-enabled" checked={page.enabled} disabled={!writer || update.isPending} onCheckedChange={(enabled) => update.mutate({ enabled })} />
-                  </div>
                 </div>
               </CardContent>
             </Card>
           </div>
+
+          <div className="flex min-w-0 flex-col gap-4">
+          <Card className="min-w-0 gap-4 border-warning/40 bg-warning/5 ring-warning/20 sm:flex-row sm:items-center sm:justify-between">
+            <CardHeader className="min-w-0 flex-1">
+              <CardTitle className="text-sm">{page.enabled ? "Disable page" : "Page disabled"}</CardTitle>
+              <CardDescription>{page.enabled ? "Visitors see an unavailable notice until the page is enabled again. The volume and its files stay." : "Visitors see an unavailable notice. Enable the page to serve its files again."}</CardDescription>
+            </CardHeader>
+            <div className="shrink-0 px-4">
+              {page.enabled
+                ? <Button variant="outline" className="border-warning/50 text-warning hover:bg-warning/10 hover:text-warning" disabled={!writer || update.isPending} onClick={() => update.mutate({ enabled: false })}>{update.isPending ? <Loader2 className="animate-spin" /> : <PowerOff />} Disable page</Button>
+                : <Button variant="outline" disabled={!writer || update.isPending} onClick={() => update.mutate({ enabled: true })}>{update.isPending ? <Loader2 className="animate-spin" /> : <Power />} Enable page</Button>}
+            </div>
+          </Card>
 
           <Card className="min-w-0 gap-4 border-destructive/30 bg-destructive/3 ring-destructive/20 sm:flex-row sm:items-center sm:justify-between">
             <CardHeader className="min-w-0 flex-1">
@@ -254,6 +260,7 @@ export function PagePage() {
               <Button variant="destructive" disabled={!writer || remove.isPending} onClick={() => setDeleting(true)}><Trash2 /> Delete page</Button>
             </div>
           </Card>
+          </div>
         </TabsContent>
       </Tabs>
 
@@ -296,7 +303,7 @@ export function PagePage() {
 /** Why the page isn't serving, and the one place that fixes it. */
 function StatusNotice({ ns, page, volume }: { ns: string; page: Page; volume?: Volume }) {
   const fixes: Partial<Record<PageStatus, ReactNode>> = {
-    disabled: <Link to="/ns/$ns/pages/$page/$tab" params={{ ns, page: page.name, tab: "settings" }} className="font-medium hover:underline">Turn on serving →</Link>,
+    disabled: <Link to="/ns/$ns/pages/$page/$tab" params={{ ns, page: page.name, tab: "settings" }} className="font-medium hover:underline">Enable page →</Link>,
     unconfigured: <Link to="/ns/$ns/pages/$page/$tab" params={{ ns, page: page.name, tab: "settings" }} className="font-medium hover:underline">Connect a volume →</Link>,
     volume_unavailable: <Link to="/ns/$ns/pages/$page/$tab" params={{ ns, page: page.name, tab: "settings" }} className="font-medium hover:underline">Choose another volume →</Link>,
     volume_wrong_region: <Link to="/ns/$ns/pages/$page/$tab" params={{ ns, page: page.name, tab: "settings" }} className="font-medium hover:underline">Choose another volume →</Link>,

@@ -122,11 +122,11 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
         </div>
         <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => { onSelection(null); onRefChange(""); }}>Change repository</Button>
       </div>
-      <div className={cn("grid gap-3 px-4 pt-3 pb-4", onWorkDirChange && "sm:grid-cols-2")}>
+      <div className="@container px-4 pt-3 pb-4"><div className={cn("grid gap-3", onWorkDirChange && "@lg:grid-cols-2")}>
         <div className="grid min-w-0 content-start gap-1.5">
           <Label htmlFor="github-ref" className="inline-flex items-center gap-1.5"><GitBranch className="size-3.5 text-muted-foreground" />Branch or tag</Label>
           <Select value={ref || "*default*"} onValueChange={(value) => onRefChange(value === "*default*" ? "" : value)} disabled={!writable || refs.isPending || refs.isError}>
-            <SelectTrigger id="github-ref" className="w-full font-mono">
+            <SelectTrigger id="github-ref" className="w-full min-w-0 font-mono [&>span]:truncate">
               <SelectValue placeholder={refs.isPending ? "Loading refs…" : "Choose a branch or tag"} />
             </SelectTrigger>
             <SelectContent>
@@ -155,7 +155,7 @@ export function GitHubSource({ ns, nsId, selection, onSelection, ref, onRefChang
             spellCheck={false}
           />
         </div>}
-      </div>
+      </div></div>
       <div className="flex flex-wrap items-center justify-end gap-2 px-4 pb-3 text-[11px] text-muted-foreground">
         {!writable && <span className="mr-auto">Only namespace writers can change the repository or branch.</span>}
         <a className="inline-flex items-center gap-1 hover:text-foreground" href={settings} target="_blank" rel="noreferrer">Manage access<ExternalLink className="size-3" /></a>
