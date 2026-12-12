@@ -225,7 +225,7 @@ export function PagePage() {
               </CardContent>
             </Card>
             <Card className="h-full min-w-0">
-              <CardHeader><CardTitle className="flex items-center gap-2"><Route className="size-4 text-primary" />Options</CardTitle><CardDescription>How the site resolves paths and whether it is live.</CardDescription></CardHeader>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Route className="size-4 text-primary" />Options</CardTitle><CardDescription>Website settings.</CardDescription></CardHeader>
               <CardContent>
                 <div className="flex flex-col divide-y">
                   <div className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
