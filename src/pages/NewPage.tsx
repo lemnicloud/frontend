@@ -250,9 +250,9 @@ function VolumeChoice({ ns, volumes, pages, eligible, region, value, onChange, c
   const chosen = eligible.find((v) => v.id === value);
   return (
     <div className="grid gap-3">
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-1.5" role="radiogroup" aria-label="Volume">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-1.5" role="radiogroup" aria-label="Volume">
         {eligible.map((v) => (
-          <SelectionCard key={v.id} layout="inline" selected={value === v.id} onClick={() => onChange(v.id)} icon={<HardDrive className={cn("size-7 shrink-0", value === v.id ? "text-primary" : "text-muted-foreground")} />} label={<span className="block truncate font-mono">{v.name}</span>} />
+          <SelectionCard key={v.id} layout="inline" selected={value === v.id} onClick={() => onChange(v.id)} icon={<HardDrive className={cn("size-7 shrink-0", value === v.id ? "text-primary" : "text-muted-foreground")} />} label={<span title={v.name}>{v.name}</span>} />
         ))}
         <SelectionCard layout="inline" selected={value === "later"} onClick={() => onChange("later")} icon={<Clock3 className={cn("size-7 shrink-0", value === "later" ? "text-primary" : "text-muted-foreground")} />} label="Connect later" />
         {others.map((v) => (
@@ -260,8 +260,8 @@ function VolumeChoice({ ns, volumes, pages, eligible, region, value, onChange, c
           <Tooltip key={v.id}>
             <TooltipTrigger asChild>
               <span tabIndex={0} className="block min-w-0 cursor-not-allowed focus-visible:outline-2 focus-visible:outline-ring">
-                <span className="pointer-events-none block">
-                  <SelectionCard layout="inline" selected={false} disabled onClick={() => {}} icon={<HardDrive className="size-7 shrink-0 text-muted-foreground" />} label={<span className="block truncate font-mono">{v.name}</span>} />
+                <span className="pointer-events-none block [&>button]:w-full">
+                  <SelectionCard layout="inline" selected={false} disabled onClick={() => {}} icon={<HardDrive className="size-7 shrink-0 text-muted-foreground" />} label={<span title={v.name}>{v.name}</span>} />
                 </span>
               </span>
             </TooltipTrigger>
@@ -274,7 +274,7 @@ function VolumeChoice({ ns, volumes, pages, eligible, region, value, onChange, c
           <div className="flex items-start gap-4">
             {chosen ? <HardDrive className="size-11 shrink-0 text-primary" aria-hidden /> : <Clock3 className="size-11 shrink-0 text-primary" aria-hidden />}
             <div className="min-w-0 flex-1">
-              <p className={cn("truncate text-sm font-semibold", chosen && "font-mono")}>{chosen ? chosen.name : "Connect later"}</p>
+              <p className="truncate text-sm font-semibold">{chosen ? chosen.name : "Connect later"}</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 {chosen
                   ? `${formatStored(chosen.live_used_bytes ?? chosen.used_bytes ?? 0)} stored · Public S3${servedBy(chosen).length ? ` · Shared with ${servedBy(chosen).join(", ")}` : ""}`
