@@ -159,7 +159,6 @@ export function PagePage() {
               <CardContent className="flex flex-1 flex-col gap-4">
                 {volume ? (
                   <>
-                    <Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: volume.name }} search={{ path: "" }} className="break-all font-mono text-sm hover:underline">{volume.name}</Link>
                     <div className="flex flex-wrap gap-6">
                       <Metric label="Stored" value={formatStored(volume.live_used_bytes ?? volume.used_bytes ?? 0)} />
                       <Metric label="Capacity" value={formatStored(volume.size_mb * 1024 * 1024)} />
@@ -169,8 +168,7 @@ export function PagePage() {
                   <p className="text-sm text-muted-foreground">Connect a public volume in this region to publish the site.</p>
                 )}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs">
-                  {volume ? <Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: volume.name }} search={{ path: "" }} className="font-medium hover:underline">Browse files →</Link> : <span className="text-muted-foreground">Nothing to serve yet</span>}
-                  {settingsLink(volume ? "Change volume" : "Connect a volume")}
+                  {volume ? <Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: volume.name }} search={{ path: "" }} className="ml-auto font-medium hover:underline">Volume →</Link> : <><span className="text-muted-foreground">Nothing to serve yet</span>{settingsLink("Connect a volume")}</>}
                 </div>
               </CardContent>
             </Card>
