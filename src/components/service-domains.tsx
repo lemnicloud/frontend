@@ -1,13 +1,12 @@
 import { DocsLink } from "@/components/docs-link";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Globe, Loader2, MoreHorizontal, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
+import { Copy, ExternalLink, Globe, Loader2, MoreHorizontal, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { currentUser, pb, type CustomDomain, type Namespace, type Service } from "@/lib/pb";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { EmptyPanel, HostLine } from "@/components/console";
-import { StatusDot, type Health } from "@/components/status";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -23,9 +22,6 @@ const labels: Record<CustomDomain["status"], string> = {
   pending: "Waiting for DNS", configuring: "Setting up HTTPS", ready: "Ready", attention: "Needs attention",
 };
 
-const health: Record<CustomDomain["status"], Health> = {
-  pending: "deploying", configuring: "deploying", ready: "ready", attention: "failed",
-};
 
 const live = (d: CustomDomain) => !!d.verified_at && !d.dns_failed_since;
 
@@ -160,12 +156,15 @@ function DomainRow({ domain, host, serviceId, canManage, refresh }: { domain: Cu
 
   return <li className="grid min-w-0 gap-4 p-4">
     <div className="flex min-w-0 items-start gap-3">
-      <StatusDot health={health[domain.status]} className="mt-1.5" />
       <div className="min-w-0 flex-1">
-        <HostLine className="font-medium" host={domain.hostname} href={ready ? `https://${domain.hostname}` : undefined} label={domain.hostname} />
-        <p className="mt-0.5 text-xs text-muted-foreground" role="status">
-          {labels[domain.status]}
-          {" · "}{uploaded ? `Your certificate, expires ${new Date(domain.certificate_expires_at).toLocaleDateString()}` : "Automatic HTTPS"}
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {ready
+            ? <a href={`https://${domain.hostname}`} target="_blank" rel="noreferrer" className="inline-flex min-w-0 items-center gap-1.5 break-all font-mono text-sm hover:underline">{domain.hostname}<ExternalLink className="size-3.5 shrink-0 text-muted-foreground" /></a>
+            : <span className="min-w-0 break-all font-mono text-sm">{domain.hostname}</span>}
+          <span role="status" className={cn("border px-1.5 py-0.5 text-[11px] leading-none", domain.status === "attention" ? "border-destructive/40 text-destructive" : ready ? "text-muted-foreground" : "border-warning/40 text-warning")}>{labels[domain.status]}</span>
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {uploaded ? `Your certificate, expires ${new Date(domain.certificate_expires_at).toLocaleDateString()}` : "Automatic HTTPS"}
           {domain.redirect_default && " · Default address redirects here"}
         </p>
       </div>
