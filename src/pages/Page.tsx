@@ -5,7 +5,7 @@ import { useVolumes } from "@/pages/Volumes";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, AppWindow, ArrowLeft, Cloud, ExternalLink, FileText, Globe, HardDrive, LayoutDashboard, Loader2, Route, Settings2, ShieldAlert, Trash2, UploadCloud } from "lucide-react";
+import { AlertTriangle, AppWindow, ArrowLeft, Cloud, ExternalLink, FileText, Globe, HardDrive, LayoutDashboard, Loader2, Route, Settings2, Trash2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Page, type PageStatus, type Volume } from "@/lib/pb";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CopyText } from "@/components/service-domains";
 import { IconTile } from "@/components/icon-tile";
 
 const pageTabs = ["overview", "settings"] as const;
@@ -144,17 +143,12 @@ export function PagePage() {
 
         <TabsContent value="overview" className="flex min-w-0 flex-col gap-6 px-4 pb-4 sm:px-6 sm:pb-6">
           {!ready && <StatusNotice ns={ns} page={page} volume={volume} />}
-          <div className="grid items-stretch gap-4 xl:grid-cols-3">
+          <div className="grid items-stretch gap-4 xl:grid-cols-2">
             <Card className="h-full min-w-0">
               <CardHeader><CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />Address</CardTitle><CardDescription>Where visitors reach this site</CardDescription></CardHeader>
               <CardContent className="flex flex-1 flex-col gap-4">
                 {page.host ? <div className="border bg-muted/20 p-3"><HostLine host={page.host} href={ready ? page.url : undefined} label="page address" /></div> : <p className="border bg-muted/20 p-3 text-sm text-muted-foreground">This region no longer offers an address for pages.</p>}
-                <div className="grid min-w-0 grid-cols-2 gap-4">
-                  <Field label="Status"><PageState page={page} /></Field>
-                  <Field label="Serving">{page.enabled ? "On" : "Off"}</Field>
-                </div>
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs">
-                  <span className="text-muted-foreground">HTTPS only · HTTP redirects</span>
+                <div className="mt-auto flex flex-wrap items-center justify-end gap-2 border-t pt-3 text-xs">
                   {settingsLink("Page settings")}
                 </div>
               </CardContent>
@@ -170,10 +164,6 @@ export function PagePage() {
                       <Metric label="Stored" value={formatStored(volume.live_used_bytes ?? volume.used_bytes ?? 0)} />
                       <Metric label="Capacity" value={formatStored(volume.size_mb * 1024 * 1024)} />
                     </div>
-                    <div className="border-t pt-3 text-xs">
-                      <p className="mb-1.5 text-muted-foreground">S3 access</p>
-                      <p className="inline-flex items-center gap-1.5">{volume.s3 && volume.public ? <><span className="size-2 bg-success" aria-hidden />Public</> : volume.s3 ? <><span className="size-2 bg-warning" aria-hidden />Private</> : <><span className="size-2 bg-warning" aria-hidden />Off</>}</p>
-                    </div>
                   </>
                 ) : (
                   <p className="text-sm text-muted-foreground">Connect a public volume in this region to publish the site.</p>
@@ -185,50 +175,26 @@ export function PagePage() {
               </CardContent>
             </Card>
 
-            <Card className="h-full min-w-0">
-              <CardHeader><CardTitle className="flex items-center gap-2"><Route className="size-4 text-primary" />Routing</CardTitle><CardDescription>{page.spa ? "Single-page app: unknown routes open index.html" : "Static site: each path is a file"}</CardDescription></CardHeader>
-              <CardContent className="flex flex-1 flex-col gap-4">
-                <div>
-                  <p className="mb-2 text-xs text-muted-foreground">A request for <span className="font-mono text-foreground">/about</span> tries</p>
-                  <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono text-xs">
-                    {["about", "about.html", "about/index.html", ...(page.spa ? ["index.html"] : []), "404.html"].map((file, index, all) => (
-                      <li key={file} className="inline-flex items-center gap-1.5"><span className={cn("border px-1.5 py-0.5", page.spa && file === "index.html" && "border-primary/40 text-primary")}>{file}</span>{index < all.length - 1 && <span className="text-muted-foreground" aria-hidden>→</span>}</li>
-                    ))}
-                  </ol>
-                </div>
-                <div className="grid min-w-0 grid-cols-2 gap-4 border-t pt-3">
-                  <Field label="HTML"><span className="text-xs">Always revalidated</span></Field>
-                  <Field label="Other files"><span className="text-xs">Cached 60 seconds</span></Field>
-                </div>
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs">
-                  <span className="text-muted-foreground">Compressed when the browser accepts it</span>
-                  {settingsLink("Change routing")}
-                </div>
-              </CardContent>
-            </Card>
           </div>
 
           <Card className="min-w-0">
-            <CardHeader><CardTitle className="flex items-center gap-2"><UploadCloud className="size-4 text-primary" />Publish an update</CardTitle><CardDescription>Sync a build directory into the volume. Files are live immediately; there are no versions.</CardDescription></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><UploadCloud className="size-4 text-primary" />Publish an update</CardTitle><CardDescription>Sync a build directory into the volume.</CardDescription></CardHeader>
             <CardContent>
               {volume && endpoint ? (
                 <div className="grid gap-4">
-                  <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-                    <div className="min-w-0">
-                      <p className="mb-1.5 text-xs text-muted-foreground">S3 endpoint</p>
-                      <CopyText value={endpoint} label="S3 endpoint" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="mb-1.5 text-xs text-muted-foreground">Upload a build</p>
-                      <Command value={`aws s3 sync ./dist s3://${volume.name} --endpoint-url ${endpoint}`} />
-                    </div>
+                  <div className="min-w-0">
+                    <p className="mb-1.5 text-xs text-muted-foreground">S3 endpoint</p>
+                    <Command value={endpoint} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="mb-1.5 text-xs text-muted-foreground">Upload a build</p>
+                    <Command value={`aws s3 sync ./dist s3://${volume.name} --endpoint-url ${endpoint}`} />
                   </div>
                   <div className="min-w-0">
                     <p className="mb-1.5 text-xs text-muted-foreground">Upload and remove files that are no longer in the build</p>
                     <Command value={`aws s3 sync ./dist s3://${volume.name} --delete --endpoint-url ${endpoint}`} />
                   </div>
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-t pt-3">
-                    <p className="flex min-w-0 flex-1 basis-80 gap-2 text-xs leading-relaxed text-muted-foreground"><ShieldAlert className="size-4 shrink-0 text-warning" aria-hidden />Everything in this volume is public to anyone with the address, including files synced by mistake such as .env or .git/. The volume’s S3 address stays readable after this page is deleted.</p>
+                  <div className="flex justify-end border-t pt-3">
                     <Link to="/ns/$ns/secrets" params={{ ns }} search={{ kind: "s3" }} className="shrink-0 text-xs font-medium hover:underline">S3 keys →</Link>
                   </div>
                 </div>
@@ -352,15 +318,6 @@ function StatusNotice({ ns, page, volume }: { ns: string; page: Page; volume?: V
         </div>
       </div>
       {fixes[page.status] && <div className="shrink-0 text-xs">{fixes[page.status]}</div>}
-    </div>
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="text-sm">{children}</span>
     </div>
   );
 }
