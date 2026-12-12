@@ -25,12 +25,18 @@ const labels: Record<CustomDomain["status"], string> = {
 
 const live = (d: CustomDomain) => !!d.verified_at && !d.dns_failed_since;
 
-/** A service's custom domains as links, for its overview. One not ready yet says why instead. */
-export function CustomDomainLinks({ serviceId }: { serviceId: string }) {
+/** A domain belongs to one owner: a service or a page. */
+export type DomainOwner = { kind: "service" | "page"; id: string };
+const noun = (owner: DomainOwner) => owner.kind === "page" ? "page" : "service";
+const apiBase = (owner: DomainOwner) => `/api/${owner.kind === "service" ? "services" : "pages"}/${owner.id}/domains`;
+const ownerFilter = (owner: DomainOwner) => owner.kind === "page" ? "page = {:id}" : "service = {:id}";
+
+/** An owner's custom domains as links, for its overview. One not ready yet says why instead. */
+export function CustomDomainLinks({ owner }: { owner: DomainOwner }) {
   const domains = useQuery({
-    queryKey: ["domains", serviceId],
+    queryKey: ["domains", owner.kind, owner.id],
     refetchInterval: 60_000,
-    queryFn: () => pb.collection("domains").getFullList<CustomDomain>({ filter: pb.filter("service = {:id}", { id: serviceId }), sort: "created" }),
+    queryFn: () => pb.collection("domains").getFullList<CustomDomain>({ filter: pb.filter(ownerFilter(owner), { id: owner.id }), sort: "created" }),
   });
   const list = domains.data ?? [];
   if (list.length === 0) return null;
@@ -48,37 +54,42 @@ export function CustomDomainLinks({ serviceId }: { serviceId: string }) {
 }
 
 export function ServiceDomains({ service, namespace, host }: { service: Service; namespace: Namespace; host: string }) {
+  return <DomainsPanel owner={{ kind: "service", id: service.id }} namespace={namespace} host={host} />;
+}
+
+/** One owner's domains: a service's or a page's. */
+export function DomainsPanel({ owner, namespace, host }: { owner: DomainOwner; namespace: Namespace; host: string }) {
   const cache = useQueryClient();
   const me = currentUser();
   const canManage = !!me?.approved && (!!me.superadmin || !!namespace.admins?.includes(me.id));
-  const key = ["domains", service.id];
+  const key = ["domains", owner.kind, owner.id];
   const domains = useQuery({
     queryKey: key, refetchInterval: 60_000,
-    queryFn: () => pb.collection("domains").getFullList<CustomDomain>({ filter: pb.filter("service = {:id}", { id: service.id }), sort: "created" }),
+    queryFn: () => pb.collection("domains").getFullList<CustomDomain>({ filter: pb.filter(ownerFilter(owner), { id: owner.id }), sort: "created" }),
   });
   const refresh = () => cache.invalidateQueries({ queryKey: key });
   const list = domains.data ?? [];
   return <div className="flex min-w-0 flex-col gap-6">
     <div className="flex flex-wrap items-start justify-between gap-4">
-      <div><h2 className="flex flex-wrap items-center gap-3 text-lg font-medium">Custom Domains<DocsLink path="domains-and-networks/#add-a-custom-domain" topic="Custom domains" /></h2><p className="mt-1 text-sm text-muted-foreground">Serve this service on your own domains, with HTTPS.</p></div>
-      {canManage && <AddDomain serviceId={service.id} host={host} refresh={refresh} />}
+      <div><h2 className="flex flex-wrap items-center gap-3 text-lg font-medium">Custom Domains<DocsLink path="domains-and-networks/#add-a-custom-domain" topic="Custom domains" /></h2><p className="mt-1 text-sm text-muted-foreground">Serve this {noun(owner)} on your own domains, with HTTPS.</p></div>
+      {canManage && <AddDomain owner={owner} host={host} refresh={refresh} />}
     </div>
     {!canManage && <p className="text-sm text-muted-foreground">Only approved namespace administrators can change domains.</p>}
     {domains.isLoading ? <Skeleton className="h-40" />
       : domains.isError ? <Card><CardContent className="flex items-center gap-3 py-6"><p>Couldn't load custom domains.</p><Button variant="outline" onClick={() => domains.refetch()}>Retry</Button></CardContent></Card>
       : list.length === 0 ? <EmptyPanel icon={Globe} title="No custom domains yet" description="Add a domain such as app.example.com or example.com, then add its DNS records. Your default address keeps working." />
       : <>
-        {host && <DefaultAddress host={host} domains={list} serviceId={service.id} canManage={canManage} refresh={refresh} />}
-        <Card className="min-w-0 gap-0 py-0"><ul className="divide-y">{list.map((domain) => <DomainRow key={domain.id} domain={domain} host={host} serviceId={service.id} canManage={canManage} refresh={refresh} />)}</ul></Card>
+        {host && <DefaultAddress host={host} domains={list} owner={owner} canManage={canManage} refresh={refresh} />}
+        <Card className="min-w-0 gap-0 py-0"><ul className="divide-y">{list.map((domain) => <DomainRow key={domain.id} domain={domain} host={host} owner={owner} canManage={canManage} refresh={refresh} />)}</ul></Card>
       </>}
   </div>;
 }
 
-function AddDomain({ serviceId, host, refresh }: { serviceId: string; host: string; refresh: () => unknown }) {
+function AddDomain({ owner, host, refresh }: { owner: DomainOwner; host: string; refresh: () => unknown }) {
   const [open, setOpen] = useState(false);
   const [hostname, setHostname] = useState("");
   const add = useMutation({
-    mutationFn: () => pb.send<CustomDomain>(`/api/services/${serviceId}/domains`, { method: "POST", body: { hostname } }),
+    mutationFn: () => pb.send<CustomDomain>(apiBase(owner), { method: "POST", body: { hostname } }),
     onSuccess: (domain) => { setOpen(false); setHostname(""); refresh(); toast.success(domain.apex ? "Domain added. Now add its DNS records." : "Domain added. Now add its DNS record."); },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -94,13 +105,13 @@ function AddDomain({ serviceId, host, refresh }: { serviceId: string; host: stri
   </Dialog>;
 }
 
-function DefaultAddress({ host, domains, serviceId, canManage, refresh }: { host: string; domains: CustomDomain[]; serviceId: string; canManage: boolean; refresh: () => unknown }) {
+function DefaultAddress({ host, domains, owner, canManage, refresh }: { host: string; domains: CustomDomain[]; owner: DomainOwner; canManage: boolean; refresh: () => unknown }) {
   const current = domains.find((d) => d.redirect_default);
   const choices = domains.filter((d) => live(d) || d.redirect_default);
   const change = useMutation({
     mutationFn: (value: string) => value === "serve"
-      ? pb.send(`/api/services/${serviceId}/domains/${current!.id}/redirect`, { method: "PUT", body: { enabled: false } })
-      : pb.send(`/api/services/${serviceId}/domains/${value}/redirect`, { method: "PUT", body: { enabled: true } }),
+      ? pb.send(`${apiBase(owner)}/${current!.id}/redirect`, { method: "PUT", body: { enabled: false } })
+      : pb.send(`${apiBase(owner)}/${value}/redirect`, { method: "PUT", body: { enabled: true } }),
     onSuccess: () => { refresh(); toast.success("Default address updated."); },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -111,7 +122,7 @@ function DefaultAddress({ host, domains, serviceId, canManage, refresh }: { host
       <Select value={current?.id ?? "serve"} onValueChange={(value) => change.mutate(value)} disabled={!canManage || change.isPending || (choices.length === 0 && !current)}>
         <SelectTrigger className="w-full sm:w-80" aria-label="Default address behavior"><SelectValue /></SelectTrigger>
         <SelectContent>
-          <SelectItem value="serve">Serves the app</SelectItem>
+          <SelectItem value="serve">{owner.kind === "page" ? "Serves the site" : "Serves the app"}</SelectItem>
           {choices.map((d) => <SelectItem key={d.id} value={d.id}>Redirects to {d.hostname}</SelectItem>)}
         </SelectContent>
       </Select>
@@ -120,8 +131,9 @@ function DefaultAddress({ host, domains, serviceId, canManage, refresh }: { host
   </CardContent></Card>;
 }
 
-function DomainRow({ domain, host, serviceId, canManage, refresh }: { domain: CustomDomain; host: string; serviceId: string; canManage: boolean; refresh: () => unknown }) {
-  const base = `/api/services/${serviceId}/domains/${domain.id}`;
+function DomainRow({ domain, host, owner, canManage, refresh }: { domain: CustomDomain; host: string; owner: DomainOwner; canManage: boolean; refresh: () => unknown }) {
+  const base = `${apiBase(owner)}/${domain.id}`;
+  const what = owner.kind === "page" ? "site" : "app";
   const ready = domain.status === "ready";
   const [showDNS, setShowDNS] = useState(false);
   const [dialog, setDialog] = useState<"" | "certificate" | "automatic" | "method" | "remove">("");
@@ -212,7 +224,7 @@ function DomainRow({ domain, host, serviceId, canManage, refresh }: { domain: Cu
       {domain.hostname} stops serving traffic until the new record is verified. Add the new record first if you can.
     </Confirm>
     <Confirm open={dialog === "remove"} onClose={close} title={`Remove ${domain.hostname}?`} action="Remove domain" destructive pending={remove.isPending} onConfirm={() => remove.mutate()}>
-      It will stop reaching this service within a minute.{domain.redirect_default && " The default address will serve the app again."} Remove its DNS records at your provider too.
+      It will stop reaching this {noun(owner)} within a minute.{domain.redirect_default && ` The default address will serve the ${what} again.`} Remove its DNS records at your provider too.
     </Confirm>
   </li>;
 }

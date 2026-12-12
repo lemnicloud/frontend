@@ -145,7 +145,7 @@ export function ServicePage() {
       topic: "*",
       fields: "id,service,namespace",
       match: (record) => record.service === id,
-      keys: [["domains", id]],
+      keys: [["domains", "service", id]],
     },
     {
       collection: "volumes",
@@ -288,7 +288,7 @@ export function ServicePage() {
               <CardHeader><CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />Connectivity</CardTitle><CardDescription>{host ? "Your service’s public addresses" : "How other services reach this application"}</CardDescription></CardHeader>
               <CardContent className="flex flex-1 flex-col gap-4">
                 {host ? <div className="border bg-muted/20 p-3"><HostLine host={host} href={`https://${host}`} label="public address" /></div> : <p className="border bg-muted/20 p-3 text-sm text-muted-foreground">{s.type === "private" ? network ? "Available inside its private network" : "Join a private network to connect to this service" : s.type === "web" ? "Public address is not available yet" : "This service runs without a public address"}</p>}
-                {s.type === "web" && <CustomDomainLinks serviceId={s.id} />}
+                {s.type === "web" && <CustomDomainLinks owner={{ kind: "service", id: s.id }} />}
                 {network && <Field label="Private hostname"><HostLine host={`${privateName(s.name, network.name)}${s.type === "private" ? `:${s.port}` : ""}`} label="private hostname" /></Field>}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs"><span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">{region ? <span className="inline-flex items-center gap-1.5" title={region.name}><CountryFlag country={region.country} className="h-3 w-auto" />{region.display_name || region.name}</span> : s.region_name && <span className="font-mono">{s.region_name}</span>}{(region || s.region_name) && <span aria-hidden>·</span>}<span className="capitalize">{s.type} service</span></span><Link to="/ns/$ns/services/$service/$tab" params={{ ns, service: s.name, tab: s.type === "web" ? "domains" : "settings" }} className="font-medium hover:underline">{s.type === "web" ? "Manage domains" : "Connection settings"} →</Link></div>
               </CardContent>

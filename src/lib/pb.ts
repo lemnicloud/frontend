@@ -63,7 +63,10 @@ export interface Account extends RecordModel {
 
 export interface CustomDomain extends RecordModel {
   namespace: string;
+  /** The service that owns it, or "" for a page domain. */
   service: string;
+  /** The page that owns it, or "" for a service domain. */
+  page?: string;
   hostname: string;
   /** A root domain, like example.com: pointed here with a flattened CNAME and verified with TXT. */
   apex: boolean;

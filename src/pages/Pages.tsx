@@ -3,7 +3,7 @@ import { useRealtimeInvalidation } from "@/hooks/use-realtime";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, ExternalLink, Globe, HardDrive, Plus } from "lucide-react";
-import { currentUser, pb, type MemberInfo, type Page, type PageStatus, type Region, type Volume } from "@/lib/pb";
+import { currentUser, pb, type CustomDomain, type MemberInfo, type Page, type PageStatus, type Region, type Volume } from "@/lib/pb";
 import { timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { listFrame, listHeader } from "@/components/list";
@@ -41,6 +41,14 @@ export function usePagesRealtime(nsId?: string) {
       keys: [["pages", nsId], ["volumes", nsId]],
       debounceMs: 2000,
     },
+    {
+      // Page domains change status as DNS and HTTPS checks run.
+      collection: "domains",
+      topic: "*",
+      fields: "id,namespace,page",
+      match: (record) => record.namespace === nsId && !!record.page,
+      keys: [["domains", "page"]],
+    },
   ], !!nsId);
 }
 
@@ -55,6 +63,16 @@ export function usePagesWriter(nsId?: string) {
 export function eligibleVolumes(volumes: Volume[], pages: Page[], region: string | undefined, exceptPage?: string) {
   const used = new Set(pages.filter((p) => p.id !== exceptPage && p.volume).map((p) => p.volume));
   return volumes.filter((v) => v.region === region && v.s3 && v.public && !v.service && v.desired_state !== "deleted" && !used.has(v.id));
+}
+
+/** The namespace's page domains, for the list's redirect target. */
+export function usePageDomains(nsId?: string) {
+  return useQuery({
+    queryKey: ["domains", "page", nsId],
+    enabled: !!nsId,
+    refetchInterval: 60_000,
+    queryFn: () => pb.collection("domains").getFullList<CustomDomain>({ filter: pb.filter('namespace = {:n} && page != ""', { n: nsId }), sort: "hostname" }),
+  });
 }
 
 /** A page's status, with the console's label and tone for each one. */
@@ -107,6 +125,7 @@ export function PagesPage() {
   const namespace = useNamespace(ns);
   const nsId = namespace.data?.id;
   const pages = usePages(nsId);
+  const domains = usePageDomains(nsId);
   usePagesRealtime(nsId);
   const writer = usePagesWriter(nsId);
   const usage = useNamespaceUsage(nsId);
@@ -148,7 +167,7 @@ export function PagesPage() {
         <div className={listFrame}>
           <div aria-hidden="true" className={cn("hidden gap-5 xl:grid", pageGrid, listHeader, "pr-12")}><span>Page</span><span>Status</span><span>Volume</span><span>Region</span><span>Updated</span></div>
           <ul className="divide-y">
-            {pages.data.map((page) => <PageRow key={page.id} ns={ns} page={page} region={regions.data?.find((r) => r.id === page.region)} />)}
+            {pages.data.map((page) => <PageRow key={page.id} ns={ns} page={page} region={regions.data?.find((r) => r.id === page.region)} redirect={(domains.data ?? []).find((d) => d.page === page.id && d.redirect_default)} />)}
           </ul>
         </div>
       ) : (
@@ -163,7 +182,9 @@ export function PagesPage() {
 
 const pageGrid = "xl:grid-cols-[minmax(0,1.3fr)_8rem_minmax(0,1fr)_9rem_10rem]";
 
-function PageRow({ ns, page, region }: { ns: string; page: Page; region?: Region }) {
+function PageRow({ ns, page, region, redirect }: { ns: string; page: Page; region?: Region; redirect?: CustomDomain }) {
+  const host = redirect?.hostname ?? page.host;
+  const href = redirect ? (page.status === "ready" && redirect.status === "ready" ? `https://${redirect.hostname}` : undefined) : page.url;
   return (
     // The name's link covers the row, so the whole row opens the page; the address link sits above it.
     <li className={cn("group relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-4 p-4 pr-11 transition-colors hover:bg-muted/20 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] xl:py-5 xl:pr-12 xl:pl-5", pageGrid)}>
@@ -171,7 +192,7 @@ function PageRow({ ns, page, region }: { ns: string; page: Page; region?: Region
         <IconTile icon={Globe} />
         <div className="min-w-0">
           <Link to="/ns/$ns/pages/$page" params={{ ns, page: page.name }} className="block truncate font-mono text-sm font-medium group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{page.name}</Link>
-          <div className="mt-1">{page.host ? <HostLink host={page.host} href={page.url} /> : <p className="text-xs text-muted-foreground">No address</p>}</div>
+          <div className="mt-1">{host ? <HostLink host={host} href={href} /> : <p className="text-xs text-muted-foreground">No address</p>}</div>
         </div>
       </div>
       <div><PageState page={page} /></div>

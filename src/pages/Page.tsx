@@ -5,11 +5,12 @@ import { useVolumes } from "@/pages/Volumes";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, AppWindow, ArrowLeft, Cloud, ExternalLink, FileText, Globe, HardDrive, LayoutDashboard, Loader2, Power, PowerOff, Route, Settings2, Trash2, UploadCloud } from "lucide-react";
+import { AlertTriangle, AppWindow, ArrowLeft, Cloud, ExternalLink, FileText, Globe, HardDrive, LayoutDashboard, Link2, Loader2, Power, PowerOff, Route, Settings2, Trash2, UploadCloud } from "lucide-react";
 import { toast } from "sonner";
 import { pb, type Page, type PageStatus, type Volume } from "@/lib/pb";
 import { cn } from "@/lib/utils";
 import { HostLine } from "@/components/console";
+import { CustomDomainLinks, DomainsPanel } from "@/components/service-domains";
 import { CountryFlag, Metric, useRegions } from "@/components/service-controls";
 import { formatStored } from "@/components/volume-meter";
 import { Button } from "@/components/ui/button";
@@ -22,10 +23,10 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { IconTile } from "@/components/icon-tile";
 
-const pageTabs = ["overview", "settings"] as const;
+const pageTabs = ["overview", "domains", "settings"] as const;
 type PageTab = (typeof pageTabs)[number];
-const tabLabel: Record<PageTab, string> = { overview: "Overview", settings: "Settings" };
-const tabIcon = { overview: LayoutDashboard, settings: Settings2 };
+const tabLabel: Record<PageTab, string> = { overview: "Overview", domains: "Domains", settings: "Settings" };
+const tabIcon = { overview: LayoutDashboard, domains: Link2, settings: Settings2 };
 
 /** One page: an overview of what it serves and how to publish, and its settings. */
 export function PagePage() {
@@ -148,6 +149,7 @@ export function PagePage() {
               <CardHeader><CardTitle className="flex items-center gap-2"><Globe className="size-4 text-primary" />Address</CardTitle><CardDescription>Where visitors reach this site</CardDescription></CardHeader>
               <CardContent className="flex flex-1 flex-col gap-4">
                 {page.host ? <div className="border bg-muted/20 p-3"><HostLine host={page.host} href={ready ? page.url : undefined} label="page address" /></div> : <p className="border bg-muted/20 p-3 text-sm text-muted-foreground">This region no longer offers an address for pages.</p>}
+                <CustomDomainLinks owner={{ kind: "page", id: page.id }} />
                 <div className="mt-auto flex flex-wrap items-center justify-end gap-2 border-t pt-3 text-xs">
                   {settingsLink("Page settings")}
                 </div>
@@ -201,6 +203,10 @@ export function PagePage() {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="domains" className="flex min-w-0 flex-col gap-6 px-4 pb-4 sm:px-6 sm:pb-6">
+          {tab === "domains" && namespace.data && <DomainsPanel owner={{ kind: "page", id: page.id }} namespace={namespace.data} host={page.host} />}
         </TabsContent>
 
         <TabsContent value="settings" className="flex min-w-0 flex-col gap-8 px-4 pb-4 sm:px-6 sm:pb-6">
