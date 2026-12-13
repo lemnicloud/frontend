@@ -33,6 +33,10 @@ export function serviceHealth(service: Service, cells: Cell[], latest?: Pick<Dep
   return healthy > 0 ? "degraded" : "deploying";
 }
 
+export function healthLabel(health: Health) {
+  return styles[health].label;
+}
+
 export function StatusDot({ health, className }: { health: Health; className?: string }) {
   return <span aria-hidden className={cn("inline-block size-2 shrink-0", styles[health].dot, className)} />;
 }
@@ -42,7 +46,7 @@ export function StatusLabel({ health, className }: { health: Health; className?:
   return (
     <span className={cn("inline-flex items-center gap-2 text-sm whitespace-nowrap", className)}>
       <StatusDot health={health} />
-      {styles[health].label}
+      {healthLabel(health)}
     </span>
   );
 }

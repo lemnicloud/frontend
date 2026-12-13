@@ -1,19 +1,21 @@
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, Boxes, CalendarClock, Coins, GitCommitHorizontal, Globe, HardDrive, History, Plus, Rocket, Route, Wallet, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowRight, Boxes, CalendarClock, Coins, GitCommitHorizontal, Globe, HardDrive, History, Plus, Rocket, Route, type LucideIcon } from "lucide-react";
 import { useNamespaceServices, useLatestDeployments, type LatestDeployment } from "@/hooks/use-namespace-services";
 import { useRealtimeInvalidation } from "@/hooks/use-realtime";
 import { availableCredits, pb, type ActivityPageResult, type Cell, type Service, type Volume } from "@/lib/pb";
 import { formatCpu, formatMemory, formatStorage, shortSha, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { serviceHealth, type Health } from "@/components/status";
+import { healthLabel, serviceHealth, type Health } from "@/components/status";
 import { ServiceIcon } from "@/components/service-icon";
 import { findTier, useModels, usePlatformInfo } from "@/components/service-controls";
 import { runwayLabel, useCredits } from "@/components/credits";
 import { Money, PageHeader, SectionLabel } from "@/components/console";
 import { formatStored } from "@/components/volume-meter";
 import { HORIZON_PATHS, HORIZON_W, HORIZON_H } from "@/components/pixel-horizon";
+import { PixelMascot, PixelPuff } from "@/components/pixel-scene";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { IconTile } from "@/components/icon-tile";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -60,15 +62,16 @@ export function NamespaceOverviewPage() {
   if (namespace.isError) return <div className="p-4 sm:p-6"><div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">This namespace couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => void namespace.refetch()}>Retry</Button></div></div>;
   const loading = !nsId || services.isPending || pages.isPending || volumes.isPending;
 
+  const healthPending = cells.isPending || deployments.isPending || models.isPending;
   const healthLoaded = cells.isSuccess && deployments.isSuccess && models.isSuccess;
   const unpaid = availableCredits(namespace.data) < 0;
   const rows = (services.data ?? []).map((s) => {
     const latest = deployments.data?.find((d) => d.service === s.id);
     const tier = findTier(models.data, s.tier)?.tier;
-    return { service: s, latest, health: serviceHealth(s, (cells.data ?? []).filter((c) => c.service === s.id), latest, unpaid && (tier?.credits_per_hour ?? 0) > 0) };
+    return { service: s, latest, tier, health: serviceHealth(s, (cells.data ?? []).filter((c) => c.service === s.id), latest, unpaid && (tier?.credits_per_hour ?? 0) > 0) };
   });
   const liveVolumes = (volumes.data ?? []).filter((v) => v.desired_state !== "deleted");
-  const empty = !loading && !rows.length && !pages.data?.length && !liveVolumes.length;
+  const empty = services.isSuccess && pages.isSuccess && volumes.isSuccess && !rows.length && !pages.data?.length && !liveVolumes.length;
 
   const attention: { icon: LucideIcon; tone: "warning" | "destructive"; title: string; detail: string; link: ReactNode }[] = [];
   if (credits.loaded && credits.state !== "ok") attention.push({ icon: Coins, tone: credits.state === "out" ? "destructive" : "warning", title: credits.state === "out" ? "Balance below zero" : "Balance running low", detail: runwayLabel(credits), link: <Link to="/ns/$ns/settings" params={{ ns }}>Billing</Link> });
@@ -85,21 +88,65 @@ export function NamespaceOverviewPage() {
   };
   const exportsPerMonth = scheduledExportsCost(jobs.data ?? [], liveVolumes, info.data?.export_per_mb ?? 0, now);
   const stored = liveVolumes.reduce((sum, v) => sum + (v.used_bytes ?? 0), 0);
-  const storageLimit = usage.data?.limits.storage_mb;
+  const costs = [
+    { label: "Compute", amount: (credits.perHour - credits.storagePerHour) * 720, color: "bg-primary" },
+    { label: "Storage", amount: credits.storagePerHour * 720, color: "bg-brand-turquoise" },
+    { label: "Exports", amount: exportsPerMonth, color: "bg-primary/35" },
+  ];
+  const monthly = credits.perHour * 720 + exportsPerMonth;
+  const visibleServices = healthLoaded
+    ? [...rows].sort((a, b) => Number(attentionHealth.includes(b.health)) - Number(attentionHealth.includes(a.health)))
+    : rows;
 
   return (
-    <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6">
-      <PageHeader title="Overview" description={<>Everything in <span className="font-mono text-foreground">{ns}</span> at a glance.</>}>
-        {!loading && !empty && <Button asChild><Link to="/ns/$ns/new" params={{ ns }}><Plus />New service</Link></Button>}
-      </PageHeader>
-
-      {loading ? <Skeleton className="h-28" /> : empty ? <GettingStarted ns={ns} /> : (
+    <div className="flex min-w-0 w-full flex-col gap-5 p-4 sm:p-6">
+      {loading ? <Skeleton className="h-56" /> : empty ? (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Tile to="/ns/$ns/services" ns={ns} icon={Boxes} label="Services" value={String(rows.length)} detail={!healthLoaded ? "Status loading" : [counts.running && `${counts.running} running`, counts.sleeping && `${counts.sleeping} sleeping`, counts.attention && `${counts.attention} need attention`].filter(Boolean).join(" · ") || "None running"} alert={counts.attention > 0} />
-            <Tile to="/ns/$ns/pages" ns={ns} icon={Globe} label="Pages" value={String(pages.data?.length ?? 0)} detail={pages.data?.length ? `${counts.pagesServing} serving` : "No sites yet"} />
-            <Tile to="/ns/$ns/storage" ns={ns} icon={HardDrive} label="Storage" value={formatStored(stored)} detail={`${liveVolumes.length} ${liveVolumes.length === 1 ? "volume" : "volumes"}${storageLimit !== undefined ? ` · ${formatStorage(storageLimit)} limit` : ""}`} />
-            <Tile to="/ns/$ns/settings" ns={ns} icon={Wallet} label="Balance" value={credits.loaded ? <Money amount={credits.balance} /> : "—"} detail={credits.loaded ? runwayLabel(credits) : "Loading"} alert={credits.state !== "ok"} />
+          <PageHeader title="Overview" description={ns} />
+          <GettingStarted ns={ns} />
+        </>
+      ) : (
+        <>
+          <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <section className="flex min-w-0 flex-col border bg-card">
+              <div className="relative isolate flex flex-1 flex-col items-start justify-center overflow-hidden bg-linear-to-r from-card via-primary/5 to-primary/15 p-5 sm:p-6">
+                <NamespaceSky attention={attention.length > 0} />
+                <SectionLabel>Overview</SectionLabel>
+                <h1 className="mt-1 max-w-full truncate font-mono text-3xl font-medium tracking-tight sm:max-w-[65%] sm:text-4xl">{ns}</h1>
+                <Button asChild size="sm" className="mt-5"><Link to="/ns/$ns/new" params={{ ns }}><Plus />New service</Link></Button>
+              </div>
+              <div className="grid divide-y border-t sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                <SummaryLink to="/ns/$ns/services" ns={ns} label="Services" value={services.isError ? "—" : String(rows.length)}
+                  detail={services.isError ? "Unavailable" : healthPending ? "Checking status…" : !healthLoaded ? "Status unavailable" : [`${counts.running} running`, counts.sleeping && `${counts.sleeping} sleeping`, counts.attention && `${counts.attention} need attention`].filter(Boolean).join(" · ")} />
+                <SummaryLink to="/ns/$ns/pages" ns={ns} label="Pages" value={pages.isError ? "—" : String(pages.data?.length ?? 0)} detail={pages.isError ? "Unavailable" : pages.data?.length ? `${counts.pagesServing} serving` : "No sites yet"} />
+                <SummaryLink to="/ns/$ns/storage" ns={ns} label="Stored" value={volumes.isError ? "—" : formatStored(stored)} detail={volumes.isError ? "Unavailable" : `${liveVolumes.length} ${liveVolumes.length === 1 ? "volume" : "volumes"}`} />
+              </div>
+            </section>
+
+            <Panel icon={Coins} title="Balance" more={<Link to="/ns/$ns/settings" params={{ ns }}>Billing</Link>}>
+              <div className="p-5">
+                <Money amount={credits.balance} className="text-3xl tracking-tight" />
+                <p className={cn("mt-1 text-xs", credits.state === "ok" ? "text-muted-foreground" : "text-warning")}>{usage.data ? runwayLabel(credits) : "—"}</p>
+                {usage.isError || info.isError || jobs.isError || volumes.isError ? <p className="mt-5 text-xs text-muted-foreground">Cost estimate unavailable.</p> : !usage.data || !info.data || jobs.isPending ? <Skeleton className="mt-5 h-20" /> : (
+                  <>
+                    <div className="mt-5 flex items-baseline justify-between gap-2 text-sm">
+                      <span>Estimated monthly cost</span><Money amount={monthly} className="font-medium" />
+                    </div>
+                    <div aria-hidden className="mt-2 flex h-2 bg-muted">
+                      {monthly > 0 && costs.map((part) => <span key={part.label} className={part.color} style={{ width: `${100 * part.amount / monthly}%` }} />)}
+                    </div>
+                    <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                      {costs.map((part) => (
+                        <div key={part.label}>
+                          <dt className="flex items-center gap-1.5 text-muted-foreground"><span aria-hidden className={cn("h-2.5 w-1", part.color)} />{part.label}</dt>
+                          <dd className="mt-1"><Money amount={part.amount} /></dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </>
+                )}
+              </div>
+            </Panel>
           </div>
 
           {attention.length > 0 && (
@@ -118,11 +165,44 @@ export function NamespaceOverviewPage() {
             </section>
           )}
 
-          <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-            <div className="flex min-w-0 flex-col gap-6">
-              <Panel icon={Rocket} title="Latest deployments" more={<Link to="/ns/$ns/services" params={{ ns }}>All services</Link>}>
-                {deployments.isPending ? <Skeleton className="h-32" /> : <Deployments ns={ns} rows={rows} />}
-              </Panel>
+          <div className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="flex min-w-0 flex-col gap-5">
+              <Tabs defaultValue="services" className="min-w-0 gap-0 border bg-card">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2 sm:px-4">
+                  <TabsList variant="line" aria-label="Service overview">
+                    <TabsTrigger value="services" className="after:bg-primary"><Boxes />Services</TabsTrigger>
+                    <TabsTrigger value="deployments" className="after:bg-primary"><Rocket />Deployments</TabsTrigger>
+                  </TabsList>
+                  <Link to="/ns/$ns/services" params={{ ns }} className="px-1 text-xs font-medium hover:underline">All services →</Link>
+                </div>
+                <TabsContent value="services">
+                  {services.isError ? <p className="p-5 text-sm">Services unavailable.</p> : !rows.length ? <p className="p-5 text-sm text-muted-foreground">No services yet.</p> : (
+                    <ul className="divide-y">
+                      {visibleServices.slice(0, 5).map(({ service, health, tier }) => (
+                        <li key={service.id}>
+                          <Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40 sm:px-5">
+                            <ServiceIcon service={service} className="size-9" />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate font-mono text-sm group-hover:underline">{service.name}</p>
+                              <p className="mt-0.5 text-xs text-muted-foreground">
+                                <span className="capitalize">{service.type}</span> · {service.ondemand ? "On demand" : `${service.cell_count} ${service.cell_count === 1 ? "cell" : "cells"}`}
+                              </p>
+                            </div>
+                            {tier && <div className="hidden text-right font-mono text-xs text-muted-foreground sm:block">
+                              <p>{formatCpu(tier.cpu)}</p><p className="mt-0.5">{formatMemory(tier.memory_mb)} / cell</p>
+                            </div>}
+                            <span className={cn("text-right text-xs font-medium sm:w-24", healthLoaded && attentionHealth.includes(health) && "text-destructive")}>{healthLoaded ? healthLabel(health) : "—"}</span>
+                            <ArrowRight aria-hidden className="size-3.5 text-muted-foreground group-hover:text-primary" />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </TabsContent>
+                <TabsContent value="deployments">
+                  {deployments.isError || services.isError ? <p className="p-5 text-sm">Deployments unavailable.</p> : deployments.isPending ? <Skeleton className="h-32" /> : <Deployments ns={ns} rows={rows} />}
+                </TabsContent>
+              </Tabs>
               <Panel icon={History} title="Recent activity" more={<Link to="/ns/$ns/activity" params={{ ns }}>All activity</Link>}>
                 {activity.isError ? <p className="p-4 text-sm text-muted-foreground">Activity couldn’t be loaded.</p> : activity.isPending ? <Skeleton className="h-40" /> : activity.data.items.length ? (
                   <ul className="px-4 py-2 sm:px-5">
@@ -143,22 +223,9 @@ export function NamespaceOverviewPage() {
               </Panel>
             </div>
 
-            <aside className="flex min-w-0 flex-col gap-6">
-              <Panel icon={Coins} title="Estimated cost" more={<Link to="/ns/$ns/settings" params={{ ns }}>Billing</Link>}>
-                {!credits.loaded || !usage.data || !info.data || jobs.isPending ? <Skeleton className="m-4 h-12" /> : (
-                  <div className="p-4 sm:p-5">
-                    <p className="flex items-baseline gap-2"><Money amount={credits.perHour * 720 + exportsPerMonth} className="text-2xl" /><span className="text-xs text-muted-foreground">/ month</span></p>
-                    <dl className="mt-4 grid grid-cols-3 gap-2 text-xs">
-                      <div><dt className="text-muted-foreground">Compute</dt><dd className="mt-1"><Money amount={(credits.perHour - credits.storagePerHour) * 720} /></dd></div>
-                      <div><dt className="text-muted-foreground">Storage</dt><dd className="mt-1"><Money amount={credits.storagePerHour * 720} /></dd></div>
-                      <div><dt className="text-muted-foreground">Exports</dt><dd className="mt-1"><Money amount={exportsPerMonth} /></dd></div>
-                    </dl>
-                  </div>
-                )}
-              </Panel>
-
+            <aside className="flex min-w-0 flex-col gap-5">
               <Panel icon={Boxes} title="Limits" more={<Link to="/ns/$ns/settings" params={{ ns }}>Details</Link>}>
-                {!usage.data ? <Skeleton className="m-4 h-32" /> : (
+                {usage.isError ? <p className="p-5 text-sm">Limits unavailable.</p> : !usage.data ? <Skeleton className="m-4 h-32" /> : (
                   <div className="grid gap-4 p-4 sm:p-5">
                     <Meter label="CPU" used={usage.data.used.cpu} limit={usage.data.limits.cpu} format={formatCpu} />
                     <Meter label="Memory" used={usage.data.used.memory_mb} limit={usage.data.limits.memory_mb} format={formatMemory} />
@@ -171,7 +238,7 @@ export function NamespaceOverviewPage() {
               </Panel>
 
               <Panel icon={CalendarClock} title="Upcoming jobs" more={<Link to="/ns/$ns/cron" params={{ ns }}>Scheduled jobs</Link>}>
-                <UpcomingJobs ns={ns} jobs={jobs.data} volumes={liveVolumes} loading={jobs.isPending} />
+                {jobs.isError ? <p className="p-5 text-sm">Upcoming jobs unavailable.</p> : <UpcomingJobs ns={ns} jobs={jobs.data} volumes={liveVolumes} loading={jobs.isPending} />}
               </Panel>
             </aside>
           </div>
@@ -181,26 +248,30 @@ export function NamespaceOverviewPage() {
   );
 }
 
-function Tile({ to, ns, icon, label, value, detail, alert }: {
-  to: "/ns/$ns/services" | "/ns/$ns/pages" | "/ns/$ns/storage" | "/ns/$ns/settings";
-  ns: string; icon: LucideIcon; label: string; value: ReactNode; detail: string; alert?: boolean;
+function NamespaceSky({ attention }: { attention: boolean }) {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      <PixelPuff className="absolute top-6 right-[32%] hidden w-9 text-primary/20 sm:block" />
+      <PixelPuff className="absolute top-10 right-[4%] w-7 text-primary/25" />
+      <svg viewBox={`0 0 ${HORIZON_W} ${HORIZON_H}`} shapeRendering="crispEdges" className="absolute right-0 bottom-0 w-[36rem] max-w-none fill-primary [mask-image:linear-gradient(to_left,black,transparent)]">
+        <path d={HORIZON_PATHS.back} opacity=".16" />
+        <path d={HORIZON_PATHS.front} opacity=".24" />
+        <path d={HORIZON_PATHS.rim} opacity=".45" />
+      </svg>
+      <PixelMascot pose={attention ? "rain" : "plain"} className="absolute right-[11%] bottom-6 hidden h-28 w-auto sm:block" />
+    </div>
+  );
+}
+
+function SummaryLink({ to, ns, label, value, detail }: {
+  to: "/ns/$ns/services" | "/ns/$ns/pages" | "/ns/$ns/storage";
+  ns: string; label: string; value: string; detail: string;
 }) {
   return (
-    <Link to={to} params={{ ns }} className="group relative isolate flex min-w-0 flex-col gap-2 overflow-hidden border bg-card p-4 transition-colors hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring sm:px-5">
-      {to === "/ns/$ns/settings" && (
-        <svg aria-hidden viewBox={`0 0 ${HORIZON_W} ${HORIZON_H}`} shapeRendering="crispEdges" className="pointer-events-none absolute right-0 bottom-0 -z-10 w-96 fill-primary [mask-image:linear-gradient(to_left,black,transparent_65%)]">
-          <path d={HORIZON_PATHS.back} opacity=".10" />
-          <path d={HORIZON_PATHS.front} opacity=".14" />
-          <path d={HORIZON_PATHS.rim} opacity=".22" />
-        </svg>
-      )}
-      <span className="flex items-center gap-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
-        <IconTile icon={icon} className="size-7 [&_svg]:size-4" />
-        {label}
-        <ArrowRight className="ml-auto size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
-      </span>
-      <span className="truncate font-mono text-3xl tracking-tight tabular-nums">{value}</span>
-      <span className={cn("text-xs", alert ? "text-warning" : "text-muted-foreground")}>{detail}</span>
+    <Link to={to} params={{ ns }} className="group grid min-w-0 grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1 px-5 py-3 hover:bg-muted/40 sm:grid-cols-1 sm:py-4">
+      <SectionLabel className="flex items-center gap-2">{label}<ArrowRight aria-hidden className="size-3 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" /></SectionLabel>
+      <span className="row-span-2 font-mono text-xl tracking-tight tabular-nums sm:row-span-1">{value}</span>
+      <span className="text-xs text-muted-foreground">{detail}</span>
     </Link>
   );
 }
