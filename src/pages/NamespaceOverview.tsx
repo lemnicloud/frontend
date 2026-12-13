@@ -265,7 +265,7 @@ function Meter({ label, used, limit, format }: { label: string; used: number; li
         <span>{label}</span>
         <span className="font-mono text-muted-foreground">{limit === undefined ? `${format(used)} · No limit` : `${format(used)} of ${format(limit)}`}</span>
       </div>
-      {limit !== undefined && <div className="h-1.5 bg-muted [mask-image:repeating-linear-gradient(to_right,black_0_6px,transparent_6px_8px)]" aria-hidden><div className={cn("h-full", used > limit ? "bg-destructive" : share >= 0.9 ? "bg-warning" : "bg-primary")} style={{ width: `${share * 100}%` }} /></div>}
+      {limit !== undefined && <div className="h-1 bg-muted" aria-hidden><div className={cn("h-full", used > limit ? "bg-destructive" : share >= 0.9 ? "bg-warning" : "bg-primary")} style={{ width: `${share * 100}%` }} /></div>}
     </div>
   );
 }
