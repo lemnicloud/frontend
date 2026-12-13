@@ -148,6 +148,7 @@ export function NamespaceOverviewPage() {
                     <Meter label="Volumes" used={usage.data.used.storage_mb} limit={usage.data.limits.storage_mb} format={formatStorage} />
                     <Meter label="Pages" used={usage.data.used.pages} limit={usage.data.limits.pages} format={String} />
                     <Meter label="Networks" used={usage.data.used.networks} limit={usage.data.limits.networks} format={String} />
+                    <Meter label="Repository & build cache" used={usage.data.used.repo_mb} limit={usage.data.limits.limit_repo_mb} format={formatStorage} />
                   </div>
                 )}
               </Panel>

@@ -140,7 +140,6 @@ export function PagesPage() {
         <PageHeader className="min-w-0 flex-1 basis-80" title="Pages" description="Public static site hosting." />
         <div className="flex shrink-0 flex-col gap-2 sm:items-end">
           <div className="flex flex-wrap items-center gap-3">
-            {usage.data && <span className="text-xs text-muted-foreground">{limit === undefined ? `${used} pages · no limit` : `${used} of ${limit} pages`}</span>}
             {canCreate ? (
               <Button size="sm" asChild><Link to="/ns/$ns/pages/new" params={{ ns }}><Plus /> New page</Link></Button>
             ) : (

@@ -278,7 +278,7 @@ export function SettingsPage() {
               <Mark src={namespacePicture(n, me)} label={n.slug} className="size-12 text-sm" />
               <div className="min-w-0">
                 <h3 className="break-words text-base font-medium">{n.slug}</h3>
-                <p className="mt-1 text-xs text-muted-foreground">{n.kind === "personal" ? n.personal_for === me?.id ? <>Uses your account picture. <Link to="/account" className="text-foreground hover:underline">Edit profile</Link></> : "Uses the owner’s account picture" : n.kind === "shared" ? "Shared workspace identity" : "System namespace"}</p>
+                {(n.kind === "system" || (n.kind === "personal" && n.personal_for !== me?.id)) && <p className="mt-1 text-xs text-muted-foreground">{n.kind === "system" ? "System namespace" : "Uses the owner’s account picture"}</p>}
               </div>
               {canEditPicture && <div className="ml-auto"><NamespacePicture key={n.id} namespace={n} /></div>}
             </div>
@@ -523,8 +523,9 @@ function LimitsCard({ nsId }: { nsId?: string }) {
       <div className="min-w-0 border-b p-5 sm:border-r"><Meter label="CPU" used={u.cpu} limit={l?.cpu} format={formatCpu} /></div>
       <div className="min-w-0 border-b p-5 xl:border-r"><Meter label="Memory" used={u.memory_mb} limit={l?.memory_mb} format={formatMemory} /></div>
       <div className="min-w-0 border-b p-5 sm:border-r xl:border-r-0"><VolumeMeter reservedMB={u.storage_mb} usedBytes={u.volume_used_bytes} snapshotBytes={u.volume_snapshot_used_bytes} limitMB={l?.storage_mb} /></div>
-      <div className="min-w-0 border-b p-5 sm:border-b-0 xl:border-r"><Meter label="Repository & build cache" used={u.repo_mb} limit={l?.limit_repo_mb} format={formatStorage} /></div>
-      <div className="min-w-0 p-5 sm:border-r"><Meter label="Networks" used={u.networks} limit={l?.networks} format={(n) => String(n)} /></div>
+      <div className="min-w-0 border-b p-5 xl:border-r xl:border-b-0"><Meter label="Pages" used={u.pages} limit={l?.pages} format={(n) => String(n)} /></div>
+      <div className="min-w-0 border-b p-5 sm:border-b-0 sm:border-r"><Meter label="Networks" used={u.networks} limit={l?.networks} format={(n) => String(n)} /></div>
+      <div className="min-w-0 p-5"><Meter label="Repository & build cache" used={u.repo_mb} limit={l?.limit_repo_mb} format={formatStorage} /></div>
     </div>
   );
 }

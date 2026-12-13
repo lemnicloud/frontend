@@ -103,7 +103,7 @@ export function VolumePage() {
           <div className="flex min-w-0 items-start gap-3 sm:gap-4">
             <IconTile icon={HardDrive} className="size-12 [&_svg]:size-5" />
             <div className="min-w-0">
-              <h1 className="truncate font-mono text-2xl font-medium tracking-tight" title={v.name}>{v.name}</h1>
+              <h1 className="truncate text-2xl font-medium tracking-tight" title={v.name}>{v.name}</h1>
               <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
                 <VolumeState volume={v} />
                 <RegionName name={v.region_name} className="text-xs" />

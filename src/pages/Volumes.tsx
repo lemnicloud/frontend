@@ -118,8 +118,10 @@ export function VolumesSection({ ns }: { ns: string }) {
           {/* Column names for the wide layout. Each row stacks and labels itself when narrow. */}
           <div aria-hidden className={cn("hidden items-center gap-4 lg:grid", listHeader, volumeColumns(s3Column))}>
             <span>Volume</span>
+            <span>Status</span>
             <span>Usage</span>
             <span>Attached to</span>
+            <span>Region</span>
             {s3Column && <span>S3 access</span>}
             <span className="size-4" />
           </div>
@@ -145,7 +147,7 @@ export function VolumesSection({ ns }: { ns: string }) {
 
 /** The wide layout's columns, shared by the header and every row. */
 function volumeColumns(s3: boolean) {
-  return s3 ? "lg:grid-cols-[minmax(0,1fr)_11rem_minmax(0,1fr)_8rem_auto]" : "lg:grid-cols-[minmax(0,1fr)_11rem_minmax(0,1fr)_auto]";
+  return s3 ? "lg:grid-cols-[minmax(0,1fr)_8rem_11rem_minmax(0,1fr)_9rem_8rem_auto]" : "lg:grid-cols-[minmax(0,1fr)_8rem_11rem_minmax(0,1fr)_9rem_auto]";
 }
 
 /** One volume in the list. The whole row opens the volume's page. */
@@ -161,9 +163,10 @@ function VolumeRow({ ns, slug, s3Column, volume: v, services, servicesLoaded }: 
         <div className="min-w-0">
           {/* The link covers the row; the service link below sits above it. */}
           <h3 className="truncate font-mono text-sm font-medium" title={v.name}><Link to="/ns/$ns/storage/$volume/files" params={{ ns, volume: v.name }} search={{ path: "" }} className="group-hover:text-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset">{v.name}</Link></h3>
-          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1"><VolumeState volume={v} /><RegionName name={v.region_name} className="text-xs text-muted-foreground" />{s3Offered && <span className="lg:hidden"><S3Badge level={s3Level} /></span>}</div>
+          {s3Offered && <div className="mt-1 lg:hidden"><S3Badge level={s3Level} /></div>}
         </div>
       </div>
+      <div className="min-w-0 col-start-1 lg:col-auto"><VolumeState volume={v} /></div>
       <div className="min-w-0 col-start-1 lg:col-auto">
         <p className="font-mono text-xs">{volumeUsage(v)}</p>
         <div className="mt-2 h-1 max-w-44 bg-muted" role="meter" aria-label={`${v.name} disk usage`} aria-valuemin={0} aria-valuemax={Math.max(1, v.size_mb)} aria-valuenow={Math.min(Math.max(1, v.size_mb), Math.max(0, (v.used_bytes ?? 0) - (v.snapshot_used_bytes ?? 0)) / 1048576)} aria-valuetext={volumeUsage(v)}><div className="h-full bg-primary" style={{ width: `${Math.min(100, Math.max(0, Math.max(0, (v.used_bytes ?? 0) - (v.snapshot_used_bytes ?? 0)) / (v.size_mb * 1048576 || 1) * 100))}%` }} /></div>
@@ -171,6 +174,7 @@ function VolumeRow({ ns, slug, s3Column, volume: v, services, servicesLoaded }: 
       <div className="min-w-0 text-sm col-start-1 lg:col-auto">
         {service ? <><Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="relative z-10 inline-flex max-w-full items-center gap-1.5 font-mono text-xs hover:underline"><Link2 className="size-3 shrink-0" /><span className="truncate">{service.name}</span></Link><p className="mt-1 truncate font-mono text-xs text-muted-foreground" title={`/srv/${v.mount_path}`}>/srv/{v.mount_path}</p></> : <span className="text-xs text-muted-foreground">{v.service ? servicesLoaded ? "Attached service unavailable" : "Loading attachment…" : "Not attached"}</span>}
       </div>
+      <div className="min-w-0 text-xs col-start-1 lg:col-auto">{v.region_name ? <RegionName name={v.region_name} className="max-w-full" /> : <span className="text-muted-foreground">—</span>}</div>
       {/* Wide screens give S3 its own column, off included, so it can be read down the list. */}
       {s3Column && <div className="hidden min-w-0 lg:block">{s3Offered && <S3Badge level={s3Level} showOff bare />}</div>}
       <ChevronRight aria-hidden className="col-start-2 row-start-1 size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground lg:col-auto lg:row-auto" />

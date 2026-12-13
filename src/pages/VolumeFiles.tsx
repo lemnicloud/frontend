@@ -1401,12 +1401,12 @@ export function VolumeFiles() {
               onClick={() => {
                 if (
                   editor &&
-                  window.confirm("Reload from disk and discard your edits?")
+                  window.confirm("Reload and discard your edits?")
                 )
                   void openFile(editor.path);
               }}
             >
-              Reload from disk
+              Reload
             </Button>
             <Button
               disabled={
