@@ -2,8 +2,9 @@ import { GoogleDriveCallback } from "@/components/backup-providers/google-drive"
 import { GitHubCallback, GitHubSetup } from "@/components/github-integration";
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRootRoute, createRoute, createRouter, Outlet, redirect, RouterProvider } from "@tanstack/react-router";
+import { createQueryClient } from "@/lib/query-client";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet, redirect, RouterProvider } from "@tanstack/react-router";
 import { ThemeProvider } from "next-themes";
 import "@/styles/theme.css";
 import { pb, currentUser, type Namespace } from "@/lib/pb";
@@ -17,24 +18,28 @@ import { Toaster } from "@/components/ui/sonner";
 import { NotFoundPage } from "@/pages/NotFound";
 import { Login } from "@/pages/Login";
 import { ConfirmVerification } from "@/pages/ConfirmVerification";
+import { PagesPage } from "@/pages/Pages";
 import { ServicesPage } from "@/pages/Overview";
 import { NamespaceOverviewPage } from "@/pages/NamespaceOverview";
-import { NewServicePage } from "@/pages/NewService";
-import { ServicePage } from "@/pages/Service";
-import { ActivityPage, MembersPage, SettingsPage } from "@/pages/Namespace";
-import { AccountPage } from "@/pages/Account";
 import { OAuthConsent } from "@/pages/OAuthConsent";
-import { NetworksPage } from "@/pages/Networks";
-import { PagePage } from "@/pages/Page";
-import { PagesPage } from "@/pages/Pages";
-import { NewPagePage } from "@/pages/NewPage";
-import { VolumePage } from "@/pages/Volume";
-import { ScheduleEditorPage } from "@/pages/ScheduleEditor";
-import { CronJobsPage, ScheduledJobPage } from "@/pages/CronJobs";
-import { StoragePage } from "@/pages/Storage";
-import { IntegrationsPage } from "@/pages/Integrations";
-import { SecretsPage } from "@/pages/Secrets";
 import type { SecretKind } from "@/lib/pb";
+
+const NewServicePage = lazyRouteComponent(() => import("@/pages/NewService"), "NewServicePage");
+const ServicePage = lazyRouteComponent(() => import("@/pages/Service"), "ServicePage");
+const ActivityPage = lazyRouteComponent(() => import("@/pages/Namespace"), "ActivityPage");
+const MembersPage = lazyRouteComponent(() => import("@/pages/Namespace"), "MembersPage");
+const SettingsPage = lazyRouteComponent(() => import("@/pages/Namespace"), "SettingsPage");
+const AccountPage = lazyRouteComponent(() => import("@/pages/Account"), "AccountPage");
+const NetworksPage = lazyRouteComponent(() => import("@/pages/Networks"), "NetworksPage");
+const PagePage = lazyRouteComponent(() => import("@/pages/Page"), "PagePage");
+const NewPagePage = lazyRouteComponent(() => import("@/pages/NewPage"), "NewPagePage");
+const VolumePage = lazyRouteComponent(() => import("@/pages/Volume"), "VolumePage");
+const ScheduleEditorPage = lazyRouteComponent(() => import("@/pages/ScheduleEditor"), "ScheduleEditorPage");
+const CronJobsPage = lazyRouteComponent(() => import("@/pages/CronJobs"), "CronJobsPage");
+const ScheduledJobPage = lazyRouteComponent(() => import("@/pages/CronJobs"), "ScheduledJobPage");
+const StoragePage = lazyRouteComponent(() => import("@/pages/Storage"), "StoragePage");
+const IntegrationsPage = lazyRouteComponent(() => import("@/pages/Integrations"), "IntegrationsPage");
+const SecretsPage = lazyRouteComponent(() => import("@/pages/Secrets"), "SecretsPage");
 
 const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFoundPage });
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: "/login", component: Login });
@@ -138,7 +143,7 @@ declare module "@tanstack/react-router" {
   }
 }
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
+const queryClient = createQueryClient(pb.authStore);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

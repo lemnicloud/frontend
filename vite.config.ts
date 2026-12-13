@@ -61,7 +61,14 @@ export default defineConfig({
   plugins: [landingAtRoot(), replaceSiteUrl(), landingFixture(), countryFlags(), react(), tailwindcss()],
   resolve: { alias: { "@": "/src" } },
   build: {
-    rollupOptions: {
+    rolldownOptions: {
+      // The service icon picker loads arbitrary icons dynamically. Bundle only
+      // icons already needed at startup together to avoid tiny preload requests.
+      output: {
+        codeSplitting: {
+          groups: [{ name: "initial-icons", test: /lucide-react\/dist\/esm\/icons\//, tags: ["$initial"] }],
+        },
+      },
       input: {
         main: "index.html",
         landing: "landing.html",

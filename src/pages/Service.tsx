@@ -1,9 +1,8 @@
 import { DocsLink } from "@/components/docs-link";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, AlertTriangle, ArrowLeft, CircleAlert, LayoutDashboard, Settings2, SlidersHorizontal, Box, ChevronDown, HardDrive, MoreHorizontal, Network as NetworkIcon, SearchX, Terminal, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Globe, Loader2, Lock, RefreshCw, Rocket, Trash2, Workflow } from "lucide-react";
-import { DynamicIcon, iconNames, type IconName } from "lucide-react/dynamic";
 import { toast } from "sonner";
 import { ClientResponseError } from "pocketbase";
 import { cn } from "@/lib/utils";
@@ -1179,6 +1178,8 @@ function BuildCard({ service }: { service: Service }) {
   );
 }
 
+const TrafficIcon = lazy(() => import("@/components/traffic-icon"));
+
 function HttpCard({ service }: { service: Service }) {
   const configs = useQuery({
     queryKey: ["traffic-configs", service.id],
@@ -1224,7 +1225,11 @@ function HttpCard({ service }: { service: Service }) {
           const pending = save.isPending && save.variables?.id === c.id;
           return (
             <div key={c.id} className={cn("flex items-center gap-3 border p-4", enabled && c.available && "border-primary bg-primary/5")}>
-              {pending ? <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" /> : iconNames.includes(c.icon as IconName) ? <DynamicIcon name={c.icon as IconName} className={cn("size-4 shrink-0", enabled && c.available ? "text-primary" : "text-muted-foreground")} /> : <Globe className="size-4 shrink-0 text-muted-foreground" />}
+              {pending ? <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground" /> : (
+                <Suspense fallback={<Globe className="size-4 shrink-0 text-muted-foreground" />}>
+                  <TrafficIcon name={c.icon} active={enabled && c.available} />
+                </Suspense>
+              )}
               <div className="min-w-0 flex-1"><p id={`edge-${c.id}-name`} className="text-sm font-medium">{c.name}</p>{c.description && <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{c.description}</p>}{!c.available && <p className="mt-1 text-xs text-muted-foreground"><span className="font-medium">Unavailable.</span> {c.reason}{enabled && " Remove this selection to turn it off."}</p>}</div>
               <Switch id={`edge-${c.id}`} aria-labelledby={`edge-${c.id}-name`} checked={enabled} disabled={!configs.data?.can_write || save.isPending || (!c.available && !enabled)} onCheckedChange={(v) => toggle(c.id, v)} />
             </div>
