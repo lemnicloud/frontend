@@ -92,7 +92,7 @@ test("Traffic tab lists saved routes in a table with exact-path links and a catc
   expect(html).toContain("Primary · 3000");
   expect(html).toContain("metrics · 4000");
   expect(html).toContain("Exact");
-  expect(html).toContain("Trim prefix");
+  expect(html).toContain("Remove path");
   expect(html).toContain('href="https://hello.example.com/events"');
   expect(html).not.toContain('href="https://hello.example.com/events/"');
   expect(html).not.toContain("Path rule");
@@ -103,6 +103,6 @@ test("saved prefix routes link with a trailing slash and legacy primary destinat
   expect(html).toContain('href="https://hello.example.com/legacy/"');
   expect(html).toContain("Primary · 3000");
   expect(html).toContain("Prefix");
-  expect(html).not.toContain("Trim prefix");
+  expect(html).not.toContain("Remove path");
   expect(html).not.toContain("Actions for");
 });
