@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, Boxes, CalendarClock, Coins, GitCommitHorizontal, Globe, HardDrive, History, Plus, Rocket, Route, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowRight, Boxes, CalendarClock, Coins, GitCommitHorizontal, Globe, HardDrive, History, Rocket, Route, type LucideIcon } from "lucide-react";
 import { useNamespaceServices, useLatestDeployments, type LatestDeployment } from "@/hooks/use-namespace-services";
 import { useRealtimeInvalidation } from "@/hooks/use-realtime";
 import { availableCredits, pb, type ActivityPageResult, type Cell, type Service, type Volume } from "@/lib/pb";
@@ -88,11 +88,6 @@ export function NamespaceOverviewPage() {
   };
   const exportsPerMonth = scheduledExportsCost(jobs.data ?? [], liveVolumes, info.data?.export_per_mb ?? 0, now);
   const stored = liveVolumes.reduce((sum, v) => sum + (v.used_bytes ?? 0), 0);
-  const costs = [
-    { label: "Compute", amount: (credits.perHour - credits.storagePerHour) * 720, color: "bg-primary" },
-    { label: "Storage", amount: credits.storagePerHour * 720, color: "bg-brand-turquoise" },
-    { label: "Exports", amount: exportsPerMonth, color: "bg-primary/35" },
-  ];
   const monthly = credits.perHour * 720 + exportsPerMonth;
   const visibleServices = healthLoaded
     ? [...rows].sort((a, b) => Number(attentionHealth.includes(b.health)) - Number(attentionHealth.includes(a.health)))
@@ -109,11 +104,10 @@ export function NamespaceOverviewPage() {
         <>
           <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
             <section className="flex min-w-0 flex-col border bg-card">
-              <div className="relative isolate flex flex-1 flex-col items-start justify-center overflow-hidden bg-linear-to-r from-card via-primary/5 to-primary/15 p-5 sm:p-6">
+              <div className="relative isolate flex flex-1 flex-col items-start justify-center overflow-hidden bg-linear-to-r from-card via-primary/5 to-primary/15 p-5 sm:min-h-28 sm:p-6">
                 <NamespaceSky attention={attention.length > 0} />
                 <SectionLabel>Overview</SectionLabel>
                 <h1 className="mt-1 max-w-full truncate font-mono text-3xl font-medium tracking-tight sm:max-w-[65%] sm:text-4xl">{ns}</h1>
-                <Button asChild size="sm" className="mt-5"><Link to="/ns/$ns/new" params={{ ns }}><Plus />New service</Link></Button>
               </div>
               <div className="grid divide-y border-t sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                 <SummaryLink to="/ns/$ns/services" ns={ns} label="Services" value={services.isError ? "—" : String(rows.length)}
@@ -127,23 +121,10 @@ export function NamespaceOverviewPage() {
               <div className="p-5">
                 <Money amount={credits.balance} className="text-3xl tracking-tight" />
                 <p className={cn("mt-1 text-xs", credits.state === "ok" ? "text-muted-foreground" : "text-warning")}>{usage.data ? runwayLabel(credits) : "—"}</p>
-                {usage.isError || info.isError || jobs.isError || volumes.isError ? <p className="mt-5 text-xs text-muted-foreground">Cost estimate unavailable.</p> : !usage.data || !info.data || jobs.isPending ? <Skeleton className="mt-5 h-20" /> : (
-                  <>
-                    <div className="mt-5 flex items-baseline justify-between gap-2 text-sm">
-                      <span>Estimated monthly cost</span><Money amount={monthly} className="font-medium" />
-                    </div>
-                    <div aria-hidden className="mt-2 flex h-2 bg-muted">
-                      {monthly > 0 && costs.map((part) => <span key={part.label} className={part.color} style={{ width: `${100 * part.amount / monthly}%` }} />)}
-                    </div>
-                    <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                      {costs.map((part) => (
-                        <div key={part.label}>
-                          <dt className="flex items-center gap-1.5 text-muted-foreground"><span aria-hidden className={cn("h-2.5 w-1", part.color)} />{part.label}</dt>
-                          <dd className="mt-1"><Money amount={part.amount} /></dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </>
+                {usage.isError || info.isError || jobs.isError || volumes.isError ? <p className="mt-5 text-xs text-muted-foreground">Cost estimate unavailable.</p> : !usage.data || !info.data || jobs.isPending ? <Skeleton className="mt-5 h-5" /> : (
+                  <div className="mt-5 flex items-baseline justify-between gap-2 text-sm">
+                    <span>Estimated monthly cost</span><Money amount={monthly} className="font-medium" />
+                  </div>
                 )}
               </div>
             </Panel>
@@ -258,7 +239,7 @@ function NamespaceSky({ attention }: { attention: boolean }) {
         <path d={HORIZON_PATHS.front} opacity=".24" />
         <path d={HORIZON_PATHS.rim} opacity=".45" />
       </svg>
-      <PixelMascot pose={attention ? "rain" : "plain"} className="absolute right-[11%] bottom-6 hidden h-28 w-auto sm:block" />
+      <PixelMascot pose={attention ? "rain" : "plain"} className="absolute right-[11%] bottom-3 hidden h-24 w-auto sm:block" />
     </div>
   );
 }
