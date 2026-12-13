@@ -88,7 +88,7 @@ test("Traffic tab lists saved routes in a table with exact-path links and a catc
   client.setQueryData(["service-routes", service.id], [{ id: "route", path: "/events", target: service.id, target_port: 1, exact: true, strip_path: true }]);
   client.setQueryData(["services", service.namespace, "route-targets"], []);
   const html = renderToStaticMarkup(<QueryClientProvider client={client}><RoutesCard service={service} host="hello.example.com" /></QueryClientProvider>);
-  expect(html).toContain("Everything else");
+  expect(html).toContain('<td class="px-3 py-2.5 font-mono">/</td>');
   expect(html).toContain("Primary · 3000");
   expect(html).toContain("metrics · 4000");
   expect(html).toContain("Exact");
