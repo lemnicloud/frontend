@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import type { LucideIcon } from "lucide-react";
@@ -7,8 +7,10 @@ import { useTheme } from "next-themes";
 import { pb, type CustomDomain, type Namespace, type Network as NetworkRecord, type Page, type Service, type Volume } from "@/lib/pb";
 import type { ScheduledJob } from "@/lib/scheduled-jobs";
 import { Button } from "@/components/ui/button";
-import { defaultFilter } from "cmdk";
-import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
+import { Command as CommandPrimitive, defaultFilter } from "cmdk";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
+import { CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
 
 type Go = { to: string; params?: Record<string, string>; search?: Record<string, string> };
 type Entry = { key: string; label: string; icon: LucideIcon; hint?: string; keywords?: string[]; go?: Go; run?: () => void; href?: string; mono?: boolean };
@@ -41,38 +43,53 @@ function useSearchIndex(open: boolean) {
   });
 }
 
-/** The header's search field. ⌘K or Ctrl+K, or / outside a text field, opens it anywhere in the console. */
+/** The header's search bar. ⌘K or Ctrl+K, or / outside a text field, focuses it anywhere in the console.
+ *  Results open under the bar without covering the page. On a phone it is an icon with the field in the panel. */
 export function CommandSearch() {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const mobile = useIsMobile();
+  const bar = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const close = () => { setOpen(false); setQuery(""); input.current?.blur(); };
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const typing = event.target instanceof HTMLElement && (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) || !!event.target.closest(".cm-editor, .xterm"));
       if ((event.key === "k" && (event.metaKey || event.ctrlKey)) || (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey && !event.altKey)) {
         event.preventDefault();
-        setOpen((value) => !value);
+        setOpen(true);
+        input.current?.focus();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  return <>
-    <Button variant="outline" size="sm" className="hidden w-56 justify-start gap-2 px-2.5 font-normal text-muted-foreground md:flex lg:w-64" onClick={() => setOpen(true)}>
-      <Search />
-      <span className="flex-1 text-left">Search…</span>
-      <kbd className="pointer-events-none border bg-muted px-1.5 font-mono text-[10px] leading-4 text-muted-foreground">{mac ? "⌘" : "Ctrl "}K</kbd>
-    </Button>
-    <Button variant="ghost" size="icon" className="md:hidden" aria-label="Search" onClick={() => setOpen(true)}><Search /></Button>
-    <CommandDialog open={open} onOpenChange={setOpen} title="Search" description="Find a page, resource, or action" className="sm:max-w-xl">
-      {open && <SearchPalette close={() => setOpen(false)} />}
-    </CommandDialog>
-  </>;
+  // Match on what people see and the listed keywords, not on the record ids that keep each value unique.
+  const filter = (_value: string, search: string, keywords?: string[]) => defaultFilter(keywords?.[0] ?? "", search, keywords?.slice(1));
+  return <Popover open={open} onOpenChange={(next) => next ? setOpen(true) : close()}>
+    <CommandPrimitive filter={filter} label="Search" className="w-full max-w-xl" onKeyDown={(event) => { if (event.key === "Escape") close(); }}>
+      {mobile ? <div className="flex justify-end"><PopoverAnchor asChild><Button variant="ghost" size="icon" aria-label="Search" onClick={() => setOpen(!open)}><Search /></Button></PopoverAnchor></div>
+        : <PopoverAnchor asChild>
+          <div ref={bar} className="flex h-9 w-full items-center gap-2 border bg-muted/40 px-3 transition-colors focus-within:border-ring focus-within:bg-background hover:bg-muted/60 focus-within:hover:bg-background" onClick={() => input.current?.focus()}>
+            <Search className="size-4 shrink-0 text-muted-foreground" />
+            <CommandPrimitive.Input ref={input} value={query} onValueChange={(value) => { setQuery(value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder="Search services, pages, volumes, settings…" className="h-full min-w-0 flex-1 bg-transparent text-sm outline-hidden placeholder:text-muted-foreground" />
+            <kbd className="pointer-events-none hidden border bg-background px-1.5 font-mono text-[10px] leading-4 text-muted-foreground lg:block">{mac ? "⌘" : "Ctrl "}K</kbd>
+          </div>
+        </PopoverAnchor>}
+      <PopoverContent align={mobile ? "end" : "start"} sideOffset={6} className={mobile ? "w-[calc(100vw-1rem)] gap-0 p-1" : "w-(--radix-popover-trigger-width) gap-0 p-1"} onOpenAutoFocus={(event) => { if (!mobile) event.preventDefault(); }} onInteractOutside={(event) => { if (bar.current?.contains(event.target as Node)) event.preventDefault(); }}>
+        {mobile && <CommandInput value={query} onValueChange={setQuery} placeholder="Search…" autoFocus />}
+        <CommandList className="max-h-[min(28rem,65vh)]">
+          {open && <SearchPalette query={query} close={close} />}
+        </CommandList>
+      </PopoverContent>
+    </CommandPrimitive>
+  </Popover>;
 }
 
-function SearchPalette({ close }: { close: () => void }) {
+function SearchPalette({ query, close }: { query: string; close: () => void }) {
   const navigate = useNavigate();
   const { setTheme } = useTheme();
   const { ns, service: serviceName } = useParams({ strict: false }) as { ns?: string; service?: string };
-  const [query, setQuery] = useState("");
   const index = useSearchIndex(true);
   const data = index.data;
   const slug = new Map((data?.namespaces ?? []).map((n) => [n.id, n.slug]));
@@ -154,10 +171,7 @@ function SearchPalette({ close }: { close: () => void }) {
     </CommandItem>)}
   </CommandGroup>;
 
-  // Match on what people see and the listed keywords, not on the record ids that keep each value unique.
-  return <Command filter={(_value, search, keywords) => defaultFilter(keywords?.[0] ?? "", search, keywords?.slice(1))} className="rounded-none! bg-transparent">
-    <CommandInput placeholder="Search services, pages, volumes, settings…" value={query} onValueChange={setQuery} />
-    <CommandList className="max-h-[min(26rem,60vh)]">
+  return <>
       <CommandEmpty>{index.isLoading ? "Loading…" : "No results."}</CommandEmpty>
       {serviceName && group(serviceName, serviceTabs, true)}
       {group("Go to", nav, true)}
@@ -165,6 +179,5 @@ function SearchPalette({ close }: { close: () => void }) {
       {resources.map(([heading, entries]) => group(heading, entries))}
       {group("Namespaces", namespaces)}
       {group("Preferences", actions)}
-    </CommandList>
-  </Command>;
+  </>;
 }

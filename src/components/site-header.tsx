@@ -65,10 +65,12 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur">
+      {/* Breadcrumbs and actions take equal sides, so the search bar sits in the true center. */}
+      <div className="flex min-w-0 flex-1 basis-0 items-center gap-2">
       <SidebarTrigger className="-ml-1" />
       <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
-      <Breadcrumb>
-        <BreadcrumbList>
+      <Breadcrumb className="min-w-0 overflow-hidden">
+        <BreadcrumbList className="flex-nowrap whitespace-nowrap">
           {crumbs.map((c, i) => (
             <Fragment key={i}>
               {i > 0 && <BreadcrumbSeparator />}
@@ -87,8 +89,9 @@ export function SiteHeader() {
           ))}
         </BreadcrumbList>
       </Breadcrumb>
-      <div className="ml-auto flex items-center gap-2">
-        <CommandSearch />
+      </div>
+      <div className="flex shrink-0 justify-center md:w-[min(36rem,40vw)]"><CommandSearch /></div>
+      <div className="flex flex-1 basis-0 items-center justify-end gap-2">
         {creditNs && !onOverview && <CreditBalance ns={creditNs} />}
         <ThemeToggle />
         <AccountMenu />
