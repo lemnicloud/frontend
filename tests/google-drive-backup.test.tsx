@@ -26,30 +26,37 @@ test("schedule destination only selects an account and links to integrations wit
   expect(html).not.toContain("New connection name");
 });
 
+// Match the button itself, since the integration description also says “Connect Google Drive”.
+function connectButton(html: string) {
+  const buttons = html.match(/<button\b[^>]*>.*?<\/button>/gs) ?? [];
+  const button = buttons.find((item) => item.includes("Connect Google Drive"));
+  expect(button).toBeDefined();
+  return button!;
+}
+
 test("integration management presents accounts and writer actions without exposing credentials", () => {
-  const html = renderConnections(<GoogleDriveIntegration namespace="ns" canManage={true} />);
+  const html = renderConnections(<GoogleDriveIntegration namespace="ns" namespaceSlug="my-team" canManage={true} />);
   expect(html).toContain("My Drive");
-  expect(html).toContain("Connect Google Drive");
+  expect(connectButton(html)).not.toContain(' disabled=""');
   expect(html).toContain('href="https://drive.google.com/drive/folders/folder"');
-  expect(html).toContain("Disconnect");
+  expect(html).toContain('aria-label="Actions for My Drive"');
   expect(html).not.toContain("rclone");
   expect(html).not.toContain("client_secret");
   expect(html).not.toContain("refresh_token");
 });
 
 test("integration readers can see accounts and folders but cannot connect or disconnect", () => {
-  const html = renderConnections(<GoogleDriveIntegration namespace="ns" canManage={false} />);
+  const html = renderConnections(<GoogleDriveIntegration namespace="ns" namespaceSlug="my-team" canManage={false} />);
   expect(html).toContain("My Drive");
-  expect(html).toContain("Open folder");
-  expect(html).not.toContain("Connect Google Drive");
-  expect(html).not.toContain(">Disconnect<");
-  expect(html).not.toContain("New connection name");
+  expect(html).toContain('href="https://drive.google.com/drive/folders/folder"');
+  expect(connectButton(html)).toContain(' disabled=""');
+  expect(html).not.toContain('aria-label="Actions for My Drive"');
 });
 
-test("unconfigured Google Drive shows an operator setup message and disables connecting", () => {
-  const html = renderConnections(<GoogleDriveIntegration namespace="ns" canManage={true} />, false);
-  expect(html).toContain("enabled by the platform operator");
-  expect(html).toContain('disabled=""');
+test("unconfigured Google Drive explains availability and disables connecting", () => {
+  const html = renderConnections(<GoogleDriveIntegration namespace="ns" namespaceSlug="my-team" canManage={true} />, false);
+  expect(html).toContain("Google Drive isn’t available on this platform yet.");
+  expect(connectButton(html)).toContain(' disabled=""');
 });
 
 test("editing backup schedules preserves the destination and retention settings", () => {

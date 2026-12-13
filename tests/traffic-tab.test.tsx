@@ -54,7 +54,9 @@ test("route pickers exclude PostgreSQL, workers, and services outside the namesp
   const collection = spyOn(pb, "collection").mockReturnValue({
     getFullList: async (options: { filter: string }) => {
       expect(options.filter).toContain("type = 'web'");
-      expect(options.filter).toContain("runtime.private = false");
+      expect(options.filter).toContain('namespace = "ns"');
+      // Filtering on runtime fields causes a 400 for ordinary users.
+      expect(options.filter).not.toContain("runtime.");
       return rows;
     },
   } as any);

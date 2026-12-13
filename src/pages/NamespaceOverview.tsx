@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, Boxes, CalendarClock, Coins, GitCommitHorizontal, Globe, HardDrive, History, Rocket, type LucideIcon } from "lucide-react";
-import { useNamespaceServices, useLatestDeployments } from "@/hooks/use-namespace-services";
+import { AlertTriangle, ArrowRight, Boxes, CalendarClock, Coins, GitCommitHorizontal, Globe, HardDrive, History, Plus, Rocket, Route, Wallet, type LucideIcon } from "lucide-react";
+import { useNamespaceServices, useLatestDeployments, type LatestDeployment } from "@/hooks/use-namespace-services";
 import { useRealtimeInvalidation } from "@/hooks/use-realtime";
-import { availableCredits, pb, type ActivityPageResult, type Cell, type Volume } from "@/lib/pb";
+import { availableCredits, pb, type ActivityPageResult, type Cell, type Service, type Volume } from "@/lib/pb";
 import { formatCpu, formatMemory, formatStorage, shortSha, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { serviceHealth, type Health } from "@/components/status";
@@ -13,6 +13,7 @@ import { findTier, useModels, usePlatformInfo } from "@/components/service-contr
 import { runwayLabel, useCredits } from "@/components/credits";
 import { Money, PageHeader, SectionLabel } from "@/components/console";
 import { formatStored } from "@/components/volume-meter";
+import { HORIZON_PATHS, HORIZON_W, HORIZON_H } from "@/components/pixel-horizon";
 import { IconTile } from "@/components/icon-tile";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,6 +25,11 @@ import { scheduleDate, scheduledExportsCost, useScheduledJobs, useScheduleRealti
 
 const attentionHealth: Health[] = ["degraded", "failed", "unpaid"];
 const deployStatus: Record<string, string> = { succeeded: "Ready", failed: "Failed", pending: "Queued", checking_out: "Checking out", building: "Building", rolling_out: "Rolling out" };
+
+const activityIcons: Record<string, LucideIcon> = {
+  deployment: Rocket, service: Boxes, scheduled_job: CalendarClock, route: Route,
+  page: Globe, volume: HardDrive, snapshot: HardDrive, credits: Coins,
+};
 
 /** The namespace's front page: what's running, what needs a look, and what changed. */
 export function NamespaceOverviewPage() {
@@ -83,15 +89,17 @@ export function NamespaceOverviewPage() {
 
   return (
     <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6">
-      <PageHeader title="Overview" description={<>Everything in <span className="font-mono text-foreground">{ns}</span> at a glance.</>} />
+      <PageHeader title="Overview" description={<>Everything in <span className="font-mono text-foreground">{ns}</span> at a glance.</>}>
+        {!loading && !empty && <Button asChild><Link to="/ns/$ns/new" params={{ ns }}><Plus />New service</Link></Button>}
+      </PageHeader>
 
       {loading ? <Skeleton className="h-28" /> : empty ? <GettingStarted ns={ns} /> : (
         <>
-          <div className="grid border bg-card sm:grid-cols-2 xl:grid-cols-4">
-            <Tile to="/ns/$ns/services" ns={ns} label="Services" value={String(rows.length)} detail={!healthLoaded ? "Status loading" : [counts.running && `${counts.running} running`, counts.sleeping && `${counts.sleeping} sleeping`, counts.attention && `${counts.attention} need attention`].filter(Boolean).join(" · ") || "None running"} alert={counts.attention > 0} className="border-b sm:border-r xl:border-b-0" />
-            <Tile to="/ns/$ns/pages" ns={ns} label="Pages" value={String(pages.data?.length ?? 0)} detail={pages.data?.length ? `${counts.pagesServing} serving` : "No sites yet"} className="border-b xl:border-r xl:border-b-0" />
-            <Tile to="/ns/$ns/storage" ns={ns} label="Storage" value={formatStored(stored)} detail={`${liveVolumes.length} ${liveVolumes.length === 1 ? "volume" : "volumes"}${storageLimit !== undefined ? ` · ${formatStorage(storageLimit)} limit` : ""}`} className="border-b sm:border-b-0 sm:border-r" />
-            <Tile to="/ns/$ns/settings" ns={ns} label="Balance" value={credits.loaded ? <Money amount={credits.balance} /> : "—"} detail={credits.loaded ? runwayLabel(credits) : "Loading"} alert={credits.state !== "ok"} />
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Tile to="/ns/$ns/services" ns={ns} icon={Boxes} label="Services" value={String(rows.length)} detail={!healthLoaded ? "Status loading" : [counts.running && `${counts.running} running`, counts.sleeping && `${counts.sleeping} sleeping`, counts.attention && `${counts.attention} need attention`].filter(Boolean).join(" · ") || "None running"} alert={counts.attention > 0} />
+            <Tile to="/ns/$ns/pages" ns={ns} icon={Globe} label="Pages" value={String(pages.data?.length ?? 0)} detail={pages.data?.length ? `${counts.pagesServing} serving` : "No sites yet"} />
+            <Tile to="/ns/$ns/storage" ns={ns} icon={HardDrive} label="Storage" value={formatStored(stored)} detail={`${liveVolumes.length} ${liveVolumes.length === 1 ? "volume" : "volumes"}${storageLimit !== undefined ? ` · ${formatStorage(storageLimit)} limit` : ""}`} />
+            <Tile to="/ns/$ns/settings" ns={ns} icon={Wallet} label="Balance" value={credits.loaded ? <Money amount={credits.balance} /> : "—"} detail={credits.loaded ? runwayLabel(credits) : "Loading"} alert={credits.state !== "ok"} />
           </div>
 
           {attention.length > 0 && (
@@ -117,15 +125,19 @@ export function NamespaceOverviewPage() {
               </Panel>
               <Panel icon={History} title="Recent activity" more={<Link to="/ns/$ns/activity" params={{ ns }}>All activity</Link>}>
                 {activity.isError ? <p className="p-4 text-sm text-muted-foreground">Activity couldn’t be loaded.</p> : activity.isPending ? <Skeleton className="h-40" /> : activity.data.items.length ? (
-                  <ul className="divide-y">
-                    {activity.data.items.map((event) => (
-                      <li key={event.id} className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-3 text-sm sm:px-5">
-                        <span className="min-w-0">{actionLabel(event.action)}</span>
-                        {event.resource_name && <span className="min-w-0 truncate font-mono text-xs">{event.resource_name}</span>}
-                        {event.result === "failed" && <span className="text-xs text-destructive">Failed</span>}
-                        <span className="ml-auto shrink-0 text-xs text-muted-foreground">{event.actor_label || event.actor_kind} · {timeAgo(event.created)}</span>
-                      </li>
-                    ))}
+                  <ul className="px-4 py-2 sm:px-5">
+                    {activity.data.items.map((event) => {
+                      const EventIcon = activityIcons[event.action.split(".")[0]] ?? History;
+                      return (
+                        <li key={event.id} className="relative flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5 pl-7 text-sm before:absolute before:inset-y-0 before:left-2 before:w-px before:bg-border first:before:top-5 last:before:bottom-auto last:before:h-5">
+                          <EventIcon aria-hidden className={cn("absolute top-3 left-0 size-4 bg-card ring-4 ring-card", event.result === "failed" ? "text-destructive" : "text-muted-foreground")} />
+                          <span className="min-w-0">{actionLabel(event.action)}</span>
+                          {event.resource_name && <span className="min-w-0 truncate bg-muted/60 px-1.5 font-mono text-xs">{event.resource_name}</span>}
+                          {event.result === "failed" && <span className="text-xs text-destructive">Failed</span>}
+                          <span className="min-w-0 truncate text-xs text-muted-foreground sm:ml-auto">{event.actor_label || event.actor_kind} · {timeAgo(event.created)}</span>
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : <p className="p-4 text-sm text-muted-foreground sm:px-5">Changes will appear here as they happen.</p>}
               </Panel>
@@ -136,6 +148,11 @@ export function NamespaceOverviewPage() {
                 {!credits.loaded || !usage.data || !info.data || jobs.isPending ? <Skeleton className="m-4 h-12" /> : (
                   <div className="p-4 sm:p-5">
                     <p className="flex items-baseline gap-2"><Money amount={credits.perHour * 720 + exportsPerMonth} className="text-2xl" /><span className="text-xs text-muted-foreground">/ month</span></p>
+                    <dl className="mt-4 grid grid-cols-3 gap-2 text-xs">
+                      <div><dt className="text-muted-foreground">Compute</dt><dd className="mt-1"><Money amount={(credits.perHour - credits.storagePerHour) * 720} /></dd></div>
+                      <div><dt className="text-muted-foreground">Storage</dt><dd className="mt-1"><Money amount={credits.storagePerHour * 720} /></dd></div>
+                      <div><dt className="text-muted-foreground">Exports</dt><dd className="mt-1"><Money amount={exportsPerMonth} /></dd></div>
+                    </dl>
                   </div>
                 )}
               </Panel>
@@ -164,12 +181,26 @@ export function NamespaceOverviewPage() {
   );
 }
 
-function Tile({ to, ns, label, value, detail, alert, className }: { to: "/ns/$ns/services" | "/ns/$ns/pages" | "/ns/$ns/storage" | "/ns/$ns/settings"; ns: string; label: string; value: ReactNode; detail: string; alert?: boolean; className?: string }) {
+function Tile({ to, ns, icon, label, value, detail, alert }: {
+  to: "/ns/$ns/services" | "/ns/$ns/pages" | "/ns/$ns/storage" | "/ns/$ns/settings";
+  ns: string; icon: LucideIcon; label: string; value: ReactNode; detail: string; alert?: boolean;
+}) {
   return (
-    <Link to={to} params={{ ns }} className={cn("group flex min-w-0 flex-col gap-2 p-4 transition-colors hover:bg-muted/40 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring sm:p-5", className)}>
-      <span className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">{label}<ArrowRight className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden /></span>
-      <span className="truncate font-mono text-2xl tabular-nums">{value}</span>
-      <span className={cn("truncate text-xs", alert ? "text-warning" : "text-muted-foreground")}>{detail}</span>
+    <Link to={to} params={{ ns }} className="group relative isolate flex min-w-0 flex-col gap-2 overflow-hidden border bg-card p-4 transition-colors hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-ring sm:px-5">
+      {to === "/ns/$ns/settings" && (
+        <svg aria-hidden viewBox={`0 0 ${HORIZON_W} ${HORIZON_H}`} shapeRendering="crispEdges" className="pointer-events-none absolute right-0 bottom-0 -z-10 w-96 fill-primary [mask-image:linear-gradient(to_left,black,transparent_65%)]">
+          <path d={HORIZON_PATHS.back} opacity=".10" />
+          <path d={HORIZON_PATHS.front} opacity=".14" />
+          <path d={HORIZON_PATHS.rim} opacity=".22" />
+        </svg>
+      )}
+      <span className="flex items-center gap-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+        <IconTile icon={icon} className="size-7 [&_svg]:size-4" />
+        {label}
+        <ArrowRight className="ml-auto size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
+      </span>
+      <span className="truncate font-mono text-3xl tracking-tight tabular-nums">{value}</span>
+      <span className={cn("text-xs", alert ? "text-warning" : "text-muted-foreground")}>{detail}</span>
     </Link>
   );
 }
@@ -177,7 +208,7 @@ function Tile({ to, ns, label, value, detail, alert, className }: { to: "/ns/$ns
 function Panel({ icon: Icon, title, more, children }: { icon: LucideIcon; title: string; more?: ReactNode; children: ReactNode }) {
   return (
     <section className="min-w-0 border bg-card">
-      <div className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
+      <div className="flex items-center justify-between gap-3 border-b bg-muted/30 px-4 py-3 sm:px-5">
         <h2 className="flex items-center gap-2 text-sm font-medium"><Icon className="size-4 text-primary" />{title}</h2>
         {more && <span className="text-xs font-medium [&_a]:hover:underline">{more} →</span>}
       </div>
@@ -186,20 +217,24 @@ function Panel({ icon: Icon, title, more, children }: { icon: LucideIcon; title:
   );
 }
 
-function Deployments({ ns, rows }: { ns: string; rows: { service: { id: string; name: string; repo_url: string }; latest?: { status: string; created: string; commit_sha: string; kind: string } }[] }) {
+function Deployments({ ns, rows }: { ns: string; rows: { service: Service; latest?: LatestDeployment }[] }) {
   const recent = rows.filter((r) => r.latest).sort((a, b) => b.latest!.created.localeCompare(a.latest!.created)).slice(0, 5);
   if (!recent.length) return <p className="p-4 text-sm text-muted-foreground sm:px-5">No deployments yet.</p>;
   return (
     <ul className="divide-y">
       {recent.map(({ service, latest }) => (
         <li key={service.id} className="relative flex min-w-0 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/20 sm:px-5">
-          <ServiceIcon service={service as never} className="size-8" />
+          <ServiceIcon service={service} className="size-8" />
           <div className="min-w-0 flex-1">
             <Link to="/ns/$ns/services/$service" params={{ ns, service: service.name }} className="block truncate font-mono text-sm after:absolute after:inset-0 hover:underline">{service.name}</Link>
             <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">{service.repo_url && latest!.commit_sha ? <><GitCommitHorizontal className="size-3.5" /><span className="font-mono">{shortSha(latest!.commit_sha)}</span></> : latest!.kind === "env_change" ? "Environment change" : "Deployment"}</p>
           </div>
-          <span className={cn("shrink-0 text-xs", latest!.status === "failed" ? "text-destructive" : "text-muted-foreground")}>{deployStatus[latest!.status] ?? latest!.status}</span>
-          <span className="w-16 shrink-0 text-right text-xs text-muted-foreground">{timeAgo(latest!.created)}</span>
+          <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-4">
+            <span className={cn("text-xs font-medium", latest!.status === "failed" ? "text-destructive" : latest!.status === "succeeded" ? "text-muted-foreground" : "text-primary")}>
+              {deployStatus[latest!.status] ?? latest!.status}
+            </span>
+            <span className="text-right text-xs whitespace-nowrap text-muted-foreground sm:w-24">{timeAgo(latest!.created)}</span>
+          </div>
         </li>
       ))}
     </ul>
@@ -230,7 +265,7 @@ function Meter({ label, used, limit, format }: { label: string; used: number; li
         <span>{label}</span>
         <span className="font-mono text-muted-foreground">{limit === undefined ? `${format(used)} · No limit` : `${format(used)} of ${format(limit)}`}</span>
       </div>
-      {limit !== undefined && <div className="h-1 bg-muted" aria-hidden><div className={cn("h-full", used > limit ? "bg-destructive" : share >= 0.9 ? "bg-warning" : "bg-primary")} style={{ width: `${share * 100}%` }} /></div>}
+      {limit !== undefined && <div className="h-1.5 bg-muted [mask-image:repeating-linear-gradient(to_right,black_0_6px,transparent_6px_8px)]" aria-hidden><div className={cn("h-full", used > limit ? "bg-destructive" : share >= 0.9 ? "bg-warning" : "bg-primary")} style={{ width: `${share * 100}%` }} /></div>}
     </div>
   );
 }

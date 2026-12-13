@@ -11,9 +11,12 @@ describe("runtimeDocsPath", () => {
     expect(runtimeDocsPath({ slug: "wordpress", application: true })).toBe("applications/wordpress/");
   });
 
-  test("returns nothing when there is no matching user-docs page", () => {
-    expect(runtimeDocsPath({ slug: "mystery-runtime" })).toBeUndefined();
-    expect(runtimeDocsPath({ slug: "mystery-app", application: true })).toBeUndefined();
+  test("builds paths for new slugs without a frontend catalog update", () => {
+    expect(runtimeDocsPath({ slug: "mystery-runtime" })).toBe("runtimes/mystery-runtime/");
+    expect(runtimeDocsPath({ slug: "mystery-app", application: true })).toBe("applications/mystery-app/");
+  });
+
+  test("returns nothing when the slug is missing", () => {
     expect(runtimeDocsPath({ application: true })).toBeUndefined();
     expect(runtimeDocsPath()).toBeUndefined();
   });
