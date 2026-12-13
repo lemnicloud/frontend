@@ -104,5 +104,6 @@ test("saved prefix routes link with a trailing slash and legacy primary destinat
   expect(html).toContain("Primary · 3000");
   expect(html).toContain("Prefix");
   expect(html).not.toContain("Remove path");
+  expect(html).not.toContain("Trim prefix");
   expect(html).not.toContain("Actions for");
 });
