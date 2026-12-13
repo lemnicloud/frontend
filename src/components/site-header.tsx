@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { CreditBalance } from "@/components/credits";
+import { CommandSearch } from "@/components/command-search";
 
 export function SiteHeader() {
   const { ns, service, volume, job, page } = useParams({ strict: false }) as { ns?: string; service?: string; volume?: string; job?: string; page?: string };
@@ -87,6 +88,7 @@ export function SiteHeader() {
         </BreadcrumbList>
       </Breadcrumb>
       <div className="ml-auto flex items-center gap-2">
+        <CommandSearch />
         {creditNs && !onOverview && <CreditBalance ns={creditNs} />}
         <ThemeToggle />
         <AccountMenu />
