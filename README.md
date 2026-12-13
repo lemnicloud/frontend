@@ -169,12 +169,9 @@ To deploy by hand, build, copy the contents of `dist/` into the backend's consol
 
 ## Contributing
 
-Issues and pull requests are welcome. Before sending a change:
-
-- Run `bun run typecheck`, `bun test` and `bun run build`.
-- Keep the console client-rendered; do not add server-side rendering or a service worker.
-- Use the existing shadcn/ui components and theme tokens rather than a second component system.
-- Do not commit API keys, namespace data, or screenshots containing customer information.
+This project does not accept external contributions at this time. Bug reports
+with a clear reproduction are welcome as issues; security reports should go
+through [SECURITY.md](SECURITY.md). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Security
 
