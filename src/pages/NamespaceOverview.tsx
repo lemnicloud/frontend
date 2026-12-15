@@ -97,7 +97,7 @@ export function NamespaceOverviewPage() {
     <div className="flex min-w-0 w-full flex-col gap-5 p-4 sm:p-6">
       {loading ? <Skeleton className="h-56" /> : empty ? (
         <>
-          <PageHeader title="Overview" description="Deploy your first service to get started." />
+          <PageHeader title="Overview" description="Deploy a first service to get started." />
           <GettingStarted ns={ns} />
         </>
       ) : (
