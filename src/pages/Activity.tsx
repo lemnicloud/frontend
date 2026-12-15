@@ -94,7 +94,7 @@ export function ActivityPage() {
     return label;
   };
   return <div className="flex w-full flex-col gap-6 p-4 sm:p-6">
-    <PageHeader title="Activity" description={<>Changes and automatic actions in <span className="font-mono text-foreground">{ns}</span>. History is kept for 90 days.</>}>
+    <PageHeader title="Activity" description="Recent changes and automatic actions, kept for 90 days.">
       <Button variant="outline" disabled={activity.isFetching} onClick={() => { void activity.refetch(); void targets.refetch(); }}>Refresh</Button>
     </PageHeader>
     <div className="flex flex-wrap items-end gap-3">

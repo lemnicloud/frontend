@@ -137,7 +137,7 @@ function ScheduleForm({ ns, nsId, volumes, job, initialVolume }: { ns: string; n
   const submitText = job ? "Save changes" : draft.enabled ? "Create schedule" : "Save paused schedule";
   return <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6">
     <Button variant="ghost" size="sm" className="w-fit -ml-2" disabled={save.isPending} onClick={back}><ArrowLeft />{job ? "Back to schedule" : "Scheduled jobs"}</Button>
-    <PageHeader title={job ? "Edit schedule" : "Create a schedule"} description="Configure a recurring task, schedule, and retention policy." />
+    <PageHeader title={job ? "Edit schedule" : "Create a schedule"} description="Choose what runs, when it runs, and how long results are kept." />
     <form onSubmit={(event) => { event.preventDefault(); if (step < stepTitles.length - 1) { if (!problems[step]) goTo(step + 1); } else if (valid && !save.isPending) save.mutate(); }}>
       <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
         <fieldset disabled={save.isPending} className="grid min-w-0 gap-5 disabled:opacity-70">

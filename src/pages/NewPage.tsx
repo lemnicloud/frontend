@@ -137,7 +137,7 @@ function PageForm({ ns, nsId, slug, regions, volumes, pages }: { ns: string; nsI
   return (
     <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6">
       <Button variant="ghost" size="sm" className="w-fit -ml-2" disabled={create.isPending} onClick={() => void navigate({ to: "/ns/$ns/pages", params: { ns } })}><ArrowLeft />Pages</Button>
-      <PageHeader title="Create a page" description={<>Publish a static site from <span className="font-mono text-foreground">{slug}</span>.</>} />
+      <PageHeader title="Create a page" description="Publish a static site or single-page app." />
       <form onSubmit={(event) => { event.preventDefault(); if (step < stepTitles.length - 1) { if (!problems[step]) goTo(step + 1); } else if (valid && !create.isPending) create.mutate(); }}>
         <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
           <fieldset disabled={create.isPending} className="grid min-w-0 gap-5 disabled:opacity-70">

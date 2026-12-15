@@ -548,7 +548,7 @@ export function NewServicePage() {
   ) : null;
 
   if (pendingSetup) return <div className="flex flex-col gap-5 p-4 sm:p-6">
-    <PageHeader title={`${pendingSetup.service.name} is created`} description="Its routes and storage are saved. Finish saving its environment and starting the first deployment." />
+    <PageHeader title={`${pendingSetup.service.name} is created`} description="Its routes and storage are saved. Finish setup to save its environment and start the first deployment." />
     {create.isError && <p role="alert">{create.error instanceof Error ? create.error.message : "Setup could not complete."} Retry finishes this service without creating another service or volume.</p>}
     <div className="flex gap-3"><Button disabled={create.isPending} onClick={() => create.mutate()}>{create.isPending ? "Finishing setup…" : "Retry setup"}</Button><Button variant="outline" disabled={create.isPending} onClick={() => { editorTouched.current = false; void navigate({ to: "/ns/$ns/services/$service", params: { ns, service: pendingSetup.service.name } }); }}>Open service</Button></div>
   </div>;
@@ -557,7 +557,7 @@ export function NewServicePage() {
     <div className="min-w-0 w-full p-4 sm:p-6">
       <Button variant="ghost" size="sm" className="mb-6 w-fit -ml-2" disabled={create.isPending} onClick={() => void navigate({ to: "/ns/$ns/services", params: { ns } })}><ArrowLeft />Services</Button>
       <div className="mb-8">
-        <PageHeader title="Create a service" description={<>Deploy a new service to <span className="font-mono text-foreground">{ns}</span>.</>} />
+        <PageHeader title="Create a service" description="Deploy an application, worker, or database." />
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">

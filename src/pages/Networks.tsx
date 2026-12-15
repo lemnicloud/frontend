@@ -48,7 +48,7 @@ export function NetworksPage() {
   return (
     <div className="flex min-w-0 w-full flex-col gap-8 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <PageHeader className="min-w-0 flex-1 basis-80" title="Networks" description="Connect services privately with internal DNS. Each network is isolated from the others." />
+        <PageHeader className="min-w-0 flex-1 basis-80" title="Networks" description="Private connections between your services. Each network is isolated from the others." />
         <div className="flex shrink-0 flex-col gap-2 sm:items-end">
           <div className="flex flex-wrap items-center gap-3">
             {usage.data && <span className="text-xs text-muted-foreground">{networkLimit === undefined ? `${networksUsed} networks used · no limit` : `${networksUsed} of ${networkLimit} networks used`}</span>}

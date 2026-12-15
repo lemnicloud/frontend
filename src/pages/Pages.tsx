@@ -137,7 +137,7 @@ export function PagesPage() {
   return (
     <div className="flex min-w-0 w-full flex-col gap-8 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <PageHeader className="min-w-0 flex-1 basis-80" title="Pages" description="Public static site hosting." />
+        <PageHeader className="min-w-0 flex-1 basis-80" title="Pages" description="Static sites and single-page apps." />
         <div className="flex shrink-0 flex-col gap-2 sm:items-end">
           <div className="flex flex-wrap items-center gap-3">
             {canCreate ? (
