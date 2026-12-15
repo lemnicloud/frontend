@@ -107,7 +107,7 @@ export function ServicesPage() {
 
   return (
     <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6">
-      <PageHeader title="Services" description="Your applications, workers, and databases.">
+      <PageHeader title="Services" description="Applications, workers, and databases.">
         <Button asChild><Link to="/ns/$ns/new" params={{ ns }}><Plus />New service</Link></Button>
       </PageHeader>
       {namespace.isError || services.isError ? (

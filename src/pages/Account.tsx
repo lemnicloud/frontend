@@ -46,7 +46,7 @@ export function AccountPage() {
   if (!user) return null;
   return (
     <div className="flex w-full flex-col gap-10 p-6">
-      <PageHeader title="Profile" description="Your name, picture, and time zone. Your handle is your personal namespace." />
+      <PageHeader title="Profile" description="Name, picture, and time zone. The handle is also a personal namespace." />
       <section className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
         <div>
           <SectionLabel as="h2">Account</SectionLabel>

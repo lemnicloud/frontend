@@ -48,7 +48,7 @@ export function MembersPage() {
   if (namespace.data?.kind === "personal") {
     return (
       <div className="flex w-full flex-col gap-6 p-4 sm:p-6">
-        <PageHeader title="Members" description="People who can view and manage your services." />
+        <PageHeader title="Members" description="People who can view and manage services." />
         <EmptyPanel
           icon={Users}
           title="Members aren’t used on personal accounts"
@@ -61,7 +61,7 @@ export function MembersPage() {
   return (
     <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <PageHeader title="Members" description="People who can view and manage your services." />
+        <PageHeader title="Members" description="People who can view and manage services." />
         {canManage && <Button onClick={() => setAdding(true)}><UserPlus />Add member</Button>}
       </div>
       {namespace.isError || members.isError ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Members couldn’t be loaded.<Button variant="outline" size="sm" onClick={() => { void namespace.refetch(); void members.refetch(); }}>Retry</Button></div> : !nsId || members.isLoading ? <Skeleton className="h-44" /> : <>
