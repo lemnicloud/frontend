@@ -232,27 +232,18 @@ function VolumeChoice({ ns, volumes, pages, eligible, region, value, onChange, c
 
 /** How `/about` resolves, so the routing choice is concrete. */
 function Resolution({ spa }: { spa: boolean }) {
-  const lookups: [string, string][] = [
-    ["about", "The exact file"],
-    ["about.html", "Clean URLs"],
-    ["about/index.html", "Redirects to /about/"],
-    ...(spa ? [["index.html", "The app handles the route"] as [string, string]] : []),
-    ["404.html", spa ? "Only for missing files, like /logo.png" : "Answered with status 404"],
-  ];
+  const lookups = ["about", "about.html", "about/index.html", ...(spa ? ["index.html"] : []), "404.html"];
   return (
     <div className="mt-5 border bg-muted/20 p-4">
       <p className="text-xs text-muted-foreground">A request for <span className="font-mono text-foreground">/about</span> tries, in order:</p>
       <ol className="mt-3 grid gap-0">
-        {lookups.map(([file, note], index) => (
+        {lookups.map((file, index) => (
           <li key={file} className="relative flex gap-3 pb-3 last:pb-0">
             <span className="relative flex w-5 shrink-0 justify-center" aria-hidden>
               {index < lookups.length - 1 && <span className="absolute top-3 bottom-[-0.75rem] w-px bg-border" />}
               <span className={cn("relative mt-1.5 size-2", spa && file === "index.html" ? "bg-primary" : "border border-primary/40 bg-card")} />
             </span>
-            <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
-              <span className="font-mono text-xs">{file}</span>
-              <span className="text-xs text-muted-foreground">{note}</span>
-            </div>
+            <span className="min-w-0 font-mono text-xs">{file}</span>
           </li>
         ))}
       </ol>
