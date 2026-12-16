@@ -6,6 +6,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { Boxes, Check, ChevronDown, ClipboardPaste, ExternalLink, Eye, EyeOff, Lock, Minus, Plus, Trash2 } from "lucide-react";
 import { pb, serviceHost, serviceURLHost, type EnvVar, type Model, type ModelRegion, type Network, type PlatformInfo, type Region, type Service } from "@/lib/pb";
 import { formatCpu, formatMemory, parseDotenv } from "@/lib/format";
+import { tierFits } from "@/lib/service-plan";
 import { cn } from "@/lib/utils";
 import { useIconInvert } from "@/lib/icon-contrast";
 import { Slider } from "@/components/ui/slider";
@@ -241,13 +242,6 @@ export function usePlatformInfo() {
   return useQuery({ queryKey: ["info"], queryFn: () => pb.send<PlatformInfo>("/api/platform/info", {}), staleTime: 30_000, refetchInterval: 30_000 });
 }
 
-/** A tier is big enough for a runtime's minimum. Zero means that resource is not limited. */
-export function tierFits(t: { cpu: number; memory_mb: number }, min?: { min_cpu?: number; min_memory_mb?: number }) {
-  if ((min?.min_cpu ?? 0) > 0 && t.cpu < min!.min_cpu!) return false;
-  if ((min?.min_memory_mb ?? 0) > 0 && t.memory_mb < min!.min_memory_mb!) return false;
-  return true;
-}
-
 /** "0.5 vCPU and 512 MB", or "" when the runtime sets no minimum. */
 export function runtimeMinimum(min?: { min_cpu?: number; min_memory_mb?: number }) {
   const parts = [];
@@ -255,6 +249,8 @@ export function runtimeMinimum(min?: { min_cpu?: number; min_memory_mb?: number 
   if ((min?.min_memory_mb ?? 0) > 0) parts.push(formatMemory(min!.min_memory_mb!));
   return parts.join(" and ");
 }
+
+export { tierFits };
 
 type LimitFigure = { value: number; unit: string; dir: string };
 

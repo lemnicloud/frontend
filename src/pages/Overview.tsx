@@ -3,7 +3,7 @@ import { useRealtimeInvalidation } from "@/hooks/use-realtime";
 import { useRef, useState } from "react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Boxes, ChevronDown, ChevronRight, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Package, Plus, Search } from "lucide-react";
+import { Activity, Boxes, ChevronDown, ChevronRight, ExternalLink, FileCode2, GitBranch, GitCommitHorizontal, Layers, Package, Plus, Search } from "lucide-react";
 import { MissingRefNotice } from "@/components/service-branches";
 import { availableCredits, pb, serviceHost, serviceURLHost, type Cell, type Namespace, type NamespaceUsage, type Model, type ModelRegion, type Service } from "@/lib/pb";
 import { parseRepo, shortSha, timeAgo } from "@/lib/format";
@@ -108,7 +108,10 @@ export function ServicesPage() {
   return (
     <div className="flex min-w-0 w-full flex-col gap-6 p-4 sm:p-6">
       <PageHeader title="Services" description="Applications, workers, and databases.">
-        <Button asChild><Link to="/ns/$ns/new" params={{ ns }}><Plus />New service</Link></Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" asChild><Link to="/ns/$ns/new/template" params={{ ns }}><Layers />Use template</Link></Button>
+          <Button asChild><Link to="/ns/$ns/new" params={{ ns }}><Plus />New service</Link></Button>
+        </div>
       </PageHeader>
       {namespace.isError || services.isError ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Services couldn’t be loaded.<Button size="sm" variant="outline" onClick={() => { void namespace.refetch(); void services.refetch(); }}>Retry</Button></div>
@@ -227,11 +230,18 @@ function EmptyState({ ns, filtered }: { ns: string; filtered: boolean }) {
       description={filtered ? "Try another search or clear your filters." : "Connect a Git repository, write a source file, or launch an application to get started."}
     >
       {!filtered && (
-        <Button asChild>
-          <Link to="/ns/$ns/new" params={{ ns }}>
-            <Plus /> New service
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Button variant="outline" asChild>
+            <Link to="/ns/$ns/new/template" params={{ ns }}>
+              <Layers /> Use template
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link to="/ns/$ns/new" params={{ ns }}>
+              <Plus /> New service
+            </Link>
+          </Button>
+        </div>
       )}
     </EmptyPanel>
   );

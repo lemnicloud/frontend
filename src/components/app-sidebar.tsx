@@ -79,7 +79,7 @@ export function AppSidebar() {
   const here = consolePath(path);
   const nav = [
     { label: "Overview", icon: LayoutDashboard, to: "/ns/$ns" as const, match: () => here === root },
-    { label: "Services", icon: Boxes, to: "/ns/$ns/services" as const, match: () => here === `${root}/new` || here === `${root}/services` || here.startsWith(`${root}/services/`) },
+    { label: "Services", icon: Boxes, to: "/ns/$ns/services" as const, match: () => here === `${root}/new` || here === `${root}/new/template` || here === `${root}/services` || here.startsWith(`${root}/services/`) },
     { label: "Pages", icon: Globe, to: "/ns/$ns/pages" as const, match: () => here === `${root}/pages` || here.startsWith(`${root}/pages/`) },
     { label: "Storage", icon: HardDrive, to: "/ns/$ns/storage" as const, match: () => here === `${root}/storage` || here.startsWith(`${root}/storage/`) || here === `${root}/repositories` || here.startsWith(`${root}/repositories/`) || here === `${root}/volumes` || here.startsWith(`${root}/volumes/`) },
     { label: "Scheduled jobs", icon: Clock3, to: "/ns/$ns/cron" as const, match: () => here === `${root}/cron` || here.startsWith(`${root}/cron/`) },

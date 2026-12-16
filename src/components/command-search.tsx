@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import type { LucideIcon } from "lucide-react";
-import { Activity, BookOpen, Boxes, CalendarClock, Clock3, Code2, Globe, HardDrive, KeyRound, LayoutDashboard, Link2, LogOut, Monitor, Moon, Network, Plug, Plus, Rocket, Search, Settings, Settings2, SlidersHorizontal, Sun, UserRound, Users } from "lucide-react";
+import { Activity, BookOpen, Boxes, CalendarClock, Clock3, Code2, Globe, HardDrive, KeyRound, Layers, LayoutDashboard, Link2, LogOut, Monitor, Moon, Network, Plug, Plus, Rocket, Search, Settings, Settings2, SlidersHorizontal, Sun, UserRound, Users } from "lucide-react";
 import { useTheme } from "next-themes";
 import { pb, type CustomDomain, type Namespace, type Network as NetworkRecord, type Page, type Service, type Volume } from "@/lib/pb";
 import type { ScheduledJob } from "@/lib/scheduled-jobs";
@@ -127,6 +127,7 @@ function SearchPalette({ query, close }: { query: string; close: () => void }) {
 
   const create: Entry[] = ns ? [
     { key: "new-service", label: "New service", icon: Plus, go: { to: "/ns/$ns/new", params: { ns } }, keywords: ["create", "deploy", "add"] },
+    { key: "use-template", label: "Use template", icon: Layers, go: { to: "/ns/$ns/new/template", params: { ns } }, keywords: ["create", "deploy", "application", "wordpress"] },
     { key: "new-page", label: "New page", icon: Plus, go: { to: "/ns/$ns/pages/new", params: { ns } }, keywords: ["create", "static site", "add"] },
     { key: "new-schedule", label: "New schedule", icon: Plus, go: { to: "/ns/$ns/cron/new", params: { ns } }, keywords: ["create", "cron", "backup", "snapshot"] },
   ] : [];

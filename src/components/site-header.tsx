@@ -53,6 +53,7 @@ export function SiteHeader() {
       if (path.endsWith("/edit")) crumbs.push({ label: "Edit" });
     }
   }
+  else if (path.endsWith("/new/template") && ns) { crumbs.push({ label: "Services", to: "/ns/$ns/services", params: { ns } }); crumbs.push({ label: "Use template" }); }
   else if (path.endsWith("/new") && ns) { crumbs.push({ label: "Services", to: "/ns/$ns/services", params: { ns } }); crumbs.push({ label: "New service" }); }
   else if (path.endsWith("/services")) crumbs.push({ label: "Services" });
   else if (path.endsWith("/storage") || path.endsWith("/repositories") || path.endsWith("/volumes")) crumbs.push({ label: "Storage" });

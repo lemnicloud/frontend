@@ -17,12 +17,13 @@ import { SourceProviderCards } from "@/components/source-provider";
 import { useGitHubConnections, type GitHubSelection } from "@/lib/github";
 import { formatCpu, formatMemory, formatStorage, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { HostLine, Money, PageHeader } from "@/components/console";
+import { computeProblem, defaultPlacement, remainingLimits, storageProblem, tierFits } from "@/lib/service-plan";
 import { cn } from "@/lib/utils";
 import { LazyCodeEditor } from "@/components/lazy-code-editor";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { privateName, useNetworks } from "@/pages/Networks";
 import { SizeInput, toMB, useVolumes, useVolumesRealtime, type Unit } from "@/pages/Volumes";
-import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envPayload, ModelPicker, NetworkSelect, networkInRegion, RegionLabel, RegionPicker, RuntimeIcon, RuntimePicker, RuntimeSpotlight, runtimeMinimum, runtimeRequirementText, tierFits, useModels, usePlatformInfo, useRegions, useRuntimeRequirementCheck, TierSlider, type CellCount, type EnvRow } from "@/components/service-controls";
+import { allRuntimes, applyRequired, BuildVariables, CellStepper, EnvReference, EnvEditor, envPayload, ModelPicker, NetworkSelect, networkInRegion, RegionLabel, RegionPicker, RuntimeIcon, RuntimePicker, RuntimeSpotlight, runtimeMinimum, runtimeRequirementText, useModels, usePlatformInfo, useRegions, useRuntimeRequirementCheck, TierSlider, type CellCount, type EnvRow } from "@/components/service-controls";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -280,7 +281,7 @@ export function NewServicePage() {
   // that does, or, when none does, at least to one that offers it.
   useEffect(() => {
     if (!models.data || !region || !runtime || (model && suits(model))) return;
-    const next = regionModels.find(suits) ?? (model && offers(model) ? undefined : regionModels.find(offers));
+    const next = defaultPlacement(regionModels, runtime, selectedRuntime)?.model ?? (model && offers(model) ? undefined : regionModels.find(offers));
     if (next) setModelId(next.id);
   }, [models.data, model, runtime, selectedRuntime, region?.id]);
   useEffect(() => {
@@ -375,13 +376,10 @@ export function NewServicePage() {
   const missingRequired = env.find((r) => r.required && !r.stored && !r.value.trim());
 
   // What the namespace has left under its limits, and what this service would take.
-  const limits = usage.data?.limits;
-  const used = usage.data?.used;
+  const left = remainingLimits(usage.data);
   const needCpu = selectedTier ? selectedTier.cpu * cells : 0;
   const needMemory = selectedTier ? selectedTier.memory_mb * cells : 0;
-  const cpuLeft = limits?.cpu !== undefined && used ? Math.max(0, limits.cpu - used.cpu) : undefined;
-  const memoryLeft = limits?.memory_mb !== undefined && used ? Math.max(0, limits.memory_mb - used.memory_mb) : undefined;
-  const storageLeft = limits?.storage_mb !== undefined && used ? Math.max(0, limits.storage_mb - used.storage_mb) : undefined;
+  const { cpu: cpuLeft, memoryMB: memoryLeft, storageMB: storageLeft } = left;
 
   // What each step still needs, shown by its Next button. The first one is shown under Deploy.
   const stepProblems = [
@@ -413,7 +411,7 @@ export function NewServicePage() {
       if (volumeMode === "new" && !VOLUME_NAME.test(volumeName)) return "Choose a valid volume name.";
       if (volumeMode === "new" && volumeNameTaken) return `A volume named ${volumeName} already exists.`;
       if (volumeMode === "new" && !volumeSizeMB) return "Set the volume's size.";
-      if (volumeMode === "new" && storageLeft !== undefined && volumeSizeMB > storageLeft) return `This namespace has ${formatStorage(storageLeft)} of volume space left.`;
+      if (volumeMode === "new" && storageProblem(left, volumeSizeMB)) return storageProblem(left, volumeSizeMB);
       if (volumeMode === "existing" && !existingVolume) return "Choose a volume to attach.";
       if (hasVolume && !mountPath.trim()) return "Choose where to mount the volume.";
       if (requirementText && !ignoreRequirements && requirementCheck.pending) return "Checking requirements…";
@@ -428,9 +426,7 @@ export function NewServicePage() {
         return min ? `No tier has the ${min} this runtime needs.` : "Pick a tier.";
       }
       if (!tierFits(selectedTier, selectedRuntime)) return `This runtime needs at least ${runtimeMinimum(selectedRuntime)}.`;
-      if (cpuLeft !== undefined && needCpu > cpuLeft + 1e-9) return `This namespace has ${formatCpu(cpuLeft)} left, and this needs ${formatCpu(needCpu)}.`;
-      if (memoryLeft !== undefined && needMemory > memoryLeft) return `This namespace has ${formatMemory(memoryLeft)} of memory left, and this needs ${formatMemory(needMemory)}.`;
-      return "";
+      return computeProblem(left, needCpu, needMemory);
     })(),
   ];
   const missing = stepProblems.find((problem) => problem) ?? "";

@@ -25,6 +25,7 @@ import { OAuthConsent } from "@/pages/OAuthConsent";
 import type { SecretKind } from "@/lib/pb";
 
 const NewServicePage = lazyRouteComponent(() => import("@/pages/NewService"), "NewServicePage");
+const NewFromTemplatePage = lazyRouteComponent(() => import("@/pages/NewFromTemplate"), "NewFromTemplatePage");
 const ServicePage = lazyRouteComponent(() => import("@/pages/Service"), "ServicePage");
 const ActivityPage = lazyRouteComponent(() => import("@/pages/Namespace"), "ActivityPage");
 const MembersPage = lazyRouteComponent(() => import("@/pages/Namespace"), "MembersPage");
@@ -83,6 +84,7 @@ const indexRoute = createRoute({
 const nsRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns", component: NamespaceOverviewPage });
 const servicesRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/services", component: ServicesPage });
 const newRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/new", component: NewServicePage });
+const newFromTemplateRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/new/template", component: NewFromTemplatePage });
 const activityRoute = createRoute({ getParentRoute: () => shellRoute, path: "/ns/$ns/activity", component: ActivityPage });
 const volumeRoute = createRoute({
   getParentRoute: () => shellRoute,
@@ -132,7 +134,7 @@ const router = createRouter({
     loginRoute,
     confirmRoute,
     oauthConsentRoute,
-    shellRoute.addChildren([indexRoute, nsRoute, servicesRoute, newRoute, storageRoute, cronJobsRoute, cronJobNewRoute, cronJobDetailRoute, cronJobEditRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSnapshotsRoute, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, pagesRoute, pageNewRoute, pageRoute, pageTabRoute, secretsRoute, membersRoute, settingsRoute, integrationsRoute, accountRoute, serviceRoute, serviceTabRoute]),
+    shellRoute.addChildren([indexRoute, nsRoute, servicesRoute, newRoute, newFromTemplateRoute, storageRoute, cronJobsRoute, cronJobNewRoute, cronJobDetailRoute, cronJobEditRoute, volumeRoute, volumeFilesRoute, volumeS3Route, volumeSnapshotsRoute, volumeSettingsRoute, repositoriesRoute, activityRoute, volumesRoute, networksRoute, pagesRoute, pageNewRoute, pageRoute, pageTabRoute, secretsRoute, membersRoute, settingsRoute, integrationsRoute, accountRoute, serviceRoute, serviceTabRoute]),
   ]),
   basepath: "/app",
 });
