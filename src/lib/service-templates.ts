@@ -17,6 +17,9 @@ export interface TemplateService {
   volume?: boolean;
   volume_mb?: number;
   min_memory_mb?: number;
+  /** Where the tier starts. Unlike the minimum, a smaller one can still be picked. */
+  recommended_cpu?: number;
+  recommended_memory_mb?: number;
   env?: Record<string, { value: string; secret?: boolean }>;
 }
 export interface TemplateDeployStep {
@@ -124,6 +127,9 @@ export function templateProblems(template: ServiceTemplate): string[] {
     if (isSecretReference(template, value)) problems.push(`${where} would reveal a password.`);
   };
   for (const key of keys) {
+    for (const size of [template.services[key].min_memory_mb, template.services[key].recommended_memory_mb]) if (size !== undefined && (!Number.isInteger(size) || size < 1)) problems.push(`${key} needs memory sizes in whole MB.`);
+    const cpu = template.services[key].recommended_cpu;
+    if (cpu !== undefined && !(cpu > 0)) problems.push(`${key} needs a recommended CPU above 0.`);
     for (const [name, variable] of Object.entries(template.services[key].env ?? {})) (variable.secret ? known : noSecret)(`${key}.${name}`, variable.value);
   }
   const deployed = new Set<string>();

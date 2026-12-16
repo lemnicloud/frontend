@@ -7,11 +7,11 @@ import { availableCredits, currentUser, pb, type Model } from "@/lib/pb";
 import { formatCpu, formatMemory, serviceNameMax, suggestRange, toServiceName } from "@/lib/format";
 import { isPasswordField } from "@/lib/operation-fields";
 import { serviceOperationLink } from "@/lib/operation-url";
-import { computeProblem, defaultPlacement, remainingLimits, storageProblem, tierFits } from "@/lib/service-plan";
+import { computeProblem, defaultPlacement, recommendedPlacement, remainingLimits, storageProblem, tierFits } from "@/lib/service-plan";
 import { initialInputs, inputOrder, inputProblem, isDeployStep, serviceTemplates, templateNameProblem, templateServiceName, templateVolumeName, type ServiceTemplate } from "@/lib/service-templates";
 import { listJournals, newJournal, removeJournal, saveJournal, serviceDone, TemplateRunError, TemplateRunner, TemplateStopped, withRunLock, type RunProgress, type Send, type TemplateJournal } from "@/lib/service-template-run";
 import { useNamespaceServices } from "@/hooks/use-namespace-services";
-import { allRuntimes, modelsInRegion, networkInRegion, RegionPicker, RuntimeIcon, useModels, useRegions } from "@/components/service-controls";
+import { allRuntimes, modelsInRegion, networkInRegion, RegionPicker, RuntimeIcon, runtimeMinimum, useModels, useRegions } from "@/components/service-controls";
 import { EmptyPanel, HostLine, Money, PageHeader } from "@/components/console";
 import { SelectionCard } from "@/components/selection-card";
 import { TemplateInputs } from "@/components/template-inputs";
@@ -45,6 +45,7 @@ function templateRuntimes(template: ServiceTemplate, models: Model[]) {
   return found;
 }
 const minimum = (service: ServiceTemplate["services"][string], runtime: RuntimeOption) => ({ min_cpu: runtime.min_cpu, min_memory_mb: Math.max(runtime.min_memory_mb ?? 0, service.min_memory_mb ?? 0) });
+const recommendationText = (r: { min_cpu?: number; min_memory_mb?: number }) => `${runtimeMinimum(r)}${r.min_memory_mb ? " of memory" : ""}`;
 const serviceLabel = (template: ServiceTemplate, key: string) => template.services[key].label ?? key;
 
 export function NewFromTemplatePage() {
@@ -125,10 +126,11 @@ function TemplateForm({ ns, onStart }: { ns: string; onStart: (runner: TemplateR
   const planned = Object.entries(template.services).map(([key, service]) => {
     const runtime = runtimes[key];
     const min = minimum(service, runtime);
+    const recommended = { min_cpu: service.recommended_cpu, min_memory_mb: service.recommended_memory_mb };
     const options = regionModels.filter((m) => m.runtimes.some((r) => r.id === runtime.id)).flatMap((model) => model.tiers.filter((t) => tierFits(t, min)).map((tier) => ({ model, tier })));
-    const placement = options.find((o) => o.tier.id === tiers[key]) ?? defaultPlacement(regionModels, runtime.id, min)!;
+    const placement = options.find((o) => o.tier.id === tiers[key]) ?? recommendedPlacement(regionModels, runtime.id, min, recommended)!;
     const size = sizes[key] ?? (service.volume_mb ? { value: String(service.volume_mb), unit: "MB" as Unit } : { value: "1", unit: "GB" as Unit });
-    return { key, service, runtime, options, placement, size, sizeMB: service.volume ? toMB(size.value, size.unit) : 0, name: templateServiceName(name || "my-app", service) };
+    return { key, service, runtime, recommended, options, placement, size, sizeMB: service.volume ? toMB(size.value, size.unit) : 0, name: templateServiceName(name || "my-app", service) };
   });
   const sum = (pick: (p: (typeof planned)[number]) => number) => planned.reduce((total, p) => total + pick(p), 0);
   const perHour = sum((p) => p.placement.tier.credits_per_hour);
@@ -215,6 +217,7 @@ function TemplateForm({ ns, onStart }: { ns: string; onStart: (runner: TemplateR
                         {p.options.map(({ model, tier }) => <SelectItem key={tier.id} value={tier.id}><span className="font-mono">{tier.name}</span><span className="text-muted-foreground">{model.name} · {formatCpu(tier.cpu)} · {formatMemory(tier.memory_mb)}</span></SelectItem>)}
                       </SelectContent>
                     </Select>
+                    {runtimeMinimum(p.recommended) && <p className={tierFits(p.placement.tier, p.recommended) ? "text-xs text-muted-foreground" : "text-xs text-warning"}>{tierFits(p.placement.tier, p.recommended) ? `${recommendationText(p.recommended)} or more is recommended.` : `Below the recommended ${recommendationText(p.recommended)}. It may run slowly or stop.`}</p>}
                   </div>
                   {p.service.volume && (
                     <div className="grid content-start gap-1.5">

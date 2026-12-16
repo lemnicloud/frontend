@@ -23,8 +23,8 @@
     "db_password": { "length": 32 }
   },
   "services": {
-    "web": { "runtime": "wordpress", "label": "WordPress", "volume": true },
-    "db": { "runtime": "mariadb", "label": "Database", "suffix": "db", "volume": true }
+    "web": { "runtime": "wordpress", "label": "WordPress", "volume": true, "recommended_cpu": 0.5, "recommended_memory_mb": 512 },
+    "db": { "runtime": "mariadb", "label": "Database", "suffix": "db", "volume": true, "recommended_cpu": 0.5, "recommended_memory_mb": 512 }
   },
   "steps": [
     { "deploy": "db" },

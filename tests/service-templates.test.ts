@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import type { Model } from "../src/lib/pb";
 import type { OperationField } from "../src/lib/operation-fields";
-import { defaultPlacement, remainingLimits, computeProblem, storageProblem } from "../src/lib/service-plan";
+import { defaultPlacement, recommendedPlacement, remainingLimits, computeProblem, storageProblem } from "../src/lib/service-plan";
 import { generateTemplateSecrets, initialInputs, inputProblem, isDeployStep, operationProblem, resolveTemplateValue, serviceTemplates, templateNameProblem, templateProblems, type ServiceTemplate } from "../src/lib/service-templates";
 import { listJournals, newJournal, removeJournal, saveJournal, TemplateRunError, TemplateRunner, type TemplateJournal } from "../src/lib/service-template-run";
 
@@ -76,6 +76,13 @@ test("sizing picks the first tier that fits and reports limits", () => {
   expect(defaultPlacement(models, "x")?.tier.id).toBe("a256");
   expect(defaultPlacement(models, "x", { min_memory_mb: 1024 })?.tier.id).toBe("b2048");
   expect(defaultPlacement(models, "z")).toBeUndefined();
+  expect(recommendedPlacement(models, "x", undefined, { min_memory_mb: 512 })?.tier.id).toBe("b512");
+  expect(recommendedPlacement(models, "y", { min_memory_mb: 1024 }, { min_memory_mb: 512 })?.tier.id).toBe("b2048");
+  expect(recommendedPlacement(models, "x", undefined, { min_memory_mb: 4096 })?.tier.id).toBe("a256"); // No tier has it: still usable.
+  expect(recommendedPlacement(models, "x")?.tier.id).toBe("a256");
+  models[1].tiers[1].cpu = 2;
+  expect(recommendedPlacement(models, "x", undefined, { min_cpu: 2, min_memory_mb: 512 })?.tier.id).toBe("b2048");
+  expect(recommendedPlacement(models, "x", undefined, { min_cpu: 4 })?.tier.id).toBe("a256");
   const left = remainingLimits({ limits: { cpu: 2, storage_mb: 100 }, used: { cpu: 1.5, storage_mb: 50 } } as any);
   expect(left.networks).toBeUndefined();
   expect(computeProblem(left, 1, 1)).toContain("left");

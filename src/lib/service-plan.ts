@@ -22,6 +22,11 @@ export function defaultPlacement(models: Model[], runtimeId: string, min?: Minim
   return undefined;
 }
 
+/** The first placement with the recommended CPU and memory, or the first that fits when no tier has it. */
+export function recommendedPlacement(models: Model[], runtimeId: string, min?: Minimum, recommended?: Minimum) {
+  return defaultPlacement(models, runtimeId, { min_cpu: Math.max(min?.min_cpu ?? 0, recommended?.min_cpu ?? 0), min_memory_mb: Math.max(min?.min_memory_mb ?? 0, recommended?.min_memory_mb ?? 0) }) ?? defaultPlacement(models, runtimeId, min);
+}
+
 /** What a namespace has left under its limits. Absent means no limit, or not loaded yet. */
 export interface Remaining {
   cpu?: number;
