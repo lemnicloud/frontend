@@ -11,7 +11,7 @@ import { computeProblem, defaultPlacement, recommendedPlacement, remainingLimits
 import { initialInputs, inputOrder, inputProblem, isDeployStep, serviceTemplates, templateNameProblem, templateServiceName, templateVolumeName, type ServiceTemplate } from "@/lib/service-templates";
 import { listJournals, newJournal, removeJournal, saveJournal, serviceDone, TemplateRunError, TemplateRunner, TemplateStopped, withRunLock, type RunProgress, type Send, type TemplateJournal } from "@/lib/service-template-run";
 import { useNamespaceServices } from "@/hooks/use-namespace-services";
-import { allRuntimes, modelsInRegion, networkInRegion, RegionPicker, RuntimeIcon, runtimeMinimum, useModels, useRegions } from "@/components/service-controls";
+import { allRuntimes, ModelPicker, modelsInRegion, networkInRegion, RegionPicker, RuntimeIcon, runtimeMinimum, TierSlider, useModels, useRegions } from "@/components/service-controls";
 import { EmptyPanel, HostLine, Money, PageHeader } from "@/components/console";
 import { SelectionCard } from "@/components/selection-card";
 import { TemplateInputs } from "@/components/template-inputs";
@@ -130,7 +130,7 @@ function TemplateForm({ ns, onStart }: { ns: string; onStart: (runner: TemplateR
     const options = regionModels.filter((m) => m.runtimes.some((r) => r.id === runtime.id)).flatMap((model) => model.tiers.filter((t) => tierFits(t, min)).map((tier) => ({ model, tier })));
     const placement = options.find((o) => o.tier.id === tiers[key]) ?? recommendedPlacement(regionModels, runtime.id, min, recommended)!;
     const size = sizes[key] ?? (service.volume_mb ? { value: String(service.volume_mb), unit: "MB" as Unit } : { value: "1", unit: "GB" as Unit });
-    return { key, service, runtime, recommended, options, placement, size, sizeMB: service.volume ? toMB(size.value, size.unit) : 0, name: templateServiceName(name || "my-app", service) };
+    return { key, service, runtime, min, recommended, options, placement, size, sizeMB: service.volume ? toMB(size.value, size.unit) : 0, name: templateServiceName(name || "my-app", service) };
   });
   const sum = (pick: (p: (typeof planned)[number]) => number) => planned.reduce((total, p) => total + pick(p), 0);
   const perHour = sum((p) => p.placement.tier.credits_per_hour);
@@ -208,19 +208,25 @@ function TemplateForm({ ns, onStart }: { ns: string; onStart: (runner: TemplateR
             {planned.map((p) => (
               <div key={p.key} className="grid gap-4 p-5">
                 <div className="flex min-w-0 items-center gap-2.5"><RuntimeIcon runtime={p.runtime} className="size-5 shrink-0" /><span className="text-sm font-medium">{serviceLabel(template, p.key)}</span><span className="min-w-0 truncate font-mono text-xs text-muted-foreground">{p.name}</span></div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="grid content-start gap-1.5">
-                    <Label htmlFor={`tier-${p.key}`}>Tier</Label>
-                    <Select value={p.placement.tier.id} onValueChange={(id) => setTiers((old) => ({ ...old, [p.key]: id }))}>
-                      <SelectTrigger id={`tier-${p.key}`} className="w-full"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {p.options.map(({ model, tier }) => <SelectItem key={tier.id} value={tier.id}><span className="font-mono">{tier.name}</span><span className="text-muted-foreground">{model.name} · {formatCpu(tier.cpu)} · {formatMemory(tier.memory_mb)}</span></SelectItem>)}
-                      </SelectContent>
-                    </Select>
+                <div className="grid gap-5">
+                  <div className="grid gap-2">
+                    <div className="text-sm font-medium">Model</div>
+                    <ModelPicker
+                      models={regionModels}
+                      value={p.placement.model.id}
+                      onChange={(id) => {
+                        const next = recommendedPlacement(regionModels.filter((m) => m.id === id), p.runtime.id, p.min, p.recommended);
+                        if (next) setTiers((old) => ({ ...old, [p.key]: next.tier.id }));
+                      }}
+                      unavailable={(m) => (p.options.some((o) => o.model.id === m.id) ? undefined : m.runtimes.some((r) => r.id === p.runtime.id) ? `No tier with the ${runtimeMinimum(p.min)} ${p.runtime.name} needs` : `Not available for ${p.runtime.name}`)}
+                    />
+                  </div>
+                  <div className="grid gap-3">
+                    <TierSlider tiers={p.placement.model.tiers} value={p.placement.tier.id} onChange={(id) => setTiers((old) => ({ ...old, [p.key]: id }))} minCpu={p.min.min_cpu} minMemoryMB={p.min.min_memory_mb} />
                     {runtimeMinimum(p.recommended) && <p className={tierFits(p.placement.tier, p.recommended) ? "text-xs text-muted-foreground" : "text-xs text-warning"}>{tierFits(p.placement.tier, p.recommended) ? `${recommendationText(p.recommended)} or more is recommended.` : `Below the recommended ${recommendationText(p.recommended)}. It may run slowly or stop.`}</p>}
                   </div>
                   {p.service.volume && (
-                    <div className="grid content-start gap-1.5">
+                    <div className="grid gap-1.5 sm:max-w-xs">
                       <Label htmlFor={`size-${p.key}`}>Storage</Label>
                       <SizeInput id={`size-${p.key}`} value={p.size.value} unit={p.size.unit} onValue={(value) => setSizes((old) => ({ ...old, [p.key]: { ...p.size, value } }))} onUnit={(unit) => setSizes((old) => ({ ...old, [p.key]: { ...p.size, unit } }))} />
                     </div>
