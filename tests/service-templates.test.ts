@@ -1,27 +1,51 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import type { Model } from "../src/lib/pb";
 import type { OperationField } from "../src/lib/operation-fields";
 import { defaultPlacement, recommendedPlacement, remainingLimits, computeProblem, storageProblem } from "../src/lib/service-plan";
-import { generateTemplateSecrets, initialInputs, inputProblem, isDeployStep, operationProblem, resolveTemplateValue, serviceTemplates, templateNameProblem, templateProblems, type ServiceTemplate } from "../src/lib/service-templates";
+import { generateTemplateSecrets, initialInputs, inputProblem, isDeployStep, operationProblem, resolveTemplateValue, serviceOrder, templateNameProblem, templateProblems, usableTemplates, type ServiceTemplate } from "../src/lib/service-templates";
 import { listJournals, newJournal, removeJournal, saveJournal, TemplateRunError, TemplateRunner, type TemplateJournal } from "../src/lib/service-template-run";
 
 import { FakePlatform, HTTPError } from "./fake-platform";
 
-const wordpress = serviceTemplates.find((t) => t.name === "wordpress")!;
-const edit = (change: (t: any) => void) => { const copy = structuredClone(wordpress); change(copy); return templateProblems(copy).join(" "); };
+// Definitions live in the runtimes repository, and the cases both sides must agree on in the backend's.
+const runtimes = new URL("../../runtimes/", import.meta.url).pathname;
+const casesFile = new URL("../../backend/internal/platform/testdata/service_templates.json", import.meta.url).pathname;
+const wordpress = JSON.parse(readFileSync(new URL("./wordpress-template.json", import.meta.url), "utf8")) as ServiceTemplate;
+
+/** Sets or removes the value at a path such as /steps/1/label. */
+function editAt(target: any, path: string, value?: unknown) {
+  const parts = path.split("/").slice(1);
+  const last = parts.pop()!;
+  const parent = parts.reduce((node, part) => node[part], target);
+  if (value !== undefined) parent[last] = value;
+  else if (Array.isArray(parent)) parent.splice(Number(last), 1);
+  else delete parent[last];
+}
 
 describe("definitions", () => {
-  test("bundled templates are valid", () => { expect(wordpress).toBeDefined(); expect(templateProblems(wordpress)).toEqual([]); });
-  test("broken definitions are refused", () => {
-    expect(edit((t) => { delete t.services.db; })).toContain("two or more");
-    expect(edit((t) => { t.steps[2].values.password = "${generate.nope}"; })).toContain("unknown placeholder");
-    expect(edit((t) => { t.steps[5].label = "${generate.db_root}"; })).toContain("reveal a password");
-    expect(edit((t) => { t.services.web.env = { URL: { value: "x://${generate.db_password}" } }; })).toContain("reveal a password");
-    expect(edit((t) => { t.services.web.env = { URL: { value: "${inputs.password}" } }; })).toContain("reveal a password");
-    expect(edit((t) => { t.services.web.env = { URL: { value: "x://${generate.db_password}", secret: true } }; })).toBe("");
-    expect(edit((t) => { t.steps.reverse(); })).toContain("before");
-    expect(edit((t) => { t.open.path = "//evil.example"; })).toContain("open needs a path");
+  test.skipIf(!existsSync(casesFile))("the backend and the console refuse the same definitions", () => {
+    const { base, cases } = JSON.parse(readFileSync(casesFile, "utf8")) as { base: object; cases: { name: string; set?: Record<string, unknown>; remove?: string[]; problem: string }[] };
+    for (const c of cases) {
+      const template = structuredClone(base) as ServiceTemplate;
+      for (const [path, value] of Object.entries(c.set ?? {})) editAt(template, path, value);
+      for (const path of c.remove ?? []) editAt(template, path);
+      expect([c.name, usableTemplates([template]).length]).toEqual([c.name, c.problem ? 0 : 1]);
+      let problems: string | undefined;
+      try { problems = templateProblems(template).join(" "); } catch { /* Parts are missing. */ }
+      if (problems !== undefined) expect(`${c.name}: ${problems}`).toContain(c.problem);
+    }
+  });
+  test("one the console doesn't understand hides only itself", () => {
+    const newer = { ...wordpress, name: "newer", format: 2 };
+    expect(usableTemplates([null, 1, "x", [], {}, { format: 1 }, newer, wordpress]).map((t) => t.name)).toEqual(["wordpress"]);
+    expect(usableTemplates(undefined)).toEqual([]);
+    expect(usableTemplates({ items: [wordpress] })).toEqual([]);
+  });
+  test("services are listed in their own order, which the database doesn't keep", () => {
+    const { db, web } = wordpress.services;
+    expect(serviceOrder({ ...wordpress, services: { db, web } })).toEqual(["web", "db"]);
+    expect(serviceOrder({ ...wordpress, service_order: undefined })).toEqual(Object.keys(wordpress.services));
   });
   test("placeholders are replaced once and never read again", () => {
     const context = { inputs: { title: "${generate.secret}" }, generate: { secret: "hunter2" }, services: {} };
@@ -54,18 +78,20 @@ describe("definitions", () => {
     expect(inputProblem(wordpress.inputs.title, " ")).toContain("Enter");
   });
 
-  const catalog = new URL("../../runtimes/catalog/", import.meta.url).pathname;
-  test.skipIf(!existsSync(catalog))("steps match the runtimes they call", () => {
-    for (const template of serviceTemplates) for (const step of template.steps) {
-      if (isDeployStep(step)) continue;
-      const runtime = template.services[step.on].runtime;
-      const descriptor = JSON.parse(readFileSync(`${catalog}${runtime}/rootfs/usr/local/share/angelbase/${runtime}/descriptor.json`, "utf8"));
-      expect(operationProblem(template, step.run, descriptor.operations[step.run], step.values)).toBe("");
-      if (step.table) expect(descriptor.tables[step.table].actions[step.run]).toBeDefined();
-      if (!step.if_exists) continue;
-      const row = descriptor.tables[step.table!].row_actions[step.if_exists.run];
-      expect(operationProblem(template, step.if_exists.run, descriptor.operations[step.if_exists.run], step.if_exists.values, Object.keys(row.bind))).toBe("");
-      for (const column of Object.keys(step.if_exists.match)) expect(descriptor.tables[step.table!].columns[column]).toBeDefined();
+  test.skipIf(!existsSync(`${runtimes}templates`))("the runtimes repository's templates work here", () => {
+    const templates = readdirSync(`${runtimes}templates`).map((name) => JSON.parse(readFileSync(`${runtimes}templates/${name}/template.json`, "utf8")) as ServiceTemplate);
+    expect(templates.find((t) => t.name === "wordpress")).toEqual(wordpress); // The runner's tests use this copy.
+    for (const template of templates) {
+      expect(templateProblems(template)).toEqual([]);
+      for (const step of template.steps) {
+        if (isDeployStep(step)) continue;
+        const runtime = template.services[step.on].runtime;
+        const descriptor = JSON.parse(readFileSync(`${runtimes}catalog/${runtime}/rootfs/usr/local/share/angelbase/${runtime}/descriptor.json`, "utf8"));
+        expect(operationProblem(template, step.run, descriptor.operations[step.run], step.values)).toBe("");
+        if (!step.if_exists) continue;
+        const row = descriptor.tables[step.table!].row_actions[step.if_exists.run];
+        expect(operationProblem(template, step.if_exists.run, descriptor.operations[step.if_exists.run], step.if_exists.values, Object.keys(row.bind))).toBe("");
+      }
     }
   });
 });

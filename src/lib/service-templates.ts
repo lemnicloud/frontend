@@ -1,10 +1,12 @@
-import wordpress from "@/service-templates/wordpress.json";
 import { generatePassword, isPasswordField, type OperationField, type OperationValue } from "@/lib/operation-fields";
 import { SERVICE_NAME, VOLUME_NAME } from "@/lib/format";
 
 // A service template creates several services on one private network and connects them
 // (docs/service-templates.md). It is data: a fixed set of steps, and placeholders that are
 // replaced once. Nothing in it is ever evaluated.
+//
+// Definitions come from the backend, which makes the same checks when one is saved
+// (internal/platform/service_templates.go). Both run the cases in its testdata.
 
 type Values = Record<string, OperationValue>;
 
@@ -45,6 +47,8 @@ export interface ServiceTemplate {
   input_order?: string[];
   generate?: Record<string, { length: number }>;
   services: Record<string, TemplateService>;
+  /** How services are listed. The order of `services` itself is lost in the database. */
+  service_order?: string[];
   steps: TemplateStep[];
   open?: { service: string; path: string; label: string };
 }
@@ -61,6 +65,9 @@ export interface TemplateContext {
 const PLACEHOLDER = /\$\{([^}]*)\}/g;
 const serviceFields = ["host", "port", "endpoint", "url"];
 const inputTypes = ["text", "textarea", "email", "url", "password", "password_random"];
+const KEY = /^[a-z][a-z0-9_]{0,63}$/; // A dot would split a placeholder.
+const LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 // ASCII letters and digits only, so a generated value is safe inside a connection URL.
 const generatedCharset = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
@@ -103,22 +110,42 @@ export function stepReferences(template: ServiceTemplate, step: TemplateStep): s
   return values.flatMap(placeholders);
 }
 
+/** Whether an order, when given, lists every key once. */
+const completeOrder = (order: string[] | undefined, items: object) => !order?.length || [...order].sort().join("\n") === Object.keys(items).sort().join("\n");
+
+/** Why an input can't be shown or filled in, or "". */
+function inputFieldProblem(key: string, field: OperationField): string {
+  if (!inputTypes.includes(field?.type)) return `Input ${key} has an unsupported type.`;
+  const texts = [field.description, field.placeholder, field.default];
+  let ok = typeof field.label === "string" && !!field.label && texts.every((text) => text === undefined || typeof text === "string") && !(isPasswordField(field) && field.default !== undefined);
+  if (ok && field.type === "password_random") {
+    try { generatePassword(field); } catch { ok = false; }
+  }
+  return ok ? "" : `Input ${key} isn't a valid field.`;
+}
+
 /** Everything wrong with a definition that can be seen without its runtimes. */
 export function templateProblems(template: ServiceTemplate): string[] {
   const problems: string[] = [];
   const keys = Object.keys(template.services);
   if (template.format !== 1) problems.push("Unknown format.");
+  if (![template.name, template.title, template.description].every((text) => typeof text === "string" && text)) problems.push("A template needs a name, title and description.");
   if (keys.length < 2) problems.push("A template needs two or more services.");
+  for (const key of [...keys, ...Object.keys(template.inputs), ...Object.keys(template.generate ?? {})]) if (!KEY.test(key)) problems.push(`${key} isn't a valid key.`);
   const suffixes = keys.map((key) => template.services[key].suffix ?? "");
   if (new Set(suffixes).size !== suffixes.length) problems.push("Two services would get the same name.");
-  for (const [key, field] of Object.entries(template.inputs)) if (!inputTypes.includes(field.type)) problems.push(`Input ${key} has an unsupported type.`);
-  for (const key of template.input_order ?? []) if (!template.inputs[key]) problems.push(`input_order names an unknown input, ${key}.`);
+  for (const [key, field] of Object.entries(template.inputs)) {
+    const problem = inputFieldProblem(key, field);
+    if (problem) problems.push(problem);
+  }
+  if (!completeOrder(template.input_order, template.inputs)) problems.push("input_order must list every input once.");
+  if (!completeOrder(template.service_order, template.services)) problems.push("service_order must list every service once.");
   for (const [key, { length }] of Object.entries(template.generate ?? {})) if (!Number.isInteger(length) || length < 16 || length > 128) problems.push(`${key} needs a length from 16 to 128.`);
 
   const known = (where: string, value: unknown) => {
     for (const path of placeholders(value)) {
       const [scope, key, field, ...rest] = path.split(".");
-      const ok = scope === "services" ? !!template.services[key] && serviceFields.includes(field) && !rest.length : !field && (scope === "inputs" ? !!template.inputs[key] : scope === "generate" && !!template.generate?.[key]);
+      const ok = scope === "services" ? !!template.services[key] && serviceFields.includes(field) && !rest.length : field === undefined && (scope === "inputs" ? !!template.inputs[key] : scope === "generate" && !!template.generate?.[key]);
       if (!ok) problems.push(`${where} uses an unknown placeholder, ${path}.`);
     }
   };
@@ -127,13 +154,24 @@ export function templateProblems(template: ServiceTemplate): string[] {
     if (isSecretReference(template, value)) problems.push(`${where} would reveal a password.`);
   };
   for (const key of keys) {
-    for (const size of [template.services[key].min_memory_mb, template.services[key].recommended_memory_mb]) if (size !== undefined && (!Number.isInteger(size) || size < 1)) problems.push(`${key} needs memory sizes in whole MB.`);
-    const cpu = template.services[key].recommended_cpu;
-    if (cpu !== undefined && !(cpu > 0)) problems.push(`${key} needs a recommended CPU above 0.`);
-    for (const [name, variable] of Object.entries(template.services[key].env ?? {})) (variable.secret ? known : noSecret)(`${key}.${name}`, variable.value);
+    const service = template.services[key];
+    if (typeof service.runtime !== "string" || !LABEL.test(service.runtime)) problems.push(`${key} needs a runtime.`);
+    if (service.suffix && !LABEL.test(service.suffix)) problems.push(`${key} has an invalid suffix.`);
+    if (service.label !== undefined && typeof service.label !== "string") problems.push(`${key} has an invalid label.`);
+    for (const size of [service.min_memory_mb, service.recommended_memory_mb, service.volume_mb]) if (size !== undefined && (!Number.isInteger(size) || size < 1)) problems.push(`${key} needs sizes in whole MB.`);
+    if (service.recommended_cpu !== undefined && !(service.recommended_cpu > 0)) problems.push(`${key} needs a recommended CPU above 0.`);
+    for (const [name, variable] of Object.entries(service.env ?? {})) {
+      if (!ENV_NAME.test(name)) problems.push(`${key} has an invalid variable name, ${name}.`);
+      (variable.secret ? known : noSecret)(`${key}.${name}`, variable.value);
+    }
   }
   const deployed = new Set<string>();
   for (const step of template.steps) {
+    const { deploy, run } = step as Partial<TemplateDeployStep & TemplateRunStep>;
+    if (!deploy === !run) {
+      problems.push("A step must either deploy or run.");
+      continue;
+    }
     if (isDeployStep(step)) {
       if (!template.services[step.deploy]) problems.push(`A step deploys an unknown service, ${step.deploy}.`);
       if (deployed.has(step.deploy)) problems.push(`${step.deploy} is deployed twice.`);
@@ -141,10 +179,16 @@ export function templateProblems(template: ServiceTemplate): string[] {
       continue;
     }
     if (!deployed.has(step.on)) problems.push(`${step.run} runs before ${step.on} is deployed.`);
+    if (typeof step.label !== "string" || !step.label) problems.push(`${step.run} needs a label.`);
     noSecret(`${step.run}'s label`, step.label);
+    if (!step.values || (step.if_exists && !step.if_exists.values)) {
+      problems.push(`${step.run} needs values, which can be empty.`);
+      continue;
+    }
     for (const value of stepValues(step)) known(step.run, value);
     if (step.if_exists) {
       if (!step.table) problems.push(`${step.run} needs a table to use if_exists.`);
+      if (!step.if_exists.run) problems.push(`${step.run} needs something to run in if_exists.`);
       if (!Object.keys(step.if_exists.match).length) problems.push(`${step.run} needs something to match.`);
       for (const value of Object.values(step.if_exists.match)) noSecret(`${step.run}'s match`, value);
     }
@@ -152,10 +196,25 @@ export function templateProblems(template: ServiceTemplate): string[] {
   for (const key of keys) if (!deployed.has(key)) problems.push(`${key} is never deployed.`);
   if (template.open) {
     if (!template.services[template.open.service]) problems.push("open names an unknown service.");
-    if (!/^\/(?!\/)[^\\\s]*$/.test(template.open.path)) problems.push("open needs a path on the service.");
+    if (!/^\/([^/\\\s][^\\\s]*)?$/.test(template.open.path)) problems.push("open needs a path on the service.");
+    if (typeof template.open.label !== "string" || !template.open.label) problems.push("open needs a label.");
     noSecret("open", template.open.path + template.open.label);
   }
   return problems;
+}
+
+/**
+ * The definitions this console can run. One it doesn't understand is left out and hides nothing
+ * else: an open tab can be older than the definitions it receives.
+ */
+export function usableTemplates(items: unknown): ServiceTemplate[] {
+  return (Array.isArray(items) ? items : []).filter((item) => {
+    try {
+      return !templateProblems(item).length;
+    } catch {
+      return false; // Parts are missing.
+    }
+  });
 }
 
 type OperationShape = { type?: string; fields?: Record<string, OperationField> };
@@ -191,7 +250,9 @@ export function initialInputs(template: ServiceTemplate) {
   );
 }
 
-export const inputOrder = (template: ServiceTemplate) => template.input_order ?? Object.keys(template.inputs);
+const ordered = (order: string[] | undefined, items: object) => (order?.length ? order : Object.keys(items));
+export const inputOrder = (template: ServiceTemplate) => ordered(template.input_order, template.inputs);
+export const serviceOrder = (template: ServiceTemplate) => ordered(template.service_order, template.services);
 
 /** What an input still needs, or "". The server checks it again. */
 export function inputProblem(field: OperationField, value: string): string {
@@ -224,6 +285,3 @@ export function templateNameProblem(template: ServiceTemplate, base: string, tak
   if (newNetwork && taken.networks.includes(base)) return `A network named ${base} already exists.`;
   return "";
 }
-
-/** The templates the console ships with. A broken one is left out. */
-export const serviceTemplates = ([wordpress] as unknown as ServiceTemplate[]).filter((template) => !templateProblems(template).length);

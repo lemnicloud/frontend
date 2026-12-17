@@ -8,9 +8,10 @@ import { formatCpu, formatMemory, serviceNameMax, suggestRange, toServiceName } 
 import { isPasswordField } from "@/lib/operation-fields";
 import { serviceOperationLink } from "@/lib/operation-url";
 import { computeProblem, defaultPlacement, recommendedPlacement, remainingLimits, storageProblem, tierFits } from "@/lib/service-plan";
-import { initialInputs, inputOrder, inputProblem, isDeployStep, serviceTemplates, templateNameProblem, templateServiceName, templateVolumeName, type ServiceTemplate } from "@/lib/service-templates";
+import { initialInputs, inputOrder, inputProblem, isDeployStep, serviceOrder, templateNameProblem, templateServiceName, templateVolumeName, type ServiceTemplate } from "@/lib/service-templates";
 import { listJournals, newJournal, removeJournal, saveJournal, serviceDone, TemplateRunError, TemplateRunner, TemplateStopped, withRunLock, type RunProgress, type Send, type TemplateJournal } from "@/lib/service-template-run";
 import { useNamespaceServices } from "@/hooks/use-namespace-services";
+import { useServiceTemplates } from "@/hooks/use-service-templates";
 import { allRuntimes, ModelPicker, modelsInRegion, networkInRegion, RegionPicker, RuntimeIcon, runtimeMinimum, TierSlider, useModels, useRegions } from "@/components/service-controls";
 import { EmptyPanel, HostLine, Money, PageHeader } from "@/components/console";
 import { SelectionCard } from "@/components/selection-card";
@@ -91,6 +92,7 @@ function TemplateForm({ ns, onStart }: { ns: string; onStart: (runner: TemplateR
   const me = currentUser();
   const models = useModels();
   const regions = useRegions();
+  const templates = useServiceTemplates();
   const networks = useNetworks(nsId);
   const volumes = useVolumes(nsId);
   const services = useNamespaceServices(nsId);
@@ -102,12 +104,13 @@ function TemplateForm({ ns, onStart }: { ns: string; onStart: (runner: TemplateR
   const [networkId, setNetworkId] = useState("");
   const [tiers, setTiers] = useState<Record<string, string>>({});
   const [sizes, setSizes] = useState<Record<string, { value: string; unit: Unit }>>({});
-  const [inputs, setInputs] = useState<Record<string, Record<string, string>>>(() => Object.fromEntries(serviceTemplates.map((t) => [t.name, initialInputs(t)])));
+  const [inputs, setInputs] = useState<Record<string, Record<string, string>>>({});
+  const filled = useMemo(() => Object.fromEntries((templates.data ?? []).map((t) => [t.name, initialInputs(t)])), [templates.data]);
 
   const regionList = (regions.data ?? []).filter((r) => models.data?.some((m) => m.region?.id === r.id));
   const region = regionList.find((r) => r.id === regionId) ?? regionList[0];
   const regionModels = modelsInRegion(models.data, region?.id);
-  const available = serviceTemplates.flatMap((template) => {
+  const available = (templates.data ?? []).flatMap((template) => {
     const runtimes = templateRuntimes(template, regionModels);
     return runtimes ? [{ template, runtimes }] : [];
   });
@@ -118,12 +121,13 @@ function TemplateForm({ ns, onStart }: { ns: string; onStart: (runner: TemplateR
       <RegionPicker regions={regionList} value={region.id} onChange={setRegionId} />
     </FormCard>
   );
-  if (models.isLoading || regions.isLoading || namespace.isLoading) return <Skeleton className="h-72" />;
-  if (models.isError || regions.isError || namespace.isError) return <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Templates couldn’t be loaded.<Button size="sm" variant="outline" onClick={() => { void models.refetch(); void regions.refetch(); void namespace.refetch(); }}>Retry</Button></div>;
-  if (!template || !runtimes || !region) return <div className="grid gap-5">{header}<EmptyPanel icon={Layers} title="No templates available" description={regionList.length > 1 ? "Nothing in this region has what a template needs. Try another region." : "The applications that templates use aren’t available yet."} /></div>;
+  if (models.isLoading || regions.isLoading || templates.isLoading || namespace.isLoading) return <Skeleton className="h-72" />;
+  if (models.isError || regions.isError || templates.isError || namespace.isError) return <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border p-4 text-sm">Templates couldn’t be loaded.<Button size="sm" variant="outline" onClick={() => { void models.refetch(); void regions.refetch(); void templates.refetch(); void namespace.refetch(); }}>Retry</Button></div>;
+  if (!template || !runtimes || !region) return <div className="grid gap-5">{header}<EmptyPanel icon={Layers} title="No templates available" description={!templates.data?.length ? "There’s nothing to choose from yet." : regionList.length > 1 ? "Nothing in this region has what a template needs. Try another region." : "The applications that templates use aren’t available yet."} /></div>;
 
-  const values = inputs[template.name];
-  const planned = Object.entries(template.services).map(([key, service]) => {
+  const values = { ...filled[template.name], ...inputs[template.name] };
+  const planned = serviceOrder(template).map((key) => {
+    const service = template.services[key];
     const runtime = runtimes[key];
     const min = minimum(service, runtime);
     const recommended = { min_cpu: service.recommended_cpu, min_memory_mb: service.recommended_memory_mb };
