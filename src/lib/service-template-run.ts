@@ -28,6 +28,11 @@ export interface PlannedService extends PlannedRecord {
   volume?: PlannedVolume;
   /** The runtime's own required variables that the template leaves at their defaults. */
   defaults: Record<string, { value: string; secret: boolean }>;
+  /**
+   * Where a service built from code gets it, and how it starts: the repository the user chose,
+   * with the runtime's start command and port. An application has none.
+   */
+  source?: Record<string, unknown>;
 }
 export interface StepState {
   status: "pending" | "running" | "done";
@@ -249,7 +254,7 @@ export class TemplateRunner {
       }
       for (const [key, service] of Object.entries(services)) {
         this.progress(key, "Creating the service");
-        await this.create("services", service, { name: service.name, type: service.type, tier: service.tier, runtime: service.runtime, network: network.id, stay_current: true, cell_count: 1, ondemand: false });
+        await this.create("services", service, { ...service.source, name: service.name, type: service.type, tier: service.tier, runtime: service.runtime, network: network.id, stay_current: true, cell_count: 1, ondemand: false });
         if (!service.volume) continue;
         const { name, pool, size_mb, mount_path } = service.volume;
         await this.create("volumes", service.volume, { name, pool, size_mb, mount_path, service: service.id });

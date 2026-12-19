@@ -16,6 +16,7 @@ import { allRuntimes, ModelPicker, modelsInRegion, networkInRegion, RegionPicker
 import { EmptyPanel, HostLine, Money, PageHeader } from "@/components/console";
 import { SelectionCard } from "@/components/selection-card";
 import { TemplateInputs } from "@/components/template-inputs";
+import { RepositoryPicker, useRepositoryChoice } from "@/components/repository-choice";
 import { useNamespace, useNamespaceUsage } from "@/pages/Overview";
 import { useNetworks } from "@/pages/Networks";
 import { SizeInput, toMB, useVolumes, type Unit } from "@/pages/Volumes";
@@ -40,7 +41,8 @@ function templateRuntimes(template: ServiceTemplate, models: Model[]) {
     const runtime = offered.find((r) => r.slug === service.runtime);
     const needsActions = template.steps.some((step) => !isDeployStep(step) && step.on === key);
     const unanswered = Object.entries(runtime?.required_envs ?? {}).some(([name, v]) => !v.default && !service.env?.[name]);
-    if (!runtime?.application || (needsActions && !runtime.rpc) || unanswered || !defaultPlacement(models, runtime.id, minimum(service, runtime))) return undefined;
+    // A runtime that builds code needs its start command; the repository is asked for.
+    if (!runtime || (!runtime.application && !runtime.example_entrypoint) || (needsActions && !runtime.rpc) || unanswered || !defaultPlacement(models, runtime.id, minimum(service, runtime))) return undefined;
     found[key] = runtime;
   }
   return found;
@@ -105,6 +107,7 @@ function TemplateForm({ ns, onStart }: { ns: string; onStart: (runner: TemplateR
   const [tiers, setTiers] = useState<Record<string, string>>({});
   const [sizes, setSizes] = useState<Record<string, { value: string; unit: Unit }>>({});
   const [inputs, setInputs] = useState<Record<string, Record<string, string>>>({});
+  const [sources, setSources] = useState<Record<string, SourceState>>({});
   const filled = useMemo(() => Object.fromEntries((templates.data ?? []).map((t) => [t.name, initialInputs(t)])), [templates.data]);
 
   const regionList = (regions.data ?? []).filter((r) => models.data?.some((m) => m.region?.id === r.id));
@@ -153,6 +156,10 @@ function TemplateForm({ ns, onStart }: { ns: string; onStart: (runner: TemplateR
       const wrong = inputProblem(template.inputs[key], values[key] ?? "");
       if (wrong) return wrong;
     }
+    for (const p of planned) if (!p.runtime.application) {
+      const source = sources[sourceKey(template, p.key)];
+      if (!source || source.problem) return source?.problem || "Choose a repository.";
+    }
     if (planned.some((p) => p.service.volume && !p.sizeMB)) return "Set the size of each volume.";
     if (!loaded) return services.isError || volumes.isError || networks.isError || usage.isError ? "This namespace’s limits couldn’t be checked. Reload the page." : "Checking limits…";
     if (!network && left.networks === 0) return "This namespace has no private networks left. Choose an existing one.";
@@ -173,6 +180,7 @@ function TemplateForm({ ns, onStart }: { ns: string; onStart: (runner: TemplateR
         runtime: p.runtime.id,
         tier: p.placement.tier.id,
         type: p.runtime.private ? ("private" as const) : p.runtime.default_port ? ("web" as const) : ("worker" as const),
+        ...(p.runtime.application ? {} : { source: { ...sources[sourceKey(template, p.key)]!.fields, entrypoint: p.runtime.example_entrypoint, ...(p.runtime.default_port ? { port: p.runtime.default_port } : {}) } }),
         defaults: Object.fromEntries(Object.entries(p.runtime.required_envs ?? {}).flatMap(([key, v]) => (v.default && !p.service.env?.[key] ? [[key, { value: v.default, secret: v.secret }]] : []))),
         ...(p.service.volume ? { volume: { name: templateVolumeName(p.name), pool: p.placement.model.pool, size_mb: p.sizeMB, mount_path: p.runtime.required_mount_path || "data" } } : {}),
       }])),
@@ -203,6 +211,9 @@ function TemplateForm({ ns, onStart }: { ns: string; onStart: (runner: TemplateR
             <TemplateInputs key={template.name} template={template} values={values} onChange={(key, value) => setInputs((old) => ({ ...old, [template.name]: { ...old[template.name], [key]: value } }))} />
           </div>
         </FormCard>
+        {planned.filter((p) => !p.runtime.application).map((p) => (
+          <TemplateSource key={sourceKey(template, p.key)} ns={ns} nsId={nsId} idPrefix={`${p.key}-`} label={serviceLabel(template, p.key)} onChange={(state) => setSources((old) => ({ ...old, [sourceKey(template, p.key)]: state }))} />
+        ))}
         <details className="group border bg-card">
           <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 p-5 text-sm hover:bg-muted/30">
             <span className="font-medium">Resources</span>
@@ -268,6 +279,22 @@ function TemplateForm({ ns, onStart }: { ns: string; onStart: (runner: TemplateR
         </div>
       </aside>
     </form>
+  );
+}
+
+type SourceState = { problem: string; fields: Record<string, unknown> };
+const sourceKey = (template: ServiceTemplate, key: string) => `${template.name}:${key}`;
+
+/** The repository a service built from code deploys, chosen as on the new service page. */
+function TemplateSource({ ns, nsId, idPrefix, label, onChange }: { ns: string; nsId?: string; idPrefix: string; label: string; onChange: (state: SourceState) => void }) {
+  const choice = useRepositoryChoice(nsId);
+  const fields = choice.fields();
+  const signature = JSON.stringify(fields);
+  useEffect(() => onChange({ problem: choice.problem, fields }), [choice.problem, signature]);
+  return (
+    <FormCard title="Repository" description={`${label} deploys this repository. You can change it later in the service’s settings.`}>
+      <RepositoryPicker ns={ns} nsId={nsId} choice={choice} idPrefix={idPrefix} />
+    </FormCard>
   );
 }
 

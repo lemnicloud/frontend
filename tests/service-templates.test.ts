@@ -86,7 +86,10 @@ describe("definitions", () => {
       for (const step of template.steps) {
         if (isDeployStep(step)) continue;
         const runtime = template.services[step.on].runtime;
-        const descriptor = JSON.parse(readFileSync(`${runtimes}catalog/${runtime}/rootfs/usr/local/share/angelbase/${runtime}/descriptor.json`, "utf8"));
+        // The manifest says where the descriptor is installed; Odoo's folder is odoo, not odoo-20.
+        const manifest = JSON.parse(readFileSync(`${runtimes}catalog/${runtime}/runtime.json`, "utf8"));
+        const source = manifest.files.find((f: { path: string }) => /^\/usr\/local\/share\/angelbase\/[^/]+\/descriptor\.json$/.test(f.path)).source;
+        const descriptor = JSON.parse(readFileSync(`${runtimes}catalog/${runtime}/${source}`, "utf8"));
         expect(operationProblem(template, step.run, descriptor.operations[step.run], step.values)).toBe("");
         if (!step.if_exists) continue;
         const row = descriptor.tables[step.table!].row_actions[step.if_exists.run];
@@ -145,6 +148,15 @@ describe("running a template", () => {
     expect(p.records.deployments.size).toBe(2);
     expect(journal.steps.every((s) => s.status === "done")).toBe(true);
     expect(p.site.title).toBe("My blog");
+  });
+
+  test("a service built from code gets the chosen repository and the runtime's command", async () => {
+    const p = new FakePlatform();
+    const journal = plan();
+    journal.services.web.source = { repo_url: "https://git.example.com/acme/addons.git", git_secret: "", ref: "20.0", root_dir: "", entrypoint: "angelbase-odoo", port: 8069 };
+    await runner(p, journal).run();
+    expect(p.records.services.get(journal.services.web.id)).toMatchObject({ name: "blog", repo_url: "https://git.example.com/acme/addons.git", ref: "20.0", entrypoint: "angelbase-odoo" });
+    expect(p.records.services.get(journal.services.db.id).repo_url).toBeUndefined();
   });
 
   test("nothing secret or typed is ever stored", async () => {

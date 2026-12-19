@@ -11,11 +11,8 @@ import { postInstallKey } from "@/components/service-operations";
 import { AlertTriangle, ArrowLeft, ArrowRight, Box, Check, FileCode2, HardDrive, Network as NetworkIcon, Settings2, GitBranch, Globe, KeyRound, Loader2, Package, Rocket, Search, Workflow } from "lucide-react";
 import { toast } from "sonner";
 import { pb, currentUser, serviceHost, type AdditionalPort, type Model, type Service, type Volume } from "@/lib/pb";
-import { RepositorySource } from "@/components/git-credentials";
-import { GitHubSource } from "@/components/github-source";
-import { SourceProviderCards } from "@/components/source-provider";
-import { useGitHubConnections, type GitHubSelection } from "@/lib/github";
-import { formatCpu, formatMemory, formatStorage, parseRepo, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
+import { RepositoryPicker, useRepositoryChoice } from "@/components/repository-choice";
+import { formatCpu, formatMemory, formatStorage, SERVICE_NAME, serviceNameMax, toServiceName, toVolumeName, VOLUME_NAME } from "@/lib/format";
 import { HostLine, Money, PageHeader } from "@/components/console";
 import { computeProblem, defaultPlacement, remainingLimits, storageProblem, tierFits } from "@/lib/service-plan";
 import { cn } from "@/lib/utils";
@@ -86,20 +83,12 @@ export function NewServicePage() {
     queryFn: () => pb.collection("services").getFullList<Pick<Service, "name">>({ filter: pb.filter("namespace = {:n}", { n: namespace.data!.id }), fields: "name" }),
   });
 
-  const [repoUrl, setRepoUrl] = useState("");
-  const [gitSecret, setGitSecret] = useState("");
+  const source = useRepositoryChoice(namespace.data?.id);
+  const { provider, githubSelection, repo } = source;
   const [sourceMode, setSourceMode] = useState<SourceMode>("repository");
-  const [provider, setProvider] = useState<"github" | "git">("git");
-  const [githubSelection, setGithubSelection] = useState<GitHubSelection | null>(null);
-  const providerTouched = useRef(false);
-  const refTouched = useRef(false);
-  const githubConnections = useGitHubConnections(namespace.data?.id);
-  const githubReady = !!githubConnections.data?.items.some((connection) => connection.live);
   const [sourceFilename, setSourceFilename] = useState("");
   const [sourceCode, setSourceCode] = useState("");
   const editorTouched = useRef(false);
-  const [ref, setRef] = useState("master");
-  const [workDir, setWorkDir] = useState("");
   const [name, setName] = useState("");
   const [nameTouched, setNameTouched] = useState(false);
   const [entrypoint, setEntrypoint] = useState("");
@@ -139,17 +128,6 @@ export function NewServicePage() {
   const [volumeId, setVolumeId] = useState("");
   const [mountPath, setMountPath] = useState("data");
 
-  // GitHub is the default when the integration is available and the namespace has a live
-  // connection; otherwise plain Git is.
-  useEffect(() => {
-    if (providerTouched.current || refTouched.current || repoUrl.trim() || githubSelection || !githubConnections.data) return;
-    setProvider(githubConnections.data.available && githubConnections.data.items.some((c) => c.live) ? "github" : "git");
-  }, [githubConnections.data]);
-  useEffect(() => {
-    if (provider === "github") setRef("");
-  }, [provider]);
-
-  const repo = parseRepo(repoUrl);
   // The name follows the repository until the user edits it. A GitHub selection names the
   // service directly; synthesizing a Git URL for it would leak into the Git form.
   useEffect(() => {
@@ -389,10 +367,7 @@ export function NewServicePage() {
       return "";
     })(),
     (() => {
-      if (!isApp && sourceMode === "repository" && provider === "github" && !githubSelection) return "Choose a repository.";
-      if (!isApp && sourceMode === "repository" && provider === "git" && !repo) return "Add a repository URL.";
-      if (!isApp && sourceMode === "repository" && provider === "git" && repo?.hasCredentials) return "Take the username and password out of the URL.";
-      if (!isApp && sourceMode === "repository" && provider === "git" && repo?.transport === "ssh" && !gitSecret) return "Choose an SSH key for the repository.";
+      if (!isApp && sourceMode === "repository" && source.problem) return source.problem;
       if (!isApp && sourceMode === "editor" && (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(sourceFilename) || [".", "..", ".git"].includes(sourceFilename))) return "Choose a valid source filename.";
       if (!isApp && sourceMode === "editor" && !sourceCode) return "Add some code.";
       if (!isApp && sourceMode === "editor" && new TextEncoder().encode(sourceCode).length > 512000) return "Source code must be 512 KB or smaller.";
@@ -451,7 +426,7 @@ export function NewServicePage() {
   const variableCount = env.filter((r) => r.key.trim()).length;
   const summaries = [
     [name, selectedRuntime?.name].filter(Boolean).join(" · "),
-    isApp ? selectedRuntime?.entrypoint ?? "Application command" : [sourceMode === "editor" ? sourceFilename : provider === "github" ? githubSelection?.fullName ?? "" : repo ? `${repo.host}/${repo.path}` : "", entrypoint.trim()].filter(Boolean).join(" · "),
+    isApp ? selectedRuntime?.entrypoint ?? "Application command" : [sourceMode === "editor" ? sourceFilename : source.label, entrypoint.trim()].filter(Boolean).join(" · "),
     ...(hasTrafficStep ? [isWeb ? [`Primary :${listenerPort}`, canConfigureTraffic && additionalPorts.length ? `${additionalPorts.length} additional ports` : "", canConfigureTraffic && routes.length ? `${routes.length} routes` : "Default route"].filter(Boolean).join(" · ") : "Worker · no public traffic"] : []),
     [volumeMode === "new" ? `Volume ${volumeName}` : volumeMode === "existing" && existingVolume ? `Volume ${existingVolume.name}` : "No volume", network ? `Network ${network.name}` : "", variableCount ? `${variableCount} ${variableCount === 1 ? "variable" : "variables"}` : ""].filter(Boolean).join(" · "),
     "",
@@ -471,9 +446,7 @@ export function NewServicePage() {
           ? {}
           : sourceMode === "editor"
             ? { source_filename: sourceFilename.trim(), source_code: sourceCode, build_script: buildScript.trim(), entrypoint: entrypoint.trim(), compiled, target_binary: compiled ? targetBinary.trim() : "" }
-            : provider === "github"
-              ? { git_provider: "github", git_installation: githubSelection?.installation ?? "", git_repo_id: githubSelection?.repoId ?? "", ref: ref.trim(), auto_deploy: true, root_dir: workDir.trim().replace(/^\/+/, ""), build_script: buildScript.trim(), entrypoint: entrypoint.trim(), compiled, target_binary: compiled ? targetBinary.trim() : "" }
-              : { repo_url: repoUrl.trim(), git_secret: gitSecret, ref: ref.trim() || "master", root_dir: workDir.trim().replace(/^\/+/, ""), build_script: buildScript.trim(), entrypoint: entrypoint.trim(), compiled, target_binary: compiled ? targetBinary.trim() : "" }),
+            : { ...source.fields(), build_script: buildScript.trim(), entrypoint: entrypoint.trim(), compiled, target_binary: compiled ? targetBinary.trim() : "" }),
         ...(canConfigureTraffic ? { port: hasPort ? portNumber : 0, additional_ports: isWeb ? additionalPorts : [] } : {}),
         tier,
         runtime,
@@ -650,28 +623,7 @@ export function NewServicePage() {
                     <TabsTrigger value="editor" disabled={!hasEditorTemplate} title={hasEditorTemplate ? undefined : "This runtime has no editor template"}><FileCode2 /> Code editor</TabsTrigger>
                   </TabsList>
                   <TabsContent value="repository">
-                    <div className="flex flex-col gap-4">
-                      <SourceProviderCards
-                        value={provider}
-                        onChange={(next) => { providerTouched.current = true; setProvider(next); if (next === "git" && !ref.trim()) setRef("master"); }}
-                        githubDescription={githubConnections.isPending ? "Checking the GitHub connection…" : githubConnections.data && !githubConnections.data.available ? "Not available on this platform yet." : githubReady ? "Clone from GitHub repository." : "Connect it in Settings → Integrations."}
-                      />
-                      {provider === "github" ? (
-                        <GitHubSource ns={ns} nsId={namespace.data?.id} selection={githubSelection} onSelection={(next) => setGithubSelection(next)} ref={ref} onRefChange={setRef} workDir={workDir} onWorkDirChange={setWorkDir} />
-                      ) : (
-                        <RepositorySource ns={ns} nsId={namespace.data?.id} url={repoUrl} onUrlChange={setRepoUrl} secret={gitSecret} onSecretChange={setGitSecret} />
-                      )}
-                      {provider === "git" && <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="grid gap-1.5">
-                          <Label htmlFor="ref">Branch or tag</Label>
-                          <Input id="ref" className="font-mono" value={ref} onChange={(e) => { refTouched.current = true; setRef(e.target.value); }} spellCheck={false} />
-                        </div>
-                        <div className="grid gap-1.5">
-                          <Label htmlFor="workdir">Working directory</Label>
-                          <Input id="workdir" className="font-mono" placeholder="/" value={workDir} onChange={(e) => setWorkDir(e.target.value)} spellCheck={false} />
-                        </div>
-                      </div>}
-                    </div>
+                    <RepositoryPicker ns={ns} nsId={namespace.data?.id} choice={source} />
                   </TabsContent>
                   <TabsContent value="editor">
                     <div className="flex flex-col gap-3">
@@ -975,7 +927,7 @@ export function NewServicePage() {
                   {!isApp && (
                     <>
                       <Row label="Source">{sourceMode === "editor" ? <span className="font-mono">{sourceFilename || "—"}</span> : repo ? <span className="font-mono">{repo.path}</span> : "—"}</Row>
-                      {sourceMode === "repository" && <Row label="Branch"><span className="font-mono">{ref || "master"}</span></Row>}
+                      {sourceMode === "repository" && <Row label="Branch"><span className="font-mono">{source.ref || "master"}</span></Row>}
                       {compiled && <Row label="Compiled"><span className="font-mono">{targetBinary.trim() || "—"}</span></Row>}
                     </>
                   )}
